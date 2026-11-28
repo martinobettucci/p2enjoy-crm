@@ -161,6 +161,36 @@ colonnes, le glisser-déposer d'étape, les transitions atteignables et les refu
 décide ni de ce qu'une carte montre, ni de ce qu'elle peut faire. **Les affaires archivées, en corbeille ou en sommeil gardent la visibilité qu'elles ont sur
 le board aujourd'hui**, couloir ou pas.
 
+### 5.4 Les signatures et les refus — précisés avant le code de T1 (2026-11-28, session `p2enjoy-crm-06`)
+
+*Le §5.2 nommait les fonctions ; ceci fixe leurs signatures et leurs refus. Toutes sont `security definer`, `search_path` vidé, propriétaire `postgres`, `execute` pour `authenticated` et `service_role` seuls ; chacune vérifie le droit de l'appelant **en tête** (§8) et ne travaille que pour `auth.uid()`.*
+
+| Fonction | Rend | Droit exigé | Refus nommés |
+|---|---|---|---|
+| `lane_create(p_scope text, p_target uuid, p_kind text, p_name text, p_rule jsonb default null, p_placements uuid[] default '{}')` | l'`uuid` du couloir | portée `channel` : administrateur de l'espace **ou** `can_write_channel` ; `track` et `workspace` : administrateur de l'espace. `p_target` est le channel, le track ou l'espace selon la portée | `invalid_scope`, `invalid_kind`, `invalid_rule` (`22023`), `lane_name_taken` (`23505`), `42501` ; des `p_placements` ne s'acceptent que pour un couloir **manuel de portée `channel`**, tous du channel (`placement_not_in_channel`) |
+| `lane_update(p_lane uuid, p_name text default null, p_rule jsonb default null)` | rien | comme `lane_create`, selon la portée du couloir | `lane_not_found` (`404`), `invalid_rule`, `lane_name_taken`, `rule_on_manual_lane` |
+| `lane_delete(p_lane uuid)` | rien | comme `lane_create` ; un couloir général reste réservé à l'administrateur | `lane_not_found` |
+| `lane_import(p_channel uuid, p_lane uuid)` | rien | administrateur de l'espace **ou** `can_write_channel` du channel | `lane_not_found`, `channel_not_found`, `lane_scope_mismatch` (un couloir de track dans un channel d'un autre track, un couloir d'un autre espace, un couloir de portée `channel`), `lane_already_linked`, `lane_import_conflict` (`22023`, le `detail` porte le nombre d'affaires en conflit, décision 1009 point 1) |
+| `lane_unlink(p_channel uuid, p_lane uuid)` | rien | comme `lane_import` | `lane_not_found`, `lane_not_linked`, `lane_is_channel_scoped` (un couloir de portée `channel` se supprime) |
+| `lane_reorder(p_channel uuid, p_lane uuid, p_after uuid default null)` | rien | comme `lane_import` | `lane_not_linked` ; `p_after` nul place le couloir **en tête** ; sinon juste après `p_after` (même channel), la position étant le milieu des voisins |
+| `lane_set_collapsed(p_channel uuid, p_lane uuid, p_collapsed boolean)` | rien | `can_write_channel` du channel (décision 1009 point 2) | `lane_not_linked`, `42501` |
+| `lane_place(p_lane uuid, p_placements uuid[])` | le nombre de rattachements posés | `can_write_card` de **chaque** affaire ; le couloir est manuel et lié au channel de chaque rattachement | `lane_not_found`, `not_manual`, `placement_not_linked`, `42501` ; **tout ou rien** |
+| `lane_unplace(p_placements uuid[])` | le nombre de rattachements sortis | `can_write_card` de chaque affaire | `42501` |
+| `lane_import_candidates(p_channel uuid)` | `(lane_id, name, kind, scope, channel_count)` des couloirs **pas encore liés** que ce channel peut importer | qui lit le channel | `channel_not_found` ; `channel_count` est le nombre **total** de channels qui utilisent le couloir, comptés sans filtre de lecture (un nombre, jamais un nom) |
+
+- **`lane_rule_matches`** est `security invoker` et `stable` ; une règle qui cite un fuseau inconnu est refusée à l'écriture (`invalid_rule`), comme `export_cards` le refuse à la lecture.
+- **Position** : à la création, un couloir de portée `channel` reçoit `max(position) + 1` du channel ; un import, de même.
+- **Un lecteur** ne peut aucune de ces écritures : le refus est `42501`, jamais une réponse vide.
+
+### 5.5 Le déplacement d'un track (`CRM-162`, `docs/SPEC-deplacement-track.md`) — ce que les couloirs y deviennent
+
+*Constaté en lisant `public.move_track` avant d'écrire T1 : la fonction met à jour **chaque table qui porte `workspace_id`**, et les clés composites `(channel_id, workspace_id)` se contrôlent à la fin de sa transaction. Trois tables nouvelles qui portent `workspace_id` doivent donc y entrer, sans quoi un track qui porte un couloir ne se déplacerait plus.*
+
+- Un couloir de portée **`channel`** (ses channels sont déplacés) et un couloir de portée **`track`** (le track est déplacé) **suivent** : leur `workspace_id`, celui de leurs liens `channel_lanes` et de leurs `lane_members` passent à l'espace d'arrivée.
+- Un couloir de portée **`workspace`** **reste** dans l'espace de départ, où ses autres channels le gardent. **Ses liens vers les channels déplacés sont retirés**, et avec eux les affectations des rattachements déplacés (un couloir général ne traverse pas deux espaces). Les affaires déplacées arrivent **hors couloir** de ce couloir-là ; aucune donnée métier n'est perdue.
+- Un couloir de portée `track` de l'espace de départ, lié à un channel **d'un autre track**, n'existe pas (§4.2 : il ne s'importe que dans un channel de son track).
+- La preuve (`supabase/tests/`) déplace un track qui porte un couloir de chaque portée et un couloir manuel garni.
+
 ## 6. Le board avec des couloirs
 
 *Les règles visuelles s'inscrivent dans `docs/DESIGN_SYSTEM.md` (nouvelle section, écrite avec le code de la tranche T2) ; ce qui suit dit **ce que l'écran fait**.*
