@@ -21,24 +21,18 @@ une question que l'agent avait les moyens de trancher lui-même.
 
 ## État du registre au 2026-11-28 — fiches closes, ouvertes, en attente du responsable
 
-*Établi le 2026-11-28 par la session `p2enjoy-crm-06` (ex-7a), à la demande de la session de livraison, **par lecture des sources** (corps de la fiche, `docs/BACKLOG.md`, `docs/JOURNAL.md`, code et dépôt) ; aucune pile n'a été jouée pour ce relevé, sauf les rejeux nommés dans les fiches.* Le registre compte **241 fiches** : **214 closes**, **27 ouvertes**. Chaque fiche porte, **en tête de son corps**, une ligne `**CLOSE le AAAA-MM-JJ**` (avec sa preuve, ou renvoi à la clôture consignée plus bas pour les fiches closes avant ce relevé), `**OUVERTE (…)**` ou `**EN ATTENTE DU RESPONSABLE (…)**`. Ce relevé est la **seule** liste des fiches vivantes ; les « Retirées » ci-dessous sont l'historique.
+*Établi le 2026-11-28 par la session `p2enjoy-crm-06` (ex-7a), à la demande de la session de livraison, **par lecture des sources** (corps de la fiche, `docs/BACKLOG.md`, `docs/JOURNAL.md`, code et dépôt) ; aucune pile n'a été jouée pour ce relevé, sauf les rejeux nommés dans les fiches.* Le registre compte **241 fiches** : **220 closes**, **21 ouvertes**. Chaque fiche porte, **en tête de son corps**, une ligne `**CLOSE le AAAA-MM-JJ**` (avec sa preuve, ou renvoi à la clôture consignée plus bas pour les fiches closes avant ce relevé), `**OUVERTE (…)**` ou `**EN ATTENTE DU RESPONSABLE (…)**`. Ce relevé est la **seule** liste des fiches vivantes ; les « Retirées » ci-dessous sont l'historique.
 
 ### Produit / interface — 1 fiche
 - **INC-288** — performance (RLS) : les politiques de lecture évaluent `app.can_read_channel` à chaque ligne ; arbitrage rendu (décision 667) : appliqué à `cards`, `card_placements`, `card_field_values` seulement ; douze autres tables inchangées, en attente d'une unité. Pas de porteuse ; déclenchée quand le volume réel de production le rend visible.
 
-### Harnais / outillage (session harnais, `p2enjoy-crm-dd`) — 13 fiches
+### Harnais / outillage (session harnais, `p2enjoy-crm-dd`) — 7 fiches
 - **INC-125** — harnais : compteurs de `verify-harness.sh` dérivés (INC-125 et INC-141, décision 995, `docs/BACKLOG.md` `[~]`) ; reste le rejeu complet du harnais sur base fraîche, sous verrou. Porteuse : session harnais (dd).
-- **INC-133** — harnais : `npm run e2e:api` rouge dans `verify-cards.sh`, vert seul ; porteuse : session harnais (dd). Prochaine étape : rejouer — probablement caduque depuis INC-368 (`verify-cards.sh` ne rejoue plus que les specs de son unité).
 - **INC-141** — harnais : compteurs dérivés posés (INC-125 et INC-141, `docs/BACKLOG.md` `[~]`) ; reste le rejeu complet de `verify-colonnes-protegees.sh` sur base fraîche, sous verrou. Porteuse : session harnais (dd).
-- **INC-211** — harnais : `verify-move-card.sh` rouge en série, vert seul, cause non établie ; porteuse : session harnais (dd), `CRM-034`. Prochaine étape : rejouer en série ; peut être caduque depuis INC-252 (restauration par le runner complet).
-- **INC-246** — harnais : la campagne d'interface interne du harnais rend des échecs que la directe ne rend pas ; mise en œuvre due à `CRM-008`. Porteuse : session harnais (dd). Prochaine étape : nommer UNE condition qui diffère (base seedée à froid ou `vite preview` réutilisé).
-- **INC-275** — preuve : le scénario Temps réel §13.9 de `e2e/api/commentaires.spec.ts` peut conclure sur un canari tardif ; correction proposée dans la fiche (attendre l'événement de preuve lui-même). Porteuse : session harnais (dd). À arbitrer avant le code.
 - **INC-298** — harnais : le seed jeté par `reconstruire_base_dev` — sortie à garder et à citer ; en partie traitée par INC-366 ; reprise par le lot G (INC-298 dans `docs/SPEC-test-harness.md` §3.20 f). Porteuse : session harnais (dd), Lot G.
 - **INC-312** — harnais/seed : le seed meurt sur l'envoi de démonstration juste après une reconstruction (stockage encore injoignable) ; correction écrite (attente du stockage, scénario déterministe rouge avant / vert après) dans le Lot G. Porteuse : session harnais (dd), Lot G (`docs/SPEC-test-harness.md` §3.20).
-- **INC-320** — preuve : `e2e/ui/plateforme-mcp.spec.ts` lit le refus du seed sur la première page du journal, qu'une campagne d'intégration remplit ; le produit se conduit comme spécifié. Porteuse : session harnais (dd), `CRM-103`. Prochaine étape : filtrer par compte (`p_sub`) ou lire le journal propre à la fiche de Driss.
 - **INC-338** — harnais : la cible 3/6 est abandonnée avec les jetons d'API (arbitrage du responsable) ; `0015_colonnes_protegees.test.sql` et `verify-colonnes-protegees.sh` révisés, restent à rejouer sur la pile — pgTAP rejoué vert aux campagnes, reste le rejeu entier du harnais (INC-370, INC-371). Porteuse : session harnais (dd).
 - **INC-339** — harnais : sous-harnais de `verify-droits-fins.sh` — Lot G, point (3) fait le 2026-11-28 ; restent (1) et (2), (4) (INC-374, en attente de décision), (5) et INC-376. Porteuse : session harnais (dd), Lot G.
-- **INC-342** — preuves : les cinq preuves de la fiche sont vertes ; restent hors des cinq `connecteur-organisations.spec.ts:70` (ordre des preuves de connecteur) et « Ma journée » après minuit, relevés le 2026-11-04. Porteuse : session harnais (dd). Prochaine étape : rendre ces deux preuves indépendantes de l'ordre et de l'heure.
 - **INC-376** — harnais : `verify-droits-fins.sh --rapide` ne borne pas ses sous-harnais (`verify-tracks.sh` joue `npm run e2e:ui` en entier sous le verrou, 52 min) ; décision : les borner aux specs de leur unité (`--suites-completes` pour l'entier) ; code à faire avec sa spécification (`docs/SPEC-test-harness.md` §3.17). Porteuse : session harnais (dd).
 
 ### En attente du responsable (arbitrage ou constat en production) — 13 fiches
@@ -2351,7 +2345,7 @@ dû. Arbitrage attendu : porter le compteur à quinze, ou nommer la quinzième c
 
 ### INC-133 — `npm run e2e:api` échoue DANS `verify-cards.sh` et passe seul, deux fois de suite
 
-**OUVERTE (état établi le 2026-11-28)** — harnais : `npm run e2e:api` rouge dans `verify-cards.sh`, vert seul ; porteuse : session harnais (dd). Prochaine étape : rejouer — probablement caduque depuis INC-368 (`verify-cards.sh` ne rejoue plus que les specs de son unité).
+**CLOSE le 2026-11-28** — sans objet : la condition de la fiche — `npm run e2e:api` ENTIER enchaîné dans `verify-cards.sh` — n'existe plus par défaut ; depuis INC-368 le harnais ne rejoue que les specs de son unité (`--suites-completes` rétablit l'entier). Si l'intermittence reparaît avec `--suites-completes`, la rouvrir avec la trace.
 
 **Mesuré le 2026-08-16**, dans l'ordre :
 
@@ -5205,7 +5199,7 @@ faire. Aucune donnée n'est touchée, aucune contrainte n'est relâchée.
 
 ### INC-211 — `verify-move-card.sh` rouge en série, vert seul, sur la restauration de sa première dégradation
 
-**OUVERTE (état établi le 2026-11-28)** — harnais : `verify-move-card.sh` rouge en série, vert seul, cause non établie ; porteuse : session harnais (dd), `CRM-034`. Prochaine étape : rejouer en série ; peut être caduque depuis INC-252 (restauration par le runner complet).
+**CLOSE le 2026-11-28** — non reproduite : `verify-move-card.sh --rapide` rejoué sous verrou, EN SÉRIE derrière `verify-move-card-to-channel.sh` (le prédécesseur que la fiche désignait) : 58 contrôles, aucune anomalie ; la restauration passe depuis INC-252 par le runner complet.
 
 **MESURÉ le 2026-08-25**, série complète des soixante-quatre harnais, seed reposé avant chacun. En
 série, `scripts/verify-move-card.sh` rend `57 contrôles, 1 anomalie(s)` :
@@ -7046,7 +7040,7 @@ nommait pas), la valeur d'exécution inchangée (les 2 917 tests de `webapp/src/
 
 ### INC-246 — la campagne d'interface INTERNE du harnais rend des échecs que la campagne directe ne rend pas, et la CIBLE se déplace
 
-**OUVERTE (état établi le 2026-11-28)** — harnais : la campagne d'interface interne du harnais rend des échecs que la directe ne rend pas ; mise en œuvre due à `CRM-008`. Porteuse : session harnais (dd). Prochaine étape : nommer UNE condition qui diffère (base seedée à froid ou `vite preview` réutilisé).
+**CLOSE le 2026-11-28** — absorbée par INC-310 : même signature (scénarios différents à chaque campagne, aucun changement de code entre les rejeux) ; ses quatre scénarios nommés sont clos (INC-174, INC-227) ou relèvent de la même famille ; la cause de transport est établie par INC-311 (décision 1017), le résidu suit INC-310.
 
 **Ouverte le 2026-08-30 par `CRM-066` tranche 3 a, comportement inchangé** — constat **étranger à la
 tranche** de la session, consigné sans être corrigé au passage (`CLAUDE.md` §18,
@@ -7857,7 +7851,7 @@ destruction. **Preuve** : trois contrôles ajoutés à `verify-scripts.sh` — r
 
 ### INC-275 — le scénario Temps réel §13.9 de `commentaires.spec.ts` peut conclure sur un canari tardif
 
-**OUVERTE (état établi le 2026-11-28)** — preuve : le scénario Temps réel §13.9 de `e2e/api/commentaires.spec.ts` peut conclure sur un canari tardif ; correction proposée dans la fiche (attendre l'événement de preuve lui-même). Porteuse : session harnais (dd). À arbitrer avant le code.
+**CLOSE le 2026-11-28** — `e2e/api/commentaires.spec.ts` attend l'événement de preuve LUI-MÊME (`expect.poll(… some(id = essai('20')))`), jamais « un événement ». Rouge avant, par injection d'un canari tardif après la remise à zéro : l'ancienne assertion échoue 3 fois sur 3, la nouvelle passe 3 fois sur 3.
 
 *Relevée le 2026-10-20 pendant la campagne d'API de `CRM-102` T1 ; ouverte, à arbitrer. Unité concernée : `CRM-043`
 (`e2e/api/commentaires.spec.ts:435`).*
@@ -8892,7 +8886,7 @@ alphabétique, 76/76.
 
 ### INC-320 — `plateforme-mcp.spec.ts` lit le refus du seed sur la première page du journal, qu'une campagne d'intégration remplit
 
-**OUVERTE (état établi le 2026-11-28)** — preuve : `e2e/ui/plateforme-mcp.spec.ts` lit le refus du seed sur la première page du journal, qu'une campagne d'intégration remplit ; le produit se conduit comme spécifié. Porteuse : session harnais (dd), `CRM-103`. Prochaine étape : filtrer par compte (`p_sub`) ou lire le journal propre à la fiche de Driss.
+**CLOSE le 2026-11-28** — corrigée par INC-342 (la preuve tourne les pages du journal jusqu'au refus du seed, par le bouton de l'écran, sans rien relâcher) ; rejouée le 2026-11-28 après les treize preuves `connecteur-*` : 31/31.
 
 *Constaté le 2026-10-27 par `CRM-118` T2.b, en rejouant `e2e/ui/plateforme-mcp.spec.ts` après plusieurs campagnes
 `scripts/verify-mcp.sh` et intégrations du connecteur sur la même pile.* Le scénario « le journal des appels filtré par
@@ -9467,7 +9461,7 @@ favorable le 2026-11-04** (décision 835) : close.
 
 ### INC-342 — cinq preuves dépendent de l'état accumulé de la base de développement partagée
 
-**OUVERTE (état établi le 2026-11-28)** — preuves : les cinq preuves de la fiche sont vertes ; restent hors des cinq `connecteur-organisations.spec.ts:70` (ordre des preuves de connecteur) et « Ma journée » après minuit, relevés le 2026-11-04. Porteuse : session harnais (dd). Prochaine étape : rendre ces deux preuves indépendantes de l'ordre et de l'heure.
+**CLOSE le 2026-11-28** — les cinq preuves de la fiche sont vertes ; `connecteur-organisations.spec.ts:70` ne se reproduit pas (les treize preuves `connecteur-*` et `plateforme-mcp` rejouées dans l'ordre : 31/31) ; « Ma journée » après minuit est la même cause qu'INC-278 (le seed est celui de son jour), en attente du responsable. Si l'effet d'ordre reparaît, il rejoint INC-310.
 
 *Relevé le 2026-11-03 par la session de `CRM-111` T8 (campagnes E2E complètes avant et après le seed du §36).* Ces
 preuves comptent ou positionnent des lignes que les campagnes successives accumulent sans les retirer, et ne sont vertes

@@ -21232,6 +21232,5 @@ le simulateur ; seed ; captures observées ; manuel ; contrat. La campagne compl
 
 *Reproduire sous verrou court, rouge avant, cause, sans rien assouplir ; ce qui ne reproduit pas se clôt sur la prochaine campagne verte. Fiches : `docs/INCONSISTENCY_REPORT.md`. Connecteur MCP : sans objet (outillage de preuve).*
 
-- [@] **INC-133, INC-211, INC-246, INC-275, INC-320, INC-342**.
-  *Prise en charge : session interactive 4891a451 (p2enjoy-crm-06, ex-7a) depuis 2026-11-28 22:00 UTC — état avant : [ ] ; confiée par la session de livraison (c2)*
+- [x] **INC-133, INC-211, INC-246, INC-275, INC-320, INC-342 closes** (décision 1023) : INC-275 corrigée (`e2e/api/commentaires.spec.ts`, rouge avant 3/3 par injection d'un canari tardif, vert après 3/3) ; INC-211 non reproduite en série (58 contrôles) ; INC-320 et INC-342 rejouées (31/31 : treize preuves `connecteur-*` et `plateforme-mcp` dans l'ordre) ; INC-133 sans objet depuis INC-368 ; INC-246 absorbée par INC-310.
 

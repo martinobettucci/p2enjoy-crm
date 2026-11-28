@@ -1,4 +1,6 @@
 // @verifies CRM-043 (docs/BACKLOG.md) — commentaires d'une card, hors interface
+// @verifies INC-275 (docs/INCONSISTENCY_REPORT.md), Tri des fiches harnais E2E (docs/BACKLOG.md) — le témoin attend l'événement de preuve
+//           lui-même, jamais « un événement » ; un canari tardif ne conclut plus la preuve (docs/SPEC-commentaires.md §13.9)
 // @verifies docs/SPEC-cards.md §13.4 (la pierre tombale), §13.5 (`edited_at`), §13.6
 //           (autorisations), §13.7 (colonnes protégées), §13.8 (contrat d'API mesuré),
 //           §13.9 (le temps réel, et son témoin), §13.14 (preuves attendues)
@@ -474,14 +476,15 @@ test.describe('Temps réel — §13.9', () => {
 			})
 			expect(creation.status()).toBe(201)
 
+			// INC-275 : on attend l'événement de preuve LUI-MÊME, non « un événement » — un canari tardif, arrivé après la remise à
+			// zéro, aurait suffi à `length > 0` et pris la place du dernier événement. La preuve dit la même chose, sans dépendre
+			// de l'ordre d'arrivée d'un canari.
 			await expect
-				.poll(() => temoin.recues.length, {
+				.poll(() => temoin.recues.some((evenement) => evenement.new['id'] === essai('20')), {
 					timeout: 15_000,
-					message: 'aucun événement reçu par le témoin',
+					message: 'l’événement de preuve n’a pas été reçu par le témoin',
 				})
-				.toBeGreaterThan(0)
-
-			expect(temoin.recues.at(-1)?.new['id']).toBe(essai('20'))
+				.toBe(true)
 
 			// `realtime.apply_rls` évalue la politique `SELECT` pour chaque abonné : le `viewer`,
 			// fermé sur le track de `grands-comptes`, n'a RIEN reçu — ni le canari, ni la preuve.
