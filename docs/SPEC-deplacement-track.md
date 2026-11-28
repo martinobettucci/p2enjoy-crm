@@ -49,6 +49,7 @@ réécrites selon §7.
 | `card_sequence_enrollments` | les relances **closes** | `sequence_id` réécrit (§7.5) ; une relance armée refuse (§4) |
 | `saisies_temps` | les temps saisis sur le track, ses channels et ses affaires | valorisés à l'arrivée (§9) |
 | `saved_views` | les vues enregistrées des channels | |
+| `lanes`, `channel_lanes`, `lane_members` | les couloirs du board (`CRM-130`) | ceux de portée `channel` et `track` **suivent** ; ceux de portée `workspace` restent, leurs liens vers les channels déplacés sont retirés (`docs/SPEC-couloirs.md` §5.5) |
 | `webhook_endpoints`, `webhook_deliveries` | les webhooks limités à un channel déplacé, et leur historique | décision 968 ; un webhook de « tout l'espace » reste |
 | `mail_messages` | les mails classés dans les affaires déplacées | **un mail déjà présent à l'arrivée** (même `Message-ID`, décision 972) : l'exemplaire d'arrivée est gardé et classé dans l'affaire s'il n'est classé nulle part ; l'exemplaire de départ est retiré avec ses lignes propres ; l'aperçu les liste |
 | `mail_message_labels`, `mail_label_evaluations` | leurs pastilles et leur évaluation | `label_id` réécrit (§7.1) |
@@ -151,7 +152,7 @@ attribué les valeurs déplacées au super-administrateur, qui serait devenu une
 **Les déclencheurs** (décision 969) : le déplacement pose `app.track_move = 'on'` pour sa transaction (`set_config(…, true)`).
 Les gardes qui refusent un changement d'espace — `card_events_refuser_maj`, `workflow_versions_refuser_mutation`,
 `card_comments_avant_maj`, `card_activities_avant_maj`, `card_checklist_items_before`, `saisies_temps_auteur`,
-`saved_views_avant`, `notifications_avant_maj` — laissent passer, sous le drapeau, le seul changement d'espace et des
+`saved_views_avant`, `lanes_avant`, `channel_lanes_avant`, `lane_members_avant`, `notifications_avant_maj` — laissent passer, sous le drapeau, le seul changement d'espace et des
 références réappariées ; les déclencheurs qui écrivent un événement ou une ligne d'audit (`card_events_apres_*`,
 `card_placements_write_events`, `card_placements_add_step_items`, `audit_configuration`) se taisent sous le drapeau ; le
 plafond journalier (`saisies_temps_plafond`) est contrôlé en amont, par le refus `daily_cap_exceeded` ; les validations de

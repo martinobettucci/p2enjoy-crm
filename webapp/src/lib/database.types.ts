@@ -1483,6 +1483,45 @@ export type Database = {
           },
         ]
       }
+      channel_lanes: {
+        Row: {
+          channel_id: string
+          collapsed: boolean
+          lane_id: string
+          position: number
+          workspace_id: string
+        }
+        Insert: {
+          channel_id: string
+          collapsed?: boolean
+          lane_id: string
+          position: number
+          workspace_id: string
+        }
+        Update: {
+          channel_id?: string
+          collapsed?: boolean
+          lane_id?: string
+          position?: number
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "channel_lanes_channel_fkey"
+            columns: ["channel_id", "workspace_id"]
+            isOneToOne: false
+            referencedRelation: "channels"
+            referencedColumns: ["id", "workspace_id"]
+          },
+          {
+            foreignKeyName: "channel_lanes_lane_id_fkey"
+            columns: ["lane_id"]
+            isOneToOne: false
+            referencedRelation: "lanes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       channel_members: {
         Row: {
           access: string
@@ -2195,6 +2234,123 @@ export type Database = {
           },
           {
             foreignKeyName: "labels_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lane_members: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          lane_id: string
+          placement_id: string
+          workspace_id: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          lane_id: string
+          placement_id: string
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          lane_id?: string
+          placement_id?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lane_members_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lane_members_lane_id_fkey"
+            columns: ["lane_id"]
+            isOneToOne: false
+            referencedRelation: "lanes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lane_members_placement_id_fkey"
+            columns: ["placement_id"]
+            isOneToOne: false
+            referencedRelation: "card_placements"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lanes: {
+        Row: {
+          channel_id: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          kind: string
+          name: string
+          rule: Json | null
+          scope: string
+          track_id: string | null
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          channel_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind: string
+          name: string
+          rule?: Json | null
+          scope: string
+          track_id?: string | null
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          channel_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind?: string
+          name?: string
+          rule?: Json | null
+          scope?: string
+          track_id?: string | null
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lanes_channel_fkey"
+            columns: ["channel_id", "workspace_id"]
+            isOneToOne: false
+            referencedRelation: "channels"
+            referencedColumns: ["id", "workspace_id"]
+          },
+          {
+            foreignKeyName: "lanes_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lanes_track_fkey"
+            columns: ["track_id", "workspace_id"]
+            isOneToOne: false
+            referencedRelation: "tracks"
+            referencedColumns: ["id", "workspace_id"]
+          },
+          {
+            foreignKeyName: "lanes_workspace_id_fkey"
             columns: ["workspace_id"]
             isOneToOne: false
             referencedRelation: "workspaces"
@@ -5493,6 +5649,27 @@ export type Database = {
         Args: { p_address: string; p_workspace_id: string }
         Returns: number
       }
+      board_lane_assignment: {
+        Args: { p_channel: string }
+        Returns: {
+          lane_id: string
+          placement_id: string
+        }[]
+      }
+      board_lanes: {
+        Args: { p_channel: string }
+        Returns: {
+          channel_count: number
+          collapsed: boolean
+          is_imported: boolean
+          kind: string
+          lane_id: string
+          member_count: number
+          name: string
+          position: number
+          scope: string
+        }[]
+      }
       cancel_outbound_email: { Args: { p_outbox_id: string }; Returns: string }
       cards_figees: {
         Args: never
@@ -5962,6 +6139,57 @@ export type Database = {
       }
       journaliser_refus_admission: {
         Args: { p_email: string; p_motif: string }
+        Returns: undefined
+      }
+      lane_create: {
+        Args: {
+          p_kind: string
+          p_name: string
+          p_placements?: string[]
+          p_rule?: Json
+          p_scope: string
+          p_target: string
+        }
+        Returns: string
+      }
+      lane_delete: { Args: { p_lane: string }; Returns: undefined }
+      lane_import: {
+        Args: { p_channel: string; p_lane: string }
+        Returns: undefined
+      }
+      lane_import_candidates: {
+        Args: { p_channel: string }
+        Returns: {
+          channel_count: number
+          kind: string
+          lane_id: string
+          name: string
+          scope: string
+        }[]
+      }
+      lane_place: {
+        Args: { p_lane: string; p_placements: string[] }
+        Returns: number
+      }
+      lane_reorder: {
+        Args: { p_after?: string; p_channel: string; p_lane: string }
+        Returns: undefined
+      }
+      lane_rule_preview: {
+        Args: { p_channel: string; p_rule: Json }
+        Returns: number
+      }
+      lane_set_collapsed: {
+        Args: { p_channel: string; p_collapsed: boolean; p_lane: string }
+        Returns: undefined
+      }
+      lane_unlink: {
+        Args: { p_channel: string; p_lane: string }
+        Returns: undefined
+      }
+      lane_unplace: { Args: { p_placements: string[] }; Returns: number }
+      lane_update: {
+        Args: { p_lane: string; p_name?: string; p_rule?: Json }
         Returns: undefined
       }
       lire_session_serveur: {

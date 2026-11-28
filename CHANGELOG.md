@@ -13,6 +13,7 @@ d'exécuter le code attendu.
 
 ## [Non publié]
 
+- **CRM-130 T1, les couloirs du board en base** (migration `0209`, décisions 860 à 864, 1007, 1009 et 1028) : trois tables et treize fonctions ; l'appartenance d'une affaire à un couloir est calculée en base, une fois, pour l'écran et pour le connecteur ; l'exclusivité d'un rattachement dans un seul couloir manuel d'un channel est tenue par un déclencheur ; un couloir de portée `channel` ou `track` suit son track quand le super-administrateur le déplace. Aucun écran avant la tranche T2 : le board se rend comme avant.
 - **Lot G, les harnais gardent la sortie du seed et nomment leurs listes** : sept harnais citent la fin du journal du seed à son échec (au lieu de la jeter) ; `verify-catalogue.sh` et `verify-channels.sh` nomment leurs déclencheurs et leurs channels. Outillage de preuve : rien ne change dans le produit livré.
 - **INC-339 (3), le contrôle des jetons suit les fonctions qui reconstruisent** : `verify-cards.sh`, `verify-channels.sh`, `verify-copie-workflow.sh` et `verify-droits-fins.sh` redemandent leurs jetons (300 s) après une reconstruction. Outillage de preuve : rien ne change dans le produit livré.
 - **INC-355, `verify-mail-inbox.sh` nomme les politiques de `storage.objects`** : les cinq, chacune bornée à son bucket, au lieu d'en compter une ; deux dégradations depuis la base prouvent qu'il mord. Outillage de preuve : rien ne change dans le produit livré.

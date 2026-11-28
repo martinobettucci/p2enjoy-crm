@@ -1846,7 +1846,21 @@ d'où le constat du responsable ci-dessous.
 **Retour arrière** : la webapp et la fonction `functions` de la révision d'avant ; supprimer les trois fonctions de la migration (`docs/SCHEMA.md`) — aucune donnée n'est écrite par l'assistant.
 **Risque connu** : un plan sur de gros fils peut approcher la borne de 90 s par lot de cinq conversations ; la demande se coupe alors proprement (message, « Réessayer »).
 
+### 2.89 `CRM-130` T1, décisions 860 à 864, 1007, 1009 et 1028 — les couloirs du board : la migration 0209 (EN ATTENTE ; l'écran est la tranche T2)
+
+`docs/SPEC-couloirs.md` ; `docs/SCHEMA.md` « Migration `0209` ». **Une migration, aucun service, aucune variable, aucun secret.** Elle ne montre rien à personne : le board se rend comme avant tant que la webapp de `CRM-130` T2 n'est pas livrée. Elle peut donc partir **seule**, ou avec la webapp de T2, jamais après.
+
+| # | Geste | Qui | Comment |
+|---|---|---|---|
+| 1 | Sauvegarde | session de livraison | un `pg_dump` de la base avant tout geste (`CLAUDE.md` §9) |
+| 2 | Appliquer la migration `0209` | session de livraison, sur instruction du responsable | le runner (§4) ; **après la 208** ; elle redéfinit `move_track` (`CRM-162`) |
+| 3 | Constater (technique) | session de livraison | `select to_regclass('public.lanes'), to_regprocedure('public.lane_create(text, uuid, text, text, jsonb, uuid[])')` rend les deux objets ; `public.board_lanes` d'un channel rend zéro ligne |
+
+**Retour arrière** : `supabase/rollback/0209_couloirs.inverse.sql` (hors du runner), avec la webapp de la révision d'avant. **Risque connu** : aucun couloir n'existe à la livraison ; le déplacement d'un track garde son comportement tant qu'il n'en porte pas.
+
 ## 3. Migrations en attente
+
+**En attente : la 209** (`CRM-130` T1, décisions 1007, 1009 et 1028), *non appliquée en production* : les couloirs du board, trois tables et treize fonctions (§2.89, `docs/SCHEMA.md` « Migration `0209` »). **Après la 208.** Elle ne change rien de visible ; elle peut partir seule ou avec la webapp de T2. Aucun geste préalable du responsable.
 
 **Aucune migration en attente depuis la fenêtre du 2026-11-28 au soir** : la 207 (`CRM-166`, §2.87) a été appliquée par elle (révision `a297907d`, décision 1015) ; registre à **204** lignes.
 

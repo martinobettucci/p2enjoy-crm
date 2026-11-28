@@ -18825,7 +18825,7 @@ aux quatre paliers, seed, manuel, design system).
 
 - [x] **Spécification**, committée avant le code le 2026-11-26 (décision 1007).
 - [x] **Réponses du responsable aux six questions** de `docs/SPEC-couloirs.md` §13 (décision 1009, 2026-11-26) : recommandations retenues ; **code débloqué**, sous réserve de la libération du gel de livraison.
-- [ ] **T1** — migration (`lanes`, `channel_lanes`, `lane_members`, RLS, fonctions), pgTAP, API, types.
+- [x] **T1** — migration `0209` (`lanes`, `channel_lanes`, `lane_members`, RLS, treize fonctions, `move_track` révisée), pgTAP `0194` (96) et `0195` (14), API `e2e/api/couloirs.spec.ts` (5 scénarios, rejoués deux fois), types ; trois garde-fous de compte révisés (`0016`, `0099`, `0133`). *Faite le 2026-11-29, décision 1028 ; sous-ensemble du périmètre de T1, la campagne complète est celle de la session de livraison.*
 - [ ] **T2** — le board lit et rend les couloirs, repli partagé, « Hors couloir », états ; unitaires, E2E souris et clavier, captures, DS.
 - [ ] **T3** — créer, modifier, supprimer, importer, réordonner ; mode sélection ; aperçu de règle.
 - [ ] **T4** — seed, manuel, DS, textes, `scripts/verify-couloirs.sh`.

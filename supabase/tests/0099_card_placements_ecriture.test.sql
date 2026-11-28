@@ -1,4 +1,5 @@
 -- @verifies CRM-111 (docs/BACKLOG.md) — tranche T8 : les comptes et les invariants révisés sur le seed enrichi
+-- @verifies CRM-130 (docs/BACKLOG.md) — tranche T1 : un septième déclencheur sur le rattachement (docs/SPEC-couloirs.md §4.3 ; révision, décision 51)
 --           (docs/SPEC-seed.md §36, décision 51)
 -- @verifies CRM-068 (docs/BACKLOG.md) tranche T1 — révision d'un garde-fou de compte (docs/SPEC-checklists.md §3), décision 51
 -- @verifies CRM-111 (docs/BACKLOG.md) — tranche T2.3, étape 0 : la fondation des écritures par rattachement. La timeline
@@ -75,10 +76,12 @@ $$;
 select is(
 	(select array_agg(tgname::text order by tgname) from pg_trigger
 	  where tgrelid = 'public.card_placements'::regclass and not tgisinternal),
+	-- RÉVISÉ PAR `CRM-130` T1 (migration 0209, décision 51), non relâché : `card_placements_lane_members_channel` retire les
+	-- affectations d'un rattachement qui change de channel (docs/SPEC-couloirs.md §4.3) ; `pgTAP 0194` l'éprouve.
 	array['card_placements_add_step_items', 'card_placements_attribuer_position',
 	      'card_placements_au_moins_un_rattachement', 'card_placements_evenement_creation',
-	      'card_placements_set_updated_at', 'card_placements_write_events'],
-	'six déclencheurs sur le rattachement : la timeline, l''horodatage, l''ajout des points de checklist de l''étape '
+	      'card_placements_lane_members_channel', 'card_placements_set_updated_at', 'card_placements_write_events'],
+	'sept déclencheurs sur le rattachement (le septième, `CRM-130` T1, sort un rattachement qui change de channel de ses couloirs manuels) : la timeline, l''horodatage, l''ajout des points de checklist de l''étape '
 	'(`CRM-068` T1) et, depuis `CRM-111` T2.4.5, le rang, l''invariant « au moins un rattachement » et l''événement '
 	'`created` ; le miroir inverse est retiré');
 select hasnt_trigger('public', 'cards', 'card_events_apres_maj_sommeil',
