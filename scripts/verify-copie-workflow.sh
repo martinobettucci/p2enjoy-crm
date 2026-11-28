@@ -413,7 +413,8 @@ psql_db -c "update public.workflow_steps set label_override = null
 
 titre "5. Le seed est convergent"
 
-./supabase/seed/apply-seed.sh >/dev/null 2>&1 || fail "le seed a échoué"
+./supabase/seed/apply-seed.sh >"${P2ENJOY_TMP:-/tmp}/p2enjoy-seed-rejeu.log" 2>&1 \
+	|| fail "le seed a échoué — fin du journal du seed : $(tail -n 4 "${P2ENJOY_TMP:-/tmp}/p2enjoy-seed-rejeu.log" | sed 's/\x1b\[[0-9;]*m//g' | tr '\n' ' ')"
 
 copies=$(psql_db -c "select count(*) from public.workflows
                       where derived_from_workflow_id = '$WF_SEED'
@@ -599,7 +600,8 @@ fi
 # d. Restauration **constatée**, et non supposée.
 psql_db -v ON_ERROR_STOP=1 -f - < "$MIGRATION_REJOUABLE" >/dev/null 2>&1 || true
 restaurer_etat_courant || true
-./supabase/seed/apply-seed.sh >/dev/null 2>&1 || fail "le seed a échoué à la restauration"
+./supabase/seed/apply-seed.sh >"${P2ENJOY_TMP:-/tmp}/p2enjoy-seed-rejeu.log" 2>&1 \
+	|| fail "le seed a échoué à la restauration — fin du journal du seed : $(tail -n 4 "${P2ENJOY_TMP:-/tmp}/p2enjoy-seed-rejeu.log" | sed 's/\x1b\[[0-9;]*m//g' | tr '\n' ' ')"
 sleep 1
 
 restaure=$(psql_db -c "

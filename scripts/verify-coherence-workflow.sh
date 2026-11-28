@@ -333,7 +333,8 @@ fi
 
 titre "6. Le seed est conforme, et convergent — INC-041"
 
-./supabase/seed/apply-seed.sh >/dev/null 2>&1 || fail "le seed a échoué"
+./supabase/seed/apply-seed.sh >"${P2ENJOY_TMP:-/tmp}/p2enjoy-seed-rejeu.log" 2>&1 \
+	|| fail "le seed a échoué — fin du journal du seed : $(tail -n 4 "${P2ENJOY_TMP:-/tmp}/p2enjoy-seed-rejeu.log" | sed 's/\x1b\[[0-9;]*m//g' | tr '\n' ' ')"
 
 sans_wf=$(psql_db -c "select count(*) from public.channels
                        where workspace_id = '$WS_SEED' and workflow_id is null;")
@@ -379,7 +380,8 @@ else
 	COPIE_UTILISATEUR=''
 	fail "la copie utilisateur de contre-épreuve n'a pas pu être créée (HTTP $code)"
 fi
-./supabase/seed/apply-seed.sh >/dev/null 2>&1 || fail "le seed a échoué après dégradation"
+./supabase/seed/apply-seed.sh >"${P2ENJOY_TMP:-/tmp}/p2enjoy-seed-rejeu.log" 2>&1 \
+	|| fail "le seed a échoué après dégradation — fin du journal du seed : $(tail -n 4 "${P2ENJOY_TMP:-/tmp}/p2enjoy-seed-rejeu.log" | sed 's/\x1b\[[0-9;]*m//g' | tr '\n' ' ')"
 copies=$(psql_db -c "select count(*) from public.workflows
                       where derived_from_workflow_id = '$WF_GLOBAL';")
 copies_attendues=$((COPIES_INITIALES + 1))
@@ -462,7 +464,8 @@ psql_db -c "
 	update public.workflows set track_id = '$TRACK_CONSEIL'
 	 where id = '$COPIE';
 " >/dev/null
-./supabase/seed/apply-seed.sh >/dev/null 2>&1 || fail "le seed a échoué à la restauration"
+./supabase/seed/apply-seed.sh >"${P2ENJOY_TMP:-/tmp}/p2enjoy-seed-rejeu.log" 2>&1 \
+	|| fail "le seed a échoué à la restauration — fin du journal du seed : $(tail -n 4 "${P2ENJOY_TMP:-/tmp}/p2enjoy-seed-rejeu.log" | sed 's/\x1b\[[0-9;]*m//g' | tr '\n' ' ')"
 
 restaure=$(psql_db -c "
 	select (select count(*) from pg_trigger

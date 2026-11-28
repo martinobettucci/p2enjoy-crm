@@ -271,7 +271,8 @@ compte_droits() {
 	                   (select count(*) from public.channel_members)::text;"
 }
 avant_seed=$(compte_droits)
-supabase/seed/apply-seed.sh >/dev/null 2>&1 || fail "le seed échoue"
+./supabase/seed/apply-seed.sh >"${P2ENJOY_TMP:-/tmp}/p2enjoy-seed-rejeu.log" 2>&1 \
+	|| fail "le seed échoue — fin du journal du seed : $(tail -n 4 "${P2ENJOY_TMP:-/tmp}/p2enjoy-seed-rejeu.log" | sed 's/\x1b\[[0-9;]*m//g' | tr '\n' ' ')"
 apres_seed=$(compte_droits)
 [ "$avant_seed" = "$apres_seed" ] && [ "$apres_seed" = "2/2" ] \
 	&& ok "le seed est convergent : 2 droits de track, 2 de channel, avant comme après (§2.11)" \

@@ -262,7 +262,8 @@ menage
 
 titre "4. Le seed est convergent"
 
-./supabase/seed/apply-seed.sh >/dev/null 2>&1 || fail "le seed a échoué"
+./supabase/seed/apply-seed.sh >"${P2ENJOY_TMP:-/tmp}/p2enjoy-seed-rejeu.log" 2>&1 \
+	|| fail "le seed a échoué — fin du journal du seed : $(tail -n 4 "${P2ENJOY_TMP:-/tmp}/p2enjoy-seed-rejeu.log" | sed 's/\x1b\[[0-9;]*m//g' | tr '\n' ' ')"
 total=$(psql_db -c "select count(*) from $TABLE where workspace_id = '$WS_SEED';")
 archives=$(psql_db -c "select count(*) from $TABLE
                         where workspace_id = '$WS_SEED' and archived_at is not null;")
@@ -307,12 +308,14 @@ else
 	fail "INC-031 : état des tables « $tables », attendu « workflow_steps/cards »"
 fi
 
-triggers=$(psql_db -c "select count(*) from pg_trigger
+# INC-339 (2) (docs/SPEC-test-harness.md §3.20 a) : les triggers sont NOMMÉS, non comptés — le journal d'audit en a ajouté un, et « trois » ne disait plus rien de la garde d'archivage qu'il cite.
+triggers=$(psql_db -c "select string_agg(tgname, ',' order by tgname) from pg_trigger
                         where tgrelid = '$TABLE'::regclass and not tgisinternal;")
-if [ "$triggers" = "3" ]; then
-	ok "exactement trois triggers — \`updated_at\`, \`position\`, et la garde d'archivage"
+ATTENDUS="workflow_nodes_catalog_attribuer_position,workflow_nodes_catalog_audit,workflow_nodes_catalog_refuser_archivage_occupe,workflow_nodes_catalog_set_updated_at"
+if [ "$triggers" = "$ATTENDUS" ]; then
+	ok "quatre triggers nommés — \`updated_at\`, \`position\`, la garde d'archivage, et le journal d'audit"
 else
-	fail "triggers : $triggers, attendu 3"
+	fail "triggers : « $triggers », attendu « $ATTENDUS »"
 fi
 
 garde=$(psql_db -c "select count(*) from pg_trigger
@@ -358,7 +361,8 @@ else
 	fail "ligne c — l'anonyme obtient $code et $(head -c 80 "$CORPS")"
 fi
 
-http GET "$API/rest/v1/workflow_nodes_catalog?select=id" -H "apikey: $ANON_KEY" \
+# INC-339 (2) : lue DANS le workspace du seed — l'administratrice administre aussi « Studio Lumen » (§55), dont les sept nœuds se lisent par la même route (15 au lieu de 8).
+http GET "$API/rest/v1/workflow_nodes_catalog?select=id&workspace_id=eq.$WS_SEED" -H "apikey: $ANON_KEY" \
 	-H "Authorization: Bearer $T_ADMIN" >/dev/null
 [ "$(jq -r 'length' < "$CORPS")" = "8" ] \
 	&& ok "ligne a — l'administrateur lit les huit nœuds de son workspace" \

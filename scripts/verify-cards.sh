@@ -597,9 +597,9 @@ etat=$(psql_db -c "select count(*) || '/' || count(distinct email_local_part)
 adresses_avant=$(psql_db -c "select string_agg(email_local_part, ',' order by id)
                                from public.cards
                               where id::text like '5eed0000-0000-4000-8000-0000000000c%';")
-./supabase/seed/apply-seed.sh >/dev/null 2>&1 \
+./supabase/seed/apply-seed.sh >"${P2ENJOY_TMP:-/tmp}/p2enjoy-seed-rejeu.log" 2>&1 \
 	&& ok "le seed se rejoue sans erreur sur une base déjà peuplée de cards" \
-	|| fail "le seed échoue au rejeu : la convergence n'est pas acquise"
+	|| fail "le seed échoue au rejeu : la convergence n'est pas acquise — fin du journal du seed : $(tail -n 4 "${P2ENJOY_TMP:-/tmp}/p2enjoy-seed-rejeu.log" | sed 's/\x1b\[[0-9;]*m//g' | tr '\n' ' ')"
 adresses_apres=$(psql_db -c "select string_agg(email_local_part, ',' order by id)
                                from public.cards
                               where id::text like '5eed0000-0000-4000-8000-0000000000c%';")

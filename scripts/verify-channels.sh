@@ -320,8 +320,11 @@ menage
 
 titre "4. Le seed est convergent"
 
-./supabase/seed/apply-seed.sh >/dev/null 2>&1 || fail "le seed a échoué"
-total=$(psql_db -c "select count(*) from public.channels where workspace_id = '$WS_SEED';")
+./supabase/seed/apply-seed.sh >"${P2ENJOY_TMP:-/tmp}/p2enjoy-seed-rejeu.log" 2>&1 \
+	|| fail "le seed a échoué — fin du journal du seed : $(tail -n 4 "${P2ENJOY_TMP:-/tmp}/p2enjoy-seed-rejeu.log" | sed 's/\x1b\[[0-9;]*m//g' | tr '\n' ' ')"
+# INC-339 (2) (docs/SPEC-test-harness.md §3.20 a) : les channels du workspace du seed sont NOMMÉS, non comptés — « Checklists » (CRM-068) a fait le neuvième.
+CHANNELS_SEED="annexes-2023,appels-offres,checklists,dossiers-2023,grands-comptes,inter-entreprises,maintenance,prospection,refonte"
+total=$(psql_db -c "select string_agg(slug, ',' order by slug) from public.channels where workspace_id = '$WS_SEED';")
 archives=$(psql_db -c "select count(*) from public.channels
                         where workspace_id = '$WS_SEED' and archived_at is not null;")
 tracks_porteurs=$(psql_db -c "select count(distinct track_id) from public.channels
@@ -346,7 +349,7 @@ enfant_vivant=$(psql_db -c "select count(*) from public.channels
                              where id = '5eed0000-0000-4000-8000-000000000037'
                                and deleted_at is not null;")
 
-[ "$total" = "8" ] && ok "huit channels, ni plus ni moins" || fail "channels : $total, attendu 8"
+[ "$total" = "$CHANNELS_SEED" ] && ok "neuf channels nommés, ni plus ni moins" || fail "channels : « $total », attendu « $CHANNELS_SEED »"
 [ "$archives" = "1" ] && ok "un channel archivé, pour rendre l'état démontrable" \
 	|| fail "channels archivés : $archives, attendu 1"
 [ "$corbeille" = "1" ] && ok "un channel en corbeille, son audit renseigné, sous un parent en corbeille" \
@@ -380,14 +383,15 @@ else
 	fail "ligne b — l'anonyme obtient $code et $(head -c 80 "$CORPS")"
 fi
 
-code=$(http GET "$API/rest/v1/channels?select=id" -H "apikey: $ANON_KEY" \
+code=$(http GET "$API/rest/v1/channels?select=slug&workspace_id=eq.$WS_SEED" -H "apikey: $ANON_KEY" \
 	-H "Authorization: Bearer $T_ADMIN")
 # RÉVISÉ PAR `CRM-077` : huit, l'archivé ET le mis en corbeille compris. La corbeille est une VUE,
 # non une frontière de confidentialité (docs/SPEC-corbeille.md §2.2) — c'est le filtre de la barre
 # d'onglets qui masque, et un administrateur doit pouvoir restaurer ce qu'il ne voit plus.
-[ "$(jq -r 'length' < "$CORPS")" = "8" ] \
-	&& ok "ligne c — l'administrateur lit les huit channels de son workspace" \
-	|| fail "ligne c — l'administrateur lit $(jq -r 'length' < "$CORPS") channels"
+# INC-339 (2) : lue DANS le workspace du seed — l'administratrice administre aussi « Studio Lumen » (§55), dont le channel est lu par la même route.
+[ "$(jq -r 'map(.slug) | sort | join(",")' < "$CORPS")" = "$CHANNELS_SEED" ] \
+	&& ok "ligne c — l'administrateur lit les neuf channels nommés de son workspace" \
+	|| fail "ligne c — l'administrateur lit « $(jq -r 'map(.slug) | sort | join(",")' < "$CORPS") »"
 
 code=$(http POST "$API/rest/v1/channels" -H "apikey: $ANON_KEY" \
 	-H "Authorization: Bearer $T_VIEWER" -H 'Content-Type: application/json' \

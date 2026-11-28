@@ -359,7 +359,8 @@ menage
 
 titre "4. Le seed est convergent"
 
-./supabase/seed/apply-seed.sh >/dev/null 2>&1 || fail "le seed a échoué"
+./supabase/seed/apply-seed.sh >"${P2ENJOY_TMP:-/tmp}/p2enjoy-seed-rejeu.log" 2>&1 \
+	|| fail "le seed a échoué — fin du journal du seed : $(tail -n 4 "${P2ENJOY_TMP:-/tmp}/p2enjoy-seed-rejeu.log" | sed 's/\x1b\[[0-9;]*m//g' | tr '\n' ' ')"
 
 # RÉVISÉ PAR `CRM-032` (mécanisme de la décision 51) : le workspace porte désormais **deux**
 # workflows — le global par défaut de cette unité, et la copie de portée `track` du §4.10. Le
