@@ -226,6 +226,29 @@ action ne la touche).
 - **Aucun couloir n'est une cible de dépôt** : on ne glisse pas une carte « dans » un couloir (le rangement d'une affaire à la main passe par la sélection, §7.4). Glisser une carte
   vers une autre colonne reste un déplacement d'étape ; la carte paraît ensuite dans le couloir que ses nouveaux attributs lui donnent.
 
+### 6.4 La tranche T2 en détail — précisions posées avant le code (2026-11-29, session `p2enjoy-crm-06`)
+
+*Ce qui suit ne révise rien du §6 : il fixe les choix que le §6 laissait à l'implémentation de T2.*
+
+- **Où se lisent les couloirs.** `useContenuBoard` émet `board_lanes` et `board_lane_assignment` **en même temps** que les quatre lectures du §7.2 du moteur (§5.3) ;
+  le board **attend** les six avant de se rendre (aucun saut). Une lecture de couloirs **en échec ne rend pas le board en erreur** : le board se rend **sans couloir**,
+  avec un bandeau (`role="status"`) « Les couloirs n'ont pas pu être lus » et un bouton « Réessayer » qui ne relit **que** les couloirs (§6.3).
+- **Un channel sans couloir se rend exactement comme avant** : la structure du DOM, les colonnes (`data-testid="colonne"`) et leurs en-têtes ne changent pas.
+- **Avec au moins un couloir**, le board se compose ainsi : **une rangée d'en-têtes de colonnes**, unique, collante (`data-testid="entete-colonnes"`, un `li` par étape : libellé, description, compteur et cumul de **toute la colonne**) ;
+  puis **une bande par couloir** (`data-testid="bande"`, `data-couloir=<id>`), précédée de « Hors couloir » (`data-testid="bande-hors-couloir"`) lorsqu'elle existe (§6.2). Dans une bande **dépliée**, une cellule par étape
+  (`data-testid="colonne"`, `data-etape`, `data-bande`) ne porte que les cartes **du couloir** à cette étape, et reste une **cible de dépôt** de cette étape (la bande ne décide pas de l'étape : §6.3, dernier point).
+- **L'en-tête d'une bande** : le bouton replier / déplier (`aria-expanded`, `aria-controls` désignant la zone des cellules, nom accessible « Replier le couloir X » / « Déplier le couloir X »), le nom, le nombre d'affaires
+  **visibles** de la bande (sommeil compris, comme le board), l'icône de nature (`Filter` règle, `ListChecks` sélection) et `Link2` si le couloir est importé. Un couloir **vide** dit « Aucune affaire dans ce couloir » dans sa zone.
+  L'en-tête est **collant horizontalement** (`sticky left-0`) : sous le palier large, il reste visible quand le board défile.
+- **Replier.** Qui peut écrire les affaires du channel (la capacité du bloc, `useRefus`) **replie pour tout le monde** par `lane_set_collapsed` — optimiste, retour arrière si la base refuse. Qui ne le peut pas **déplie pour sa session
+  seule** : `sessionStorage`, clé `p2enjoy-crm.couloirs.<channel>`, la liste des couloirs dépliés à la main (catégorie 2 de `CLAUDE.md` §11, rien de persistant) ; l'état partagé n'est pas touché. Le focus reste sur le bouton ;
+  l'annonce `role="status"` dit « Couloir replié » ou « Couloir déplié ».
+- **Les affaires d'un couloir** viennent de `board_lane_assignment` (une réponse, celle de la base) : la carte ne **calcule** jamais son couloir. Une carte absente de la réponse (créée depuis la lecture) est **hors couloir** jusqu'à la relecture ; le
+  déplacement d'étape optimiste **garde** la carte dans son couloir (l'appartenance ne change que par la relecture), et la relecture suit chaque geste qui peut la changer (déplacement d'étape, création, sommeil).
+- **Textes** : clés `lanes.*` de `webapp/src/i18n/fr.ts`, jamais en dur. **Design system** : section nouvelle `docs/DESIGN_SYSTEM.md` §5.118.
+- **Preuves de T2** : unitaires (`couloirs.test.ts`, `Board.test.tsx` étendu), E2E souris et clavier sur un channel qui porte des couloirs (`e2e/ui/couloirs-board.spec.ts`), captures aux quatre paliers observées. **Le jeu de démonstration** (§10, `docs/SPEC-seed.md` §59) est la tranche T4 :
+  d'ici là, les preuves de T2 **créent leurs couloirs par les fonctions du §5.2** sur un channel que d'autres preuves n'emploient pas, et les retirent à la fin.
+
 ## 7. Créer, modifier, ranger : les gestes de l'écran
 
 ### 7.1 Le menu du board
