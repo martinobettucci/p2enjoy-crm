@@ -30,7 +30,9 @@
 //     identifiant — jamais par prédicat métier (décision 108). Sans quoi le seed serait durablement
 //     faux pour les scénarios suivants, et l'ordre d'exécution deviendrait significatif.
 
+import { execFileSync } from 'node:child_process'
 import { lireLignesAffaire, patcherAffaire } from '../affaire'
+import { conteneur } from '../conteneur'
 import { expect, test, type APIRequestContext } from '@playwright/test'
 import { enTetesAnonymes, enTetesAuthentifies, enTetesService, jetonDe } from './jetons'
 import { corpsParRattachement } from './rattachements'
@@ -132,17 +134,36 @@ async function remettre(requete: APIRequestContext, id: string, avant: Card): Pr
 }
 
 /**
- * INC-142 c (docs/INCONSISTENCY_REPORT.md) — entrer dans une étape ajoute à l'affaire les points de checklist de cette étape, et la remise d'étape
- * ci-dessus ne les retire pas : `…0c3` en sortait avec un point « Proposition envoyée » de plus (mesuré par `scripts/mesurer-residus.sh autour`). La clé
- * de service est le seul chemin qui retire un point d'étape ; elle ne retire ici que ceux que CE fichier a fait naître (créés depuis son chargement).
+ * INC-142 c (docs/INCONSISTENCY_REPORT.md) — entrer dans une étape ajoute à l'affaire les points de checklist de cette étape, et la remise d'étape ci-dessus ne les
+ * retire pas : `…0c3` en sortait avec un point « Proposition envoyée » de plus (mesuré par `scripts/mesurer-residus.sh autour`).
+ *
+ * **LA CLÉ DE SERVICE NE LES RETIRE PAS** (rouverte le 2026-11-28) : le trigger `card_checklist_items_refuse_delete` (migration 0125) lève `step_item_locked` pour tout
+ * `DELETE` direct d'un point d'étape — `pg_trigger_depth() <= 1` —, quel que soit le rôle ; PostgREST rend 400. Le seul chemin de remise est donc `psql` sous
+ * `session_replication_role = replica`, dans une transaction (le trigger d'origine ne s'y déclenche pas ; précédent : `supabase/tests/0189_*.test.sql`). Il est CIBLÉ — cette
+ * card, des points d'étape, créés depuis le chargement de ce fichier — et il **constate** sa réussite : les points ajoutés relus après la remise sont zéro.
  */
 const DEBUT_DE_LA_SPEC = new Date().toISOString()
-async function retirerLesPointsAjoutes(requete: APIRequestContext, id: string): Promise<void> {
-	const reponse = await requete.delete(
-		`/rest/v1/card_checklist_items?card_id=eq.${id}&step_item_id=not.is.null&created_at=gte.${encodeURIComponent(DEBUT_DE_LA_SPEC)}`,
+const FORME_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+async function pointsAjoutesA(requete: APIRequestContext, id: string): Promise<string[]> {
+	const reponse = await requete.get(
+		`/rest/v1/card_checklist_items?select=id&card_id=eq.${id}&step_item_id=not.is.null&created_at=gte.${encodeURIComponent(DEBUT_DE_LA_SPEC)}`,
 		{ headers: enTetesService() },
 	)
-	expect([200, 204], `les points d'étape ajoutés à ${id} se retirent par la clé de service`).toContain(reponse.status())
+	expect(reponse.status(), `lecture des points d'étape ajoutés à ${id}`).toBe(200)
+	return ((await reponse.json()) as { id: string }[]).map((ligne) => ligne.id)
+}
+async function retirerLesPointsAjoutes(requete: APIRequestContext, id: string): Promise<void> {
+	expect(FORME_UUID.test(id), `${id} est un identifiant d'affaire`).toBe(true)
+	if ((await pointsAjoutesA(requete, id)).length === 0) return
+	execFileSync(
+		'docker',
+		[
+			'exec', '-i', conteneur('db'), 'psql', '-U', 'postgres', '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-qtA', '-c',
+			`begin; set local session_replication_role = replica; delete from public.card_checklist_items where card_id = '${id}' and step_item_id is not null and created_at >= '${DEBUT_DE_LA_SPEC}'; commit;`,
+		],
+		{ encoding: 'utf8' },
+	)
+	expect(await pointsAjoutesA(requete, id), `les points d'étape ajoutés à ${id} ont disparu après la remise`).toEqual([])
 }
 
 /** Appelle `move_card` avec un jeton donné. */

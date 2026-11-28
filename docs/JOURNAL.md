@@ -42861,3 +42861,7 @@ Connecteur MCP : sans objet (outillage de développement).
 ### décision 1013 — `INC-142` c rouverte : ma preuve du 2026-11-26 était fausse
 
 *2026-11-28, session `p2enjoy-crm-dd`, sur la remontée de la session de livraison (`move-card.spec.ts:257` rouge, `400` à la remise).* **Cause** : le trigger `card_checklist_items_refuse_delete` interdit à tous, clé de service comprise, de supprimer un point d'étape (`step_item_locked`) ; ma remise par `DELETE` REST rendait `400`. **Pourquoi je ne l'avais pas vu** : la « remise à l'état d'avant » de la base avait elle-même échoué (même trigger, sortie tronquée par `tail`) — le point restait, rien n'était créé, le `DELETE` ne trouvait aucune ligne. **Décision** : la remise passe par `psql` sous `session_replication_role = replica`, dans une transaction, ciblée, et elle constate sa propre réussite ; la preuve compte les points de la card avant, pendant et après. **Leçon** (à appliquer à toute preuve qui suppose un état de départ) : constater l'état de départ, ne pas le supposer ; ne jamais tronquer la sortie d'une étape dont la réussite conditionne la preuve.
+
+### décision 1013 — fermeture
+
+*2026-11-28, session `p2enjoy-crm-dd`.* **Vérifié** sous verrou : points d'étape de la card `…0c3` comptés **avant** (3, dont le résidu), après retrait (2, constaté), après l'ancienne spec (3 : rouge, `400` à la remise), après remise (2, constaté), après la nouvelle spec (2) ; nouvelle spec 26 verts, `autour` : « Aucun résidu ». Le correctif est le seul fichier `e2e/api/move-card.spec.ts`.
