@@ -21198,8 +21198,7 @@ le simulateur ; seed ; captures observées ; manuel ; contrat. La campagne compl
 
 *Diagnostic seul : établir pourquoi le runtime des fonctions avorte la connexion (`connection aborted`) et rendre le constat, les remèdes et leurs compromis, sans modifier le produit ni l'infrastructure. Fiches INC-311, INC-292 ; décision 686. Connecteur MCP : sans objet.*
 
-- [@] **Diagnostic INC-311 / INC-292** : constat horodaté (journaux Kong et fonctions), reproduction déterministe sur `functions:9000` puis par Kong, remèdes avec compromis, effet sur la production.
-  *Prise en charge : session interactive 4891a451 (p2enjoy-crm-7a) depuis 2026-11-26 07:14 UTC — état avant : [ ] ; confiée par la session de livraison (11)*
+- [x] **Diagnostic INC-311 / INC-292 rendu** (décision 1017) : le `503` est une course du runtime (v1.74.2, `oneshot`) à 3,3 × 10⁻⁴ par appel ; aucun réglage ni version plus récente ne le supprime ; `per_request` coupe 24,7 % des connexions sous charge. Recommandation : reprise unique côté webapp de `session/prolonger` (filet), pratique de campagne (rejouer seul), signalement en amont ; aucun changement de runtime ni de production. La reprise côté webapp, si le responsable la retient, est une unité à spécifier.
 
 - [ ] **INC-374 — la décision 1009 (7), « une migration nouvelle pose ce qui manque à la `0106`, la `0125` et la `0132` », ne peut pas faire converger leur rejeu** : arbitrage du responsable demandé (fiche `INC-374`) ; aucun code avant.
 
