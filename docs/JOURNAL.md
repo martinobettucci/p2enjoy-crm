@@ -42865,3 +42865,7 @@ Connecteur MCP : sans objet (outillage de développement).
 ### décision 1013 — fermeture
 
 *2026-11-28, session `p2enjoy-crm-dd`.* **Vérifié** sous verrou : points d'étape de la card `…0c3` comptés **avant** (3, dont le résidu), après retrait (2, constaté), après l'ancienne spec (3 : rouge, `400` à la remise), après remise (2, constaté), après la nouvelle spec (2) ; nouvelle spec 26 verts, `autour` : « Aucun résidu ». Le correctif est le seul fichier `e2e/api/move-card.spec.ts`.
+
+### décision 1014 — `./runDev.sh` échoué sur une pile dégradée : un cas voisin d'`INC-298`, atténué par `INC-375`, non traité
+
+*2026-11-28, session `p2enjoy-crm-dd`, sur le constat de la session de livraison ; lecture de son journal, aucune pile employée.* **Établi** par le journal (`/var/tmp/p2enjoy-crm-livraison/rundev.log`) : `db` revenue saine, `storage` encore `unhealthy` de la panne, `docker compose up --wait` échoue sur-le-champ (« dependency failed to start: container … is unhealthy »). **Pas la famille d'`INC-298` / `INC-312`** (catch-all de Kong après une reconstruction ; délai de reprise du worker contre l'attente du seed). **Décision** : consigné dans la fiche d'`INC-298`, sans code : `INC-375` retire le scénario du redémarrage de la machine ; le cas d'une pile partiellement levée n'est pas mesuré. **Rejeté** : écrire une parade (relancer la base, attendre, redémarrer les dépendants) pour une occurrence qui n'a plus lieu par le chemin qui l'a produite.
