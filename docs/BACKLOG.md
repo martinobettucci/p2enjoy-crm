@@ -21208,3 +21208,11 @@ le simulateur ; seed ; captures observées ; manuel ; contrat. La campagne compl
 *Prise en charge : p2enjoy-crm-dd (session interactive 152dd27d) depuis 2026-11-28 18:54 UTC — état avant : [ ] ; documents d'abord (gel de livraison), le code avec l'accord de la session de livraison, **avant** le Lot G.*
 
 - [x] **INC-375 — `docker-compose.dev.yml` pose `restart: "no"` pour chacun des 21 services ; `scripts/verify-restart.sh` le prouve sur la configuration résolue ; README et DAT §13** : rouge avant (17 services fautifs), vert après et sur une surcouche mutée.
+
+## Correctif — INC-311 (a) : la prolongation de session est reprise une fois après une perte de transport (décision 1018, demandé par la session de livraison, 2026-11-28)
+
+*Un `503` vide du runtime des fonctions (course à la suppression du worker, 3,3 × 10⁻⁴ par appel, décision 1017) met fin à la session à la restauration au chargement. Spécification : `docs/SPEC-session-sso.md` §8.4 bis ; règle de triage : `docs/SPEC-test-harness.md` §3.22 ; fiche INC-311. Connecteur MCP : sans objet (le connecteur n'appelle pas la fonction `session`).*
+
+- [@] **INC-311 a — reprise unique et idempotente de `session/prolonger`** (`webapp/src/lib/session.ts`) ; test unitaire, E2E qui force un `503` unique par route Playwright ; `scripts/mesurer-perte-session.sh` (boucle de reproduction, à la main) ; règle de triage de campagne.
+  *Prise en charge : session interactive 4891a451 (p2enjoy-crm-06, ex-7a) depuis 2026-11-28 20:59 UTC — état avant : [ ] ; confiée par la session de livraison (c2)*
+
