@@ -21234,3 +21234,10 @@ le simulateur ; seed ; captures observées ; manuel ; contrat. La campagne compl
 
 - [x] **INC-133, INC-211, INC-246, INC-275, INC-320, INC-342 closes** (décision 1023) : INC-275 corrigée (`e2e/api/commentaires.spec.ts`, rouge avant 3/3 par injection d'un canari tardif, vert après 3/3) ; INC-211 non reproduite en série (58 contrôles) ; INC-320 et INC-342 rejouées (31/31 : treize preuves `connecteur-*` et `plateforme-mcp` dans l'ordre) ; INC-133 sans objet depuis INC-368 ; INC-246 absorbée par INC-310.
 
+## Tri — l'état réel de `docs/BACKLOG.md` : cases `[ ]`, `[~]`, `[@]` et `[P]` (demandé par la session de livraison, 2026-11-28)
+
+*Relever chaque case non soldée, d'après le code, le journal et le registre : faite et prouvée (état réel et preuve), vivante (porteuse, prochaine étape), `[P]` (le geste du responsable en production), obsolète (pourquoi, sans suppression) ; rendre la liste des vraiment vivantes — produit, outillage, responsable. Documents seuls ; ni `CRM-130` (dd), ni `INC-286` (30). Connecteur MCP : sans objet.*
+
+- [@] **Relevé de `docs/BACKLOG.md`**.
+  *Prise en charge : session interactive 4891a451 (p2enjoy-crm-06, ex-7a) depuis 2026-11-28 22:25 UTC — état avant : [ ] ; confiée par la session de livraison (c2)*
+
