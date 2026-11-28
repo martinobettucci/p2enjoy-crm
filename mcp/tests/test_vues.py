@@ -128,15 +128,15 @@ def test_une_vue_en_clair_et_l_ordre_de_la_vue_liste() -> None:
 
 async def test_crm_view_list_est_une_consultation_ancree_au_channel(monde: Monde) -> None:
     declaration = monde.moteur.declarations["crm_view_list"]
-    assert (declaration.famille, declaration.action, declaration.espace) == ("affaires", "consulter", "channel:channel_id")
+    assert (declaration.famille, declaration.action, declaration.espace) == ("cards", "read", "channel:channel_id")
     assert "crm_view_list" not in await monde.outils()
-    monde.ouvrir(("affaires", "consulter"))
+    monde.ouvrir(("cards", "read"))
     outil = (await monde.outils())["crm_view_list"]
     assert outil.annotations.read_only_hint
 
 
 async def test_crm_view_list_rend_les_vues_en_clair(monde: Monde) -> None:
-    monde.ouvrir(("affaires", "consulter"))
+    monde.ouvrir(("cards", "read"))
     rendu = await monde.appel("crm_view_list", {"channel_id": CHANNEL_A})
     assert [(v["name"], v["visibility"], v["filters"]["step"], v["filters"]["label"]) for v in rendu["views"]] == [
         ("Mes négociations", "private", "Négociation", None),
@@ -146,7 +146,7 @@ async def test_crm_view_list_rend_les_vues_en_clair(monde: Monde) -> None:
 
 
 async def test_crm_card_list_applique_la_vue_comme_la_vue_liste(monde: Monde) -> None:
-    monde.ouvrir(("affaires", "consulter"))
+    monde.ouvrir(("cards", "read"))
     rendu = await monde.appel("crm_card_list", {"workspace": ESPACE_A, "view": "mes négociations"})
     assert rendu["view"] == {"id": "v-1", "name": "Mes négociations"}
     envoye = monde.simule.lecture("card_placements")
@@ -159,7 +159,7 @@ async def test_crm_card_list_applique_la_vue_comme_la_vue_liste(monde: Monde) ->
 
 
 async def test_les_arguments_de_l_appel_l_emportent_sur_la_vue(monde: Monde) -> None:
-    monde.ouvrir(("affaires", "consulter"))
+    monde.ouvrir(("cards", "read"))
     await monde.appel(
         "crm_card_list", {"workspace": ESPACE_A, "view": "Mes négociations", "step": "Relance", "query": "erp", "include_snoozed": False}
     )
@@ -170,7 +170,7 @@ async def test_les_arguments_de_l_appel_l_emportent_sur_la_vue(monde: Monde) -> 
 
 
 async def test_l_etiquette_d_une_vue_et_une_etape_disparue_ignoree(monde: Monde) -> None:
-    monde.ouvrir(("affaires", "consulter"))
+    monde.ouvrir(("cards", "read"))
     await monde.appel("crm_card_list", {"workspace": ESPACE_A, "view": "Secteur public"})
     envoye = monde.simule.lecture("card_placements")
     assert envoye["affaire.filtre.label_id"] == f"eq.{ETIQUETTE}"
@@ -180,7 +180,7 @@ async def test_l_etiquette_d_une_vue_et_une_etape_disparue_ignoree(monde: Monde)
 
 
 async def test_une_vue_inconnue_est_refusee_avant_toute_lecture_des_affaires(monde: Monde) -> None:
-    monde.ouvrir(("affaires", "consulter"))
+    monde.ouvrir(("cards", "read"))
     with pytest.raises(ToolError, match="No saved view named 'Revue du lundi'"):
         await monde.appel("crm_card_list", {"workspace": ESPACE_A, "view": "Revue du lundi"})
     assert not [n for n, _ in monde.simule.lectures if n == "card_placements"]

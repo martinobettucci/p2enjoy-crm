@@ -182,7 +182,7 @@ async def monde():
     await m.crm.fermer()
 
 
-TOUT = tuple(("structure", a) for a in ("consulter", "ajouter", "modifier", "supprimer"))
+TOUT = tuple(("structure", a) for a in ("read", "create", "update", "delete"))
 
 
 # RÉVISÉ par `CRM-134` T2 : douze outils devenus treize ; `crm_channel_archive` porte `destructiveHint` (§9.1).
@@ -199,16 +199,16 @@ async def test_les_douze_outils_et_leurs_annotations(monde: Monde) -> None:
 
 
 async def test_crm159_la_recherche_rend_les_mails_masques_la_ou_la_messagerie_s_ouvre(monde: Monde) -> None:
-    monde.ouvrir(("affaires", "consulter"))
+    monde.ouvrir(("cards", "read"))
     lu = await monde.appel("crm_search", {"query": "erp"})
     assert "hidden_mails" not in lu, "sans la messagerie, rien n'est dit des mails"
-    monde.ouvrir(("messagerie", "consulter"))
+    monde.ouvrir(("mail", "read"))
     lu = await monde.appel("crm_search", {"query": "erp"})
     assert lu["hidden_mails"] == [{"label_id": "p-spam", "label_name": "Spam", "count": 2}]
 
 
 async def test_crm159_un_compte_illisible_ne_fait_pas_echouer_la_recherche(monde: Monde) -> None:
-    monde.ouvrir(("affaires", "consulter"), ("messagerie", "consulter"))
+    monde.ouvrir(("cards", "read"), ("mail", "read"))
     monde.simule.masques_en_panne = True
     lu = await monde.appel("crm_search", {"query": "erp"})
     assert [r["kind"] for r in lu["results"]] == ["affaire", "message"]
@@ -216,14 +216,14 @@ async def test_crm159_un_compte_illisible_ne_fait_pas_echouer_la_recherche(monde
 
 
 async def test_la_recherche_ne_rend_que_les_familles_que_la_matrice_ouvre(monde: Monde) -> None:
-    monde.ouvrir(("structure", "consulter"), ("affaires", "consulter"))
+    monde.ouvrir(("structure", "read"), ("cards", "read"))
     resultats = (await monde.appel("crm_search", {"query": "erp"}))["results"]
     assert [r["kind"] for r in resultats] == ["affaire"]
-    monde.ouvrir(("contacts", "consulter"), ("messagerie", "consulter"))
+    monde.ouvrir(("contacts", "read"), ("mail", "read"))
     resultats = (await monde.appel("crm_search", {"query": "erp"}))["results"]
     assert [r["kind"] for r in resultats] == ["affaire", "contact", "message"]
     # `CRM-114` (décision 666) : une organisation suit sa famille, et `contacts` ne l'ouvre plus.
-    monde.ouvrir(("organizations", "consulter"))
+    monde.ouvrir(("organizations", "read"))
     resultats = (await monde.appel("crm_search", {"query": "erp"}))["results"]
     assert [r["kind"] for r in resultats] == ["affaire", "contact", "organisation", "message"]
 
@@ -300,10 +300,10 @@ def test_les_refus_de_contrainte_sont_nommes() -> None:
 
 async def test_archiver_un_channel_ecrit_archived_at_sous_la_case_supprimer(monde: Monde) -> None:
     declaration = monde.moteur.declarations["crm_channel_archive"]
-    assert (declaration.famille, declaration.action, declaration.espace) == ("structure", "supprimer", "channel:channel_id")
-    monde.ouvrir(("structure", "consulter"))
+    assert (declaration.famille, declaration.action, declaration.espace) == ("structure", "delete", "channel:channel_id")
+    monde.ouvrir(("structure", "read"))
     assert "crm_channel_archive" not in await monde.outils()
-    monde.ouvrir(("structure", "supprimer"))
+    monde.ouvrir(("structure", "delete"))
     outil = (await monde.outils())["crm_channel_archive"]
     assert outil.annotations.destructive_hint
     resultat = await monde.appel("crm_channel_archive", {"channel_id": CHANNEL_A})
@@ -314,7 +314,7 @@ async def test_archiver_un_channel_ecrit_archived_at_sous_la_case_supprimer(mond
 
 
 async def test_desarchiver_ecrit_null_et_un_etat_deja_atteint_n_est_pas_reecrit(monde: Monde) -> None:
-    monde.ouvrir(("structure", "supprimer"))
+    monde.ouvrir(("structure", "delete"))
     resultat = await monde.appel("crm_channel_archive", {"channel_id": CHANNEL_A, "archived": False})
     assert resultat["archived"] is False and "already active" in resultat["note"]
     assert monde.simule.ecritures == []
@@ -326,7 +326,7 @@ async def test_desarchiver_ecrit_null_et_un_etat_deja_atteint_n_est_pas_reecrit(
 
 
 async def test_zero_ligne_a_l_archivage_est_le_refus_reserve_aux_administrateurs(monde: Monde) -> None:
-    monde.ouvrir(("structure", "supprimer"))
+    monde.ouvrir(("structure", "delete"))
     monde.simule.forcee = (200, [])
     with pytest.raises(ToolError, match="reserved to the administrators"):
         await monde.appel("crm_channel_archive", {"channel_id": CHANNEL_A})

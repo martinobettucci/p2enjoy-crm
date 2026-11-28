@@ -7,7 +7,7 @@
 #       docs/SPEC-change-channel-workflow.md §2 (le mapping exhaustif, aucune source devinée), §3 (les refus), §5 (la
 #       perte explicite des réponses)
 # @spec CRM-150 (docs/BACKLOG.md) — tranche T1 : les refus que l'outil fait lui-même sont des `RefusArgument`, journalisés
-#       `refus_crm` (docs/SPEC-mcp.md §9.3, décision 933)
+#       `crm_denied` (docs/SPEC-mcp.md §9.3, décision 933)
 """Les gestes de l'en-tête d'un workflow, et le changement de workflow d'un channel, sous l'identité de la personne.
 
 Chaque outil fait ce que l'écran fait pour le même geste — `entete-workflow.ts` et `changement-workflow-channel.ts` de la
@@ -148,7 +148,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_workflow_update,
-        Declaration(famille="workflows", action="modifier", espace="workflow:workflow_id"),
+        Declaration(famille="workflows", action="update", espace="workflow:workflow_id"),
         titre="Rename a workflow, or make it the default",
         description=(
             "Renames a workflow, and/or makes it the workspace's default workflow (the one proposed first when a channel "
@@ -201,7 +201,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_channel_workflow_change,
-        Declaration(famille="workflows", action="modifier", espace="channel:channel_id", autres=("workflow:workflow_id",)),
+        Declaration(famille="workflows", action="update", espace="channel:channel_id", autres=("workflow:workflow_id",)),
         titre="Change the workflow of a channel",
         description=(
             "Moves a channel, and every affaire in it, to another workflow at once, as the « Changer de workflow » panel "
@@ -239,7 +239,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_workflow_copy_to_track,
-        Declaration(famille="workflows", action="ajouter", espace="workflow:workflow_id", autres=("track:track_id",)),
+        Declaration(famille="workflows", action="create", espace="workflow:workflow_id", autres=("track:track_id",)),
         titre="Copy a workflow to a track",
         description=(
             "Copies a global workflow — steps, moves, form, visibility and requirements — into a workflow of one track, "
@@ -272,7 +272,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_workflow_archive,
-        Declaration(famille="workflows", action="supprimer", espace="workflow:workflow_id"),
+        Declaration(famille="workflows", action="delete", espace="workflow:workflow_id"),
         titre="Archive a workflow",
         description=(
             "Archives a workflow: no channel can choose it any more; its structure and versions are kept. The CRM refuses "

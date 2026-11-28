@@ -1,7 +1,7 @@
 // @spec CRM-103 (docs/BACKLOG.md) — tranche T2 : la fiche d'un utilisateur pour le connecteur, et sa matrice
 // @spec docs/SPEC-mcp.md §8.1 (fiche de tout utilisateur, venu ou non ; sélecteur d'espace dans l'adresse ; rôle dans le
 //       CRM et « pas membre » ; superadministrateur qui franchit la matrice ; enregistrement de la matrice entière), §8.2
-//       (`mcp_compte`, `mcp_poser_droits`, refus), §6.1 (familles et actions) ; docs/DESIGN_SYSTEM.md §5.56 (onglet
+//       (`mcp_account`, `mcp_set_grants`, refus), §6.1 (familles et actions) ; docs/DESIGN_SYSTEM.md §5.56 (onglet
 //       « Connecteur MCP », fiche), §5.29 ter et §5.59 (capacité rendue par la base, jamais un rôle lu), §5.34
 //       (commande d'enregistrement unique), §5.7 bis (case de 24 px), §5.15 (nom accessible famille ET action), §5.8
 // @spec Arbitrages A2 (le droit effectif est l'intersection de la matrice et du CRM), A5 et D9 (un compte sans profil n'a

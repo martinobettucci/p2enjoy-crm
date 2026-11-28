@@ -91,7 +91,7 @@ l'amorçage redeviendrait alors possible ; `plateforme_journal` garde la trace d
   - `public.ouvrir_session_serveur` et `public.renouveler_session_serveur`, qui reçoivent un
     paramètre de plus, `p_superadmins_initiaux text[] default '{}'`, et l'appellent **avant**
     l'admission ;
-  - `public.mcp_inscrire_compte` (`docs/SPEC-mcp.md` §7), au retour du SSO du mandataire.
+  - `public.mcp_register_account` (`docs/SPEC-mcp.md` §7), au retour du SSO du mandataire.
 - **D'où vient la liste.** Le worker `session` la reçoit de `main/environnement.ts`, qui la remet à
   ce seul worker, et la passe à l'appel. Le service `mcp` la lit dans son propre environnement. La
   base ne lit aucune variable d'environnement.
@@ -258,7 +258,7 @@ administrateur (décision 593) : l'écran l'affiche comme telle (§7.3).
 | `plateforme_superadmins() returns table(sub, nom, accorde_par_nom, accorde_le)` | Les superadministrateurs **en base**. Les porteurs d'`admin` LeLabs n'y figurent pas : le CRM ne les connaît que par leur jeton (§10) |
 | `plateforme_poser_superadmin(p_user uuid, p_actif boolean) returns void` | Accorde le drapeau (profil exigé) ou le retire. La **dernière** ligne ne se retire pas (`dernier_superadministrateur`), même par un porteur d'`admin` LeLabs : la plateforme garde toujours un superadministrateur en base, indépendant du SSO. Journal : `superadmin_accorde` ou `superadmin_retire` |
 | `plateforme_journal_liste(p_avant bigint default null, p_limite int default 50) returns table(id, acteur_nom, geste, workspace_id, cible, cree_le)` | Le journal, pagination par curseur, le plus récent d'abord, borné à 200 |
-| `plateforme_utilisateurs(p_recherche text default null, p_limite int default 200) returns table(id, nom, cree_le, superadmin, espaces, connecteur_derniere_activite)` | **T6, arbitrage A6 (2026-10-21).** Les utilisateurs du CRM, c'est-à-dire les profils, filtrés par nom comme `plateforme_profils` (sans accent, métacaractères échappés), dans l'ordre des noms, bornés à 200. `espaces` est un tableau JSON `[{"slug", "nom", "role"}]` des appartenances, dans l'ordre des noms d'espace ; `connecteur_derniere_activite` vient de `mcp_comptes`, nulle pour qui n'est jamais venu au connecteur. Lecture seule, rien n'est journalisé. Migration propre à T6, prochain numéro libre au moment de l'écrire |
+| `plateforme_utilisateurs(p_recherche text default null, p_limite int default 200) returns table(id, nom, cree_le, superadmin, espaces, connecteur_derniere_activite)` | **T6, arbitrage A6 (2026-10-21).** Les utilisateurs du CRM, c'est-à-dire les profils, filtrés par nom comme `plateforme_profils` (sans accent, métacaractères échappés), dans l'ordre des noms, bornés à 200. `espaces` est un tableau JSON `[{"slug", "nom", "role"}]` des appartenances, dans l'ordre des noms d'espace ; `connecteur_derniere_activite` vient de `mcp_accounts`, nulle pour qui n'est jamais venu au connecteur. Lecture seule, rien n'est journalisé. Migration propre à T6, prochain numéro libre au moment de l'écrire |
 
 ## 7. L'écran `/plateforme`
 

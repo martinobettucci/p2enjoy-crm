@@ -25,9 +25,9 @@ CARD_P2ENJOY = "5eed0000-0000-4000-8000-0000000000c1"
 CORPS = "Preuve d'intégration CRM-161 T4."
 LIBELLE_IDENTITE = "preuve-161-t4"
 CASES = [
-    ("messagerie", "consulter"), ("messagerie", "ajouter"), ("messagerie", "supprimer"), ("affaires", "consulter"),
-    ("structure", "consulter"),
-    ("contacts", "consulter"), ("organizations", "consulter"),
+    ("mail", "read"), ("mail", "create"), ("mail", "delete"), ("cards", "read"),
+    ("structure", "read"),
+    ("contacts", "read"), ("organizations", "read"),
 ]
 
 
@@ -48,22 +48,22 @@ async def _poser(espaces: list[str]) -> list[tuple[str, str, str]]:
     """Les cases de la preuve que Camille n'a pas déjà dans chaque espace ; rendues pour être retirées."""
     posees: list[tuple[str, str, str]] = []
     for espace in espaces:
-        tenues = (await _service("GET", "/mcp_droits", params={
-            "sub": f"eq.{CAMILLE[1]}", "workspace_id": f"eq.{espace}", "select": "famille,action"})).json()
-        deja = {(d["famille"], d["action"]) for d in tenues}
+        tenues = (await _service("GET", "/mcp_grants", params={
+            "sub": f"eq.{CAMILLE[1]}", "workspace_id": f"eq.{espace}", "select": "family,action"})).json()
+        deja = {(d["family"], d["action"]) for d in tenues}
         for famille, action in CASES:
             if (famille, action) not in deja:
                 posees.append((espace, famille, action))
     if posees:
-        lignes = [{"sub": CAMILLE[1], "workspace_id": e, "famille": f, "action": a} for e, f, a in posees]
-        assert (await _service("POST", "/mcp_droits", json=lignes)).status_code == 201
+        lignes = [{"sub": CAMILLE[1], "workspace_id": e, "family": f, "action": a} for e, f, a in posees]
+        assert (await _service("POST", "/mcp_grants", json=lignes)).status_code == 201
     return posees
 
 
 async def _retirer(posees: list[tuple[str, str, str]]) -> None:
     for espace, famille, action in posees:
-        await _service("DELETE", "/mcp_droits", params={
-            "sub": f"eq.{CAMILLE[1]}", "workspace_id": f"eq.{espace}", "famille": f"eq.{famille}", "action": f"eq.{action}"})
+        await _service("DELETE", "/mcp_grants", params={
+            "sub": f"eq.{CAMILLE[1]}", "workspace_id": f"eq.{espace}", "family": f"eq.{famille}", "action": f"eq.{action}"})
 
 
 async def _nettoyer() -> None:

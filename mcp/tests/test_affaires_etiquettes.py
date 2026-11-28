@@ -89,7 +89,7 @@ async def monde():
     await m.crm.fermer()
 
 
-TOUT = (("affaires", "consulter"), ("affaires", "modifier"))
+TOUT = (("cards", "read"), ("cards", "update"))
 
 
 def test_les_etiquettes_d_une_ligne_triees_par_nom_l_illisible_ecartee() -> None:
@@ -114,10 +114,10 @@ def test_resoudre_les_noms_a_la_casse_pres_et_refuser_avant_ecriture() -> None:
 
 async def test_l_outil_modifier_sans_destruction_ferme_sans_la_case(monde: Monde) -> None:
     declaration = monde.moteur.declarations["crm_card_label_set"]
-    assert (declaration.famille, declaration.action, declaration.espace) == ("affaires", "modifier", "card:card_id")
-    monde.ouvrir(("affaires", "consulter"))
+    assert (declaration.famille, declaration.action, declaration.espace) == ("cards", "update", "card:card_id")
+    monde.ouvrir(("cards", "read"))
     assert "crm_card_label_set" not in await monde.outils()
-    monde.ouvrir(("affaires", "modifier"))
+    monde.ouvrir(("cards", "update"))
     outil = (await monde.outils())["crm_card_label_set"]
     assert not outil.annotations.destructive_hint and not outil.annotations.read_only_hint
 

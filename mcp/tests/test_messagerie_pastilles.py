@@ -59,7 +59,7 @@ class CrmPastilles(CrmMessagerie):
 class MondePastilles(Monde):
     def __init__(self) -> None:
         super().__init__(CrmPastilles(), (messagerie_pastilles,))
-        self.simule.droits |= {("sujet-thomas", ESPACE_A, "messagerie", "modifier")}
+        self.simule.droits |= {("sujet-thomas", ESPACE_A, "mail", "update")}
 
 
 @pytest.fixture
@@ -85,9 +85,9 @@ def test_l_ordre_et_les_poses() -> None:
 async def test_les_declarations(monde: MondePastilles) -> None:
     liste = monde.moteur.declarations["crm_mail_label_list"]
     pose = monde.moteur.declarations["crm_mail_label_set"]
-    assert (liste.famille, liste.action, liste.espace) == ("messagerie", "consulter", "workspace:workspace")
+    assert (liste.famille, liste.action, liste.espace) == ("mail", "read", "workspace:workspace")
     assert (pose.famille, pose.action, pose.espace, pose.autres) == (
-        "messagerie", "modifier", "message:message_id", ("mail_label:label_id",)
+        "mail", "update", "message:message_id", ("mail_label:label_id",)
     )
     # Décision 924 : l'assistant juge seul — aucun outil ne demande une réévaluation au LLM du CRM.
     assert not any("reevaluat" in n or "evaluate" in n for n in monde.moteur.declarations)
@@ -158,7 +158,7 @@ async def test_les_refus_nommes(monde: MondePastilles, statut: int, corps: dict[
 
 
 async def test_la_matrice_ferme_la_pose_sans_la_case_modifier(monde: MondePastilles) -> None:
-    monde.simule.droits.discard(("sujet-thomas", ESPACE_A, "messagerie", "modifier"))
+    monde.simule.droits.discard(("sujet-thomas", ESPACE_A, "mail", "update"))
     with pytest.raises(ToolError):
         await monde.appel("crm_mail_label_set", {"message_id": MESSAGE_TEXTE, "label_id": PASTILLE_LEAD})
     assert monde.simule.poses_demandees == []

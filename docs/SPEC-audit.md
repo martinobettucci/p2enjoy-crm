@@ -5,7 +5,7 @@ Contrat exécutable de `CRM-072` (`docs/BACKLOG.md`).
 - Unité de backlog : `CRM-072` — journal d'audit consultable et conformité RGPD.
 - Arbitrages : `docs/JOURNAL.md` décision 708, point 5 (périmètre produit, tous en option A) ; décision 707 (connecteur
   MCP : non) ; décision 658 (noms anglais pour ce qui est stocké ou exposé).
-- Journaux existants : `docs/SPEC-plateforme.md` §5.2 (`plateforme_journal`), `docs/SPEC-mcp.md` §7.1 (`mcp_journal`).
+- Journaux existants : `docs/SPEC-plateforme.md` §5.2 (`plateforme_journal`), `docs/SPEC-mcp.md` §7.1 (`mcp_calls`).
 - Sessions : `docs/SPEC-session-sso.md` (`sessions_sso`, migrations `0076`, `0079`, `0089`).
 - Contacts : `docs/SPEC-contacts.md`. Corbeille : `docs/SPEC-corbeille.md`.
 - Droits : `docs/SPEC-permissions-rls.md` §4 (ligne `audit_log`), preuve de refus n° 8.
@@ -51,7 +51,7 @@ Cette unité **ne livre pas** :
    appartenances posées par la plateforme, attentes et droits du connecteur. Il est lu par
    `plateforme_journal_liste()`. Il est dit « ajout seul », mais **aucun déclencheur ne le garantit** : seuls les
    privilèges retirés le ferment. Rien ne le purge ; sa rétention est confiée à `CRM-072` (`docs/SPEC-plateforme.md` §5.2).
-3. **`mcp_journal`** compte les appels d'outils du connecteur. Lui non plus n'a ni déclencheur ni purge.
+3. **`mcp_calls`** compte les appels d'outils du connecteur. Lui non plus n'a ni déclencheur ni purge.
 4. **`card_events`** est en ajout seul, tenu par le déclencheur `card_events_refuser_maj`, qui refuse toute
    modification et toute suppression, même à la clé de service (INC-185, décision 513). C'est le modèle repris ici.
 5. **`sessions_sso`** reçoit une ligne à chaque connexion admise (`ouvrir_session_serveur`). Les connexions refusées
@@ -113,7 +113,7 @@ et deux seulement :
    effacer qu'une entrée de plus d'un an.
 
 Le même déclencheur, avec les mêmes deux exceptions, est posé sur **`plateforme_journal`** (acteur : `acteur`, date :
-`cree_le`) et sur **`mcp_journal`** (date : `cree_le`, pas d'acteur nullable). Les trois journaux obéissent ainsi à la
+`cree_le`) et sur **`mcp_calls`** (date : `cree_le`, pas d'acteur nullable). Les trois journaux obéissent ainsi à la
 même règle.
 
 ## 4. Les gestes journalisés
@@ -216,7 +216,7 @@ comptées par `admission_refus` (CRM-092).
 1. elle pose `app.audit_purge = on` pour la transaction ;
 2. elle efface de `audit_log` les entrées de plus d'un an, **espace par espace**, et pour chaque espace où elle a effacé
    au moins une entrée, elle écrit `audit_log` / `purged` avec `{count, before}` ;
-3. elle efface de `plateforme_journal` et de `mcp_journal` les entrées de plus d'un an, et si elle en a effacé, elle
+3. elle efface de `plateforme_journal` et de `mcp_calls` les entrées de plus d'un an, et si elle en a effacé, elle
    écrit dans `plateforme_journal` le geste **`logs_purged`**, avec `cible = {platform: n, connector: m, before}` ;
 4. elle rend le nombre total d'entrées effacées.
 

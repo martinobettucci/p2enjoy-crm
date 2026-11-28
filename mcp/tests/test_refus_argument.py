@@ -1,6 +1,6 @@
 # @verifies CRM-104 (docs/BACKLOG.md) — le catalogue du connecteur, dont l'audit inscrit l'issue de chaque appel
 #           (docs/SPEC-mcp.md §7.1)
-# @verifies CRM-150 (docs/BACKLOG.md) — tranche T1 : un refus fait par le connecteur est journalisé `refus_crm` ; `erreur`
+# @verifies CRM-150 (docs/BACKLOG.md) — tranche T1 : un refus fait par le connecteur est journalisé `crm_denied` ; `erreur`
 #           ne garde que les pannes ; aucun refus d'argument ne reste une `ToolError` simple dans les outils
 # @verifies docs/SPEC-mcp.md §9.3 (« Un refus fait par le connecteur ») ; docs/JOURNAL.md décision 933 ; INC-357
 """Le monde simulé de `test_affaires_ecriture.py` ; la vraie base est éprouvée par
@@ -38,7 +38,7 @@ async def monde():
 
 def test_un_refus_d_argument_est_un_refus_du_crm_pour_l_audit() -> None:
     assert issubclass(RefusArgument, RefusCrm) and issubclass(RefusArgument, ToolError)
-    assert RefusArgument("x").issue_audit == "refus_crm"
+    assert RefusArgument("x").issue_audit == "crm_denied"
     candidats = [{"id": "s1", "nom": "Relance"}, {"id": "s2", "nom": "Signature"}, {"id": "s3", "nom": "signature"}]
     with pytest.raises(RefusArgument, match="No step named 'Gagné'. Known: Relance, Signature, signature"):
         choisir_par_nom(candidats, "Gagné", "step")
@@ -50,8 +50,8 @@ async def test_une_etape_inconnue_est_journalisee_refus_crm(monde: Monde) -> Non
     monde.ouvrir(*TOUT)
     with pytest.raises(ToolError, match="No step named 'Gagné'"):
         await monde.appel("crm_card_move", {"card_id": CARD_A, "to_step": "Gagné"})
-    assert monde.simule.journal[-1]["p_outil"] == "crm_card_move"
-    assert monde.simule.journal[-1]["p_issue"] == "refus_crm"
+    assert monde.simule.journal[-1]["p_tool"] == "crm_card_move"
+    assert monde.simule.journal[-1]["p_outcome"] == "crm_denied"
     # Rien n'est demandé à la base : le refus est fait avant tout appel de `move_card`.
     assert all(nom != "move_card" for nom, _ in monde.simule.rpcs)
 
@@ -61,14 +61,14 @@ async def test_une_panne_du_crm_reste_une_erreur(monde: Monde) -> None:
     monde.simule.forcees["move_card"] = (500, {"message": "boom"})
     with pytest.raises(ToolError, match="n'a pas pu traiter la demande"):
         await monde.appel("crm_card_move", {"card_id": CARD_A, "to_step": "Négociation"})
-    assert monde.simule.journal[-1]["p_issue"] == "erreur"
+    assert monde.simule.journal[-1]["p_outcome"] == "error"
 
 
 async def test_un_argument_mal_forme_est_un_refus(monde: Monde) -> None:
     monde.ouvrir(*TOUT)
     with pytest.raises(ToolError):
         await monde.appel("crm_card_move", {"card_id": CARD_A})
-    assert monde.simule.journal[-1]["p_issue"] == "refus_crm"
+    assert monde.simule.journal[-1]["p_outcome"] == "crm_denied"
 
 
 def test_aucun_refus_d_argument_ne_reste_une_tool_error_simple() -> None:

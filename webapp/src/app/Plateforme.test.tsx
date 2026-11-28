@@ -443,20 +443,20 @@ describe('utilisateurs (§5.56, T6)', () => {
 })
 
 describe('connecteur MCP (§5.56, CRM-103 T2)', () => {
-	const DRISS_MCP = { sub: 'u-12', nom: 'Driss Lemoine', email: 'driss@exemple.test', derniere_activite: '2026-10-21T08:30:00Z', espaces_ouverts: 1, superadmin: false, avec_profil: true }
-	const SANS_PROFIL = { sub: 'u-x', nom: 'Sans Profil', email: 'x@exemple.test', derniere_activite: '2026-10-21T08:00:00Z', espaces_ouverts: 0, superadmin: false, avec_profil: false }
-	const APPEL = { id: 9, sub: 'u-12', nom: 'Driss Lemoine', outil: 'crm_workspace_list', workspace_id: null, espace_nom: null, issue: 'refus_matrice', duree_ms: 12, cree_le: '2026-10-21T08:30:00Z' }
+	const DRISS_MCP = { sub: 'u-12', name: 'Driss Lemoine', email: 'driss@exemple.test', last_active_at: '2026-10-21T08:30:00Z', open_workspaces: 1, superadmin: false, has_profile: true }
+	const SANS_PROFIL = { sub: 'u-x', name: 'Sans Profil', email: 'x@exemple.test', last_active_at: '2026-10-21T08:00:00Z', open_workspaces: 0, superadmin: false, has_profile: false }
+	const APPEL = { id: 9, sub: 'u-12', name: 'Driss Lemoine', tool: 'crm_workspace_list', workspace_id: null, workspace_name: null, outcome: 'matrix_denied', duration_ms: 12, created_at: '2026-10-21T08:30:00Z' }
 	const fiche = (surcharge: Record<string, unknown> = {}) => ({
 		sub: 'u-y',
-		nom: 'Yannick Témoin',
+		name: 'Yannick Témoin',
 		email: null,
-		avec_profil: true,
-		connecte: false,
-		derniere_activite: null,
+		has_profile: true,
+		is_connected: false,
+		last_active_at: null,
 		superadmin: false,
-		espaces: [
-			{ workspace_id: 'w-1', slug: 'atelier', nom: 'Atelier', role: null, droits: [] },
-			{ workspace_id: 'w-2', slug: 'p2enjoy', nom: 'P2Enjoy', role: 'viewer', droits: [['affaires', 'consulter']] },
+		workspaces: [
+			{ workspace_id: 'w-1', slug: 'atelier', name: 'Atelier', role: null, grants: [] },
+			{ workspace_id: 'w-2', slug: 'p2enjoy', name: 'P2Enjoy', role: 'viewer', grants: [['cards', 'read']] },
 		],
 		...surcharge,
 	})
@@ -465,7 +465,7 @@ describe('connecteur MCP (§5.56, CRM-103 T2)', () => {
 		rendre(
 			'mcp',
 			'/plateforme/mcp',
-			client({ ...SUPERADMIN, mcp_comptes_liste: () => ok([DRISS_MCP, SANS_PROFIL]), mcp_journal_liste: () => ok([APPEL]) }),
+			client({ ...SUPERADMIN, mcp_list_accounts: () => ok([DRISS_MCP, SANS_PROFIL]), mcp_list_calls: () => ok([APPEL]) }),
 		)
 		const lignes = await screen.findAllByTestId('ligne-compte-mcp')
 		expect(screen.getByRole('link', { name: 'Connecteur MCP' }).getAttribute('aria-current')).toBe('page')
@@ -484,17 +484,17 @@ describe('connecteur MCP (§5.56, CRM-103 T2)', () => {
 			'/plateforme/mcp',
 			client({
 				...SUPERADMIN,
-				mcp_comptes_liste: () => ok([]),
-				mcp_journal_liste: (args) => {
-					issues.push(args['p_issue'])
+				mcp_list_accounts: () => ok([]),
+				mcp_list_calls: (args) => {
+					issues.push(args['p_outcome'])
 					return ok([])
 				},
 				plateforme_utilisateurs: () => ok([{ id: 'u-y', nom: 'Yannick Témoin', cree_le: '2026-10-21T08:00:00Z', superadmin: false, espaces: [], connecteur_derniere_activite: null }]),
 			}),
 		)
 		expect(await screen.findByText('Personne n’est encore venu au connecteur.')).toBeTruthy()
-		await utilisateur.selectOptions(await screen.findByTestId('filtre-issue'), 'refus_crm')
-		await waitFor(() => expect(issues.at(-1)).toBe('refus_crm'))
+		await utilisateur.selectOptions(await screen.findByTestId('filtre-issue'), 'crm_denied')
+		await waitFor(() => expect(issues.at(-1)).toBe('crm_denied'))
 		expect(await screen.findByText('Aucun appel avec cette issue.')).toBeTruthy()
 		await utilisateur.type(screen.getByTestId('recherche-accorder'), 'Yan')
 		const lien = await screen.findByRole('link', { name: 'Yannick Témoin' })
@@ -510,8 +510,8 @@ describe('connecteur MCP (§5.56, CRM-103 T2)', () => {
 			'/plateforme/mcp/u-y?espace=atelier',
 			client({
 				...SUPERADMIN,
-				mcp_compte: () => ok(fiche()),
-				mcp_poser_droits: (args) => {
+				mcp_account: () => ok(fiche()),
+				mcp_set_grants: (args) => {
 					envois.push(args)
 					return ok(null)
 				},
@@ -533,7 +533,7 @@ describe('connecteur MCP (§5.56, CRM-103 T2)', () => {
 		expect(envois[0]).toEqual({
 			p_sub: 'u-y',
 			p_ws: 'w-1',
-			p_droits: [['structure', 'consulter'], ['affaires', 'consulter'], ['affaires', 'ajouter'], ['affaires', 'modifier'], ['affaires', 'supprimer']],
+			p_grants: [['structure', 'read'], ['cards', 'read'], ['cards', 'create'], ['cards', 'update'], ['cards', 'delete']],
 		})
 	})
 
@@ -542,7 +542,7 @@ describe('connecteur MCP (§5.56, CRM-103 T2)', () => {
 		rendre(
 			'mcp-compte',
 			'/plateforme/mcp/u-y?espace=p2enjoy',
-			client({ ...SUPERADMIN, mcp_compte: () => ok(fiche()), mcp_poser_droits: () => refus('droit_invalide', 400) }),
+			client({ ...SUPERADMIN, mcp_account: () => ok(fiche()), mcp_set_grants: () => refus('droit_invalide', 400) }),
 		)
 		expect((await screen.findByTestId('fiche-mcp-role')).textContent).toContain('Lecteur')
 		const caseConsulter = screen.getByRole('checkbox', { name: /^Affaires\s:\sconsulter$/u }) as HTMLInputElement
@@ -556,17 +556,17 @@ describe('connecteur MCP (§5.56, CRM-103 T2)', () => {
 	})
 
 	it('un superadministrateur franchit la matrice : cases lisibles et désactivées ; un compte sans profil n’a pas de matrice', async () => {
-		rendre('mcp-compte', '/plateforme/mcp/u-y', client({ ...SUPERADMIN, mcp_compte: () => ok(fiche({ superadmin: true })) }))
+		rendre('mcp-compte', '/plateforme/mcp/u-y', client({ ...SUPERADMIN, mcp_account: () => ok(fiche({ superadmin: true })) }))
 		expect(await screen.findByTestId('fiche-mcp-franchie')).toBeTruthy()
 		expect((screen.getByRole('checkbox', { name: /^Temps\s:\ssupprimer$/u }) as HTMLInputElement).disabled).toBe(true)
 		cleanup()
 
-		rendre('mcp-compte', '/plateforme/mcp/u-x', client({ ...SUPERADMIN, mcp_compte: () => ok(fiche({ sub: 'u-x', avec_profil: false, connecte: true, email: 'x@exemple.test', derniere_activite: '2026-10-21T08:00:00Z' })), mcp_journal_liste: () => ok([]) }))
+		rendre('mcp-compte', '/plateforme/mcp/u-x', client({ ...SUPERADMIN, mcp_account: () => ok(fiche({ sub: 'u-x', has_profile: false, is_connected: true, email: 'x@exemple.test', last_active_at: '2026-10-21T08:00:00Z' })), mcp_list_calls: () => ok([]) }))
 		expect(await screen.findByTestId('fiche-mcp-sans-profil')).toBeTruthy()
 		expect(screen.queryByTestId('matrice-mcp')).toBeNull()
 		cleanup()
 
-		rendre('mcp-compte', '/plateforme/mcp/inconnu', client({ ...SUPERADMIN, mcp_compte: () => refus('profil_introuvable', 404) }))
+		rendre('mcp-compte', '/plateforme/mcp/inconnu', client({ ...SUPERADMIN, mcp_account: () => refus('profil_introuvable', 404) }))
 		expect(await screen.findByText('Utilisateur introuvable')).toBeTruthy()
 		expect(screen.getByRole('link', { name: 'Tous les comptes du connecteur' }).getAttribute('href')).toBe('/plateforme/mcp')
 	})

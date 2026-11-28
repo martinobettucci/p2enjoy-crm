@@ -5261,30 +5261,30 @@ attendu "$code" "rentabilité refusée au business developer" 403
 
 # LA MATRICE DU CONNECTEUR, par la vraie fonction et sous le jeton de la superadministratrice (§8 unvicies) : le
 # business developer reçoit les quatre cases qui rendent les outils `recettes` visibles et le refus du rapport par le
-# CRM démontrable (docs/SPEC-seed.md §21.4). `mcp_poser_droits` REMPLACE la matrice de cet espace pour lui.
+# CRM démontrable (docs/SPEC-seed.md §21.4). `mcp_set_grants` REMPLACE la matrice de cet espace pour lui.
 JETON_PLATEFORME_RECETTES=$(sso_jeton_interne "$API" "$ANON_KEY" 'plateforme@p2enjoy.test' || true)
 [ -n "$JETON_PLATEFORME_RECETTES" ] || die "Sabine Plateforme ne se connecte pas : la matrice de démonstration ne peut
         pas être posée (docs/SPEC-seed.md §21.4)."
-code=$(api_jeton "$JETON_PLATEFORME_RECETTES" POST /rest/v1/rpc/mcp_poser_droits \
+code=$(api_jeton "$JETON_PLATEFORME_RECETTES" POST /rest/v1/rpc/mcp_set_grants \
 	-d "$(jq -nc --arg ws "$WS_ID" '{p_sub: "5eed0000-0000-4000-8000-000000000012", p_ws: $ws,
-		p_droits: [["budgets","consulter"],["recettes","consulter"],["recettes","ajouter"],["temps","consulter"]]}')")
+		p_grants: [["budgets","read"],["revenues","read"],["revenues","create"],["time","read"]]}')")
 attendu "$code" "matrice du connecteur du business developer" 200 204
 info "Recettes : ${#RECETTES_SEED[@]} lignes sur 4 affaires, dont 2 soldées (une à zéro) et 1 en CHF ; rentabilité lue
       par l'administratrice, refusée au business developer ; matrice du connecteur posée — docs/SPEC-seed.md §21"
 
 # --- 8 tervicies. Le connecteur MCP : comptes, matrice et journal — CRM-103, docs/SPEC-seed.md §22 --------------------
 # LES MATRICES, par la vraie fonction et sous le jeton de la superadministratrice : Farida n'en a AUCUNE — c'est le
-# compte « en attente » —, Camille a `recettes:consulter` SEULE. `mcp_poser_droits` à l'identique n'écrit ni ne
+# compte « en attente » —, Camille a `revenues:read` SEULE. `mcp_set_grants` à l'identique n'écrit ni ne
 # journalise rien (§22.3). Celle de Driss est posée plus haut (§21.4) et n'est pas touchée.
 JETON_PLATEFORME_CONNECTEUR=$(sso_jeton_interne "$API" "$ANON_KEY" 'plateforme@p2enjoy.test' || true)
 [ -n "$JETON_PLATEFORME_CONNECTEUR" ] || die "Sabine Plateforme ne se connecte pas : les matrices du connecteur ne
         peuvent pas être posées (docs/SPEC-seed.md §22.2)."
 for matrice in \
 	'5eed0000-0000-4000-8000-000000000013|[]|de Farida (aucune)' \
-	'5eed0000-0000-4000-8000-000000000011|[["recettes","consulter"]]|de Camille (recettes:consulter)'; do
+	'5eed0000-0000-4000-8000-000000000011|[["revenues","read"]]|de Camille (revenues:read)'; do
 	IFS='|' read -r sub droits libelle <<<"$matrice"
-	code=$(api_jeton "$JETON_PLATEFORME_CONNECTEUR" POST /rest/v1/rpc/mcp_poser_droits \
-		-d "$(jq -nc --arg sub "$sub" --arg ws "$WS_ID" --argjson d "$droits" '{p_sub: $sub, p_ws: $ws, p_droits: $d}')")
+	code=$(api_jeton "$JETON_PLATEFORME_CONNECTEUR" POST /rest/v1/rpc/mcp_set_grants \
+		-d "$(jq -nc --arg sub "$sub" --arg ws "$WS_ID" --argjson d "$droits" '{p_sub: $sub, p_ws: $ws, p_grants: $d}')")
 	attendu "$code" "matrice du connecteur $libelle" 200 204
 done
 

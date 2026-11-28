@@ -232,9 +232,9 @@ select throws_ok($$ update public.audit_log set actor_id = null, entity_label = 
 	'P0001', 'audit_log_immutable', '36 — … mais rien d''autre avec lui');
 select throws_ok($$ update public.plateforme_journal set cible = '{}' where id = (select max(id) from public.plateforme_journal) $$,
 	'P0001', 'audit_log_immutable', '37 — plateforme_journal : même règle');
-insert into public.mcp_journal (sub, outil, workspace_id, issue, duree_ms) values (:camille, 'crm_card_get', :ws, 'ok', 3);
-select throws_ok($$ delete from public.mcp_journal where id = (select max(id) from public.mcp_journal) $$,
-	'P0001', 'audit_log_immutable', '38 — mcp_journal : même règle');
+insert into public.mcp_calls (sub, tool, workspace_id, outcome, duration_ms) values (:camille, 'crm_card_get', :ws, 'ok', 3);
+select throws_ok($$ delete from public.mcp_calls where id = (select max(id) from public.mcp_calls) $$,
+	'P0001', 'audit_log_immutable', '38 — mcp_calls : même règle');
 
 -- =============================================================================================
 -- 8. La purge — §6
@@ -247,7 +247,7 @@ values (:ws, 'configuration', 'created', 'track', 'Très ancien', now() - interv
        (:ws, 'configuration', 'created', 'track', 'Ancien aussi', now() - interval '370 days'),
        (:ws, 'configuration', 'created', 'track', 'Récent', now() - interval '300 days');
 insert into public.plateforme_journal (geste, cible, cree_le) values ('espace_modifie', '{}', now() - interval '400 days');
-insert into public.mcp_journal (sub, outil, issue, duree_ms, cree_le)
+insert into public.mcp_calls (sub, tool, outcome, duration_ms, created_at)
 values (:camille, 'crm_search', 'ok', 1, now() - interval '400 days');
 
 select is(app.purge_audit_logs(), 4, '39 — la purge efface les quatre entrées de plus d''un an des trois journaux');

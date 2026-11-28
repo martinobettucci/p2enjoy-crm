@@ -94,7 +94,7 @@ INSTRUCTIONS = """\
 P2Enjoy CRM, operated by verified lelabs SSO users. Every action runs under YOUR identity in the CRM:
 you see and change exactly what you could in the CRM web app, never more.
 - A superadmin grants this connector rights per workspace (FR: espace), by family (structure, workflows,
-  affaires, contacts, organizations, budgets, recettes, temps, objectifs, messagerie) and action (consulter, ajouter, modifier, supprimer).
+  cards, contacts, organizations, budgets, revenues, time, goals, mail) and action (read, create, update, delete).
   The tools offered depend on those rights; a right changed during the conversation reaches the tool list
   at the next connection.
 - Start with crm_workspace_list: it returns the workspaces open to you and the slug to pass as `workspace`.
@@ -122,7 +122,7 @@ you see and change exactly what you could in the CRM web app, never more.
 - Outside your rights or the CRM's, a call is refused with "Introuvable ou hors de votre périmètre"
   (FR: not found or outside your perimeter), whether the object exists or not.
 - Lists are paginated: use limit (max 100) and offset.
-- "supprimer" moves to the trash or archives, with one exception: removing a workflow step or move (family
+- "delete" moves to the trash or archives, with one exception: removing a workflow step or move (family
   workflows) deletes it for good, as the workflow editor does. Confirm such a removal with the person first.
 - Changing a channel's workflow can destroy form answers: ask the person before setting discard_field_values.
 """

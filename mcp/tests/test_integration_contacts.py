@@ -18,18 +18,18 @@ from .test_integration_recettes import DRISS, _attendre_outils, _attendre_visibl
 LEO = "5eed0000-0000-4000-8000-000000000091"
 SOGEXIA = "5eed0000-0000-4000-8000-0000000000c2"
 NOM = "Contact MCP intégration"
-CASES = [("contacts", a) for a in ("consulter", "ajouter", "modifier")]
+CASES = [("contacts", a) for a in ("read", "create", "update")]
 
 
 async def _poser(qui, cases) -> None:
-    lignes = [{"sub": qui[1], "workspace_id": ESPACE_SEEDE, "famille": f, "action": a} for f, a in cases]
-    assert (await _service("POST", "/mcp_droits", json=lignes)).status_code == 201
+    lignes = [{"sub": qui[1], "workspace_id": ESPACE_SEEDE, "family": f, "action": a} for f, a in cases]
+    assert (await _service("POST", "/mcp_grants", json=lignes)).status_code == 201
 
 
 async def _retirer(qui, cases) -> None:
     for famille, action in cases:
         await _service(
-            "DELETE", "/mcp_droits", params={"sub": f"eq.{qui[1]}", "famille": f"eq.{famille}", "action": f"eq.{action}"}
+            "DELETE", "/mcp_grants", params={"sub": f"eq.{qui[1]}", "family": f"eq.{famille}", "action": f"eq.{action}"}
         )
 
 
@@ -75,7 +75,7 @@ async def test_lire_creer_et_modifier_un_contact():
 
 async def test_la_lectrice_est_refusee_par_le_crm_et_la_matrice_ferme_l_ecriture():
     await _nettoyer()
-    await _poser(FARIDA, [("contacts", "consulter"), ("contacts", "ajouter")])
+    await _poser(FARIDA, [("contacts", "read"), ("contacts", "create")])
     try:
         async with Client(f"{MCP}/mcp", auth=await _jeton(FARIDA)) as client:
             await _attendre_outils(
@@ -83,10 +83,10 @@ async def test_la_lectrice_est_refusee_par_le_crm_et_la_matrice_ferme_l_ecriture
             )
             with pytest.raises(ToolError):
                 await client.call_tool("crm_contact_create", {"workspace": "p2enjoy", "full_name": NOM})
-            assert await _dernier_journal(FARIDA[1]) == ("crm_contact_create", "refus_crm")
+            assert await _dernier_journal(FARIDA[1]) == ("crm_contact_create", "crm_denied")
             with pytest.raises(ToolError):
                 await client.call_tool("crm_contact_update", {"contact_id": LEO, "phone": "00"})
         assert (await _service("GET", "/contacts", params={"full_name": f"eq.{NOM}", "select": "id"})).json() == []
     finally:
-        await _retirer(FARIDA, [("contacts", "consulter"), ("contacts", "ajouter")])
+        await _retirer(FARIDA, [("contacts", "read"), ("contacts", "create")])
         await _nettoyer()

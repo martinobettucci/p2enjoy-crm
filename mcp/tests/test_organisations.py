@@ -225,7 +225,7 @@ class Monde:
         self.mcp.add_middleware(AuditOutils(self.moteur.registre, 200_000))
         self.mcp.add_middleware(PolitiqueOutils(self.moteur))
         self.simule.membres = {"sujet-thomas": {ESPACE_A: "editor"}}
-        self.simule.droits |= {("sujet-thomas", ESPACE_A, "organizations", a) for a in ("consulter", "ajouter", "modifier")}
+        self.simule.droits |= {("sujet-thomas", ESPACE_A, "organizations", a) for a in ("read", "create", "update")}
 
     async def appel(self, outil: str, arguments: dict[str, Any]) -> Any:
         self.moteur._visibilites.clear()
@@ -244,14 +244,14 @@ async def test_quatre_outils_aucune_suppression(monde: Monde) -> None:
     # RÉVISÉ le 2026-11-18 (`CRM-153` T5) : huit outils, sous les trois cases existantes ; toujours aucune suppression.
     declares = {n: (d.action, d.espace) for n, d in monde.moteur.declarations.items() if d.famille == "organizations"}
     assert declares == {
-        "crm_organization_list": ("consulter", "workspace:workspace"),
-        "crm_organization_get": ("consulter", "organisation:organization_id"),
-        "crm_organization_create": ("ajouter", "workspace:workspace"),
-        "crm_organization_update": ("modifier", "organisation:organization_id"),
-        "crm_organization_category_list": ("consulter", "workspace:workspace"),
-        "crm_organization_comment_list": ("consulter", "organisation:organization_id"),
-        "crm_organization_comment_add": ("ajouter", "organisation:organization_id"),
-        "crm_organization_categories_set": ("modifier", "organisation:organization_id"),
+        "crm_organization_list": ("read", "workspace:workspace"),
+        "crm_organization_get": ("read", "organisation:organization_id"),
+        "crm_organization_create": ("create", "workspace:workspace"),
+        "crm_organization_update": ("update", "organisation:organization_id"),
+        "crm_organization_category_list": ("read", "workspace:workspace"),
+        "crm_organization_comment_list": ("read", "organisation:organization_id"),
+        "crm_organization_comment_add": ("create", "organisation:organization_id"),
+        "crm_organization_categories_set": ("update", "organisation:organization_id"),
     }
     assert set(declares) == OUTILS
 

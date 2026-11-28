@@ -118,7 +118,7 @@ class Monde:
         self.mcp.add_middleware(AuditOutils(self.moteur.registre, 200_000))
         self.mcp.add_middleware(PolitiqueOutils(self.moteur))
         self.simule.membres = {"sujet-thomas": {ESPACE_A: "editor"}}
-        self.simule.droits |= {("sujet-thomas", ESPACE_A, "objectifs", a) for a in ("consulter", "ajouter", "modifier", "supprimer")}
+        self.simule.droits |= {("sujet-thomas", ESPACE_A, "goals", a) for a in ("read", "create", "update", "delete")}
 
     async def appel(self, outil: str, arguments: dict[str, Any]) -> Any:
         self.moteur._visibilites.clear()
@@ -134,10 +134,10 @@ async def monde():
 
 
 async def test_six_outils_l_archive_sous_supprimer_et_aucune_destruction(monde: Monde) -> None:
-    declares = {n: (d.action, d.espace, d.autres) for n, d in monde.moteur.declarations.items() if d.famille == "objectifs"}
+    declares = {n: (d.action, d.espace, d.autres) for n, d in monde.moteur.declarations.items() if d.famille == "goals"}
     assert set(declares) == OUTILS
-    assert declares["crm_goal_board_archive"] == ("supprimer", "board:board_id", ())
-    assert declares["crm_goal_block_update"] == ("modifier", "block:block_id", ("channel:channel_id",))
+    assert declares["crm_goal_board_archive"] == ("delete", "board:board_id", ())
+    assert declares["crm_goal_block_update"] == ("update", "block:block_id", ("channel:channel_id",))
     assert declares["crm_goal_link_add"][2] == ("block:source_block_id", "block:target_block_id")
 
 

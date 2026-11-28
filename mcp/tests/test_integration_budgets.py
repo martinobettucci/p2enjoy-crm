@@ -28,16 +28,16 @@ ACHAT_ESPACE = "5eed0000-0000-4000-8000-0000000000e3"
 FORMATION_DATA = "5eed0000-0000-4000-8000-0000000000c7"
 SUISSE_ROMANDE = "5eed0000-0000-4000-8000-0000000000c4"
 NOM = "Coût MCP intégration"
-CASES = [("budgets", a) for a in ("consulter", "ajouter", "modifier")]
+CASES = [("budgets", a) for a in ("read", "create", "update")]
 
 
 async def _manquantes(qui, cases) -> list[tuple[str, str]]:
     """Les cases que la personne n'a pas déjà : le seed en accorde (`docs/SPEC-seed.md` §22), et la preuve ne pose ni ne
     retire que les siennes — le seed reste intact."""
-    tenues = (await _service("GET", "/mcp_droits", params={
-        "sub": f"eq.{qui[1]}", "workspace_id": f"eq.{ESPACE_SEEDE}", "select": "famille,action",
+    tenues = (await _service("GET", "/mcp_grants", params={
+        "sub": f"eq.{qui[1]}", "workspace_id": f"eq.{ESPACE_SEEDE}", "select": "family,action",
     })).json()
-    deja = {(d["famille"], d["action"]) for d in tenues}
+    deja = {(d["family"], d["action"]) for d in tenues}
     return [c for c in cases if c not in deja]
 
 
@@ -88,7 +88,7 @@ async def test_lire_les_budgets_et_tenir_une_ligne_de_cout():
 
             with pytest.raises(ToolError, match="ligne soldée"):
                 await client.call_tool("crm_card_cost_actual_add", {"cost_id": ligne["id"], "amount": 1})
-            assert await _dernier_journal(DRISS[1]) == ("crm_card_cost_actual_add", "refus_crm")
+            assert await _dernier_journal(DRISS[1]) == ("crm_card_cost_actual_add", "crm_denied")
             await appeler("crm_card_cost_settle", {"cost_id": ligne["id"], "settled": False})
 
             with pytest.raises(ToolError, match="occurrence_required"):
@@ -108,7 +108,7 @@ async def test_lire_les_budgets_et_tenir_une_ligne_de_cout():
 
 async def test_la_lectrice_est_refusee_par_le_crm_et_la_matrice_ferme_la_modification():
     await _nettoyer()
-    cases = await _manquantes(FARIDA, [("budgets", "consulter"), ("budgets", "ajouter")])
+    cases = await _manquantes(FARIDA, [("budgets", "read"), ("budgets", "create")])
     await _poser(FARIDA, cases)
     try:
         async with Client(f"{MCP}/mcp", auth=await _jeton(FARIDA)) as client:
@@ -120,7 +120,7 @@ async def test_la_lectrice_est_refusee_par_le_crm_et_la_matrice_ferme_la_modific
                 await client.call_tool("crm_card_cost_add", {
                     "card_id": FORMATION_DATA, "budget_id": SUISSE_ROMANDE, "label": NOM, "estimated_cost": 1,
                 })
-            assert await _dernier_journal(FARIDA[1]) == ("crm_card_cost_add", "refus_crm")
+            assert await _dernier_journal(FARIDA[1]) == ("crm_card_cost_add", "crm_denied")
             with pytest.raises(ToolError):
                 await client.call_tool("crm_card_cost_settle", {"cost_id": ACHAT_ESPACE, "settled": False})
         assert (await _service("GET", "/card_costs", params={"label": f"eq.{NOM}", "select": "id"})).json() == []

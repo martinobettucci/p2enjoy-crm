@@ -7,7 +7,7 @@
 #       versions), §7 ter.12 (le plan de remappage), §7 ter.13 (la restauration transactionnelle, le plan rejoué),
 #       §7 ter.14.7 (les refus, dictionnaire fermé), §7 ter.14.8 (aucune empreinte vivante n'est transmise)
 # @spec CRM-150 (docs/BACKLOG.md) — tranche T1 : les refus que l'outil fait lui-même sont des `RefusArgument`, journalisés
-#       `refus_crm` (docs/SPEC-mcp.md §9.3, décision 933)
+#       `crm_denied` (docs/SPEC-mcp.md §9.3, décision 933)
 """Les versions d'un workflow, sous l'identité de la personne.
 
 Chaque outil appelle la fonction que le bloc « Versions » de l'éditeur appelle pour le même geste. Publier, planifier
@@ -106,7 +106,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_workflow_version_list,
-        Declaration(famille="workflows", action="consulter", espace="workflow:workflow_id"),
+        Declaration(famille="workflows", action="read", espace="workflow:workflow_id"),
         titre="List a workflow's versions",
         description="Lists the published versions of a workflow, newest first: number, note, author, date. A version is "
         "an immutable snapshot of the workflow's steps, moves and form.",
@@ -125,7 +125,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_workflow_version_compare,
-        Declaration(famille="workflows", action="consulter", espace="version:base_version_id",
+        Declaration(famille="workflows", action="read", espace="version:base_version_id",
                     autres=("version:target_version_id",)),
         titre="Compare two versions of a workflow",
         description="Compares two versions of the same workflow: steps, moves, fields, visibility rules and requirements "
@@ -158,7 +158,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_workflow_source_compare,
-        Declaration(famille="workflows", action="consulter", espace="workflow:workflow_id"),
+        Declaration(famille="workflows", action="read", espace="workflow:workflow_id"),
         titre="Compare a copied workflow with its source",
         description="For a workflow copied to a track, says whether its source changed since the copy and lists how the "
         "copy and its source differ. Nothing is synchronised: a copy lives its own life.",
@@ -179,7 +179,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_workflow_remap_plan,
-        Declaration(famille="workflows", action="consulter", espace="version:version_id"),
+        Declaration(famille="workflows", action="read", espace="version:version_id"),
         titre="Plan where affaires would go if a version were restored",
         description="Computes, without changing anything, where each affaire would land if the workflow were restored to "
         "this version: steps removed or restored, affaires unchanged, remapped or without destination. Give "
@@ -205,7 +205,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_workflow_version_publish,
-        Declaration(famille="workflows", action="ajouter", espace="workflow:workflow_id"),
+        Declaration(famille="workflows", action="create", espace="workflow:workflow_id"),
         titre="Publish a version of a workflow",
         description="Takes an immutable snapshot of the workflow as it is now, with an optional note — a point to compare "
         "with or to return to. Refused when nothing changed since the last version. Reserved to administrators.",
@@ -231,7 +231,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_workflow_version_restore,
-        Declaration(famille="workflows", action="modifier", espace="version:version_id"),
+        Declaration(famille="workflows", action="update", espace="version:version_id"),
         titre="Restore a workflow to a version",
         description="Rewrites the workflow's steps, moves and form to match the version, and moves the affaires of removed "
         "steps where step_overrides say, in one transaction — after publishing the current state as a return point. "

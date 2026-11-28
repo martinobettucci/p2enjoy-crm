@@ -308,8 +308,8 @@ class Monde:
         self.mcp.add_middleware(AuditOutils(self.moteur.registre, 200_000))
         self.mcp.add_middleware(PolitiqueOutils(self.moteur))
         self.simule.membres = {"sujet-thomas": {ESPACE_A: "editor"}}
-        self.simule.droits |= {("sujet-thomas", ESPACE_A, "messagerie", a) for a in ("consulter", "ajouter", "supprimer")}
-        self.simule.droits |= {("sujet-thomas", ESPACE_A, "affaires", "consulter")}
+        self.simule.droits |= {("sujet-thomas", ESPACE_A, "mail", a) for a in ("read", "create", "delete")}
+        self.simule.droits |= {("sujet-thomas", ESPACE_A, "cards", "read")}
 
     async def appel(self, outil: str, arguments: dict[str, Any]) -> Any:
         self.moteur._visibilites.clear()
@@ -349,18 +349,18 @@ def test_le_html_est_reduit_comme_a_l_ecran() -> None:
 
 
 async def test_le_connecteur_prepare_et_n_envoie_jamais(monde: Monde) -> None:
-    declares = {n: d for n, d in monde.moteur.declarations.items() if d.famille == "messagerie"}
+    declares = {n: d for n, d in monde.moteur.declarations.items() if d.famille == "mail"}
     assert set(declares) == OUTILS
     assert "crm_mail_send" not in monde.moteur.declarations
-    assert (declares["crm_mail_get"].action, declares["crm_mail_get"].espace) == ("consulter", "message:message_id")
+    assert (declares["crm_mail_get"].action, declares["crm_mail_get"].espace) == ("read", "message:message_id")
     preparation = declares["crm_mail_prepare"]
     assert (preparation.action, preparation.espace, preparation.aussi, preparation.autres) == (
-        "ajouter", "card:card_id", (("affaires", "consulter"),), ("message:in_reply_to_message_id",)
+        "create", "card:card_id", (("cards", "read"),), ("message:in_reply_to_message_id",)
     )
     assert (declares["crm_mail_draft_list"].action, declares["crm_mail_draft_list"].espace,
-            declares["crm_mail_draft_list"].autres) == ("consulter", "workspace:workspace", ("card:card_id",))
+            declares["crm_mail_draft_list"].autres) == ("read", "workspace:workspace", ("card:card_id",))
     assert (declares["crm_mail_draft_discard"].action, declares["crm_mail_draft_discard"].espace) == (
-        "supprimer", "draft:draft_id"
+        "delete", "draft:draft_id"
     )
     outils = await monde.outils()
     assert "crm_mail_send" not in outils
@@ -525,7 +525,7 @@ async def test_la_copie_cachee_est_transmise_et_rendue(monde: Monde) -> None:
 
 async def test_la_piece_s_ancre_a_son_message_et_se_lit_en_consulter(monde: Monde) -> None:
     declaration = monde.moteur.declarations["crm_mail_attachment_get"]
-    assert (declaration.famille, declaration.action, declaration.espace) == ("messagerie", "consulter", "attachment:attachment_id")
+    assert (declaration.famille, declaration.action, declaration.espace) == ("mail", "read", "attachment:attachment_id")
     assert (await monde.outils())["crm_mail_attachment_get"].annotations.read_only_hint is True
 
 
@@ -587,7 +587,7 @@ async def test_la_liste_rend_ses_mails_en_attente_avec_leur_lien(monde: Monde) -
 async def test_le_lien_de_relecture_porte_le_slug_de_l_espace_du_mail(monde: Monde) -> None:
     """`CRM-161` T4 : la liste de l'espace « bureau » rend un lien `/bureau/inbox`, jamais `/atelier/` ni l'ancienne adresse."""
     monde.simule.membres["sujet-thomas"][ESPACE_B] = "editor"
-    monde.simule.droits |= {("sujet-thomas", ESPACE_B, "messagerie", "consulter")}
+    monde.simule.droits |= {("sujet-thomas", ESPACE_B, "mail", "read")}
     monde.simule.brouillons = lambda: [{
         "id": BROUILLON, "workspace_id": ESPACE_B, "card_id": CARD, "status": "pending", "to_addrs": ["a@b.test"],
         "cc_addrs": [], "subject": "Proposition", "body_text": "Bonjour", "origin": "mcp",
@@ -630,7 +630,7 @@ async def test_un_mail_prepare_d_autrui_est_le_refus_uniforme_sans_appel(monde: 
 
 async def test_les_affaires_candidates_d_un_message_par_la_base(monde: Monde) -> None:
     declaration = monde.moteur.declarations["crm_mail_classification_candidates"]
-    assert (declaration.famille, declaration.action, declaration.espace) == ("messagerie", "consulter", "message:message_id")
+    assert (declaration.famille, declaration.action, declaration.espace) == ("mail", "read", "message:message_id")
     rendu = await monde.appel("crm_mail_classification_candidates", {"message_id": MESSAGE_TEXTE, "search": "  refo "})
     assert monde.simule.classements[-1] == {
         "p_message_id": MESSAGE_TEXTE, "p_known_sender": True, "p_limit": 50, "p_search": "refo",
@@ -657,13 +657,13 @@ async def test_un_expediteur_inconnu_rend_la_note_de_l_etat_vide(monde: Monde) -
 async def test_classer_passe_par_classify_message_en_modifier(monde: Monde) -> None:
     declaration = monde.moteur.declarations["crm_mail_classify"]
     assert (declaration.famille, declaration.action, declaration.espace, declaration.autres) == (
-        "messagerie", "modifier", "message:message_id", ("card:card_id",)
+        "mail", "update", "message:message_id", ("card:card_id",)
     )
     # Sans la case `modifier`, l'outil n'est même pas offert : la matrice le retient avant tout appel.
     with pytest.raises(ToolError):
         await monde.appel("crm_mail_classify", {"message_id": MESSAGE_TEXTE, "card_id": CARD})
     assert "classify_message" not in monde.simule.fonctions
-    monde.simule.droits |= {("sujet-thomas", ESPACE_A, "messagerie", "modifier")}
+    monde.simule.droits |= {("sujet-thomas", ESPACE_A, "mail", "update")}
     rendu = await monde.appel("crm_mail_classify", {"message_id": MESSAGE_TEXTE, "card_id": AUTRE_CARD})
     assert rendu == {"message_id": MESSAGE_TEXTE, "card_id": AUTRE_CARD, "status": "filed"}
     assert monde.simule.classements[-1] == {"p_message_id": MESSAGE_TEXTE, "p_card_id": AUTRE_CARD}
@@ -672,7 +672,7 @@ async def test_classer_passe_par_classify_message_en_modifier(monde: Monde) -> N
 
 
 async def test_les_refus_du_classement_sont_nommes(monde: Monde) -> None:
-    monde.simule.droits |= {("sujet-thomas", ESPACE_A, "messagerie", "modifier")}
+    monde.simule.droits |= {("sujet-thomas", ESPACE_A, "mail", "update")}
     arguments = {"message_id": MESSAGE_TEXTE, "card_id": CARD}
     for statut, code, attendu in (
         (403, {"code": "42501", "message": "forbidden"}, "forbidden — you may not file this email"),

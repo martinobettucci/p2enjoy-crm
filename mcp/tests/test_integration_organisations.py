@@ -28,7 +28,7 @@ VASSEUR = "5eed0000-0000-4000-8000-000000000083"
 FORMATION = "5eed0000-0000-4000-8000-000000000023"
 SOGEXIA = "5eed0000-0000-4000-8000-000000000081"
 NOM = "Organisation MCP intégration"
-CASES = [("organizations", a) for a in ("consulter", "ajouter", "modifier")]
+CASES = [("organizations", a) for a in ("read", "create", "update")]
 
 
 async def _nettoyer() -> None:
@@ -80,7 +80,7 @@ async def test_lister_lire_creer_et_modifier_une_organisation():
 
             with pytest.raises(ToolError, match="domain_taken"):
                 await client.call_tool("crm_organization_create", {"workspace": "p2enjoy", "name": NOM, "domain": "sogexia.example"})
-            assert await _dernier_journal(DRISS[1]) == ("crm_organization_create", "refus_crm")
+            assert await _dernier_journal(DRISS[1]) == ("crm_organization_create", "crm_denied")
     finally:
         await _retirer(DRISS, CASES)
         await _nettoyer()
@@ -88,7 +88,7 @@ async def test_lister_lire_creer_et_modifier_une_organisation():
 
 async def test_la_lectrice_est_refusee_par_le_crm_et_la_matrice_ferme_la_modification():
     await _nettoyer()
-    cases = [("organizations", "consulter"), ("organizations", "ajouter")]
+    cases = [("organizations", "read"), ("organizations", "create")]
     await _poser(FARIDA, cases)
     try:
         async with Client(f"{MCP}/mcp", auth=await _jeton(FARIDA)) as client:
@@ -99,7 +99,7 @@ async def test_la_lectrice_est_refusee_par_le_crm_et_la_matrice_ferme_la_modific
             )
             with pytest.raises(ToolError):
                 await client.call_tool("crm_organization_create", {"workspace": "p2enjoy", "name": NOM})
-            assert await _dernier_journal(FARIDA[1]) == ("crm_organization_create", "refus_crm")
+            assert await _dernier_journal(FARIDA[1]) == ("crm_organization_create", "crm_denied")
             with pytest.raises(ToolError):
                 await client.call_tool("crm_organization_update", {"organization_id": VASSEUR, "name": "Réécrite"})
         assert (await _service("GET", "/organizations", params={"name": f"like.{NOM}*", "select": "id"})).json() == []
@@ -112,20 +112,20 @@ async def test_la_lectrice_est_refusee_par_le_crm_et_la_matrice_ferme_la_modific
 
 
 async def test_la_recherche_ne_rend_les_organisations_qu_a_leur_famille():
-    """Décision 666 : `contacts:consulter` n'ouvre plus les organisations de `crm_search`."""
-    await _poser(DRISS, [("contacts", "consulter")])
+    """Décision 666 : `contacts:read` n'ouvre plus les organisations de `crm_search`."""
+    await _poser(DRISS, [("contacts", "read")])
     try:
         async with Client(f"{MCP}/mcp", auth=await _jeton(DRISS)) as client:
             await _attendre_visible(client, "crm_search")
             sans = (await client.call_tool("crm_search", {"query": "Comptoir Vasseur"})).structured_content
             assert [r for r in sans["results"] if r["kind"] == "organisation"] == []
-        await _poser(DRISS, [("organizations", "consulter")])
+        await _poser(DRISS, [("organizations", "read")])
         async with Client(f"{MCP}/mcp", auth=await _jeton(DRISS)) as client:
             await _attendre_visible(client, "crm_organization_get")
             avec = (await client.call_tool("crm_search", {"query": "Comptoir Vasseur"})).structured_content
             assert VASSEUR in {r["id"] for r in avec["results"] if r["kind"] == "organisation"}
     finally:
-        await _retirer(DRISS, [("contacts", "consulter"), ("organizations", "consulter")])
+        await _retirer(DRISS, [("contacts", "read"), ("organizations", "read")])
 
 
 # --- `CRM-153` T5 : les catégories et le fil d'une organisation ---------------------------------------------------------
@@ -203,7 +203,7 @@ async def test_categories_et_fil_d_une_organisation():
 
 async def test_la_lectrice_lit_le_fil_mais_le_crm_refuse_qu_elle_commente():
     await _nettoyer_t5()
-    cases = [("organizations", "consulter"), ("organizations", "ajouter")]
+    cases = [("organizations", "read"), ("organizations", "create")]
     await _poser(FARIDA, cases)
     try:
         async with Client(f"{MCP}/mcp", auth=await _jeton(FARIDA)) as client:
@@ -212,7 +212,7 @@ async def test_la_lectrice_lit_le_fil_mais_le_crm_refuse_qu_elle_commente():
                 "comments"] == []
             with pytest.raises(ToolError):
                 await client.call_tool("crm_organization_comment_add", {"organization_id": VASSEUR, "body": "Lectrice."})
-            assert await _dernier_journal(FARIDA[1]) == ("crm_organization_comment_add", "refus_crm")
+            assert await _dernier_journal(FARIDA[1]) == ("crm_organization_comment_add", "crm_denied")
         assert (await _service("GET", "/organization_comments", params={
             "organization_id": f"eq.{VASSEUR}", "select": "id"})).json() == []
     finally:

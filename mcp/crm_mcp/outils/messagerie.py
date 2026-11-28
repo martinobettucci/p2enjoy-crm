@@ -35,7 +35,7 @@
 #       fichiers (`attachments`, déposés sous le jeton de la personne) ; docs/SPEC-pieces-jointes.md §17.6 ;
 #       docs/SPEC-mcp.md §9.2 decies (révisée par CRM-143) ; décisions 889 et 892
 # @spec CRM-150 (docs/BACKLOG.md) — tranche T1 : les refus que l'outil fait lui-même sont des `RefusArgument`, journalisés
-#       `refus_crm` (docs/SPEC-mcp.md §9.3, décision 933)
+#       `crm_denied` (docs/SPEC-mcp.md §9.3, décision 933)
 # @spec CRM-155 (docs/BACKLOG.md) — tranche T2 : `labels` sur `crm_card_mail_list` — les messages qui portent l'une des
 #       pastilles, posée (OU) — et les pastilles posées de chaque message rendu (docs/SPEC-mcp.md §9.2 duovicies, révisé ;
 #       docs/SPEC-mail-subsystem.md §31.12.5 ; décisions 943 et 948)
@@ -423,7 +423,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm, origine_w
     moteur.enregistrer(
         serveur,
         crm_card_mail_list,
-        Declaration(famille="messagerie", action="consulter", espace="card:card_id"),
+        Declaration(famille="mail", action="read", espace="card:card_id"),
         titre="List the emails of an affaire",
         description=(
             "Lists the emails filed in an affaire (card), oldest first: direction, dates, sender, recipients, subject, a "
@@ -456,7 +456,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm, origine_w
     moteur.enregistrer(
         serveur,
         crm_mail_get,
-        Declaration(famille="messagerie", action="consulter", espace="message:message_id"),
+        Declaration(famille="mail", action="read", espace="message:message_id"),
         titre="Read an email",
         description=(
             "Reads one email: headers, the affaire it is filed in, and its text. When the sender wrote only HTML, the "
@@ -505,7 +505,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm, origine_w
     moteur.enregistrer(
         serveur,
         crm_mail_classification_candidates,
-        Declaration(famille="messagerie", action="consulter", espace="message:message_id"),
+        Declaration(famille="mail", action="read", espace="message:message_id"),
         titre="List the affaires an email can be filed in",
         description=(
             "Lists the affaires where an email can be filed, as the CRM proposes them: by default only those where a "
@@ -532,7 +532,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm, origine_w
     moteur.enregistrer(
         serveur,
         crm_mail_classify,
-        Declaration(famille="messagerie", action="modifier", espace="message:message_id", autres=("card:card_id",)),
+        Declaration(famille="mail", action="update", espace="message:message_id", autres=("card:card_id",)),
         titre="File an email in an affaire",
         description=(
             "Files an email in an affaire, as the CRM's inbox does: the email then belongs to the affaire's thread. You "
@@ -617,7 +617,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm, origine_w
     moteur.enregistrer(
         serveur,
         crm_mail_attachment_get,
-        Declaration(famille="messagerie", action="consulter", espace="attachment:attachment_id"),
+        Declaration(famille="mail", action="read", espace="attachment:attachment_id"),
         titre="Read an email attachment",
         description=(
             "Returns one attachment of an email, the file itself: an image as image content, any other file as an "
@@ -741,10 +741,10 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm, origine_w
         serveur,
         crm_mail_prepare,
         Declaration(
-            famille="messagerie",
-            action="ajouter",
+            famille="mail",
+            action="create",
             espace="card:card_id",
-            aussi=(("affaires", "consulter"),),
+            aussi=(("cards", "read"),),
             autres=("message:in_reply_to_message_id",),
         ),
         titre="Prepare an email from an affaire, for the person to review and send",
@@ -785,7 +785,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm, origine_w
     moteur.enregistrer(
         serveur,
         crm_mail_draft_list,
-        Declaration(famille="messagerie", action="consulter", espace="workspace:workspace", autres=("card:card_id",)),
+        Declaration(famille="mail", action="read", espace="workspace:workspace", autres=("card:card_id",)),
         titre="List your prepared emails awaiting review",
         description=(
             "Lists YOUR prepared emails that still await review in the CRM, oldest first, optionally for one affaire: "
@@ -806,7 +806,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm, origine_w
     moteur.enregistrer(
         serveur,
         crm_mail_draft_discard,
-        Declaration(famille="messagerie", action="supprimer", espace="draft:draft_id"),
+        Declaration(famille="mail", action="delete", espace="draft:draft_id"),
         titre="Discard a prepared email",
         description=(
             "Discards one of YOUR prepared emails that still awaits review: it will never be sent and leaves the review "

@@ -30,7 +30,7 @@ RELANCE = "5eed0000-0000-4000-8000-000000000042"
 #: L'étape Prospection du workflow par défaut, occupée par des affaires du seed.
 ETAPE_OCCUPEE = "5eed0000-0000-4000-8000-000000000061"
 WORKFLOW_DEFAUT = "5eed0000-0000-4000-8000-000000000051"
-WORKFLOWS = [("workflows", a) for a in ("consulter", "ajouter", "modifier", "supprimer")]
+WORKFLOWS = [("workflows", a) for a in ("read", "create", "update", "delete")]
 
 
 async def _nettoyer() -> None:
@@ -52,7 +52,7 @@ async def test_un_workflow_compose_par_l_administratrice_outil_par_outil():
             async def refuse(outil: str, arguments: dict, motif: str) -> None:
                 with pytest.raises(ToolError, match=motif):
                     await client.call_tool(outil, arguments)
-                assert await _dernier_journal(CAMILLE[1]) == (outil, "refus_crm"), outil
+                assert await _dernier_journal(CAMILLE[1]) == (outil, "crm_denied"), outil
 
             liste = await appeler("crm_workflow_list", {"workspace": "p2enjoy"})
             assert liste["workflows"][0]["id"] == WORKFLOW_DEFAUT and liste["workflows"][0]["default"] is True
@@ -122,7 +122,7 @@ async def test_un_workflow_compose_par_l_administratrice_outil_par_outil():
 
 
 async def test_le_business_developer_est_refuse_par_le_crm_et_le_retrait_ferme_par_la_matrice():
-    cases = [("workflows", "consulter"), ("workflows", "ajouter"), ("workflows", "modifier")]
+    cases = [("workflows", "read"), ("workflows", "create"), ("workflows", "update")]
     await _nettoyer()
     await _poser(DRISS, cases)
     try:
@@ -136,10 +136,10 @@ async def test_le_business_developer_est_refuse_par_le_crm_et_le_retrait_ferme_p
             assert await _dernier_journal(DRISS[1]) == ("crm_workflow_list", "ok")
             with pytest.raises(ToolError, match="Introuvable ou hors de votre périmètre"):
                 await client.call_tool("crm_workflow_create", {"workspace": "p2enjoy", "name": NOM})
-            assert await _dernier_journal(DRISS[1]) == ("crm_workflow_create", "refus_crm")
+            assert await _dernier_journal(DRISS[1]) == ("crm_workflow_create", "crm_denied")
             with pytest.raises(ToolError, match="Introuvable ou hors de votre périmètre"):
                 await client.call_tool("crm_workflow_step_update", {"step_id": ETAPE_OCCUPEE, "probability": 99})
-            assert await _dernier_journal(DRISS[1]) == ("crm_workflow_step_update", "refus_crm")
+            assert await _dernier_journal(DRISS[1]) == ("crm_workflow_step_update", "crm_denied")
             with pytest.raises(ToolError):
                 await client.call_tool("crm_workflow_step_remove", {"step_id": ETAPE_OCCUPEE})
         assert (await _service("GET", "/workflow_steps", params={"id": f"eq.{ETAPE_OCCUPEE}", "select": "probability_override"})).json() == [
@@ -171,7 +171,7 @@ async def test_le_formulaire_compose_par_l_administratrice_outil_par_outil():
             async def refuse(outil: str, arguments: dict, motif: str) -> None:
                 with pytest.raises(ToolError, match=motif):
                     await client.call_tool(outil, arguments)
-                assert await _dernier_journal(CAMILLE[1]) == (outil, "refus_crm"), outil
+                assert await _dernier_journal(CAMILLE[1]) == (outil, "crm_denied"), outil
 
             wf = (await appeler("crm_workflow_create", {"workspace": "p2enjoy", "name": NOM}))["workflow"]["id"]
             depart = (await appeler("crm_workflow_step_add", {"workflow_id": wf, "node_id": PROSPECTION}))["step"]["id"]
@@ -224,7 +224,7 @@ async def test_le_formulaire_compose_par_l_administratrice_outil_par_outil():
 
 
 async def test_le_business_developer_ne_compose_pas_le_formulaire():
-    cases = [("workflows", "consulter"), ("workflows", "ajouter"), ("workflows", "modifier")]
+    cases = [("workflows", "read"), ("workflows", "create"), ("workflows", "update")]
     await _poser(DRISS, cases)
     try:
         async with Client(f"{MCP}/mcp", auth=await _jeton(DRISS)) as client:
@@ -234,10 +234,10 @@ async def test_le_business_developer_ne_compose_pas_le_formulaire():
             assert (await client.call_tool("crm_workflow_form_get", {"workflow_id": WORKFLOW_DEFAUT})).structured_content["fields"]
             with pytest.raises(ToolError, match="Introuvable ou hors de votre périmètre"):
                 await client.call_tool("crm_form_field_add", {"workflow_id": WORKFLOW_DEFAUT, "key": "refuse", "label": "R", "type": "text"})
-            assert await _dernier_journal(DRISS[1]) == ("crm_form_field_add", "refus_crm")
+            assert await _dernier_journal(DRISS[1]) == ("crm_form_field_add", "crm_denied")
             with pytest.raises(ToolError, match="Introuvable ou hors de votre périmètre"):
                 await client.call_tool("crm_form_field_update", {"field_id": CHAMP_DEFAUT, "label": "Réécrit"})
-            assert await _dernier_journal(DRISS[1]) == ("crm_form_field_update", "refus_crm")
+            assert await _dernier_journal(DRISS[1]) == ("crm_form_field_update", "crm_denied")
         assert (await _service("GET", "/form_fields", params={"id": f"eq.{CHAMP_DEFAUT}", "select": "label"})).json()[0]["label"] != "Réécrit"
     finally:
         await _retirer(DRISS, cases)
@@ -263,7 +263,7 @@ async def test_les_versions_publiees_comparees_et_restaurees_par_l_administratri
             async def refuse(outil: str, arguments: dict, motif: str) -> None:
                 with pytest.raises(ToolError, match=motif):
                     await client.call_tool(outil, arguments)
-                assert await _dernier_journal(CAMILLE[1]) == (outil, "refus_crm"), outil
+                assert await _dernier_journal(CAMILLE[1]) == (outil, "crm_denied"), outil
 
             wf = (await appeler("crm_workflow_create", {"workspace": "p2enjoy", "name": NOM}))["workflow"]["id"]
             depart = (await appeler("crm_workflow_step_add", {"workflow_id": wf, "node_id": PROSPECTION}))["step"]["id"]
@@ -306,7 +306,7 @@ async def test_les_versions_publiees_comparees_et_restaurees_par_l_administratri
 
 
 async def test_le_business_developer_compare_mais_ne_publie_ni_ne_restaure():
-    cases = [("workflows", "consulter"), ("workflows", "ajouter"), ("workflows", "modifier")]
+    cases = [("workflows", "read"), ("workflows", "create"), ("workflows", "update")]
     await _poser(DRISS, cases)
     try:
         async with Client(f"{MCP}/mcp", auth=await _jeton(DRISS)) as client:
@@ -314,11 +314,11 @@ async def test_le_business_developer_compare_mais_ne_publie_ni_ne_restaure():
             versions = (await client.call_tool("crm_workflow_version_list", {"workflow_id": WORKFLOW_DEFAUT})).structured_content["versions"]
             with pytest.raises(ToolError, match="Introuvable ou hors de votre périmètre"):
                 await client.call_tool("crm_workflow_version_publish", {"workflow_id": WORKFLOW_DEFAUT, "note": "refusée"})
-            assert await _dernier_journal(DRISS[1]) == ("crm_workflow_version_publish", "refus_crm")
+            assert await _dernier_journal(DRISS[1]) == ("crm_workflow_version_publish", "crm_denied")
             if versions:
                 with pytest.raises(ToolError, match="Introuvable ou hors de votre périmètre"):
                     await client.call_tool("crm_workflow_version_restore", {"version_id": versions[-1]["id"]})
-                assert await _dernier_journal(DRISS[1]) == ("crm_workflow_version_restore", "refus_crm")
+                assert await _dernier_journal(DRISS[1]) == ("crm_workflow_version_restore", "crm_denied")
         apres = (await _service("GET", "/workflow_versions", params={"workflow_id": f"eq.{WORKFLOW_DEFAUT}", "select": "id"})).json()
         assert len(apres) == len(versions)
     finally:
@@ -349,7 +349,7 @@ async def test_le_catalogue_tenu_par_l_administratrice_outil_par_outil():
             async def refuse(outil: str, arguments: dict, motif: str) -> None:
                 with pytest.raises(ToolError, match=motif):
                     await client.call_tool(outil, arguments)
-                assert await _dernier_journal(CAMILLE[1]) == (outil, "refus_crm"), outil
+                assert await _dernier_journal(CAMILLE[1]) == (outil, "crm_denied"), outil
 
             noeuds = (await appeler("crm_workflow_node_list", {"workspace": "p2enjoy"}))["nodes"]
             assert "prospection" in {n["key"] for n in noeuds} and not any(n["archived"] for n in noeuds)
@@ -383,7 +383,7 @@ async def test_le_catalogue_tenu_par_l_administratrice_outil_par_outil():
 
 
 async def test_le_business_developer_lit_le_catalogue_sans_l_ecrire():
-    cases = [("workflows", "consulter"), ("workflows", "ajouter"), ("workflows", "modifier")]
+    cases = [("workflows", "read"), ("workflows", "create"), ("workflows", "update")]
     await _nettoyer_noeud()
     await _poser(DRISS, cases)
     try:
@@ -394,14 +394,14 @@ async def test_le_business_developer_lit_le_catalogue_sans_l_ecrire():
             assert (await client.call_tool("crm_workflow_node_list", {"workspace": "p2enjoy"})).structured_content["nodes"]
             with pytest.raises(ToolError, match="Introuvable ou hors de votre périmètre"):
                 await client.call_tool("crm_workflow_node_create", {"workspace": "p2enjoy", "key": CLE_NOEUD, "label": "Refusé"})
-            assert await _dernier_journal(DRISS[1]) == ("crm_workflow_node_create", "refus_crm")
+            assert await _dernier_journal(DRISS[1]) == ("crm_workflow_node_create", "crm_denied")
             with pytest.raises(ToolError, match="Introuvable ou hors de votre périmètre"):
                 await client.call_tool("crm_workflow_node_update", {"node_id": PROSPECTION, "label": "Réécrit"})
-            assert await _dernier_journal(DRISS[1]) == ("crm_workflow_node_update", "refus_crm")
+            assert await _dernier_journal(DRISS[1]) == ("crm_workflow_node_update", "crm_denied")
             # `CRM-133` : la description n'est pas plus ouverte que le libellé au business developer.
             with pytest.raises(ToolError, match="Introuvable ou hors de votre périmètre"):
                 await client.call_tool("crm_workflow_node_update", {"node_id": PROSPECTION, "description": "Réécrite"})
-            assert await _dernier_journal(DRISS[1]) == ("crm_workflow_node_update", "refus_crm")
+            assert await _dernier_journal(DRISS[1]) == ("crm_workflow_node_update", "crm_denied")
         lu = (await _service("GET", "/workflow_nodes_catalog", params={"id": f"eq.{PROSPECTION}", "select": "label,description"})).json()
         assert lu[0]["label"] == "Prospection" and lu[0]["description"] != "Réécrite"
     finally:
@@ -449,7 +449,7 @@ async def test_l_entete_et_le_changement_de_workflow_par_l_administratrice():
             async def refuse(outil: str, arguments: dict, motif: str) -> None:
                 with pytest.raises(ToolError, match=motif):
                     await client.call_tool(outil, arguments)
-                assert await _dernier_journal(CAMILLE[1]) == (outil, "refus_crm"), outil
+                assert await _dernier_journal(CAMILLE[1]) == (outil, "crm_denied"), outil
 
             ancien = (await appeler("crm_workflow_create", {"workspace": "p2enjoy", "name": "Brouillon T2.e"}))["workflow"]["id"]
             relance = (await appeler("crm_workflow_step_add", {"workflow_id": ancien, "node_id": RELANCE}))["step"]["id"]
@@ -513,7 +513,7 @@ async def test_l_entete_et_le_changement_de_workflow_par_l_administratrice():
 
 
 async def test_le_business_developer_ne_change_ni_l_entete_ni_le_workflow_d_un_channel():
-    cases = [("workflows", "consulter"), ("workflows", "ajouter"), ("workflows", "modifier")]
+    cases = [("workflows", "read"), ("workflows", "create"), ("workflows", "update")]
     await _poser(DRISS, cases)
     try:
         async with Client(f"{MCP}/mcp", auth=await _jeton(DRISS)) as client:
@@ -522,15 +522,15 @@ async def test_le_business_developer_ne_change_ni_l_entete_ni_le_workflow_d_un_c
             )
             with pytest.raises(ToolError, match="Introuvable ou hors de votre périmètre"):
                 await client.call_tool("crm_workflow_update", {"workflow_id": WORKFLOW_DEFAUT, "name": "Réécrit"})
-            assert await _dernier_journal(DRISS[1]) == ("crm_workflow_update", "refus_crm")
+            assert await _dernier_journal(DRISS[1]) == ("crm_workflow_update", "crm_denied")
             with pytest.raises(ToolError, match="Introuvable ou hors de votre périmètre"):
                 await client.call_tool("crm_workflow_update", {"workflow_id": WORKFLOW_DEFAUT, "make_default": True})
-            assert await _dernier_journal(DRISS[1]) == ("crm_workflow_update", "refus_crm")
+            assert await _dernier_journal(DRISS[1]) == ("crm_workflow_update", "crm_denied")
             with pytest.raises(ToolError, match="Introuvable ou hors de votre périmètre"):
                 await client.call_tool("crm_channel_workflow_change", {
                     "channel_id": "5eed0000-0000-4000-8000-000000000031", "workflow_id": WORKFLOW_DEFAUT, "step_mapping": [],
                 })
-            assert await _dernier_journal(DRISS[1]) == ("crm_channel_workflow_change", "refus_crm")
+            assert await _dernier_journal(DRISS[1]) == ("crm_channel_workflow_change", "crm_denied")
             with pytest.raises(ToolError):
                 await client.call_tool("crm_workflow_archive", {"workflow_id": WORKFLOW_DEFAUT})
         assert (await _service("GET", "/workflows", params={"id": f"eq.{WORKFLOW_DEFAUT}", "select": "name,archived_at"})).json() == [
@@ -561,7 +561,7 @@ async def test_les_checklists_d_etape_composees_par_l_administratrice():
             async def refuse(outil: str, arguments: dict, motif: str) -> None:
                 with pytest.raises(ToolError, match=motif):
                     await client.call_tool(outil, arguments)
-                assert await _dernier_journal(CAMILLE[1]) == (outil, "refus_crm"), outil
+                assert await _dernier_journal(CAMILLE[1]) == (outil, "crm_denied"), outil
 
             wf = (await appeler("crm_workflow_create", {"workspace": "p2enjoy", "name": NOM}))["workflow"]["id"]
             depart = (await appeler("crm_workflow_step_add", {"workflow_id": wf, "node_id": PROSPECTION}))["step"]["id"]
@@ -604,7 +604,7 @@ async def test_les_checklists_d_etape_composees_par_l_administratrice():
 
 
 async def test_le_business_developer_ne_compose_pas_les_checklists():
-    cases = [("workflows", "consulter"), ("workflows", "ajouter"), ("workflows", "modifier")]
+    cases = [("workflows", "read"), ("workflows", "create"), ("workflows", "update")]
     await _poser(DRISS, cases)
     try:
         async with Client(f"{MCP}/mcp", auth=await _jeton(DRISS)) as client:
@@ -615,10 +615,10 @@ async def test_le_business_developer_ne_compose_pas_les_checklists():
             )
             with pytest.raises(ToolError, match="Introuvable ou hors de votre périmètre"):
                 await client.call_tool("crm_step_checklist_item_add", {"step_id": ETAPE_OCCUPEE, "label": "Refusé"})
-            assert await _dernier_journal(DRISS[1]) == ("crm_step_checklist_item_add", "refus_crm")
+            assert await _dernier_journal(DRISS[1]) == ("crm_step_checklist_item_add", "crm_denied")
             with pytest.raises(ToolError, match="Introuvable ou hors de votre périmètre"):
                 await client.call_tool("crm_step_checklist_item_update", {"item_id": POINT_SEED, "label": "Réécrit"})
-            assert await _dernier_journal(DRISS[1]) == ("crm_step_checklist_item_update", "refus_crm")
+            assert await _dernier_journal(DRISS[1]) == ("crm_step_checklist_item_update", "crm_denied")
             with pytest.raises(ToolError):
                 await client.call_tool("crm_step_checklist_item_archive", {"item_id": POINT_SEED})
         assert (await _service("GET", "/workflow_step_checklist_items", params={

@@ -4,7 +4,7 @@
 #       `contacts.ts`), §9.3 ; docs/SPEC-contacts.md §14 (création), §15 (fiche), §16 (modification)
 # @spec CRM-111 T2.4.2 (docs/BACKLOG.md) — une affaire liée est archivée quand tous ses rattachements le sont (docs/SPEC-rattachements.md §5, §11)
 # @spec CRM-150 (docs/BACKLOG.md) — tranche T1 : les refus que l'outil fait lui-même sont des `RefusArgument`, journalisés
-#       `refus_crm` (docs/SPEC-mcp.md §9.3, décision 933)
+#       `crm_denied` (docs/SPEC-mcp.md §9.3, décision 933)
 """Le carnet de contacts, sous l'identité de la personne : lire, créer, modifier un contact.
 
 Les mêmes lectures que le carnet et la fiche d'un contact, les mêmes écritures que leurs formulaires. La base réserve
@@ -102,7 +102,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
         serveur,
         crm_contact_list,
         Declaration(
-            famille="contacts", action="consulter", espace="workspace:workspace", autres=("organisation:organization_id",)
+            famille="contacts", action="read", espace="workspace:workspace", autres=("organisation:organization_id",)
         ),
         titre="List contacts (carnet)",
         description=(
@@ -150,7 +150,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_contact_get,
-        Declaration(famille="contacts", action="consulter", espace="contact:contact_id"),
+        Declaration(famille="contacts", action="read", espace="contact:contact_id"),
         titre="Read a contact",
         description="Reads a contact: job title, email, phone, organization, and the affaires (cards) it is linked to, with its role in each.",
     )
@@ -184,7 +184,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
         serveur,
         crm_contact_create,
         Declaration(
-            famille="contacts", action="ajouter", espace="workspace:workspace", autres=("organisation:organization_id",)
+            famille="contacts", action="create", espace="workspace:workspace", autres=("organisation:organization_id",)
         ),
         titre="Create a contact",
         description=(
@@ -226,7 +226,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
         serveur,
         crm_contact_update,
         Declaration(
-            famille="contacts", action="modifier", espace="contact:contact_id", autres=("organisation:organization_id",)
+            famille="contacts", action="update", espace="contact:contact_id", autres=("organisation:organization_id",)
         ),
         titre="Update a contact",
         description=(

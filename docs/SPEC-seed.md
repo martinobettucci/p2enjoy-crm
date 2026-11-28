@@ -2405,10 +2405,10 @@ matrice du business developer posée par `CRM-108` (§21.4), sans la toucher.*
 |---|---|---|---|
 | **Farida Nowak** (lectrice) | **aucune** | une connexion refusée | le compte **en attente** : la page « Droits en attente », un compte au registre, « 0 » espace ouvert |
 | **Camille Aubert** (administratrice) | `recettes:consulter` **seule** | connectée, deux appels | la **lecture** : la liste des espaces et les lignes de recette d'une affaire (`ok`) ; le rapport de rentabilité est **absent de ses outils**, car il exige aussi `budgets` et `temps` — l'administratrice le lirait pourtant dans le CRM |
-| **Driss Lemoine** (business developer) | celle du §21.4, inchangée (`recettes` consulter et ajouter, `budgets` et `temps` consulter) | connecté, deux appels | les lignes de recette d'une affaire (`ok`) ; le rapport **refusé par le CRM** (`refus_crm`, `42501` `rentabilite_reservee`), matrice ouverte |
+| **Driss Lemoine** (business developer) | celle du §21.4, inchangée (`recettes` consulter et ajouter, `budgets` et `temps` consulter) | connecté, deux appels | les lignes de recette d'une affaire (`ok`) ; le rapport **refusé par le CRM** (`crm_denied`, `42501` `rentabilite_reservee`), matrice ouverte |
 | **Sabine Plateforme** (superadministratrice) | — | **jamais** | sa fiche dit « Jamais connecté au connecteur » et « Franchit la matrice » |
 
-**Aucun `refus_matrice` au seed** (constaté le 2026-10-23 sur la pile). Un outil que la matrice ferme est
+**Aucun `matrix_denied` au seed** (constaté le 2026-10-23 sur la pile). Un outil que la matrice ferme est
 **invisible**, cases `aussi` comprises : l'appeler rend « outil inconnu », sans ligne au journal. Un refus de la matrice
 exige un outil ouvert dans un espace et appelé sur un autre, et le jeu n'a qu'un espace (§19.1). Ce refus est prouvé par
 `mcp/tests/test_politique.py`, avec deux espaces simulés. Le filtre « Refus de la matrice » du journal montre donc
@@ -2419,7 +2419,7 @@ registre, et la liste la montre alors avec la mention « Sans profil dans le CRM
 
 ### 22.2 Le vrai chemin
 
-- **La matrice de Camille** est posée par `mcp_poser_droits`, **sous le jeton de la superadministratrice**, comme celle
+- **La matrice de Camille** est posée par `mcp_set_grants`, **sous le jeton de la superadministratrice**, comme celle
   du §21.4.
 - **Les comptes et le journal** naissent de **vraies connexions OAuth** au connecteur : enregistrement dynamique,
   consentement, connexion au Keycloak de développement, échange du code. Puis viennent de vrais appels MCP. Le
@@ -2431,7 +2431,7 @@ registre, et la liste la montre alors avec la mention « Sans profil dans le CRM
 
 ### 22.3 Convergence
 
-`mcp_poser_droits` à l'identique n'écrit rien. Un appel n'est rejoué que si le journal ne porte pas encore la ligne
+`mcp_set_grants` à l'identique n'écrit rien. Un appel n'est rejoué que si le journal ne porte pas encore la ligne
 `(compte, outil, issue)` qu'il produit, et la connexion refusée de Farida seulement si elle n'a pas de compte au
 registre. Deux exécutions laissent donc le même registre. Camille est reconnectée à chaque exécution pour constater que le rapport
 reste absent de ses outils, sans appel, donc sans ligne de plus.

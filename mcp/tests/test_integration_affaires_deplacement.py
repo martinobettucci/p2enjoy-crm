@@ -3,7 +3,7 @@
 # @verifies CRM-150 (docs/BACKLOG.md) — l'issue d'audit de chaque refus d'un déplacement, contre le vrai Keycloak, la vraie
 #           base et le vrai service `mcp` : transition absente, motif exigé, champ exigé, checklist exigée, étape inconnue,
 #           rattachement archivé, affaire à la corbeille — jamais `erreur` pour un refus
-# @verifies docs/SPEC-mcp.md §9.3 (traduction des refus), §7.1 (`mcp_journal.issue`) ; docs/JOURNAL.md décision 933
+# @verifies docs/SPEC-mcp.md §9.3 (traduction des refus), §7.1 (`mcp_calls.issue`) ; docs/JOURNAL.md décision 933
 """Joué par `scripts/verify-mcp.sh` dans l'image `dev`, sur le réseau Compose (`CRM_MCP_INTEGRATION=1`) ; ignoré sinon.
 
 Le business developer reçoit les cases `affaires` (consulter, ajouter, modifier) ; les affaires créées par la preuve
@@ -21,25 +21,25 @@ from .test_integration_recettes import DRISS, _attendre_visible, _dernier_journa
 GRANDS_COMPTES = "5eed0000-0000-4000-8000-000000000032"
 CHECKLISTS = "5eed0000-0000-4000-8000-0000000c6841"  # Relance → Négociation exige des points de checklist
 TITRE = "Affaire MCP déplacement CRM-150"
-CASES = [("affaires", a) for a in ("consulter", "ajouter", "modifier", "supprimer")]
+CASES = [("cards", a) for a in ("read", "create", "update", "delete")]
 
 
 async def _manquantes(cases) -> list[tuple[str, str]]:
-    tenues = (await _service("GET", "/mcp_droits", params={
-        "sub": f"eq.{DRISS[1]}", "workspace_id": f"eq.{ESPACE_SEEDE}", "select": "famille,action"})).json()
-    return [c for c in cases if {"famille": c[0], "action": c[1]} not in tenues]
+    tenues = (await _service("GET", "/mcp_grants", params={
+        "sub": f"eq.{DRISS[1]}", "workspace_id": f"eq.{ESPACE_SEEDE}", "select": "family,action"})).json()
+    return [c for c in cases if {"family": c[0], "action": c[1]} not in tenues]
 
 
 async def _poser(cases) -> None:
     if cases:
-        lignes = [{"sub": DRISS[1], "workspace_id": ESPACE_SEEDE, "famille": f, "action": a} for f, a in cases]
-        assert (await _service("POST", "/mcp_droits", json=lignes)).status_code == 201
+        lignes = [{"sub": DRISS[1], "workspace_id": ESPACE_SEEDE, "family": f, "action": a} for f, a in cases]
+        assert (await _service("POST", "/mcp_grants", json=lignes)).status_code == 201
 
 
 async def _retirer(cases) -> None:
     for famille, action in cases:
-        await _service("DELETE", "/mcp_droits", params={
-            "sub": f"eq.{DRISS[1]}", "famille": f"eq.{famille}", "action": f"eq.{action}"})
+        await _service("DELETE", "/mcp_grants", params={
+            "sub": f"eq.{DRISS[1]}", "family": f"eq.{famille}", "action": f"eq.{action}"})
 
 
 async def _nettoyer() -> None:
@@ -88,8 +88,8 @@ async def test_chaque_refus_d_un_deplacement_est_un_refus_jamais_une_erreur():
             await client.call_tool("crm_card_trash", {"card_id": corbeille})
             issues["affaire à la corbeille"] = await refuse({"card_id": corbeille, "to_step": "Relance"}, "Introuvable")
 
-            fautives = {cas: issue for cas, issue in issues.items() if issue != "refus_crm"}
-            assert fautives == {}, f"refus journalisés autrement que refus_crm : {fautives}"
+            fautives = {cas: issue for cas, issue in issues.items() if issue != "crm_denied"}
+            assert fautives == {}, f"refus journalisés autrement que crm_denied : {fautives}"
     finally:
         await _retirer(posees)
         await _nettoyer()

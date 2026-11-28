@@ -40,16 +40,16 @@ NOEUD_A = "a0000000-0000-4000-8000-0000000000d1"
 TRANSITION_A = "a0000000-0000-4000-8000-0000000000c1"
 THOMAS = Identite("sujet-thomas", "thomas@exemple.test", "Thomas", True, False, 4_000_000_000)
 OUTILS = {
-    "crm_workflow_list": ("consulter", "workspace:workspace"),
-    "crm_workflow_create": ("ajouter", "workspace:workspace"),
-    "crm_workflow_starter_create": ("ajouter", "workspace:workspace"),
-    "crm_workflow_step_add": ("ajouter", "workflow:workflow_id"),
-    "crm_workflow_transition_add": ("ajouter", "workflow:workflow_id"),
-    "crm_workflow_step_update": ("modifier", "step:step_id"),
-    "crm_workflow_step_move": ("modifier", "step:step_id"),
-    "crm_workflow_transition_update": ("modifier", "transition:transition_id"),
-    "crm_workflow_step_remove": ("supprimer", "step:step_id"),
-    "crm_workflow_transition_remove": ("supprimer", "transition:transition_id"),
+    "crm_workflow_list": ("read", "workspace:workspace"),
+    "crm_workflow_create": ("create", "workspace:workspace"),
+    "crm_workflow_starter_create": ("create", "workspace:workspace"),
+    "crm_workflow_step_add": ("create", "workflow:workflow_id"),
+    "crm_workflow_transition_add": ("create", "workflow:workflow_id"),
+    "crm_workflow_step_update": ("update", "step:step_id"),
+    "crm_workflow_step_move": ("update", "step:step_id"),
+    "crm_workflow_transition_update": ("update", "transition:transition_id"),
+    "crm_workflow_step_remove": ("delete", "step:step_id"),
+    "crm_workflow_transition_remove": ("delete", "transition:transition_id"),
 }
 
 
@@ -154,7 +154,7 @@ class Monde:
         self.mcp.add_middleware(PolitiqueOutils(self.moteur))
         self.simule.membres = {"sujet-thomas": {ESPACE_A: "admin"}}
         self.simule.droits |= {
-            ("sujet-thomas", ESPACE_A, "workflows", a) for a in ("consulter", "ajouter", "modifier", "supprimer")
+            ("sujet-thomas", ESPACE_A, "workflows", a) for a in ("read", "create", "update", "delete")
         }
 
     async def appel(self, outil: str, arguments: dict[str, Any]) -> Any:
@@ -332,7 +332,7 @@ async def test_un_objet_d_un_autre_espace_n_est_jamais_ecrit(monde: Monde) -> No
 
 
 async def test_la_matrice_ferme_le_retrait_sans_sa_case(monde: Monde) -> None:
-    monde.simule.droits.discard(("sujet-thomas", ESPACE_A, "workflows", "supprimer"))
+    monde.simule.droits.discard(("sujet-thomas", ESPACE_A, "workflows", "delete"))
     with pytest.raises(ToolError):
         await monde.appel("crm_workflow_step_remove", {"step_id": ETAPE_1})
     assert monde.simule.ecritures == []

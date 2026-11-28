@@ -1,5 +1,5 @@
 // @spec CRM-103 (docs/BACKLOG.md) — tranche T2 : le journal des appels du connecteur, en lecture seule
-// @spec docs/SPEC-mcp.md §8.1 (journal filtré par compte et par issue, paginé), §8.2 (`mcp_journal_liste`), §7.1 (issues) ;
+// @spec docs/SPEC-mcp.md §8.1 (journal filtré par compte et par issue, paginé), §8.2 (`mcp_list_calls`), §7.1 (issues) ;
 //       docs/DESIGN_SYSTEM.md §5.56 (onglet « Connecteur MCP » : issue en MOT, pilule `accent` hors « Réussi », outil en
 //       donnée technique, durée suffixée dans son propre élément, filtre `select` à option vide, « Entrées plus
 //       anciennes »), §5.9, §5.8

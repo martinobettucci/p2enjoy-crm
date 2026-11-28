@@ -7,7 +7,7 @@
 #       de deux voisines), §2.5 (`0` n'est pas `null`), §2.6 (la garde d'un nœud occupé), §2 bis (l'écran), §2 ter
 #       (le réordonnancement, archivés compris)
 # @spec CRM-150 (docs/BACKLOG.md) — tranche T1 : les refus que l'outil fait lui-même sont des `RefusArgument`, journalisés
-#       `refus_crm` (docs/SPEC-mcp.md §9.3, décision 933)
+#       `crm_denied` (docs/SPEC-mcp.md §9.3, décision 933)
 """Le vocabulaire des workflows — le catalogue de nœuds —, écrit sous l'identité de la personne.
 
 Chaque outil fait l'écriture que l'écran « Catalogue de nœuds » fait pour le même geste ; la base réserve ces écritures
@@ -94,7 +94,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_workflow_node_list,
-        Declaration(famille="workflows", action="consulter", espace="workspace:workspace"),
+        Declaration(famille="workflows", action="read", espace="workspace:workspace"),
         titre="List the catalogue of nodes",
         description="Lists the nodes workflow steps are made from, in order: key, label, kind (open, won, lost), color, "
         "default probability and reminder threshold. A step instantiates a node; won and lost feed the conversion figures.",
@@ -130,7 +130,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_workflow_node_create,
-        Declaration(famille="workflows", action="ajouter", espace="workspace:workspace"),
+        Declaration(famille="workflows", action="create", espace="workspace:workspace"),
         titre="Add a node to the catalogue",
         description="Adds a node to the catalogue, at the end: a key that never changes, a label, a kind, a color, an "
         "optional default probability, reminder threshold and description. Reserved to administrators.",
@@ -181,7 +181,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_workflow_node_update,
-        Declaration(famille="workflows", action="modifier", espace="node:node_id"),
+        Declaration(famille="workflows", action="update", espace="node:node_id"),
         titre="Update a catalogue node",
         description="Changes a node's label, kind, color, default probability, reminder threshold or description, as the catalogue "
         "screen does; the steps that instantiate it follow unless they override the value. Its key never changes.",
@@ -214,7 +214,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_workflow_node_move,
-        Declaration(famille="workflows", action="modifier", espace="node:node_id", autres=("node:after_node_id",)),
+        Declaration(famille="workflows", action="update", espace="node:node_id", autres=("node:after_node_id",)),
         titre="Reorder a catalogue node",
         description="Moves a node in the catalogue's order, right after another node or first — the order of the conversion "
         "funnel.",
@@ -239,7 +239,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_workflow_node_archive,
-        Declaration(famille="workflows", action="supprimer", espace="node:node_id"),
+        Declaration(famille="workflows", action="delete", espace="node:node_id"),
         titre="Archive a catalogue node",
         description="Archives a node, as the catalogue screen does — a node is never deleted. The CRM refuses while active "
         "affaires stand on a step made from it.",

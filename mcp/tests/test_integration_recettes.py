@@ -46,8 +46,8 @@ async def _jeton(qui) -> str:
 
 
 async def _dernier_journal(sub: str) -> tuple[str, str]:
-    lignes = (await _service("GET", "/mcp_journal", params={"sub": f"eq.{sub}", "order": "id.desc", "limit": "1"})).json()
-    return lignes[0]["outil"], lignes[0]["issue"]
+    lignes = (await _service("GET", "/mcp_calls", params={"sub": f"eq.{sub}", "order": "id.desc", "limit": "1"})).json()
+    return lignes[0]["tool"], lignes[0]["outcome"]
 
 
 async def _attendre_outils(client: Client, vu: Callable[[set[str]], bool], attendu: str) -> None:
@@ -107,7 +107,7 @@ async def test_le_rapport_est_refuse_par_le_crm_malgre_la_matrice_ouverte():
     async with Client(f"{MCP}/mcp", auth=await _jeton(DRISS)) as client:
         with pytest.raises(ToolError, match="rentabilite_reservee"):
             await client.call_tool("crm_profitability_report", {"workspace": "p2enjoy"})
-    assert await _dernier_journal(DRISS[1]) == ("crm_profitability_report", "refus_crm")
+    assert await _dernier_journal(DRISS[1]) == ("crm_profitability_report", "crm_denied")
 
 
 async def test_le_rapport_rendu_a_qui_administre_l_espace():
@@ -133,24 +133,24 @@ async def test_le_rapport_rend_la_balance_par_devise_de_l_affaire_mixte_du_seed(
 
 
 async def test_la_lectrice_qui_ajoute_est_refusee_par_le_crm():
-    droits = [{"sub": FARIDA[1], "workspace_id": ESPACE_SEEDE, "famille": "recettes", "action": a} for a in ("consulter", "ajouter")]
-    assert (await _service("POST", "/mcp_droits", json=droits)).status_code == 201
+    droits = [{"sub": FARIDA[1], "workspace_id": ESPACE_SEEDE, "family": "revenues", "action": a} for a in ("read", "create")]
+    assert (await _service("POST", "/mcp_grants", json=droits)).status_code == 201
     try:
         async with Client(f"{MCP}/mcp", auth=await _jeton(FARIDA)) as client:
             await _attendre_visible(client, "crm_card_revenue_add")
             with pytest.raises(ToolError, match="Introuvable ou hors de votre périmètre"):
                 await client.call_tool("crm_card_revenue_add", {"card_id": CARTE, "label": NATURE, "estimated_amount": 1})
-        assert await _dernier_journal(FARIDA[1]) == ("crm_card_revenue_add", "refus_crm")
+        assert await _dernier_journal(FARIDA[1]) == ("crm_card_revenue_add", "crm_denied")
     finally:
-        await _service("DELETE", "/mcp_droits", params={"sub": f"eq.{FARIDA[1]}"})
+        await _service("DELETE", "/mcp_grants", params={"sub": f"eq.{FARIDA[1]}"})
         await _nettoyer()
 
 
 async def test_a_saisir_puis_corriger_et_solder_quand_la_matrice_ouvre_modifier():
     """Les trois outils de `modifier` et « à saisir », chacun réussi contre la vraie base."""
     await _nettoyer()
-    case = {"sub": DRISS[1], "workspace_id": ESPACE_SEEDE, "famille": "recettes", "action": "modifier"}
-    assert (await _service("POST", "/mcp_droits", json=case)).status_code == 201
+    case = {"sub": DRISS[1], "workspace_id": ESPACE_SEEDE, "family": "revenues", "action": "update"}
+    assert (await _service("POST", "/mcp_grants", json=case)).status_code == 201
     try:
         async with Client(f"{MCP}/mcp", auth=await _jeton(DRISS)) as client:
             await _attendre_visible(client, "crm_card_revenue_settle")
@@ -171,22 +171,22 @@ async def test_a_saisir_puis_corriger_et_solder_quand_la_matrice_ouvre_modifier(
         enBase = (await _service("GET", "/card_revenues", params={"id": f"eq.{ligne['id']}", "select": "estimated_amount,settled_by"})).json()
         assert enBase == [{"estimated_amount": 1200, "settled_by": DRISS[1]}]
     finally:
-        await _service("DELETE", "/mcp_droits", params={"sub": f"eq.{DRISS[1]}", "famille": "eq.recettes", "action": "eq.modifier"})
+        await _service("DELETE", "/mcp_grants", params={"sub": f"eq.{DRISS[1]}", "family": "eq.revenues", "action": "eq.update"})
         await _nettoyer()
 
 
 async def test_chaque_outil_est_ferme_par_la_matrice_puis_refuse_par_le_crm_malgre_la_matrice_ouverte():
     """Pour CHACUN des neuf outils (docs/SPEC-recettes.md §11 ; le neuvième, `CRM-146` T4) : la lectrice sans droit ne le voit pas ; matrice
     entièrement ouverte, le CRM refuse — la RLS cache l'objet ou refuse l'écriture, la fonction n'est pas à elle — et le
-    journal le nomme `refus_crm`. Aucune écriture n'aboutit : la ligne seedée est relue inchangée. Sans aucun droit, le
+    journal le nomme `crm_denied`. Aucune écriture n'aboutit : la ligne seedée est relue inchangée. Sans aucun droit, le
     compte resterait « en attente » (docs/SPEC-mcp.md §7.3) : une case d'une autre famille lui ouvre le connecteur."""
-    autre = {"sub": FARIDA[1], "workspace_id": ESPACE_SEEDE, "famille": "affaires", "action": "consulter"}
-    assert (await _service("POST", "/mcp_droits", json=autre)).status_code == 201
+    autre = {"sub": FARIDA[1], "workspace_id": ESPACE_SEEDE, "family": "cards", "action": "read"}
+    assert (await _service("POST", "/mcp_grants", json=autre)).status_code == 201
     try:
         async with Client(f"{MCP}/mcp", auth=await _jeton(FARIDA)) as client:
             await _attendre_outils(client, lambda noms: not noms & set(OUTILS), "un outil « recettes » reste visible sans droit")
     except BaseException:
-        await _service("DELETE", "/mcp_droits", params={"sub": f"eq.{FARIDA[1]}"})
+        await _service("DELETE", "/mcp_grants", params={"sub": f"eq.{FARIDA[1]}"})
         raise
     reel = (await _service("GET", "/card_revenue_actuals", params={"card_revenue_id": f"eq.{LIGNE_SEEDEE}", "select": "id"})).json()[0]["id"]
     avant = (await _service("GET", "/card_revenues", params={"id": f"eq.{LIGNE_SEEDEE}", "select": "*"})).json()
@@ -202,19 +202,19 @@ async def test_chaque_outil_est_ferme_par_la_matrice_puis_refuse_par_le_crm_malg
         "crm_organization_revenues": {"organization_id": INCONNUE},
     }
     assert set(appels) == set(OUTILS)
-    droits = [{"sub": FARIDA[1], "workspace_id": ESPACE_SEEDE, "famille": f, "action": a}
-              for f, a in [("recettes", a) for a in ("consulter", "ajouter", "modifier")] + [("budgets", "consulter"), ("temps", "consulter")]]
+    droits = [{"sub": FARIDA[1], "workspace_id": ESPACE_SEEDE, "family": f, "action": a}
+              for f, a in [("revenues", a) for a in ("read", "create", "update")] + [("budgets", "read"), ("time", "read")]]
     try:
-        assert (await _service("POST", "/mcp_droits", json=droits)).status_code == 201
+        assert (await _service("POST", "/mcp_grants", json=droits)).status_code == 201
         async with Client(f"{MCP}/mcp", auth=await _jeton(FARIDA)) as client:
             await _attendre_visible(client, "crm_card_revenue_settle")
             for outil, arguments in appels.items():
                 with pytest.raises(ToolError):
                     await client.call_tool(outil, arguments)
-                assert await _dernier_journal(FARIDA[1]) == (outil, "refus_crm"), outil
+                assert await _dernier_journal(FARIDA[1]) == (outil, "crm_denied"), outil
         assert (await _service("GET", "/card_revenues", params={"id": f"eq.{LIGNE_SEEDEE}", "select": "*"})).json() == avant
     finally:
-        await _service("DELETE", "/mcp_droits", params={"sub": f"eq.{FARIDA[1]}"})
+        await _service("DELETE", "/mcp_grants", params={"sub": f"eq.{FARIDA[1]}"})
         await _nettoyer()
 
 
@@ -250,8 +250,8 @@ async def test_la_lectrice_ne_compte_pas_l_affaire_qu_elle_ne_lit_pas():
     Atelier Lumen, qui ne compte que par …0cd, rien."""
     vertigo = await _organisation("vertigo-conseil.example")
     lumen = await _organisation("atelier-lumen.example")
-    case = {"sub": FARIDA[1], "workspace_id": ESPACE_SEEDE, "famille": "recettes", "action": "consulter"}
-    assert (await _service("POST", "/mcp_droits", json=case)).status_code == 201
+    case = {"sub": FARIDA[1], "workspace_id": ESPACE_SEEDE, "family": "revenues", "action": "read"}
+    assert (await _service("POST", "/mcp_grants", json=case)).status_code == 201
     try:
         async with Client(f"{MCP}/mcp", auth=await _jeton(FARIDA)) as client:
             await _attendre_visible(client, "crm_organization_revenues")
@@ -260,4 +260,4 @@ async def test_la_lectrice_ne_compte_pas_l_affaire_qu_elle_ne_lit_pas():
         assert [d["currency"] for d in de_vertigo["by_currency"]] == ["CHF"]
         assert de_lumen["by_currency"] == []
     finally:
-        await _service("DELETE", "/mcp_droits", params={"sub": f"eq.{FARIDA[1]}"})
+        await _service("DELETE", "/mcp_grants", params={"sub": f"eq.{FARIDA[1]}"})

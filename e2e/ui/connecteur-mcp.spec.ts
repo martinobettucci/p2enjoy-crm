@@ -52,11 +52,11 @@ async function consentir(page: Page, url: string): Promise<void> {
 	await page.getByRole('button', { name: 'Allow Access' }).click()
 }
 
-async function derniereLigneDuJournal(sub: string): Promise<{ outil: string; issue: string } | undefined> {
-	const reponse = await fetch(`${URL_API}/rest/v1/mcp_journal?sub=eq.${sub}&order=id.desc&limit=1&select=outil,issue`, {
+async function derniereLigneDuJournal(sub: string): Promise<{ tool: string; outcome: string } | undefined> {
+	const reponse = await fetch(`${URL_API}/rest/v1/mcp_calls?sub=eq.${sub}&order=id.desc&limit=1&select=tool,outcome`, {
 		headers: enTetesService(),
 	})
-	return ((await reponse.json()) as { outil: string; issue: string }[])[0]
+	return ((await reponse.json()) as { tool: string; outcome: string }[])[0]
 }
 
 test.describe('Le connecteur MCP, par un vrai client (docs/SPEC-mcp.md §3, §4)', () => {
@@ -94,7 +94,7 @@ test.describe('Le connecteur MCP, par un vrai client (docs/SPEC-mcp.md §3, §4)
 		expect(resultat.isError ?? false).toBe(false)
 		// Superadministratrice en base, membre d'aucun espace : elle franchit la matrice, pas la RLS (D7).
 		expect(resultat.structuredContent).toEqual({ total: 0, offset: 0, workspaces: [] })
-		expect(await derniereLigneDuJournal(SABINE.sub)).toEqual({ outil: 'crm_workspace_list', issue: 'ok' })
+		expect(await derniereLigneDuJournal(SABINE.sub)).toEqual({ tool: 'crm_workspace_list', outcome: 'ok' })
 	})
 
 	test('sans la case, aucune connexion longue n’est demandée ; l’administratrice LeLabs lit l’espace seedé', async ({ page }) => {
@@ -152,7 +152,7 @@ test.describe('Le connecteur MCP, par un vrai client (docs/SPEC-mcp.md §3, §4)
 	test('un registre injoignable refuse l’entrée, il ne l’accorde jamais', async ({ page }) => {
 		// L'état d'erreur, provoqué de façon déterministe (CLAUDE.md §15) : le service perd le droit d'inscrire.
 		const psql = (sql: string) => execFileSync('docker', ['exec', conteneur('db'), 'psql', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1', '-qc', sql])
-		const signature = 'public.mcp_inscrire_compte(uuid, text, text, text[], boolean)'
+		const signature = 'public.mcp_register_account(uuid, text, text, text[], boolean)'
 		psql(`revoke execute on function ${signature} from service_role`)
 		try {
 			await consentir(page, (await preparerAutorisation()).url)

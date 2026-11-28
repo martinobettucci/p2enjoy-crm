@@ -250,33 +250,33 @@ export const CLES_CASES = {
 } as const satisfies Record<'zero' | 'un' | 'plusieurs', CleTraduction>
 
 const CLES_FAMILLE: Readonly<Record<FamilleMcp, { readonly libelle: CleTraduction; readonly portee: CleTraduction }>> = {
-	structure: { libelle: 'platform.mcp.famille.structure', portee: 'platform.mcp.famille.structure.portee' },
+	structure: { libelle: 'platform.mcp.family.structure', portee: 'platform.mcp.family.structure.portee' },
 	// `CRM-118` T2.a (docs/SPEC-mcp.md §9.2 undecies).
-	workflows: { libelle: 'platform.mcp.famille.workflows', portee: 'platform.mcp.famille.workflows.portee' },
-	affaires: { libelle: 'platform.mcp.famille.affaires', portee: 'platform.mcp.famille.affaires.portee' },
-	contacts: { libelle: 'platform.mcp.famille.contacts', portee: 'platform.mcp.famille.contacts.portee' },
+	workflows: { libelle: 'platform.mcp.family.workflows', portee: 'platform.mcp.family.workflows.portee' },
+	cards: { libelle: 'platform.mcp.family.cards', portee: 'platform.mcp.family.cards.portee' },
+	contacts: { libelle: 'platform.mcp.family.contacts', portee: 'platform.mcp.family.contacts.portee' },
 	// `CRM-114` T4 (docs/SPEC-mcp.md §9.2 sexies).
-	organizations: { libelle: 'platform.mcp.famille.organizations', portee: 'platform.mcp.famille.organizations.portee' },
-	budgets: { libelle: 'platform.mcp.famille.budgets', portee: 'platform.mcp.famille.budgets.portee' },
-	recettes: { libelle: 'platform.mcp.famille.recettes', portee: 'platform.mcp.famille.recettes.portee' },
-	temps: { libelle: 'platform.mcp.famille.temps', portee: 'platform.mcp.famille.temps.portee' },
-	objectifs: { libelle: 'platform.mcp.famille.objectifs', portee: 'platform.mcp.famille.objectifs.portee' },
-	messagerie: { libelle: 'platform.mcp.famille.messagerie', portee: 'platform.mcp.famille.messagerie.portee' },
+	organizations: { libelle: 'platform.mcp.family.organizations', portee: 'platform.mcp.family.organizations.portee' },
+	budgets: { libelle: 'platform.mcp.family.budgets', portee: 'platform.mcp.family.budgets.portee' },
+	revenues: { libelle: 'platform.mcp.family.revenues', portee: 'platform.mcp.family.revenues.portee' },
+	time: { libelle: 'platform.mcp.family.time', portee: 'platform.mcp.family.time.portee' },
+	goals: { libelle: 'platform.mcp.family.goals', portee: 'platform.mcp.family.goals.portee' },
+	mail: { libelle: 'platform.mcp.family.mail', portee: 'platform.mcp.family.mail.portee' },
 }
 
 const CLES_ACTION: Readonly<Record<ActionMcp, CleTraduction>> = {
-	consulter: 'platform.mcp.action.consulter',
-	ajouter: 'platform.mcp.action.ajouter',
-	modifier: 'platform.mcp.action.modifier',
-	supprimer: 'platform.mcp.action.supprimer',
+	read: 'platform.mcp.action.read',
+	create: 'platform.mcp.action.create',
+	update: 'platform.mcp.action.update',
+	delete: 'platform.mcp.action.delete',
 }
 
 const CLES_ISSUE: Readonly<Record<IssueMcp, CleTraduction>> = {
 	ok: 'platform.mcp.issue.ok',
-	refus_matrice: 'platform.mcp.issue.refus_matrice',
-	refus_crm: 'platform.mcp.issue.refus_crm',
-	erreur: 'platform.mcp.issue.erreur',
-	trop_volumineux: 'platform.mcp.issue.trop_volumineux',
+	matrix_denied: 'platform.mcp.issue.matrix_denied',
+	crm_denied: 'platform.mcp.issue.crm_denied',
+	error: 'platform.mcp.issue.error',
+	too_large: 'platform.mcp.issue.too_large',
 }
 
 export const libelleFamille = (famille: FamilleMcp): string => t(CLES_FAMILLE[famille].libelle)

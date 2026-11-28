@@ -171,8 +171,8 @@ async def test_superadministratrice_entre_et_la_rls_reste_juge():
     jetons = await _jetons(contexte, reponse)
     assert 0 < jetons["expires_in"] <= 300
     assert await _espaces(jetons["access_token"]) == {"total": 0, "offset": 0, "workspaces": []}
-    journal = (await _service("GET", "/mcp_journal", params={"sub": f"eq.{SABINE[1]}", "order": "id.desc", "limit": "1"})).json()
-    assert [(l["outil"], l["issue"]) for l in journal] == [("crm_workspace_list", "ok")]
+    journal = (await _service("GET", "/mcp_calls", params={"sub": f"eq.{SABINE[1]}", "order": "id.desc", "limit": "1"})).json()
+    assert [(l["tool"], l["outcome"]) for l in journal] == [("crm_workspace_list", "ok")]
 
 
 async def test_admin_lelabs_entre_et_lit_tout_espace():
@@ -186,11 +186,11 @@ async def test_un_droit_suffit_pour_entrer_dans_la_matrice_et_la_rls():
     """Farida, vérifiée et sans droit, attend ; un droit sur l'espace seedé la fait entrer, et lui seul est rendu."""
     reponse, _ = await _parcours(FARIDA)
     assert reponse.status_code == 403 and "Droits en attente" in reponse.text
-    droit = {"sub": FARIDA[1], "workspace_id": ESPACE_SEEDE, "famille": "affaires", "action": "consulter"}
-    assert (await _service("POST", "/mcp_droits", json=droit)).status_code == 201
+    droit = {"sub": FARIDA[1], "workspace_id": ESPACE_SEEDE, "family": "cards", "action": "read"}
+    assert (await _service("POST", "/mcp_grants", json=droit)).status_code == 201
     try:
         reponse, contexte = await _parcours(FARIDA)
-        # `affaires:consulter` seul : aucun outil d'une autre famille n'est montré (visibilité de D5). Depuis `CRM-104`
+        # `cards:read` seul : aucun outil d'une autre famille n'est montré (visibilité de D5). Depuis `CRM-104`
         # T2.a, les sept consultations de la famille le sont, et elles seules (docs/SPEC-mcp.md §9.2 bis) ; depuis T1, la
         # recherche aussi, outil de référence visible dès qu'un droit existe (§9.2 quater).
         espaces = await _espaces(
@@ -198,10 +198,10 @@ async def test_un_droit_suffit_pour_entrer_dans_la_matrice_et_la_rls():
             outils_exacts=frozenset({"crm_workspace_list", "crm_search", *CONSULTATIONS_AFFAIRES}),
         )
         assert [(e["slug"], e["role"], e["rights"]) for e in espaces["workspaces"]] == [
-            ("p2enjoy", "viewer", ["affaires:consulter"])
+            ("p2enjoy", "viewer", ["cards:read"])
         ]
     finally:
-        await _service("DELETE", "/mcp_droits", params={"sub": f"eq.{FARIDA[1]}"})
+        await _service("DELETE", "/mcp_grants", params={"sub": f"eq.{FARIDA[1]}"})
 
 
 @pytest.mark.parametrize(("qui", "titre"), [("viewer", "Droits en attente"), ("attendu", "Compte en attente de vérification")])

@@ -37,14 +37,14 @@ CB = "b0000000-0000-4000-8000-0000000000a9"
 TR = "a0000000-0000-4000-8000-0000000000c1"
 THOMAS = Identite("sujet-thomas", "thomas@exemple.test", "Thomas", True, False, 4_000_000_000)
 OUTILS = {
-    "crm_workflow_form_get": ("consulter", "workflow:workflow_id"),
-    "crm_transition_requirement_preview": ("consulter", "field:field_id"),
-    "crm_form_field_add": ("ajouter", "workflow:workflow_id"),
-    "crm_form_field_update": ("modifier", "field:field_id"),
-    "crm_form_field_move": ("modifier", "field:field_id"),
-    "crm_form_field_visibility_set": ("modifier", "field:field_id"),
-    "crm_transition_required_field_set": ("modifier", "transition:transition_id"),
-    "crm_form_field_archive": ("supprimer", "field:field_id"),
+    "crm_workflow_form_get": ("read", "workflow:workflow_id"),
+    "crm_transition_requirement_preview": ("read", "field:field_id"),
+    "crm_form_field_add": ("create", "workflow:workflow_id"),
+    "crm_form_field_update": ("update", "field:field_id"),
+    "crm_form_field_move": ("update", "field:field_id"),
+    "crm_form_field_visibility_set": ("update", "field:field_id"),
+    "crm_transition_required_field_set": ("update", "transition:transition_id"),
+    "crm_form_field_archive": ("delete", "field:field_id"),
 }
 
 
@@ -147,7 +147,7 @@ class Monde:
         self.mcp.add_middleware(PolitiqueOutils(self.moteur))
         self.simule.membres = {"sujet-thomas": {ESPACE_A: "admin"}}
         self.simule.droits |= {
-            ("sujet-thomas", ESPACE_A, "workflows", a) for a in ("consulter", "ajouter", "modifier", "supprimer")
+            ("sujet-thomas", ESPACE_A, "workflows", a) for a in ("read", "create", "update", "delete")
         }
 
     async def appel(self, outil: str, arguments: dict[str, Any]) -> Any:
@@ -283,7 +283,7 @@ async def test_les_refus_du_formulaire_sont_nommes(monde: Monde) -> None:
 async def test_archiver_ne_detruit_rien_et_la_matrice_le_ferme(monde: Monde) -> None:
     await monde.appel("crm_form_field_archive", {"field_id": C1})
     assert monde.derniere()["methode"] == "PATCH" and monde.derniere()["corps"]["archived_at"] is not None
-    monde.simule.droits.discard(("sujet-thomas", ESPACE_A, "workflows", "supprimer"))
+    monde.simule.droits.discard(("sujet-thomas", ESPACE_A, "workflows", "delete"))
     monde.simule.ecritures.clear()
     with pytest.raises(ToolError):
         await monde.appel("crm_form_field_archive", {"field_id": C2})

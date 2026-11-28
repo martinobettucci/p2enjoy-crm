@@ -179,23 +179,23 @@ async def monde():
 
 # RÉVISÉ par `CRM-146` T4 : huit outils devenus neuf, `crm_organization_revenues` consulte.
 async def test_les_outils_sont_declares_et_aucun_ne_supprime(monde: Monde) -> None:
-    declares = {n for n, d in monde.moteur.declarations.items() if d.famille == "recettes"}
+    declares = {n for n, d in monde.moteur.declarations.items() if d.famille == "revenues"}
     assert declares == OUTILS
-    assert all(d.action != "supprimer" for n, d in monde.moteur.declarations.items() if n in OUTILS)
+    assert all(d.action != "delete" for n, d in monde.moteur.declarations.items() if n in OUTILS)
 
 
 async def test_visibles_seulement_par_la_matrice_et_le_rapport_exige_budgets_et_temps(monde: Monde) -> None:
     assert not (await monde.outils()) & OUTILS
-    monde.ouvrir(("recettes", "consulter"))
+    monde.ouvrir(("revenues", "read"))
     visibles = await monde.outils()
     assert {"crm_card_revenue_list", "crm_revenues_to_enter"} <= visibles
     assert "crm_profitability_report" not in visibles
-    monde.ouvrir(("budgets", "consulter"), ("temps", "consulter"))
+    monde.ouvrir(("budgets", "read"), ("time", "read"))
     assert "crm_profitability_report" in await monde.outils()
 
 
 async def test_ajouter_une_ligne_envoie_nature_et_prevu_jamais_le_reel(monde: Monde) -> None:
-    monde.ouvrir(("recettes", "ajouter"))
+    monde.ouvrir(("revenues", "create"))
     resultat = await monde.appel(
         "crm_card_revenue_add", {"card_id": CARD_A, "label": "Acompte", "estimated_amount": 6000}
     )
@@ -206,27 +206,27 @@ async def test_ajouter_une_ligne_envoie_nature_et_prevu_jamais_le_reel(monde: Mo
 
 
 async def test_une_affaire_d_un_autre_espace_rend_le_refus_uniforme(monde: Monde) -> None:
-    monde.ouvrir(("recettes", "ajouter"))
+    monde.ouvrir(("revenues", "create"))
     with pytest.raises(ToolError, match="Introuvable ou hors de votre périmètre"):
         await monde.appel("crm_card_revenue_add", {"card_id": CARD_B, "label": "x", "estimated_amount": 1})
     assert monde.simule.ecritures == []
 
 
 async def test_une_ligne_soldee_est_un_refus_nomme(monde: Monde) -> None:
-    monde.ouvrir(("recettes", "ajouter"))
+    monde.ouvrir(("revenues", "create"))
     with pytest.raises(ToolError, match="ligne soldée"):
         await monde.appel("crm_card_revenue_actual_add", {"revenue_id": REV_SOLDEE, "amount": 10})
 
 
 async def test_le_rapport_refuse_par_le_crm_dit_qu_il_est_reserve(monde: Monde) -> None:
-    monde.ouvrir(("recettes", "consulter"), ("budgets", "consulter"), ("temps", "consulter"))
+    monde.ouvrir(("revenues", "read"), ("budgets", "read"), ("time", "read"))
     monde.simule.rapport = (403, {"code": "42501", "message": "rentabilite_reservee"})
     with pytest.raises(ToolError, match="rentabilite_reservee"):
         await monde.appel("crm_profitability_report", {"workspace": "atelier"})
 
 
 async def test_le_rapport_applique_la_regle_partagee_et_garde_l_espace_demande(monde: Monde) -> None:
-    monde.ouvrir(("recettes", "consulter"), ("budgets", "consulter"), ("temps", "consulter"))
+    monde.ouvrir(("revenues", "read"), ("budgets", "read"), ("time", "read"))
     ligne = {
         "workspace_id": ESPACE_A, "track_id": "t", "channel_id": "h", "card_id": CARD_A, "node_kind": "open",
         "archivee": False, "currency": "EUR", "recettes_prevues": 72000, "recettes_reelles": 4000, "lignes_recette": 2,
@@ -246,7 +246,7 @@ async def test_le_rapport_applique_la_regle_partagee_et_garde_l_espace_demande(m
 
 
 async def test_le_rapport_rend_une_balance_par_devise_pour_une_affaire_mixte(monde: Monde) -> None:
-    monde.ouvrir(("recettes", "consulter"), ("budgets", "consulter"), ("temps", "consulter"))
+    monde.ouvrir(("revenues", "read"), ("budgets", "read"), ("time", "read"))
     vide = {
         "workspace_id": ESPACE_A, "track_id": "t", "channel_id": "h", "card_id": CARD_A, "node_kind": "open",
         "archivee": False, "recettes_prevues": None, "recettes_reelles": None, "lignes_recette": 0,
@@ -269,7 +269,7 @@ async def test_le_rapport_rend_une_balance_par_devise_pour_une_affaire_mixte(mon
 
 
 async def test_une_affaire_partagee_rend_une_ligne_par_channel_et_compte_une_fois(monde: Monde) -> None:
-    monde.ouvrir(("recettes", "consulter"), ("budgets", "consulter"), ("temps", "consulter"))
+    monde.ouvrir(("revenues", "read"), ("budgets", "read"), ("time", "read"))
     ligne = {
         "workspace_id": ESPACE_A, "track_id": "t", "channel_id": "h", "card_id": CARD_A, "node_kind": "open",
         "archivee": False, "currency": "EUR", "recettes_prevues": 1000, "recettes_reelles": 1000, "lignes_recette": 1,
@@ -304,16 +304,16 @@ def _total(**c: Any) -> dict[str, Any]:
 async def test_les_recettes_d_une_organisation_sont_declarees_sans_case_aussi(monde: Monde) -> None:
     declaration = monde.moteur.declarations["crm_organization_revenues"]
     assert (declaration.famille, declaration.action, declaration.espace) == (
-        "recettes", "consulter", "organisation:organization_id"
+        "revenues", "read", "organisation:organization_id"
     )
     assert not declaration.aussi
     assert "crm_organization_revenues" not in await monde.outils()
-    monde.ouvrir(("recettes", "consulter"))
+    monde.ouvrir(("revenues", "read"))
     assert "crm_organization_revenues" in await monde.outils()
 
 
 async def test_les_recettes_d_une_organisation_par_devise_avec_la_part(monde: Monde) -> None:
-    monde.ouvrir(("recettes", "consulter"))
+    monde.ouvrir(("revenues", "read"))
     monde.simule.totaux = [
         _total(),
         _total(currency="CHF", estimated_total=28000, actual_total=None, cards=1, shared_cards=0, revenue_lines=1,
@@ -332,13 +332,13 @@ async def test_les_recettes_d_une_organisation_par_devise_avec_la_part(monde: Mo
 
 
 async def test_une_organisation_sans_recette_rend_une_liste_vide(monde: Monde) -> None:
-    monde.ouvrir(("recettes", "consulter"))
+    monde.ouvrir(("revenues", "read"))
     resultat = await monde.appel("crm_organization_revenues", {"organization_id": ORG_A})
     assert resultat["by_currency"] == []
 
 
 async def test_une_organisation_d_un_autre_espace_rend_le_refus_uniforme(monde: Monde) -> None:
-    monde.ouvrir(("recettes", "consulter"))
+    monde.ouvrir(("revenues", "read"))
     with pytest.raises(ToolError, match="Introuvable ou hors de votre périmètre"):
         await monde.appel("crm_organization_revenues", {"organization_id": ORG_B})
     assert monde.simule.appels_totaux == []

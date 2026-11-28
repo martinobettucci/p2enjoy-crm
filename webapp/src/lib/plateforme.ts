@@ -493,21 +493,21 @@ export async function poserConsignesConnecteur(client: ClientCrm, corps: string)
 export const FAMILLES_MCP = [
 	'structure',
 	'workflows',
-	'affaires',
+	'cards',
 	'contacts',
 	'organizations',
 	'budgets',
-	'recettes',
-	'temps',
-	'objectifs',
-	'messagerie',
+	'revenues',
+	'time',
+	'goals',
+	'mail',
 ] as const
 export type FamilleMcp = (typeof FAMILLES_MCP)[number]
 /** Les quatre actions, dans l'ordre des colonnes. « Supprimer » veut dire corbeille ou archive, jamais purge (A4). */
-export const ACTIONS_MCP = ['consulter', 'ajouter', 'modifier', 'supprimer'] as const
+export const ACTIONS_MCP = ['read', 'create', 'update', 'delete'] as const
 export type ActionMcp = (typeof ACTIONS_MCP)[number]
 /** Les cinq issues d'un appel au journal du connecteur (§7.1). */
-export const ISSUES_MCP = ['ok', 'refus_matrice', 'refus_crm', 'erreur', 'trop_volumineux'] as const
+export const ISSUES_MCP = ['ok', 'matrix_denied', 'crm_denied', 'error', 'too_large'] as const
 export type IssueMcp = (typeof ISSUES_MCP)[number]
 
 /** Une case de la matrice, sous la forme `famille:action` : la clé d'un ensemble, et ce que la base attend en couple. */
@@ -531,15 +531,15 @@ export type CompteMcp = {
 }
 
 export async function lireComptesMcp(client: ClientCrm): Promise<EtatAsync<readonly CompteMcp[]>> {
-	return await lire(client, 'mcp_comptes_liste', {}, (data) =>
+	return await lire(client, 'mcp_list_accounts', {}, (data) =>
 		tableau(data).map((ligne) => ({
 			sub: texte(ligne['sub']),
-			nom: texte(ligne['nom']),
+			nom: texte(ligne['name']),
 			email: texte(ligne['email']),
-			derniereActivite: texte(ligne['derniere_activite']),
-			espacesOuverts: entier(ligne['espaces_ouverts']),
+			derniereActivite: texte(ligne['last_active_at']),
+			espacesOuverts: entier(ligne['open_workspaces']),
 			superadmin: ligne['superadmin'] === true,
-			avecProfil: ligne['avec_profil'] === true,
+			avecProfil: ligne['has_profile'] === true,
 		})),
 	)
 }
@@ -574,22 +574,22 @@ function cases(valeur: unknown): ReadonlySet<CaseMcp> {
 }
 
 export async function lireFicheMcp(client: ClientCrm, sub: string): Promise<EtatAsync<FicheMcp>> {
-	return await lire(client, 'mcp_compte', { p_sub: sub }, (data) => {
+	return await lire(client, 'mcp_account', { p_sub: sub }, (data) => {
 		const fiche = typeof data === 'object' && data !== null ? (data as Record<string, unknown>) : {}
 		return {
 			sub: texte(fiche['sub']),
-			nom: texte(fiche['nom']),
+			nom: texte(fiche['name']),
 			email: texteOuNul(fiche['email']),
-			avecProfil: fiche['avec_profil'] === true,
-			connecte: fiche['connecte'] === true,
-			derniereActivite: texteOuNul(fiche['derniere_activite']),
+			avecProfil: fiche['has_profile'] === true,
+			connecte: fiche['is_connected'] === true,
+			derniereActivite: texteOuNul(fiche['last_active_at']),
 			superadmin: fiche['superadmin'] === true,
-			espaces: tableau(fiche['espaces']).map((espace) => ({
+			espaces: tableau(fiche['workspaces']).map((espace) => ({
 				workspaceId: texte(espace['workspace_id']),
 				slug: texte(espace['slug']),
-				nom: texte(espace['nom']),
+				nom: texte(espace['name']),
 				role: roleConnu(espace['role']),
-				droits: cases(espace['droits']),
+				droits: cases(espace['grants']),
 			})),
 		}
 	})
@@ -601,7 +601,7 @@ export async function poserDroitsMcp(client: ClientCrm, sub: string, workspaceId
 	for (const famille of FAMILLES_MCP) {
 		for (const action of ACTIONS_MCP) if (droits.has(caseMcp(famille, action))) couples.push([famille, action])
 	}
-	const issue = await ecrire(client, 'mcp_poser_droits', { p_sub: sub, p_ws: workspaceId, p_droits: couples })
+	const issue = await ecrire(client, 'mcp_set_grants', { p_sub: sub, p_ws: workspaceId, p_grants: couples })
 	return issue.statut === 'ok' ? { statut: 'ok', valeur: null } : issue
 }
 
@@ -622,17 +622,17 @@ export async function lireJournalMcp(
 ): Promise<EtatAsync<readonly AppelMcp[]>> {
 	return await lire(
 		client,
-		'mcp_journal_liste',
-		{ p_sub: filtre.sub ?? null, p_issue: filtre.issue ?? null, p_avant: filtre.avant ?? null, p_limite: PAGE_JOURNAL },
+		'mcp_list_calls',
+		{ p_sub: filtre.sub ?? null, p_outcome: filtre.issue ?? null, p_before: filtre.avant ?? null, p_limit: PAGE_JOURNAL },
 		(data) =>
 			tableau(data).map((ligne) => ({
 				id: entier(ligne['id']),
-				nom: texte(ligne['nom']),
-				outil: texte(ligne['outil']),
-				espaceNom: texteOuNul(ligne['espace_nom']),
-				issue: (ISSUES_MCP as readonly unknown[]).includes(ligne['issue']) ? (ligne['issue'] as IssueMcp) : null,
-				dureeMs: entier(ligne['duree_ms']),
-				creeLe: texte(ligne['cree_le']),
+				nom: texte(ligne['name']),
+				outil: texte(ligne['tool']),
+				espaceNom: texteOuNul(ligne['workspace_name']),
+				issue: (ISSUES_MCP as readonly unknown[]).includes(ligne['outcome']) ? (ligne['outcome'] as IssueMcp) : null,
+				dureeMs: entier(ligne['duration_ms']),
+				creeLe: texte(ligne['created_at']),
 			})),
 	)
 }

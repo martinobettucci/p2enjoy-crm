@@ -19,19 +19,19 @@ from .test_integration_recettes import DRISS, _attendre_outils, _attendre_visibl
 
 CHECKLISTS = "5eed0000-0000-4000-8000-0000000c6841"  # channel « Checklists » du seed (docs/SPEC-seed.md §28)
 TITRE = "Affaire MCP checklist"
-CASES_DRISS = [("affaires", a) for a in ("consulter", "ajouter", "modifier")]
-CASES_FARIDA = [("affaires", a) for a in ("consulter", "modifier")]
+CASES_DRISS = [("cards", a) for a in ("read", "create", "update")]
+CASES_FARIDA = [("cards", a) for a in ("read", "update")]
 
 
 async def _poser(qui, cases) -> None:
-    lignes = [{"sub": qui[1], "workspace_id": ESPACE_SEEDE, "famille": f, "action": a} for f, a in cases]
-    assert (await _service("POST", "/mcp_droits", json=lignes)).status_code == 201
+    lignes = [{"sub": qui[1], "workspace_id": ESPACE_SEEDE, "family": f, "action": a} for f, a in cases]
+    assert (await _service("POST", "/mcp_grants", json=lignes)).status_code == 201
 
 
 async def _retirer(qui, cases) -> None:
     for famille, action in cases:
         await _service(
-            "DELETE", "/mcp_droits", params={"sub": f"eq.{qui[1]}", "famille": f"eq.{famille}", "action": f"eq.{action}"}
+            "DELETE", "/mcp_grants", params={"sub": f"eq.{qui[1]}", "family": f"eq.{famille}", "action": f"eq.{action}"}
         )
 
 
@@ -54,7 +54,7 @@ async def _point_du_seed(libelle: str) -> dict:
 
 
 async def test_sans_la_case_modifier_le_cochage_n_existe_pas():
-    await _poser(DRISS, [("affaires", "consulter")])
+    await _poser(DRISS, [("cards", "read")])
     try:
         async with Client(f"{MCP}/mcp", auth=await _jeton(DRISS)) as client:
             await _attendre_outils(
@@ -63,7 +63,7 @@ async def test_sans_la_case_modifier_le_cochage_n_existe_pas():
                 "le cochage reste visible",
             )
     finally:
-        await _retirer(DRISS, [("affaires", "consulter")])
+        await _retirer(DRISS, [("cards", "read")])
 
 
 async def test_lire_et_cocher_par_le_connecteur():
@@ -112,7 +112,7 @@ async def test_lire_et_cocher_par_le_connecteur():
 
 async def test_la_lectrice_est_refusee_par_le_crm_malgre_la_matrice_ouverte():
     """La lectrice lit le channel sans l'écrire : la RLS ne lui ouvre pas le point en écriture. Le refus est uniforme et
-    nommé `refus_crm` au journal ; le point reste tel qu'il était."""
+    nommé `crm_denied` au journal ; le point reste tel qu'il était."""
     await _poser(FARIDA, CASES_FARIDA)
     point = await _point_du_seed("Décideur identifié")
     try:
@@ -122,7 +122,7 @@ async def test_la_lectrice_est_refusee_par_le_crm_malgre_la_matrice_ouverte():
             assert liste["current_step_count"]["total"] == 2
             with pytest.raises(ToolError):
                 await client.call_tool("crm_card_checklist_set", {"card_id": point["card_id"], "item_id": point["id"], "checked": True})
-            assert await _dernier_journal(FARIDA[1]) == ("crm_card_checklist_set", "refus_crm")
+            assert await _dernier_journal(FARIDA[1]) == ("crm_card_checklist_set", "crm_denied")
         assert await _point_du_seed("Décideur identifié") == point
     finally:
         await _retirer(FARIDA, CASES_FARIDA)

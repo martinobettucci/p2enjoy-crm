@@ -120,8 +120,8 @@ class Monde:
         self.mcp.add_middleware(AuditOutils(self.moteur.registre, 200_000))
         self.mcp.add_middleware(PolitiqueOutils(self.moteur))
         self.simule.membres = {"sujet-thomas": {ESPACE_A: "editor"}}
-        self.simule.droits |= {("sujet-thomas", ESPACE_A, "messagerie", a) for a in ("consulter", "modifier")}
-        self.simule.droits |= {("sujet-thomas", ESPACE_A, "affaires", "consulter")}
+        self.simule.droits |= {("sujet-thomas", ESPACE_A, "mail", a) for a in ("read", "update")}
+        self.simule.droits |= {("sujet-thomas", ESPACE_A, "cards", "read")}
 
     async def appel(self, outil: str, arguments: dict[str, Any]) -> Any:
         self.moteur._visibilites.clear()
@@ -144,11 +144,11 @@ async def monde():
 def test_les_trois_outils_sont_declares_dans_la_famille_messagerie(monde: Monde) -> None:
     declares = monde.moteur.declarations
     assert OUTILS <= set(declares)
-    assert (declares["crm_mail_outbox_list"].famille, declares["crm_mail_outbox_list"].action) == ("messagerie", "consulter")
+    assert (declares["crm_mail_outbox_list"].famille, declares["crm_mail_outbox_list"].action) == ("mail", "read")
     assert declares["crm_mail_outbox_list"].espace == "workspace:workspace"
     assert declares["crm_mail_outbox_list"].autres == ("card:card_id",)
     for nom in ("crm_mail_outbox_cancel", "crm_mail_outbox_retry"):
-        assert (declares[nom].famille, declares[nom].action, declares[nom].espace) == ("messagerie", "modifier", "outbox:outbox_id")
+        assert (declares[nom].famille, declares[nom].action, declares[nom].espace) == ("mail", "update", "outbox:outbox_id")
 
 
 async def test_annuler_porte_destructivehint_et_lire_est_en_lecture_seule(monde: Monde) -> None:
@@ -160,7 +160,7 @@ async def test_annuler_porte_destructivehint_et_lire_est_en_lecture_seule(monde:
 
 
 async def test_sans_la_case_modifier_seule_la_lecture_est_offerte(monde: Monde) -> None:
-    monde.simule.droits -= {("sujet-thomas", ESPACE_A, "messagerie", "modifier")}
+    monde.simule.droits -= {("sujet-thomas", ESPACE_A, "mail", "update")}
     outils = await monde.outils()
     assert "crm_mail_outbox_list" in outils
     assert "crm_mail_outbox_cancel" not in outils

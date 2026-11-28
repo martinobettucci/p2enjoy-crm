@@ -37,33 +37,33 @@ $$;
 -- ---------------------------------------------------------------------------------------------
 
 select lives_ok(
-	$$insert into public.mcp_droits (sub, workspace_id, famille, action)
-	  values ('5eed0000-0000-4000-8000-000000000012', '5eed0000-0000-4000-8000-000000000001', 'workflows', 'ajouter')$$,
+	$$insert into public.mcp_grants (sub, workspace_id, family, action)
+	  values ('5eed0000-0000-4000-8000-000000000012', '5eed0000-0000-4000-8000-000000000001', 'workflows', 'create')$$,
 	'1 — la contrainte de la matrice accepte `workflows`');
 select throws_ok(
-	$$insert into public.mcp_droits (sub, workspace_id, famille, action)
-	  values ('5eed0000-0000-4000-8000-000000000012', '5eed0000-0000-4000-8000-000000000001', 'workflow', 'ajouter')$$,
+	$$insert into public.mcp_grants (sub, workspace_id, family, action)
+	  values ('5eed0000-0000-4000-8000-000000000012', '5eed0000-0000-4000-8000-000000000001', 'workflow', 'create')$$,
 	'23514', null, '2 — le singulier reste hors liste');
 
 select pg_temp.endosser('5eed0000-0000-4000-8000-000000000012');
-select is(public.mcp_autorise('5eed0000-0000-4000-8000-000000000001', 'workflows', 'ajouter'), true,
-	'3 — `mcp_autorise` ouvre la case posée');
-select is(public.mcp_autorise('5eed0000-0000-4000-8000-000000000001', 'workflows', 'supprimer'), false,
+select is(public.mcp_is_allowed('5eed0000-0000-4000-8000-000000000001', 'workflows', 'create'), true,
+	'3 — `mcp_is_allowed` ouvre la case posée');
+select is(public.mcp_is_allowed('5eed0000-0000-4000-8000-000000000001', 'workflows', 'delete'), false,
 	'4 — et ferme celle qui ne l''est pas');
 select throws_ok(
-	$$select public.mcp_autorise('5eed0000-0000-4000-8000-000000000001', 'workflow', 'consulter')$$,
+	$$select public.mcp_is_allowed('5eed0000-0000-4000-8000-000000000001', 'workflow', 'read')$$,
 	'22023', 'famille_inconnue', '5 — une famille hors liste lève toujours 22023');
 select pg_temp.redevenir_proprietaire();
 
 select pg_temp.endosser('5eed0000-0000-4000-8000-000000000018');
 select lives_ok(
-	$$select public.mcp_poser_droits('5eed0000-0000-4000-8000-000000000012', '5eed0000-0000-4000-8000-000000000001',
-	  '[["affaires", "consulter"], ["workflows", "modifier"], ["structure", "consulter"], ["workflows", "consulter"]]')$$,
+	$$select public.mcp_set_grants('5eed0000-0000-4000-8000-000000000012', '5eed0000-0000-4000-8000-000000000001',
+	  '[["cards", "read"], ["workflows", "update"], ["structure", "read"], ["workflows", "read"]]')$$,
 	'6 — la superadministratrice pose une matrice qui ouvre `workflows`');
 select is(
-	(select e.value -> 'droits' from pg_catalog.jsonb_array_elements(public.mcp_compte('5eed0000-0000-4000-8000-000000000012') -> 'espaces') e
+	(select e.value -> 'grants' from pg_catalog.jsonb_array_elements(public.mcp_account('5eed0000-0000-4000-8000-000000000012') -> 'workspaces') e
 	  where e.value ->> 'slug' = 'p2enjoy'),
-	'[["structure", "consulter"], ["workflows", "consulter"], ["workflows", "modifier"], ["affaires", "consulter"]]'::jsonb,
+	'[["structure", "read"], ["workflows", "read"], ["workflows", "update"], ["cards", "read"]]'::jsonb,
 	'7 — la matrice se lit avec `workflows` entre `structure` et `affaires`');
 select pg_temp.redevenir_proprietaire();
 

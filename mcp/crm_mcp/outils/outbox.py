@@ -144,7 +144,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_mail_outbox_list,
-        Declaration(famille="messagerie", action="consulter", espace="workspace:workspace", autres=("card:card_id",)),
+        Declaration(famille="mail", action="read", espace="workspace:workspace", autres=("card:card_id",)),
         titre="List the outbox: queued, sent or failed emails",
         description=(
             "Lists the emails of the workspace that the person can read, in one box: queued (soonest departure first, "
@@ -167,7 +167,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_mail_outbox_cancel,
-        Declaration(famille="messagerie", action="modifier", espace="outbox:outbox_id"),
+        Declaration(famille="mail", action="update", espace="outbox:outbox_id"),
         titre="Cancel a queued email",
         description=(
             "Cancels a queued email before it leaves: it will never be sent, and the affaire's history records "
@@ -199,7 +199,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_mail_outbox_retry,
-        Declaration(famille="messagerie", action="modifier", espace="outbox:outbox_id"),
+        Declaration(famille="mail", action="update", espace="outbox:outbox_id"),
         titre="Retry a failed email",
         description=(
             "Puts a failed email back in the queue, to be sent at the next pass, from the sending address chosen at "

@@ -30,10 +30,10 @@ P2 = "a0000000-0000-4000-8000-0000000000a2"
 P3 = "a0000000-0000-4000-8000-0000000000a3"
 PB = "b0000000-0000-4000-8000-0000000000a9"
 OUTILS = {
-    "crm_step_checklist_item_add": ("ajouter", "step:step_id"),
-    "crm_step_checklist_item_update": ("modifier", "checklist_item:item_id"),
-    "crm_transition_required_checklist_item_set": ("modifier", "transition:transition_id"),
-    "crm_step_checklist_item_archive": ("supprimer", "checklist_item:item_id"),
+    "crm_step_checklist_item_add": ("create", "step:step_id"),
+    "crm_step_checklist_item_update": ("update", "checklist_item:item_id"),
+    "crm_transition_required_checklist_item_set": ("update", "transition:transition_id"),
+    "crm_step_checklist_item_archive": ("delete", "checklist_item:item_id"),
 }
 
 
@@ -98,7 +98,7 @@ class Monde:
         self.mcp.add_middleware(PolitiqueOutils(self.moteur))
         self.simule.membres = {"sujet-thomas": {ESPACE_A: "admin"}}
         self.simule.droits |= {
-            ("sujet-thomas", ESPACE_A, "workflows", a) for a in ("consulter", "ajouter", "modifier", "supprimer")
+            ("sujet-thomas", ESPACE_A, "workflows", a) for a in ("read", "create", "update", "delete")
         }
 
     async def appel(self, outil: str, arguments: dict[str, Any]) -> Any:
@@ -190,7 +190,7 @@ async def test_les_refus_des_checklists_sont_nommes(monde: Monde) -> None:
 async def test_archiver_horodate_et_la_matrice_le_ferme(monde: Monde) -> None:
     lu = await monde.appel("crm_step_checklist_item_archive", {"item_id": P1})
     assert monde.derniere()["corps"]["archived_at"] is not None and lu["checklist_item"]["archived"] is True
-    monde.simule.droits.discard(("sujet-thomas", ESPACE_A, "workflows", "supprimer"))
+    monde.simule.droits.discard(("sujet-thomas", ESPACE_A, "workflows", "delete"))
     monde.simule.ecritures.clear()
     with pytest.raises(ToolError):
         await monde.appel("crm_step_checklist_item_archive", {"item_id": P2})

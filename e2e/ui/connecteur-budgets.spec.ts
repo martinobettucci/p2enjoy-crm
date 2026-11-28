@@ -5,7 +5,7 @@
 //
 // Un VRAI client MCP ajoute une ligne de coût et un coût réel au nom du business developer ; la section « Coûts » de la
 // fiche Sogexia, sous le même compte, les montre. Les cases posées pour la preuve, la ligne et son réel sont retirés à la
-// fin ; la case `budgets:consulter` que le seed accorde à Driss (docs/SPEC-seed.md §22) n'est ni posée ni retirée.
+// fin ; la case `budgets:read` que le seed accorde à Driss (docs/SPEC-seed.md §22) n'est ni posée ni retirée.
 // *Révisé le 2026-11-21 (`CRM-161` T2.a, docs/SPEC-espace-courant.md §15.5, décision 51)* : les pages d'un espace sont sous
 // le slug de l'espace (`/p2enjoy/…`) ; les adresses et leurs attentes suivent, sans changer ce que la preuve prouve.
 
@@ -23,8 +23,8 @@ const FICHE = `/p2enjoy/tracks/conseil-ia/grands-comptes/cards/${SOGEXIA}`
 const PROSPECTION_SORTANTE = '5eed0000-0000-4000-8000-0000000000c1'
 const LIBELLE = 'E2E MCP Coût'
 const CASES: readonly [string, string][] = [
-	['budgets', 'consulter'],
-	['budgets', 'ajouter'],
+	['budgets', 'read'],
+	['budgets', 'create'],
 ]
 const rest = (chemin: string) => `${URL_API}/rest/v1/${chemin}`
 let posees: [string, string][] = []
@@ -41,12 +41,12 @@ async function retirerLigne(request: APIRequestContext): Promise<void> {
 
 test.beforeEach(async ({ request }) => {
 	await retirerLigne(request)
-	const tenues = (await (await request.get(rest(`mcp_droits?select=famille,action&sub=eq.${DRISS.sub}&workspace_id=eq.${ESPACE}`), { headers: enTetesService() })).json()) as { famille: string; action: string }[]
-	posees = CASES.filter(([f, a]) => !tenues.some((t) => t.famille === f && t.action === a)).map(([f, a]) => [f, a])
+	const tenues = (await (await request.get(rest(`mcp_grants?select=family,action&sub=eq.${DRISS.sub}&workspace_id=eq.${ESPACE}`), { headers: enTetesService() })).json()) as { family: string; action: string }[]
+	posees = CASES.filter(([f, a]) => !tenues.some((t) => t.family === f && t.action === a)).map(([f, a]) => [f, a])
 	if (posees.length > 0) {
-		const pose = await request.post(rest('mcp_droits'), {
+		const pose = await request.post(rest('mcp_grants'), {
 			headers: { ...enTetesService(), prefer: 'return=minimal' },
-			data: posees.map(([famille, action]) => ({ sub: DRISS.sub, workspace_id: ESPACE, famille, action })),
+			data: posees.map(([famille, action]) => ({ sub: DRISS.sub, workspace_id: ESPACE, family: famille, action })),
 		})
 		expect(pose.status()).toBe(201)
 	}
@@ -54,7 +54,7 @@ test.beforeEach(async ({ request }) => {
 
 test.afterEach(async ({ request }) => {
 	for (const [famille, action] of posees) {
-		await request.delete(rest(`mcp_droits?sub=eq.${DRISS.sub}&workspace_id=eq.${ESPACE}&famille=eq.${famille}&action=eq.${action}`), {
+		await request.delete(rest(`mcp_grants?sub=eq.${DRISS.sub}&workspace_id=eq.${ESPACE}&family=eq.${famille}&action=eq.${action}`), {
 			headers: enTetesService(),
 		})
 	}

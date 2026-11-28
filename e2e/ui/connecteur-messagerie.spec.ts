@@ -41,9 +41,9 @@ const BOARD = '/p2enjoy/tracks/conseil-ia/grands-comptes'
 const TITRE_CARD = 'Refonte du site vitrine'
 const DESTINATAIRE = 'bizdev@p2enjoy.test'
 const CASES: readonly [string, string][] = [
-	['messagerie', 'consulter'],
-	['messagerie', 'ajouter'],
-	['affaires', 'consulter'],
+	['mail', 'read'],
+	['mail', 'create'],
+	['cards', 'read'],
 ]
 const BOITES: readonly Boite[] = [
 	{ adresse: DESTINATAIRE, motDePasse: lireEnv('STALWART_MAILBOX_PASSWORD') },
@@ -55,12 +55,12 @@ let posees: [string, string][] = []
 test.use({ viewport: { width: 1440, height: 900 } })
 
 test.beforeEach(async ({ request }) => {
-	const tenues = (await (await request.get(rest(`mcp_droits?select=famille,action&sub=eq.${ADMIN.sub}&workspace_id=eq.${ESPACE}`), { headers: enTetesService() })).json()) as { famille: string; action: string }[]
-	posees = CASES.filter(([f, a]) => !tenues.some((t) => t.famille === f && t.action === a)).map(([f, a]) => [f, a])
+	const tenues = (await (await request.get(rest(`mcp_grants?select=family,action&sub=eq.${ADMIN.sub}&workspace_id=eq.${ESPACE}`), { headers: enTetesService() })).json()) as { family: string; action: string }[]
+	posees = CASES.filter(([f, a]) => !tenues.some((t) => t.family === f && t.action === a)).map(([f, a]) => [f, a])
 	if (posees.length > 0) {
-		const pose = await request.post(rest('mcp_droits'), {
+		const pose = await request.post(rest('mcp_grants'), {
 			headers: { ...enTetesService(), prefer: 'return=minimal' },
-			data: posees.map(([famille, action]) => ({ sub: ADMIN.sub, workspace_id: ESPACE, famille, action })),
+			data: posees.map(([famille, action]) => ({ sub: ADMIN.sub, workspace_id: ESPACE, family: famille, action })),
 		})
 		expect(pose.status()).toBe(201)
 	}
@@ -68,7 +68,7 @@ test.beforeEach(async ({ request }) => {
 
 test.afterEach(async ({ request }) => {
 	for (const [famille, action] of posees) {
-		await request.delete(rest(`mcp_droits?sub=eq.${ADMIN.sub}&workspace_id=eq.${ESPACE}&famille=eq.${famille}&action=eq.${action}`), {
+		await request.delete(rest(`mcp_grants?sub=eq.${ADMIN.sub}&workspace_id=eq.${ESPACE}&family=eq.${famille}&action=eq.${action}`), {
 			headers: enTetesService(),
 		})
 	}

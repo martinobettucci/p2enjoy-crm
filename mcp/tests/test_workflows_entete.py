@@ -28,10 +28,10 @@ from .test_workflows import ETAPE_1, ETAPE_2, THOMAS, WF_A, WF_B, CrmWorkflows
 WF_LIBRE = "a0000000-0000-4000-8000-0000000000f3"
 CHANNEL_A = "a0000000-0000-4000-8000-0000000000b1"
 OUTILS = {
-    "crm_workflow_update": ("modifier", "workflow:workflow_id"),
-    "crm_workflow_archive": ("supprimer", "workflow:workflow_id"),
-    "crm_workflow_copy_to_track": ("ajouter", "workflow:workflow_id"),
-    "crm_channel_workflow_change": ("modifier", "channel:channel_id"),
+    "crm_workflow_update": ("update", "workflow:workflow_id"),
+    "crm_workflow_archive": ("delete", "workflow:workflow_id"),
+    "crm_workflow_copy_to_track": ("create", "workflow:workflow_id"),
+    "crm_channel_workflow_change": ("update", "channel:channel_id"),
 }
 
 
@@ -90,7 +90,7 @@ class Monde:
         self.mcp.add_middleware(PolitiqueOutils(self.moteur))
         self.simule.membres = {"sujet-thomas": {ESPACE_A: "admin"}}
         self.simule.droits |= {
-            ("sujet-thomas", ESPACE_A, "workflows", a) for a in ("consulter", "ajouter", "modifier", "supprimer")
+            ("sujet-thomas", ESPACE_A, "workflows", a) for a in ("read", "create", "update", "delete")
         }
 
     async def appel(self, outil: str, arguments: dict[str, Any]) -> Any:
@@ -227,8 +227,8 @@ async def test_les_refus_du_changement_sont_nommes_et_l_acces_reste_uniforme(mon
 
 
 async def test_la_matrice_ferme_chaque_outil_avant_le_crm(monde: Monde) -> None:
-    monde.simule.droits.discard(("sujet-thomas", ESPACE_A, "workflows", "supprimer"))
-    monde.simule.droits.discard(("sujet-thomas", ESPACE_A, "workflows", "modifier"))
+    monde.simule.droits.discard(("sujet-thomas", ESPACE_A, "workflows", "delete"))
+    monde.simule.droits.discard(("sujet-thomas", ESPACE_A, "workflows", "update"))
     with pytest.raises(ToolError):
         await monde.appel("crm_workflow_archive", {"workflow_id": WF_LIBRE})
     with pytest.raises(ToolError):

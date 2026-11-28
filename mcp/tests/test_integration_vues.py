@@ -22,16 +22,16 @@ from .test_integration_recettes import DRISS, _attendre_outils, _attendre_visibl
 
 REFONTE = "5eed0000-0000-4000-8000-000000000034"
 NEGOCIATION = "5eed0000-0000-4000-8000-000000000063"
-CASE = ("affaires", "consulter")
+CASE = ("cards", "read")
 
 
 async def _poser(qui) -> None:
-    ligne = {"sub": qui[1], "workspace_id": ESPACE_SEEDE, "famille": CASE[0], "action": CASE[1]}
-    assert (await _service("POST", "/mcp_droits", json=ligne)).status_code == 201
+    ligne = {"sub": qui[1], "workspace_id": ESPACE_SEEDE, "family": CASE[0], "action": CASE[1]}
+    assert (await _service("POST", "/mcp_grants", json=ligne)).status_code == 201
 
 
 async def _retirer(qui) -> None:
-    await _service("DELETE", "/mcp_droits", params={"sub": f"eq.{qui[1]}", "famille": f"eq.{CASE[0]}", "action": f"eq.{CASE[1]}"})
+    await _service("DELETE", "/mcp_grants", params={"sub": f"eq.{qui[1]}", "family": f"eq.{CASE[0]}", "action": f"eq.{CASE[1]}"})
 
 
 async def test_sans_la_case_consulter_les_vues_n_existent_pas():

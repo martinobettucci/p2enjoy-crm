@@ -11,7 +11,7 @@
 #       par devise — docs/SPEC-mcp.md §9.2 vicies (famille `recettes`, action `consulter`, ancre `organisation`, aucune
 #       case `aussi`) ; docs/SPEC-recettes.md §12.2, §12.3, §12.6 (décisions 900, 903 et 908)
 # @spec CRM-150 (docs/BACKLOG.md) — tranche T1 : les refus que l'outil fait lui-même sont des `RefusArgument`, journalisés
-#       `refus_crm` (docs/SPEC-mcp.md §9.3, décision 933)
+#       `crm_denied` (docs/SPEC-mcp.md §9.3, décision 933)
 """Recettes d'une affaire et rentabilité, sous l'identité de la personne.
 
 Les mêmes tables et la même fonction que la webapp (`card_revenues`, `card_revenue_actuals`, `rentabilite_affaires`) ;
@@ -154,7 +154,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_card_revenue_list,
-        Declaration(famille="recettes", action="consulter", espace="card:card_id"),
+        Declaration(famille="revenues", action="read", espace="card:card_id"),
         titre="List revenue lines of an affaire (recettes)",
         description=(
             "Lists the revenue lines (FR: lignes de recette) of an affaire (card): label, estimated amount, actual amount "
@@ -182,7 +182,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_organization_revenues,
-        Declaration(famille="recettes", action="consulter", espace="organisation:organization_id"),
+        Declaration(famille="revenues", action="read", espace="organisation:organization_id"),
         titre="Forecast and actual revenue of an organization (recettes)",
         description=(
             "Per currency, the forecast (FR: prévisionnel, sum of estimated revenue) and the actual revenue (FR: réel) "
@@ -230,7 +230,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_revenues_to_enter,
-        Declaration(famille="recettes", action="consulter", espace="workspace:workspace"),
+        Declaration(famille="revenues", action="read", espace="workspace:workspace"),
         titre="Revenue lines awaiting actuals (recettes à saisir)",
         description=(
             "Lists the unsettled revenue lines of the workspace you can read, oldest first — the « À saisir » tab. "
@@ -322,10 +322,10 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
         serveur,
         crm_profitability_report,
         Declaration(
-            famille="recettes",
-            action="consulter",
+            famille="revenues",
+            action="read",
             espace="workspace:workspace",
-            aussi=(("budgets", "consulter"), ("temps", "consulter")),
+            aussi=(("budgets", "read"), ("time", "read")),
         ),
         titre="Profitability report (rentabilité)",
         description=(
@@ -356,7 +356,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_card_revenue_add,
-        Declaration(famille="recettes", action="ajouter", espace="card:card_id"),
+        Declaration(famille="revenues", action="create", espace="card:card_id"),
         titre="Add a revenue line (ligne de recette)",
         description=(
             "Adds a revenue line to an affaire (card) with its label and planned amount, in the affaire's currency. "
@@ -384,7 +384,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_card_revenue_actual_add,
-        Declaration(famille="recettes", action="ajouter", espace="revenue:revenue_id"),
+        Declaration(famille="revenues", action="create", espace="revenue:revenue_id"),
         titre="Add an actual revenue (recette réelle)",
         description=(
             "Adds an actual revenue (invoice or payment) to a revenue line; the line's actual amount becomes the sum of "
@@ -415,7 +415,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_card_revenue_update,
-        Declaration(famille="recettes", action="modifier", espace="revenue:revenue_id"),
+        Declaration(famille="revenues", action="update", espace="revenue:revenue_id"),
         titre="Update a revenue line (ligne de recette)",
         description="Changes the label and/or the planned amount of a revenue line. Its actual amount is not writable.",
     )
@@ -448,7 +448,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_card_revenue_actual_update,
-        Declaration(famille="recettes", action="modifier", espace="revenue_actual:revenue_actual_id"),
+        Declaration(famille="revenues", action="update", espace="revenue_actual:revenue_actual_id"),
         titre="Correct an actual revenue (recette réelle)",
         description="Corrects the amount, date or label of an actual revenue. Refused on a settled line.",
     )
@@ -471,7 +471,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_card_revenue_settle,
-        Declaration(famille="recettes", action="modifier", espace="revenue:revenue_id"),
+        Declaration(famille="revenues", action="update", espace="revenue:revenue_id"),
         titre="Settle or reopen a revenue line (soldé)",
         description=(
             "Settles a revenue line (no more actuals; with none, its actual amount becomes 0) or reopens it."

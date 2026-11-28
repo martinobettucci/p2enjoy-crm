@@ -35,33 +35,33 @@ $$;
 -- ---------------------------------------------------------------------------------------------
 
 select lives_ok(
-	$$insert into public.mcp_droits (sub, workspace_id, famille, action)
-	  values ('5eed0000-0000-4000-8000-000000000012', '5eed0000-0000-4000-8000-000000000001', 'organizations', 'ajouter')$$,
+	$$insert into public.mcp_grants (sub, workspace_id, family, action)
+	  values ('5eed0000-0000-4000-8000-000000000012', '5eed0000-0000-4000-8000-000000000001', 'organizations', 'create')$$,
 	'1 — la contrainte de la matrice accepte `organizations`');
 select throws_ok(
-	$$insert into public.mcp_droits (sub, workspace_id, famille, action)
-	  values ('5eed0000-0000-4000-8000-000000000012', '5eed0000-0000-4000-8000-000000000001', 'organisations', 'ajouter')$$,
+	$$insert into public.mcp_grants (sub, workspace_id, family, action)
+	  values ('5eed0000-0000-4000-8000-000000000012', '5eed0000-0000-4000-8000-000000000001', 'organisations', 'create')$$,
 	'23514', null, '2 — l''orthographe française reste hors liste (décision 658)');
 
 select pg_temp.endosser('5eed0000-0000-4000-8000-000000000012');
-select is(public.mcp_autorise('5eed0000-0000-4000-8000-000000000001', 'organizations', 'ajouter'), true,
-	'3 — `mcp_autorise` ouvre la case posée');
-select is(public.mcp_autorise('5eed0000-0000-4000-8000-000000000001', 'organizations', 'modifier'), false,
+select is(public.mcp_is_allowed('5eed0000-0000-4000-8000-000000000001', 'organizations', 'create'), true,
+	'3 — `mcp_is_allowed` ouvre la case posée');
+select is(public.mcp_is_allowed('5eed0000-0000-4000-8000-000000000001', 'organizations', 'update'), false,
 	'4 — et ferme celle qui ne l''est pas');
 select throws_ok(
-	$$select public.mcp_autorise('5eed0000-0000-4000-8000-000000000001', 'organisations', 'consulter')$$,
+	$$select public.mcp_is_allowed('5eed0000-0000-4000-8000-000000000001', 'organisations', 'read')$$,
 	'22023', 'famille_inconnue', '5 — une famille hors liste lève toujours 22023');
 select pg_temp.redevenir_proprietaire();
 
 select pg_temp.endosser('5eed0000-0000-4000-8000-000000000018');
 select lives_ok(
-	$$select public.mcp_poser_droits('5eed0000-0000-4000-8000-000000000012', '5eed0000-0000-4000-8000-000000000001',
-	  '[["budgets", "consulter"], ["organizations", "consulter"], ["contacts", "consulter"]]')$$,
+	$$select public.mcp_set_grants('5eed0000-0000-4000-8000-000000000012', '5eed0000-0000-4000-8000-000000000001',
+	  '[["budgets", "read"], ["organizations", "read"], ["contacts", "read"]]')$$,
 	'6 — la superadministratrice pose une matrice qui ouvre `organizations`');
 select is(
-	(select e.value -> 'droits' from pg_catalog.jsonb_array_elements(public.mcp_compte('5eed0000-0000-4000-8000-000000000012') -> 'espaces') e
+	(select e.value -> 'grants' from pg_catalog.jsonb_array_elements(public.mcp_account('5eed0000-0000-4000-8000-000000000012') -> 'workspaces') e
 	  where e.value ->> 'slug' = 'p2enjoy'),
-	'[["contacts", "consulter"], ["organizations", "consulter"], ["budgets", "consulter"]]'::jsonb,
+	'[["contacts", "read"], ["organizations", "read"], ["budgets", "read"]]'::jsonb,
 	'7 — la matrice se lit avec `organizations` entre `contacts` et `budgets`');
 select pg_temp.redevenir_proprietaire();
 

@@ -10,7 +10,7 @@
 #           affaire gagnée ; docs/SPEC-analytique.md §13.4, §13.7 ; décision 708 (M4 B)
 """Joué par `scripts/verify-mcp.sh` dans l'image `dev`, sur le réseau Compose (`CRM_MCP_INTEGRATION=1`) ; ignoré sinon.
 
-Chaque preuve pose dans `mcp_droits`, par la clé de service, la case `affaires:consulter` dont elle a besoin, et la retire
+Chaque preuve pose dans `mcp_grants`, par la clé de service, la case `cards:read` dont elle a besoin, et la retire
 à la fin : la matrice du seed (§21.4, §22) est rendue telle qu'elle était."""
 
 from __future__ import annotations
@@ -28,13 +28,13 @@ OUTILS = tuple(sorted(CONSULTATIONS_AFFAIRES))
 
 
 async def _ouvrir(qui) -> None:
-    case = {"sub": qui[1], "workspace_id": ESPACE_SEEDE, "famille": "affaires", "action": "consulter"}
-    assert (await _service("POST", "/mcp_droits", json=case)).status_code == 201
+    case = {"sub": qui[1], "workspace_id": ESPACE_SEEDE, "family": "cards", "action": "read"}
+    assert (await _service("POST", "/mcp_grants", json=case)).status_code == 201
 
 
 async def _fermer(qui) -> None:
     await _service(
-        "DELETE", "/mcp_droits", params={"sub": f"eq.{qui[1]}", "famille": "eq.affaires", "action": "eq.consulter"}
+        "DELETE", "/mcp_grants", params={"sub": f"eq.{qui[1]}", "family": "eq.cards", "action": "eq.read"}
     )
 
 
@@ -118,7 +118,7 @@ async def test_chaque_outil_reussit_contre_la_vraie_base_et_le_journal_le_nomme(
 
 async def test_refuses_par_le_crm_malgre_la_matrice_ouverte():
     """La lectrice, matrice ouverte, ne lit pas « Grands comptes », que son track lui ferme : l'affaire et le channel sont
-    introuvables pour elle, et le journal le nomme `refus_crm`. La RLS a le dernier mot."""
+    introuvables pour elle, et le journal le nomme `crm_denied`. La RLS a le dernier mot."""
     await _ouvrir(FARIDA)
     try:
         async with Client(f"{MCP}/mcp", auth=await _jeton(FARIDA)) as client:
@@ -126,17 +126,17 @@ async def test_refuses_par_le_crm_malgre_la_matrice_ouverte():
             for outil in ("crm_card_get", "crm_card_timeline", "crm_card_comment_list", "crm_card_activity_list"):
                 with pytest.raises(ToolError, match="Introuvable ou hors de votre périmètre"):
                     await client.call_tool(outil, {"card_id": SOGEXIA})
-                assert await _dernier_journal(FARIDA[1]) == (outil, "refus_crm"), outil
+                assert await _dernier_journal(FARIDA[1]) == (outil, "crm_denied"), outil
             with pytest.raises(ToolError, match="Introuvable ou hors de votre périmètre"):
                 await client.call_tool("crm_card_list", {"workspace": "p2enjoy", "channel_id": GRANDS_COMPTES})
-            assert await _dernier_journal(FARIDA[1]) == ("crm_card_list", "refus_crm")
+            assert await _dernier_journal(FARIDA[1]) == ("crm_card_list", "crm_denied")
             # Ses propres listes ne portent aucune affaire de ce track.
             liste = (await client.call_tool("crm_card_list", {"workspace": "p2enjoy", "limit": 100})).structured_content
             assert SOGEXIA not in {c["id"] for c in liste["cards"]}
             for outil in ("crm_stale_card_list", "crm_card_mine"):
                 with pytest.raises(ToolError, match="Introuvable ou hors de votre périmètre"):
                     await client.call_tool(outil, {"workspace": "espace-inconnu"})
-                assert await _dernier_journal(FARIDA[1]) == (outil, "refus_crm"), outil
+                assert await _dernier_journal(FARIDA[1]) == (outil, "crm_denied"), outil
     finally:
         await _fermer(FARIDA)
 

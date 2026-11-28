@@ -277,25 +277,25 @@ select ok(
 -- =============================================================================================
 select pg_temp.endosser('5eed0000-0000-4000-8000-000000000011');
 select lives_ok(
-	$$select public.mcp_autorise('5eed0000-0000-4000-8000-000000000001', 'recettes', 'consulter')$$,
-	'44 — `mcp_autorise` connaît la famille `recettes`');
+	$$select public.mcp_is_allowed('5eed0000-0000-4000-8000-000000000001', 'revenues', 'read')$$,
+	'44 — `mcp_is_allowed` connaît la famille `recettes`');
 select throws_ok(
-	$$select public.mcp_autorise('5eed0000-0000-4000-8000-000000000001', 'factures', 'consulter')$$,
+	$$select public.mcp_is_allowed('5eed0000-0000-4000-8000-000000000001', 'factures', 'read')$$,
 	'22023', 'famille_inconnue', '45 — une famille inconnue lève toujours 22023');
 select pg_temp.redevenir_proprietaire();
 select lives_ok(
-	$$insert into public.mcp_droits (sub, workspace_id, famille, action)
-	  values ('5eed0000-0000-4000-8000-000000000012', '5eed0000-0000-4000-8000-000000000001', 'recettes', 'modifier')$$,
+	$$insert into public.mcp_grants (sub, workspace_id, family, action)
+	  values ('5eed0000-0000-4000-8000-000000000012', '5eed0000-0000-4000-8000-000000000001', 'revenues', 'update')$$,
 	'46 — la contrainte de la matrice accepte `recettes`');
 select pg_temp.endosser('5eed0000-0000-4000-8000-000000000018');
 select lives_ok(
-	$$select public.mcp_poser_droits('5eed0000-0000-4000-8000-000000000012', '5eed0000-0000-4000-8000-000000000001',
-	  '[["temps", "consulter"], ["recettes", "consulter"], ["budgets", "consulter"]]')$$,
+	$$select public.mcp_set_grants('5eed0000-0000-4000-8000-000000000012', '5eed0000-0000-4000-8000-000000000001',
+	  '[["time", "read"], ["revenues", "read"], ["budgets", "read"]]')$$,
 	'47 — la superadministratrice pose une matrice qui ouvre `recettes`');
 select is(
-	(select e.value -> 'droits' from pg_catalog.jsonb_array_elements(public.mcp_compte('5eed0000-0000-4000-8000-000000000012') -> 'espaces') e
+	(select e.value -> 'grants' from pg_catalog.jsonb_array_elements(public.mcp_account('5eed0000-0000-4000-8000-000000000012') -> 'workspaces') e
 	  where e.value ->> 'slug' = 'p2enjoy'),
-	'[["budgets", "consulter"], ["recettes", "consulter"], ["temps", "consulter"]]'::jsonb,
+	'[["budgets", "read"], ["revenues", "read"], ["time", "read"]]'::jsonb,
 	'48 — la matrice se lit avec `recettes` entre `budgets` et `temps`');
 select pg_temp.redevenir_proprietaire();
 

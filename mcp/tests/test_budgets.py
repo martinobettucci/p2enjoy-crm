@@ -143,7 +143,7 @@ class Monde:
         self.mcp.add_middleware(AuditOutils(self.moteur.registre, 200_000))
         self.mcp.add_middleware(PolitiqueOutils(self.moteur))
         self.simule.membres = {"sujet-thomas": {ESPACE_A: "editor"}}
-        self.simule.droits |= {("sujet-thomas", ESPACE_A, "budgets", a) for a in ("consulter", "ajouter", "modifier")}
+        self.simule.droits |= {("sujet-thomas", ESPACE_A, "budgets", a) for a in ("read", "create", "update")}
 
     async def appel(self, outil: str, arguments: dict[str, Any]) -> Any:
         self.moteur._visibilites.clear()
@@ -161,10 +161,10 @@ async def monde():
 async def test_neuf_outils_leurs_ancres_et_aucune_suppression(monde: Monde) -> None:
     declares = {n: (d.action, d.espace, d.autres) for n, d in monde.moteur.declarations.items() if d.famille == "budgets"}
     assert set(declares) == OUTILS
-    assert declares["crm_card_cost_actual_add"] == ("ajouter", "cost:cost_id", ())
-    assert declares["crm_card_cost_actual_update"] == ("modifier", "cost_actual:cost_actual_id", ())
-    assert declares["crm_card_cost_add"] == ("ajouter", "card:card_id", ("budget:budget_id", "occurrence:occurrence_id"))
-    assert all(a != "supprimer" for a, _e, _o in declares.values())
+    assert declares["crm_card_cost_actual_add"] == ("create", "cost:cost_id", ())
+    assert declares["crm_card_cost_actual_update"] == ("update", "cost_actual:cost_actual_id", ())
+    assert declares["crm_card_cost_add"] == ("create", "card:card_id", ("budget:budget_id", "occurrence:occurrence_id"))
+    assert all(a != "delete" for a, _e, _o in declares.values())
     assert monde.moteur.facultatives["crm_budget_list"] == frozenset({"track_id"})
 
 

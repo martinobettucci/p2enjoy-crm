@@ -35,12 +35,12 @@ V2 = "a0000000-0000-4000-8000-0000000000b2"
 VB = "b0000000-0000-4000-8000-0000000000b9"
 THOMAS = Identite("sujet-thomas", "thomas@exemple.test", "Thomas", True, False, 4_000_000_000)
 OUTILS = {
-    "crm_workflow_version_list": ("consulter", "workflow:workflow_id"),
-    "crm_workflow_version_compare": ("consulter", "version:base_version_id"),
-    "crm_workflow_source_compare": ("consulter", "workflow:workflow_id"),
-    "crm_workflow_remap_plan": ("consulter", "version:version_id"),
-    "crm_workflow_version_publish": ("ajouter", "workflow:workflow_id"),
-    "crm_workflow_version_restore": ("modifier", "version:version_id"),
+    "crm_workflow_version_list": ("read", "workflow:workflow_id"),
+    "crm_workflow_version_compare": ("read", "version:base_version_id"),
+    "crm_workflow_source_compare": ("read", "workflow:workflow_id"),
+    "crm_workflow_remap_plan": ("read", "version:version_id"),
+    "crm_workflow_version_publish": ("create", "workflow:workflow_id"),
+    "crm_workflow_version_restore": ("update", "version:version_id"),
 }
 
 
@@ -117,7 +117,7 @@ class Monde:
         self.mcp.add_middleware(AuditOutils(self.moteur.registre, 200_000))
         self.mcp.add_middleware(PolitiqueOutils(self.moteur))
         self.simule.membres = {"sujet-thomas": {ESPACE_A: "admin"}}
-        self.simule.droits |= {("sujet-thomas", ESPACE_A, "workflows", a) for a in ("consulter", "ajouter", "modifier")}
+        self.simule.droits |= {("sujet-thomas", ESPACE_A, "workflows", a) for a in ("read", "create", "update")}
 
     async def appel(self, outil: str, arguments: dict[str, Any]) -> Any:
         self.moteur._visibilites.clear()

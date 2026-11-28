@@ -359,12 +359,12 @@ type _tables = Expect<
     // client —, et `Row`, `Insert`, `Update` décrivent des gestes qu'aucun jeton de la webapp ne peut faire ; tout passe
     // par les fonctions `plateforme_*`, gardées.
     | 'plateforme_journal'
-    // `0090` de `CRM-102` TRANCHE T1 ajoute `mcp_comptes`, `mcp_droits` et `mcp_journal` — le registre du connecteur MCP
+    // `0090` de `CRM-102` TRANCHE T1 ajoute `mcp_accounts`, `mcp_grants` et `mcp_calls` — le registre du connecteur MCP
     // (docs/SPEC-mcp.md §7.1, décision 627). CE QUI ÉCHAPPE AU GÉNÉRATEUR : les trois tables sont FERMÉES à l'API — RLS
     // sans politique, aucun privilège client — ; seul le service `mcp`, sous la clé de service, les touche par ses RPC.
-    | 'mcp_comptes'
-    | 'mcp_droits'
-    | 'mcp_journal'
+    | 'mcp_accounts'
+    | 'mcp_grants'
+    | 'mcp_calls'
     | 'profiles'
     // `0076` de `CRM-092` TRANCHE T3 BIS ajoute `sessions_sso`, ET LE TÉMOIN NE L'A PAS VUE EN SON
     // TEMPS : la tranche a été committée sans que `scripts/generate-types.sh` soit rejoué, et le
@@ -1201,7 +1201,7 @@ type _vueDerivationColonnes = Expect<
 // Les deux fonctions de session serveur y gagnent `p_superadmins_initiaux`, facultatif. Soixante et une devient
 // SOIXANTE-SEIZE.
 // `0090` de `CRM-102` TRANCHE T1 ajoute les quatre fonctions `mcp_*` du connecteur (docs/SPEC-mcp.md §6.3, §7.3, décision
-// 627). CE QUE LE TYPE NE DIT PAS : `mcp_autorise` est la seule qu'un jeton de la webapp puisse appeler ; les trois
+// 627). CE QUE LE TYPE NE DIT PAS : `mcp_is_allowed` est la seule qu'un jeton de la webapp puisse appeler ; les trois
 // autres compilent mais sont refusées en `42501` à tout rôle sauf `service_role`. Soixante-seize devient QUATRE-VINGTS.
 // `0091` de `CRM-093` TRANCHE T1 n'ajoute AUCUN nom : ses deux colonnes calculées sont des surcharges de
 // `ecriture_permise`, déjà comptée. `0092` ajoute `administration_permise` et `edition_permise`, les capacités de
@@ -1211,8 +1211,8 @@ type _vueDerivationColonnes = Expect<
 // espaces, leur drapeau et leur dernière activité au connecteur (docs/SPEC-plateforme.md §6.5, décision 627, A6).
 // SECURITY DEFINER, gardée comme les autres `plateforme_*` : le type ne dit pas le refus `42501` à qui n'est pas
 // superadministrateur. Quatre-vingt-deux devient QUATRE-VINGT-TROIS.
-// `0094` de `CRM-103` TRANCHE T1 ajoute les quatre fonctions d'administration du connecteur — `mcp_comptes_liste`,
-// `mcp_compte`, `mcp_poser_droits` et `mcp_journal_liste` (docs/SPEC-mcp.md §8.2, décision 627, A5 et D9). SECURITY
+// `0094` de `CRM-103` TRANCHE T1 ajoute les quatre fonctions d'administration du connecteur — `mcp_list_accounts`,
+// `mcp_account`, `mcp_set_grants` et `mcp_list_calls` (docs/SPEC-mcp.md §8.2, décision 627, A5 et D9). SECURITY
 // DEFINER, gardées par le drapeau : le type ne dit pas le refus `42501` à qui n'est pas superadministrateur, ni les refus
 // `profil_introuvable`, `droit_invalide` et `issue_invalide`. Quatre-vingt-trois devient QUATRE-VINGT-SEPT.
 // `0095` de `CRM-108` TRANCHE T2 ajoute `recette_saisissable` — une colonne CALCULÉE de `card_revenues`, que l'onglet
@@ -1469,14 +1469,14 @@ type _lesQuatreVingtsFonctions = Expect<
     | 'journaliser_refus_admission'
     | 'administration_permise'
     | 'edition_permise'
-    | 'mcp_autorise'
-    | 'mcp_inscrire_compte'
-    | 'mcp_etat_compte'
-    | 'mcp_journaliser'
-    | 'mcp_comptes_liste'
-    | 'mcp_compte'
-    | 'mcp_poser_droits'
-    | 'mcp_journal_liste'
+    | 'mcp_is_allowed'
+    | 'mcp_register_account'
+    | 'mcp_account_state'
+    | 'mcp_log_call'
+    | 'mcp_list_accounts'
+    | 'mcp_account'
+    | 'mcp_set_grants'
+    | 'mcp_list_calls'
     | 'est_superadmin'
     | 'plateforme_espaces'
     | 'plateforme_creer_espace'

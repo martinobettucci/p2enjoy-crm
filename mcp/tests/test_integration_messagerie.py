@@ -58,7 +58,7 @@ ESPACE = "5eed0000-0000-4000-8000-000000000001"
 CARD_LUE = "5eed0000-0000-4000-8000-0000000000c6"
 OBJET = "Demande de devis — refonte"
 CORPS = "Envoi d'intégration du connecteur MCP."
-TOUTES = [("messagerie", "consulter"), ("messagerie", "ajouter"), ("affaires", "consulter")]
+TOUTES = [("mail", "read"), ("mail", "create"), ("cards", "read")]
 #: « Refonte intranet Ville de Lyon », figée, écrite par Driss, sans cadence active : armer y passerait tous les contrôles.
 CARD_FIGEE = "5eed0000-0000-4000-8000-0000000000c4"
 SEQUENCE = "5e900000-0000-4000-8000-000000000001"
@@ -83,7 +83,7 @@ async def _rien_en_file(card_id: str) -> None:
 async def test_lire_le_fil_et_preparer_une_reponse_qui_ne_part_pas():
     await _nettoyer()
     identite = await _identite_de_driss()
-    posees = await _manquantes(DRISS, TOUTES + [("messagerie", "supprimer")])
+    posees = await _manquantes(DRISS, TOUTES + [("mail", "delete")])
     await _poser(DRISS, posees)
     try:
         async with Client(f"{MCP}/mcp", auth=await _jeton(DRISS)) as client:
@@ -140,7 +140,7 @@ async def test_un_mail_prepare_ne_se_lit_ni_ne_s_ecarte_par_une_autre_personne()
     await _nettoyer()
     posees = await _manquantes(DRISS, TOUTES)
     await _poser(DRISS, posees)
-    posees_farida = await _manquantes(FARIDA, [("messagerie", "consulter"), ("messagerie", "supprimer")])
+    posees_farida = await _manquantes(FARIDA, [("mail", "read"), ("mail", "delete")])
     await _poser(FARIDA, posees_farida)
     try:
         async with Client(f"{MCP}/mcp", auth=await _jeton(DRISS)) as client:
@@ -200,7 +200,7 @@ async def test_le_catalogue_contourne_le_jeton_du_connecteur_n_envoie_rien():
 
 
 async def test_la_lectrice_lit_le_fil_et_la_matrice_lui_ferme_la_preparation():
-    posees = await _manquantes(FARIDA, [("messagerie", "consulter"), ("affaires", "consulter")])
+    posees = await _manquantes(FARIDA, [("mail", "read"), ("cards", "read")])
     await _poser(FARIDA, posees)
     try:
         async with Client(f"{MCP}/mcp", auth=await _jeton(FARIDA)) as client:
@@ -213,7 +213,7 @@ async def test_la_lectrice_lit_le_fil_et_la_matrice_lui_ferme_la_preparation():
             # La RLS lui cache `c1` et son fil : le refus uniforme, que la matrice soit ouverte ou non.
             with pytest.raises(ToolError, match="Introuvable ou hors de votre périmètre : affaire"):
                 await client.call_tool("crm_card_mail_list", {"card_id": CARD})
-            assert await _dernier_journal(FARIDA[1]) == ("crm_card_mail_list", "refus_crm")
+            assert await _dernier_journal(FARIDA[1]) == ("crm_card_mail_list", "crm_denied")
             with pytest.raises(ToolError):
                 await client.call_tool("crm_mail_prepare", {"card_id": CARD_LUE, "to": ["client@exterieur.test"],
                                                             "subject": "Interdit", "body": CORPS})
@@ -233,7 +233,7 @@ async def test_la_lectrice_qui_prepare_est_refusee_par_le_crm_malgre_la_matrice_
             with pytest.raises(ToolError, match="no_sending_identity"):
                 await client.call_tool("crm_mail_prepare", {"card_id": CARD_LUE, "to": ["client@exterieur.test"],
                                                             "subject": "Interdit", "body": CORPS})
-            assert await _dernier_journal(FARIDA[1]) == ("crm_mail_prepare", "refus_crm")
+            assert await _dernier_journal(FARIDA[1]) == ("crm_mail_prepare", "crm_denied")
         await _rien_en_file(CARD_LUE)
         assert (await _service("GET", "/mail_drafts", params={
             "body_text": f"like.{CORPS}*", "select": "id"})).json() == []
@@ -253,7 +253,7 @@ async def test_l_etat_lu_est_celui_de_la_personne_et_lire_ne_marque_pas():
     avant = (await _service("GET", "/mail_message_reads", params={**filtre, "select": "message_id,user_id,read_at"})).json()
     await _service("DELETE", "/mail_message_reads", params=filtre)
     await _service("POST", "/mail_message_reads", json={"message_id": ids[0], "user_id": DRISS[1]})
-    posees = await _manquantes(DRISS, [("messagerie", "consulter")])
+    posees = await _manquantes(DRISS, [("mail", "read")])
     await _poser(DRISS, posees)
     try:
         async with Client(f"{MCP}/mcp", auth=await _jeton(DRISS)) as client:
@@ -299,9 +299,9 @@ async def test_driss_lit_une_piece_saine_en_binaire_et_ni_une_infectee_ni_la_lec
     ])).json()
     saine, infectee = (next(l["id"] for l in lignes if l["filename"] == nom)
                        for nom in ("tst-crm074-note.txt", "tst-crm074-virus.txt"))
-    posees = await _manquantes(DRISS, [("messagerie", "consulter")])
+    posees = await _manquantes(DRISS, [("mail", "read")])
     await _poser(DRISS, posees)
-    posees_farida = await _manquantes(FARIDA, [("messagerie", "consulter")])
+    posees_farida = await _manquantes(FARIDA, [("mail", "read")])
     await _poser(FARIDA, posees_farida)
     try:
         async with Client(f"{MCP}/mcp", auth=await _jeton(DRISS)) as client:
@@ -317,7 +317,7 @@ async def test_driss_lit_une_piece_saine_en_binaire_et_ni_une_infectee_ni_la_lec
             assert resultat.structured_content["filename"] == "tst-crm074-note.txt"
             with pytest.raises(ToolError, match="attachment_not_available"):
                 await client.call_tool("crm_mail_attachment_get", {"attachment_id": infectee})
-            assert await _dernier_journal(DRISS[1]) == ("crm_mail_attachment_get", "refus_crm")
+            assert await _dernier_journal(DRISS[1]) == ("crm_mail_attachment_get", "crm_denied")
         async with Client(f"{MCP}/mcp", auth=await _jeton(FARIDA)) as client:
             await _attendre_visible(client, "crm_mail_attachment_get")
             with pytest.raises(ToolError, match="Introuvable ou hors de votre périmètre"):
@@ -345,7 +345,7 @@ async def test_driss_liste_les_affaires_candidates_puis_classe_et_rien_ne_change
     message sort identique — la preuve ne laisse rien derrière elle."""
     avant = await _message_classe()
     assert avant["card_id"] == CARD
-    posees = await _manquantes(DRISS, [("messagerie", "consulter"), ("messagerie", "modifier")])
+    posees = await _manquantes(DRISS, [("mail", "read"), ("mail", "update")])
     await _poser(DRISS, posees)
     try:
         async with Client(f"{MCP}/mcp", auth=await _jeton(DRISS)) as client:
@@ -370,12 +370,12 @@ async def test_driss_liste_les_affaires_candidates_puis_classe_et_rien_ne_change
 
 
 async def test_sans_la_case_modifier_le_classement_n_est_pas_offert():
-    posees = await _manquantes(DRISS, [("messagerie", "consulter")])
+    posees = await _manquantes(DRISS, [("mail", "read")])
     await _poser(DRISS, posees)
     # La case `modifier` de la famille est retirée le temps de la preuve, si le seed l'accorde, puis rendue.
-    tenue = ("messagerie", "modifier") not in await _manquantes(DRISS, [("messagerie", "modifier")])
+    tenue = ("mail", "update") not in await _manquantes(DRISS, [("mail", "update")])
     if tenue:
-        await _retirer(DRISS, [("messagerie", "modifier")])
+        await _retirer(DRISS, [("mail", "update")])
     try:
         async with Client(f"{MCP}/mcp", auth=await _jeton(DRISS)) as client:
             await _attendre_outils(
@@ -388,7 +388,7 @@ async def test_sans_la_case_modifier_le_classement_n_est_pas_offert():
                 await client.call_tool("crm_mail_classify", {"message_id": message["id"], "card_id": CARD})
     finally:
         if tenue:
-            await _poser(DRISS, [("messagerie", "modifier")])
+            await _poser(DRISS, [("mail", "update")])
         await _retirer(DRISS, posees)
 
 
@@ -396,17 +396,17 @@ async def test_la_lectrice_est_refusee_par_le_crm_malgre_la_matrice_ouverte():
     """La RLS cache `c1` et son courrier à la lectrice : la liste et le classement rendent le refus uniforme, que la
     matrice ouvre pourtant, et rien n'est écrit."""
     avant = await _message_classe()
-    posees = await _manquantes(FARIDA, [("messagerie", "consulter"), ("messagerie", "modifier")])
+    posees = await _manquantes(FARIDA, [("mail", "read"), ("mail", "update")])
     await _poser(FARIDA, posees)
     try:
         async with Client(f"{MCP}/mcp", auth=await _jeton(FARIDA)) as client:
             await _attendre_visible(client, "crm_mail_classify")
             with pytest.raises(ToolError, match="Introuvable ou hors de votre périmètre"):
                 await client.call_tool("crm_mail_classification_candidates", {"message_id": avant["id"]})
-            assert await _dernier_journal(FARIDA[1]) == ("crm_mail_classification_candidates", "refus_crm")
+            assert await _dernier_journal(FARIDA[1]) == ("crm_mail_classification_candidates", "crm_denied")
             with pytest.raises(ToolError, match="Introuvable ou hors de votre périmètre"):
                 await client.call_tool("crm_mail_classify", {"message_id": avant["id"], "card_id": CARD_LUE})
-            assert await _dernier_journal(FARIDA[1]) == ("crm_mail_classify", "refus_crm")
+            assert await _dernier_journal(FARIDA[1]) == ("crm_mail_classify", "crm_denied")
         assert await _message_classe() == avant
     finally:
         await _retirer(FARIDA, posees)
@@ -432,7 +432,7 @@ async def test_driss_lit_une_piece_non_analysee_sur_son_accuse_seulement_et_sa_c
          "size_bytes": len(contenu), "storage_path": chemin, "sha256": empreinte, "av_status": "skipped"},
     ])).json()
     assert ligne["av_skip_reason"] == "scanner_unavailable"
-    posees = await _manquantes(DRISS, [("messagerie", "consulter")])
+    posees = await _manquantes(DRISS, [("mail", "read")])
     await _poser(DRISS, posees)
     try:
         async with Client(f"{MCP}/mcp", auth=await _jeton(DRISS)) as client:
@@ -441,7 +441,7 @@ async def test_driss_lit_une_piece_non_analysee_sur_son_accuse_seulement_et_sa_c
             assert {p["filename"]: p["status"] for p in lu["attachments"]}["tst-crm143-releve.txt"] == "not_scanned_unavailable"
             with pytest.raises(ToolError, match="attachment_not_scanned"):
                 await client.call_tool("crm_mail_attachment_get", {"attachment_id": ligne["id"]})
-            assert await _dernier_journal(DRISS[1]) == ("crm_mail_attachment_get", "refus_crm")
+            assert await _dernier_journal(DRISS[1]) == ("crm_mail_attachment_get", "crm_denied")
             assert (await _service("GET", "/mail_attachment_risk_acknowledgments", params={
                 "attachment_id": f"eq.{ligne['id']}", "select": "user_id"})).json() == []
             resultat = await client.call_tool(
@@ -536,7 +536,7 @@ async def test_only_me_rend_les_seuls_messages_qui_concernent_driss():
     tous = (await _service("GET", "/mail_messages", params={"card_id": f"eq.{CARD}", "select": COLONNES})).json()
     attendus = await _attendus(DRISS, CARD, tous)
     assert any(m["direction"] == "inbound" for m in tous), "le seed porte du courrier reçu dans `c1`"
-    posees = await _manquantes(DRISS, [("messagerie", "consulter")])
+    posees = await _manquantes(DRISS, [("mail", "read")])
     await _poser(DRISS, posees)
     try:
         async with Client(f"{MCP}/mcp", auth=await _jeton(DRISS)) as client:
@@ -560,7 +560,7 @@ async def test_only_me_de_camille_rend_la_reponse_recue_a_la_seule_adresse_de_l_
     assert all(a.startswith("c-") for a in reponse["to_addresses"]), "adressée à la seule adresse de l'affaire"
     attendus = await _attendus(CAMILLE, CARD_VERTUO, tous)
     assert reponse["id"] in attendus
-    posees = await _manquantes(CAMILLE, [("messagerie", "consulter")])
+    posees = await _manquantes(CAMILLE, [("mail", "read")])
     await _poser(CAMILLE, posees)
     try:
         async with Client(f"{MCP}/mcp", auth=await _jeton(CAMILLE)) as client:
@@ -574,7 +574,7 @@ async def test_only_me_de_camille_rend_la_reponse_recue_a_la_seule_adresse_de_l_
 
 
 async def test_only_me_dit_a_la_lectrice_qu_elle_n_a_aucune_adresse():
-    posees = await _manquantes(FARIDA, [("messagerie", "consulter"), ("affaires", "consulter")])
+    posees = await _manquantes(FARIDA, [("mail", "read"), ("cards", "read")])
     await _poser(FARIDA, posees)
     try:
         async with Client(f"{MCP}/mcp", auth=await _jeton(FARIDA)) as client:

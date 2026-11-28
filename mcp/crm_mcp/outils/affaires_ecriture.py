@@ -13,7 +13,7 @@
 #       `crm_card_placement_archive`, et `placement_id` facultatif sur les gestes d'un rattachement (docs/SPEC-mcp.md
 #       §9.2 quindecies, décision 826 ; docs/SPEC-rattachements.md §5, §11)
 # @spec CRM-150 (docs/BACKLOG.md) — tranche T1 : les refus que l'outil fait lui-même sont des `RefusArgument`, journalisés
-#       `refus_crm` (docs/SPEC-mcp.md §9.3, décision 933)
+#       `crm_denied` (docs/SPEC-mcp.md §9.3, décision 933)
 """Écrire sur les affaires, sous l'identité de la personne.
 
 Chaque outil appelle la fonction ou la table que la webapp appelle pour le même geste ; la base garde ses règles —
@@ -300,7 +300,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_card_create,
-        Declaration(famille="affaires", action="ajouter", espace="channel:channel_id"),
+        Declaration(famille="cards", action="create", espace="channel:channel_id"),
         titre="Create an affaire (card)",
         description=(
             "Creates an affaire (card) in a channel with its title, as the board's « Nouvelle affaire » button: it starts "
@@ -327,7 +327,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_card_attach,
-        Declaration(famille="affaires", action="ajouter", espace="card:card_id", autres=("channel:channel_id",)),
+        Declaration(famille="cards", action="create", espace="card:card_id", autres=("channel:channel_id",)),
         titre="Attach an affaire to another channel (rattacher)",
         description=(
             "Attaches an affaire (card) to one more channel, as the card's « Rattacher à un channel »: it enters that "
@@ -354,7 +354,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_card_comment_add,
-        Declaration(famille="affaires", action="ajouter", espace="card:card_id"),
+        Declaration(famille="cards", action="create", espace="card:card_id"),
         titre="Comment on an affaire (commentaire)",
         description="Adds a plain-text comment to an affaire (card), signed with your name, as in its timeline.",
     )
@@ -421,7 +421,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_card_activity_add,
-        Declaration(famille="affaires", action="ajouter", espace="card:card_id"),
+        Declaration(famille="cards", action="create", espace="card:card_id"),
         titre="Record an activity (appel, réunion, visio)",
         description=(
             "Records an activity that TOOK PLACE on an affaire (card): call, meeting or visio, with its subject, date "
@@ -494,7 +494,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_card_update,
-        Declaration(famille="affaires", action="modifier", espace="card:card_id"),
+        Declaration(famille="cards", action="update", espace="card:card_id"),
         titre="Update an affaire (card)",
         description=(
             "Changes an affaire's header — title, description, amount, its own probability, next action and due date, "
@@ -528,7 +528,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_card_move,
-        Declaration(famille="affaires", action="modifier", espace="card:card_id", autres=("placement:placement_id",)),
+        Declaration(famille="cards", action="update", espace="card:card_id", autres=("placement:placement_id",)),
         titre="Move an affaire to another step (étape)",
         description=(
             "Moves an affaire (card) to another step of its workflow, by the step's name, as on the board. Only declared "
@@ -571,8 +571,8 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
         serveur,
         crm_card_move_to_channel,
         Declaration(
-            famille="affaires",
-            action="modifier",
+            famille="cards",
+            action="update",
             espace="card:card_id",
             autres=("channel:to_channel_id", "placement:placement_id"),
         ),
@@ -605,7 +605,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_card_snooze,
-        Declaration(famille="affaires", action="modifier", espace="card:card_id", autres=("placement:placement_id",)),
+        Declaration(famille="cards", action="update", espace="card:card_id", autres=("placement:placement_id",)),
         titre="Put an affaire to sleep (mettre en sommeil)",
         description="Puts an affaire (card) to sleep until a future date: it leaves the default views until then.",
     )
@@ -627,7 +627,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_card_wake,
-        Declaration(famille="affaires", action="modifier", espace="card:card_id", autres=("placement:placement_id",)),
+        Declaration(famille="cards", action="update", espace="card:card_id", autres=("placement:placement_id",)),
         titre="Wake an affaire up (réveiller)",
         description="Wakes a sleeping affaire (card) up now.",
     )
@@ -667,7 +667,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_card_placement_update,
-        Declaration(famille="affaires", action="modifier", espace="placement:placement_id"),
+        Declaration(famille="cards", action="update", espace="placement:placement_id"),
         titre="Update one placement (rattachement) of an affaire",
         description=(
             "An affaire can sit in several channels; each placement (FR: rattachement) has its own amount, probability, "
@@ -703,10 +703,10 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
         serveur,
         crm_card_contact_link,
         Declaration(
-            famille="affaires",
-            action="modifier",
+            famille="cards",
+            action="update",
             espace="card:card_id",
-            aussi=(("contacts", "consulter"),),
+            aussi=(("contacts", "read"),),
             autres=("contact:contact_id",),
         ),
         titre="Link a contact to an affaire",
@@ -730,10 +730,10 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
         serveur,
         crm_card_contact_unlink,
         Declaration(
-            famille="affaires",
-            action="modifier",
+            famille="cards",
+            action="update",
             espace="card:card_id",
-            aussi=(("contacts", "consulter"),),
+            aussi=(("contacts", "read"),),
             autres=("contact:contact_id",),
         ),
         titre="Unlink a contact from an affaire",
@@ -801,7 +801,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_card_activity_update,
-        Declaration(famille="affaires", action="modifier", espace="activity:activity_id"),
+        Declaration(famille="cards", action="update", espace="activity:activity_id"),
         titre="Correct an activity (appel, réunion, visio)",
         description=(
             "Corrects an activity you recorded: type, subject, date, duration, report, and — when given — the FULL list "
@@ -831,7 +831,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_card_placement_archive,
-        Declaration(famille="affaires", action="supprimer", espace="placement:placement_id"),
+        Declaration(famille="cards", action="delete", espace="placement:placement_id"),
         titre="Archive one placement (rattachement) of an affaire",
         description=(
             "Archives the affaire in ONE of its channels (FR: rattachement): it leaves that channel's board and stays in "
@@ -858,7 +858,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_card_trash,
-        Declaration(famille="affaires", action="supprimer", espace="card:card_id"),
+        Declaration(famille="cards", action="delete", espace="card:card_id"),
         titre="Move an affaire to the trash (corbeille)",
         description=(
             "Moves an affaire (card) to the trash, as the button at the bottom of its page: it disappears from the views, "

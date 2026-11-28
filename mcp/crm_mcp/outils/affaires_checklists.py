@@ -127,7 +127,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_card_checklist_list,
-        Declaration(famille="affaires", action="consulter", espace="card:card_id"),
+        Declaration(famille="cards", action="read", espace="card:card_id"),
         titre="Checklist of an affaire (points à cocher)",
         description=(
             "Lists the checklist of an affaire (card), as on its page: free items first, then the items of the current "
@@ -165,7 +165,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_card_checklist_set,
-        Declaration(famille="affaires", action="modifier", espace="card:card_id", autres=("card_checklist_item:item_id",)),
+        Declaration(famille="cards", action="update", espace="card:card_id", autres=("card_checklist_item:item_id",)),
         titre="Check or uncheck a checklist item (cocher)",
         description=(
             "Checks or unchecks one checklist item of an affaire (card), as its page does: the CRM records who and when, "

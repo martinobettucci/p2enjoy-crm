@@ -920,7 +920,7 @@ Camille et Driss, chacun connecté par la vraie page du SSO :
 - Captures JPEG de chacun des trois états, côté Driss, observées (`CLAUDE.md` §16).
 
 **T3 — le connecteur, `mcp/tests/test_integration_droits_fins.py`**, contre le vrai Keycloak, la vraie base et le vrai
-service `mcp`, par le parcours OAuth réel ; chaque appel vérifie la ligne de `mcp_journal` (`ok` ou `refus_crm`) :
+service `mcp`, par le parcours OAuth réel ; chaque appel vérifie la ligne de `mcp_calls` (`ok` ou `crm_denied`) :
 - **M1, un droit qui rouvre** — Farida, `affaires` ouverte en `consulter`, `ajouter`, `modifier` : elle lit les affaires
   de « Prospection » (`crm_card_list`, ancre `channel_id`) et y crée une affaire (`crm_card_create`, relue en base,
   `created_by` Farida) alors que son rôle est lecteur ; la même création dans « Grands comptes », même track sans droit de

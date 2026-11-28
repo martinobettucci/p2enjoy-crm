@@ -95,7 +95,7 @@ class Monde:
         self.mcp.add_middleware(AuditOutils(self.moteur.registre, 200_000))
         self.mcp.add_middleware(PolitiqueOutils(self.moteur))
         self.simule.membres = {"sujet-thomas": {ESPACE_A: "editor"}}
-        self.simule.droits |= {("sujet-thomas", ESPACE_A, "contacts", a) for a in ("consulter", "ajouter", "modifier")}
+        self.simule.droits |= {("sujet-thomas", ESPACE_A, "contacts", a) for a in ("read", "create", "update")}
 
     async def appel(self, outil: str, arguments: dict[str, Any]) -> Any:
         self.moteur._visibilites.clear()

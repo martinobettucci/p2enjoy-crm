@@ -2025,6 +2025,27 @@ personnelle par conception : une proposition est une structure de configuration.
 - **Preuves** : pgTAP `0194_couloirs` (96 assertions) et `0195_couloirs_deplacement_track` (14) ; API `e2e/api/couloirs.spec.ts` ; les guards de comptes de `0016`, `0099` et `0133` révisés (225 politiques, sept déclencheurs, 55 levées « introuvable »).
 - **Retour arrière** : `supabase/rollback/0209_couloirs.inverse.sql` — hors du runner ; ce qui a été rangé dans des couloirs est perdu, aucune affaire.
 
+### Migration `0208` — `INC-286` lot 1 : le connecteur MCP en anglais (`0208_connecteur_mcp_anglais.sql` ; spécifiée le 2026-11-26, avant le code)
+
+`docs/SPEC-mcp.md` §19 ; décisions 992 et 1004. **Une transaction, aucune donnée perdue** : les trois tables du registre et leurs colonnes, index, contraintes, séquence et déclencheurs sont renommés ;
+les valeurs de `mcp_grants.family`, `mcp_grants.action` et `mcp_calls.outcome` sont **converties** (bijection, comptes vérifiés avant et après) ; les huit fonctions sont **remplacées** (aucun alias).
+
+| Avant | Après |
+|---|---|
+| `mcp_comptes` (`nom`, `premiere_connexion`, `derniere_activite`) | `mcp_accounts` (`name`, `first_connected_at`, `last_active_at`) |
+| `mcp_droits` (`famille`, `accorde_par`, `accorde_le`) | `mcp_grants` (`family`, `granted_by`, `granted_at`) |
+| `mcp_journal` (`outil`, `issue`, `duree_ms`, `cree_le`) | `mcp_calls` (`tool`, `outcome`, `duration_ms`, `created_at`) |
+| `mcp_autorise`, `mcp_inscrire_compte`, `mcp_etat_compte`, `mcp_journaliser` | `mcp_is_allowed`, `mcp_register_account`, `mcp_account_state`, `mcp_log_call` |
+| `mcp_comptes_liste`, `mcp_compte`, `mcp_poser_droits`, `mcp_journal_liste` | `mcp_list_accounts`, `mcp_account`, `mcp_set_grants`, `mcp_list_calls` |
+
+- **Valeurs** : familles `affaires`→`cards`, `recettes`→`revenues`, `temps`→`time`, `objectifs`→`goals`, `messagerie`→`mail` (les autres inchangées) ; actions `consulter`→`read`, `ajouter`→`create`, `modifier`→`update`,
+  `supprimer`→`delete` ; issues `refus_matrice`→`matrix_denied`, `refus_crm`→`crm_denied`, `erreur`→`error`, `trop_volumineux`→`too_large`.
+- **Le journal des appels est en ajout seul** : la conversion de `outcome` suspend ses déclencheurs le temps de la transaction (la seule écriture permise), puis **les repose** — leur argument est le nom de la colonne de date, `created_at` désormais.
+- **Reprises** : `public.plateforme_utilisateurs` (la dernière activité au connecteur) et `app.purge_audit_logs` (la purge du journal des appels), la référence au registre seule changeant.
+- **Inchangés** (lots suivants) : les codes d'erreur, le geste `mcp_droits_poses` de `plateforme_journal` et son détail, la clé de réponse `connecteur_derniere_activite`.
+- **Preuves** : pgTAP `0193_connecteur_mcp_anglais` (41 assertions) et `0085` ; la conversion, sur une copie jetable posée dans l'ancien état.
+- **Retour arrière** : `supabase/rollback/0208_connecteur_mcp_anglais.inverse.sql` (hors du runner), avec le service `mcp` et la webapp précédents.
+
 ### Migration `0207` — `CRM-166` T1 : l'assistant de l'inbox, trois fonctions de lecture (`0207_assistant_inbox.sql` ; spécifiée le 2026-11-25, avant le code)
 
 `docs/SPEC-ia.md` §17.3, §17.6 ; décisions 994 et 997. **Aucune table, aucune colonne, aucune écriture** : le plan n'est conservé nulle part.
@@ -3271,26 +3292,29 @@ de l'appelant (description, devise, montant du rattachement, valeurs de champ, p
   (`where actual_cost is null`) est remplacé par son équivalent sur `settled_at is null`. `public.reel_saisissable`
   (migration 52), qui ne rend qu'un droit d'écriture, ne change pas.
 
-## 9 quinquies. Connecteur MCP — `CRM-102` et `CRM-103`, migration `0090` (écrite le 2026-10-20, avant le code)
+## 9 quinquies. Connecteur MCP — `CRM-102` et `CRM-103`, migration `0090` (écrite le 2026-10-20, avant le code) ; **en anglais depuis la migration `0208`** (`INC-286` lot 1, décision 1004)
 
 Spécification complète : `docs/SPEC-mcp.md` §6 à §8 ; décision 627.
 
 | Table | Rôle | Clé |
 |---|---|---|
-| `mcp_comptes` | comptes vérifiés qui se sont connectés au connecteur : `sub`, `email` (mis à jour à chaque connexion), `nom`, `premiere_connexion`, `derniere_activite` | PK `sub`, **sans** clé vers `profiles` : un compte connecté n'a pas forcément de profil |
-| `mcp_droits` | la matrice : `sub`, `workspace_id`, `famille`, `action`, `accorde_par`, `accorde_le` | PK `(sub, workspace_id, famille, action)` ; FK `mcp_comptes` et `workspaces` en cascade ; `check` fermés sur les sept familles — **huit depuis la migration `0095`** (`recettes`, `CRM-108`, §9 sexies) — et les quatre actions. **Depuis `CRM-103` T1 (migration `0094`), `sub` vise `profiles (id)`, en cascade** (décision 627, A5 et D9 : les droits se posent avant la première connexion ; ceux d'un compte sans profil sont retirés avant la bascule). Les quatre fonctions d'administration du §8.2 de `docs/SPEC-mcp.md` — `mcp_comptes_liste`, `mcp_compte`, `mcp_poser_droits`, `mcp_journal_liste` — sont de la forme des `plateforme_*` |
-| `mcp_journal` | un appel d'outil par ligne : `sub`, `outil`, `workspace_id`, `issue`, `duree_ms`, `cree_le` — **jamais d'argument** | PK `id` ; sans clé étrangère |
+| `mcp_accounts` | comptes vérifiés qui se sont connectés au connecteur : `sub`, `email` (mis à jour à chaque connexion), `name`, `first_connected_at`, `last_active_at` | PK `sub`, **sans** clé vers `profiles` : un compte connecté n'a pas forcément de profil |
+| `mcp_grants` | la matrice : `sub`, `workspace_id`, `family`, `action`, `granted_by`, `granted_at` | PK `(sub, workspace_id, family, action)` ; FK `mcp_accounts` et `workspaces` en cascade ; `check` fermés sur les sept familles — **huit depuis la migration `0095`** (`recettes`, `CRM-108`, §9 sexies) — et les quatre actions. **Depuis `CRM-103` T1 (migration `0094`), `sub` vise `profiles (id)`, en cascade** (décision 627, A5 et D9 : les droits se posent avant la première connexion ; ceux d'un compte sans profil sont retirés avant la bascule). Les quatre fonctions d'administration du §8.2 de `docs/SPEC-mcp.md` — `mcp_comptes_liste`, `mcp_compte`, `mcp_poser_droits`, `mcp_journal_liste` — sont de la forme des `plateforme_*` |
+| `mcp_calls` | un appel d'outil par ligne : `sub`, `tool`, `workspace_id`, `outcome`, `duration_ms`, `created_at` — **jamais d'argument** | PK `id` ; sans clé étrangère |
 
 **Contrat :**
 
 - **Les trois tables sont fermées** comme `superadmins` (RLS sans politique, privilèges retirés nommément).
-- **`public.mcp_autorise(ws, famille, action)`** est appelée **sous le jeton de la personne**, avec `EXECUTE` à
+- **`public.mcp_is_allowed(p_ws, p_family, p_action)`** est appelée **sous le jeton de la personne**, avec `EXECUTE` à
   `authenticated`. Elle rend `app.est_superadmin()` ou la présence de la case. Elle ne lit pas l'appartenance au
   CRM : la RLS fait l'intersection.
-- **Fonctions du service** (`service_role` seul) : `mcp_inscrire_compte` (avec l'amorçage de la plateforme),
-  `mcp_etat_compte` (drapeau et matrice d'un compte, en `jsonb`) et `mcp_journaliser`.
-- **Fonctions de l'administration** (gardées par `app.exiger_superadmin()`) : `mcp_comptes_liste`, `mcp_compte`,
-  `mcp_poser_droits` et `mcp_journal_liste`.
+- **Fonctions du service** (`service_role` seul) : `mcp_register_account` (avec l'amorçage de la plateforme),
+  `mcp_account_state` (drapeau et matrice d'un compte, en `jsonb`) et `mcp_log_call`.
+- **Fonctions de l'administration** (gardées par `app.exiger_superadmin()`) : `mcp_list_accounts`, `mcp_account`,
+  `mcp_set_grants` et `mcp_list_calls`.
+
+**Valeurs** (depuis `0208`) : `mcp_grants.family` ∈ `structure`, `workflows`, `cards`, `contacts`, `organizations`, `budgets`, `revenues`, `time`, `goals`, `mail` ; `mcp_grants.action` ∈ `read`, `create`, `update`,
+`delete` ; `mcp_calls.outcome` ∈ `ok`, `matrix_denied`, `crm_denied`, `error`, `too_large`. Les notes de migration ci-dessus et plus bas **gardent les noms de leur époque**.
 
 ## 9 sexies. Recettes d'une affaire et rentabilité — `CRM-108`, migration `0095` (spécifiée le 2026-10-23 avant le code ; écrite et appliquée en développement le même jour)
 

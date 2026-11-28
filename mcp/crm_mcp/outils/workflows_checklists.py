@@ -7,7 +7,7 @@
 #       les points déjà copiés), §3.4 (seul un point de l'étape de départ s'exige), §4 ; docs/DESIGN_SYSTEM.md §5.70 bis
 #       et §5.18 (la position d'un point ajouté compte les archivés ; un point archivé ne se déplace pas)
 # @spec CRM-150 (docs/BACKLOG.md) — tranche T1 : les refus que l'outil fait lui-même sont des `RefusArgument`, journalisés
-#       `refus_crm` (docs/SPEC-mcp.md §9.3, décision 933)
+#       `crm_denied` (docs/SPEC-mcp.md §9.3, décision 933)
 """Les points de checklist d'une étape, et ceux qu'une transition exige, écrits sous l'identité de la personne.
 
 Chaque outil fait l'écriture de `administration-checklists.ts`, la bibliothèque du bloc « Checklists des étapes » de
@@ -112,7 +112,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_step_checklist_item_add,
-        Declaration(famille="workflows", action="ajouter", espace="step:step_id"),
+        Declaration(famille="workflows", action="create", espace="step:step_id"),
         titre="Add a checklist item to a workflow step",
         description=(
             "Adds a checklist item at the end of a step's checklist, as the editor's « Checklists des étapes » block does. "
@@ -171,7 +171,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_step_checklist_item_update,
-        Declaration(famille="workflows", action="modifier", espace="checklist_item:item_id",
+        Declaration(famille="workflows", action="update", espace="checklist_item:item_id",
                     autres=("checklist_item:after_item_id",)),
         titre="Rename or reorder a step checklist item",
         description=(
@@ -210,7 +210,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_transition_required_checklist_item_set,
-        Declaration(famille="workflows", action="modifier", espace="transition:transition_id",
+        Declaration(famille="workflows", action="update", espace="transition:transition_id",
                     autres=("checklist_item:item_id",)),
         titre="Require a checklist item for a move, or stop requiring it",
         description=(
@@ -239,7 +239,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_step_checklist_item_archive,
-        Declaration(famille="workflows", action="supprimer", espace="checklist_item:item_id"),
+        Declaration(famille="workflows", action="delete", espace="checklist_item:item_id"),
         titre="Archive a step checklist item",
         description=(
             "Archives a step's checklist item: affaires entering the step no longer receive it; items already on affaires "

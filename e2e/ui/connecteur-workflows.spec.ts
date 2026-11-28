@@ -40,9 +40,9 @@ const NOM = 'E2E MCP workflow'
 const NOM_ARRIVEE = 'E2E MCP workflow arrivée'
 const ETAPE = 'E2E Étape MCP'
 const CASES: readonly [string, string][] = [
-	['workflows', 'consulter'],
-	['workflows', 'ajouter'],
-	['workflows', 'modifier'],
+	['workflows', 'read'],
+	['workflows', 'create'],
+	['workflows', 'update'],
 ]
 // T2.b : la transition « Relancer » (Prospection → Relance) du workflow par défaut, qui n'exige rien dans le seed, et le
 // champ « Date de signature prévue », exigé seulement à « Signature » ; une affaire jetable à « Prospection ».
@@ -67,7 +67,7 @@ test.use({ viewport: { width: 1440, height: 900 } })
 
 async function retirer(request: APIRequestContext): Promise<void> {
 	for (const [famille, action] of CASES) {
-		await request.delete(rest(`mcp_droits?sub=eq.${CAMILLE.sub}&workspace_id=eq.${ESPACE}&famille=eq.${famille}&action=eq.${action}`), {
+		await request.delete(rest(`mcp_grants?sub=eq.${CAMILLE.sub}&workspace_id=eq.${ESPACE}&family=eq.${famille}&action=eq.${action}`), {
 			headers: enTetesService(),
 		})
 	}
@@ -94,9 +94,9 @@ async function retirer(request: APIRequestContext): Promise<void> {
 
 test.beforeEach(async ({ request }) => {
 	await retirer(request)
-	const pose = await request.post(rest('mcp_droits'), {
+	const pose = await request.post(rest('mcp_grants'), {
 		headers: { ...enTetesService(), prefer: 'return=minimal' },
-		data: CASES.map(([famille, action]) => ({ sub: CAMILLE.sub, workspace_id: ESPACE, famille, action })),
+		data: CASES.map(([famille, action]) => ({ sub: CAMILLE.sub, workspace_id: ESPACE, family: famille, action })),
 	})
 	expect(pose.status()).toBe(201)
 })

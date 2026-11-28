@@ -17,14 +17,14 @@
 # @spec CRM-111 (docs/BACKLOG.md) — tranche T9 : le genre d'ancre `placement` (docs/SPEC-mcp.md §9.2 quindecies, décision 826)
 # @spec CRM-128 (docs/BACKLOG.md) — tranche T3 : le genre d'ancre `draft`, un mail préparé (docs/SPEC-mails-prepares.md §5, décision 829)
 # @spec CRM-144 (docs/BACKLOG.md) — tranche T4 : le genre d'ancre `outbox`, un envoi de la file (docs/SPEC-mcp.md §9.2 undevicies)
-# @spec CRM-150 (docs/BACKLOG.md) — tranche T1 : `RefusArgument`, le refus fait par le connecteur, journalisé `refus_crm`
+# @spec CRM-150 (docs/BACKLOG.md) — tranche T1 : `RefusArgument`, le refus fait par le connecteur, journalisé `crm_denied`
 #       (docs/SPEC-mcp.md §9.3, décision 933)
 # @spec CRM-141 (docs/BACKLOG.md) — tranche T5 : le genre d'ancre `mail_label`, une pastille de mail (docs/SPEC-mcp.md §9.2 duovicies)
 # @spec CRM-104 (docs/BACKLOG.md) — tranche T2.b : le genre d'ancre `activity` (docs/SPEC-mcp.md §9.2 ter, décision 655)
 # @spec CRM-104 (docs/BACKLOG.md) — tranche T2.a : l'ancre `autres` FACULTATIVE, permise si son argument vaut `None` par
 #       défaut, et pour elle seule (docs/SPEC-mcp.md §9.2 bis, décision 654)
 # @spec docs/SPEC-mcp.md §5 (le jeton interne frappé à chaque appel), §6.1 (familles et actions), §6.2 (visibilité,
-#       résolution de l'espace, `mcp_autorise`, refus uniforme), §9.1 (déclaration vérifiée au démarrage), §9.3
+#       résolution de l'espace, `mcp_is_allowed`, refus uniforme), §9.1 (déclaration vérifiée au démarrage), §9.3
 #       (traduction des refus du CRM), §14 (la matrice tenue par le service, jamais sans la RLS) ;
 #       docs/JOURNAL.md décision 627 (A2, D2, D5, D6)
 # @spec Modèle : `evoliz_mcp/politique.py` (p2enjoy-evoliz, révision 80a3e27) — contrôle d'accès par outil, moteur placé
@@ -36,7 +36,7 @@ découlent, tous deux côté serveur :
 
 1. la **visibilité** (`Tool.auth`) : un outil n'existe, pour un compte, que si au moins un espace ouvre sa famille et
    son action ;
-2. **chaque appel** : l'espace de l'objet visé est lu SOUS LE JETON DE LA PERSONNE, puis `public.mcp_autorise` est
+2. **chaque appel** : l'espace de l'objet visé est lu SOUS LE JETON DE LA PERSONNE, puis `public.mcp_is_allowed` est
    appelée sous ce même jeton. Un objet qu'elle ne lit pas est « introuvable », quelle qu'en soit la cause.
 
 Le superadministrateur franchit la matrice ; personne ne franchit la RLS.
@@ -65,15 +65,14 @@ from crm_mcp.registre import EtatCompte, Registre, RegistreIndisponible
 
 journal = logging.getLogger("crm_mcp.politique")
 
-#: Les familles de la matrice (docs/SPEC-mcp.md §6.1) — la même liste fermée que le `check` de `mcp_droits` ;
+#: Les familles de la matrice (docs/SPEC-mcp.md §6.1) — la même liste fermée que le `check` de `mcp_grants` ;
 #: `recettes` depuis `CRM-108` (docs/SPEC-recettes.md §7, migration 0095) ; `organizations` depuis `CRM-114`, après
 #: `contacts` (docs/SPEC-organisations.md §5, migration 0101) ; `workflows` depuis `CRM-118`, après `structure`
 #: (docs/SPEC-mcp.md §9.2 undecies, migration 0129).
 FAMILLES = (
-    "structure", "workflows", "affaires", "contacts", "organizations", "budgets", "recettes", "temps", "objectifs",
-    "messagerie",
+    "structure", "workflows", "cards", "contacts", "organizations", "budgets", "revenues", "time", "goals", "mail",
 )
-ACTIONS = ("consulter", "ajouter", "modifier", "supprimer")
+ACTIONS = ("read", "create", "update", "delete")
 #: Un outil de référence : pas d'espace unique, visible dès qu'un droit existe, résultats filtrés par la matrice.
 REFERENCE = "reference"
 
@@ -187,21 +186,21 @@ class DeclarationInvalide(Exception):
 
 
 class RefusMatrice(ToolError):
-    """La matrice ferme l'appel ; l'audit le nomme `refus_matrice`."""
+    """La matrice ferme l'appel ; l'audit le nomme `matrix_denied`."""
 
-    issue_audit = "refus_matrice"
+    issue_audit = "matrix_denied"
 
 
 class RefusCrm(ToolError):
-    """Le CRM refuse ou cache l'objet (RLS, règle métier) ; l'audit le nomme `refus_crm`."""
+    """Le CRM refuse ou cache l'objet (RLS, règle métier) ; l'audit le nomme `crm_denied`."""
 
-    issue_audit = "refus_crm"
+    issue_audit = "crm_denied"
 
 
 class RefusArgument(RefusCrm):
     """Le connecteur refuse lui-même une demande qu'il ne peut pas résoudre : un nom inconnu ou ambigu, une clé inconnue,
     une valeur mal formée, un argument exigé absent (`CRM-150`, décision 933, docs/SPEC-mcp.md §9.3). Journalisé
-    `refus_crm`, comme un refus de la base : `erreur` ne garde que les pannes."""
+    `crm_denied`, comme un refus de la base : `erreur` ne garde que les pannes."""
 
 
 @dataclass(frozen=True)
@@ -229,7 +228,7 @@ class Declaration:
         identifiant absent n'a rien à résoudre, mais l'espace de l'appel, lui, est toujours donné (§9.2 bis)."""
         defauts: list[str] = []
         if self.famille == REFERENCE:
-            if self.espace != REFERENCE or self.action != "consulter" or self.aussi or self.autres:
+            if self.espace != REFERENCE or self.action != "read" or self.aussi or self.autres:
                 defauts.append("un outil de référence consulte, sans espace, sans case `aussi` ni autre ancre")
         elif self.famille not in FAMILLES:
             defauts.append(f"famille inconnue {self.famille!r}")
@@ -257,9 +256,9 @@ class Declaration:
                 defauts.append(f"argument d'identifiant {parametre!r} non déclaré")
         # `readOnlyHint` découle de l'action ; `destructiveHint` est exigé d'une mise à la corbeille ou d'un archivage,
         # et refusé à une consultation (docs/SPEC-mcp.md §9.1).
-        if self.action == "supprimer" and not destructif:
+        if self.action == "delete" and not destructif:
             defauts.append("une suppression porte `destructiveHint`")
-        if self.action == "consulter" and destructif:
+        if self.action == "read" and destructif:
             defauts.append("une consultation ne porte pas `destructiveHint`")
         if defauts:
             raise DeclarationInvalide(f"{nom} : " + " ; ".join(defauts))
@@ -340,7 +339,7 @@ class MoteurPolitique:
     ) -> None:
         """Enregistre un outil AVEC sa déclaration, vérifiée ici : sans elle, le service ne démarre pas."""
         nom = fonction.__name__
-        lecture_seule = declaration.action == "consulter"
+        lecture_seule = declaration.action == "read"
         facultatifs = _facultatifs(fonction)
         declaration.verifier(nom, _parametres(fonction), destructif, facultatifs)
         if nom in self.declarations:
@@ -451,9 +450,9 @@ class MoteurPolitique:
         return espace, False, f"{genre}:{valeur}"
 
     async def autorise(self, jeton: str, espace: str, famille: str, action: str) -> bool:
-        """`public.mcp_autorise` sous le jeton de la personne (docs/SPEC-mcp.md §6.3)."""
+        """`public.mcp_is_allowed` sous le jeton de la personne (docs/SPEC-mcp.md §6.3)."""
         reponse = await self.crm.rpc(
-            jeton, "mcp_autorise", {"p_ws": espace, "p_famille": famille, "p_action": action}, idempotent=True
+            jeton, "mcp_is_allowed", {"p_ws": espace, "p_family": famille, "p_action": action}, idempotent=True
         )
         if not reponse.reussie or not isinstance(reponse.corps, bool):
             raise ToolError(f"Le CRM n'a pas pu vérifier les droits du connecteur (HTTP {reponse.statut}).")

@@ -33,7 +33,7 @@ async def _nettoyer() -> None:
 
 async def test_poser_lire_et_vider_une_case_et_les_refus_du_crm():
     await _nettoyer()
-    posees = await _manquantes(DRISS, [("temps", "consulter"), ("temps", "modifier")])
+    posees = await _manquantes(DRISS, [("time", "read"), ("time", "update")])
     await _poser(DRISS, posees)
     try:
         async with Client(f"{MCP}/mcp", auth=await _jeton(DRISS)) as client:
@@ -58,11 +58,11 @@ async def test_poser_lire_et_vider_une_case_et_les_refus_du_crm():
             with pytest.raises(ToolError, match="daily_limit"):
                 await client.call_tool("crm_time_entry_set", {"workspace": "p2enjoy", "day": JOUR, "minutes": 180,
                                                               "track_id": CONSEIL_IA})
-            assert await _dernier_journal(DRISS[1]) == ("crm_time_entry_set", "refus_crm")
+            assert await _dernier_journal(DRISS[1]) == ("crm_time_entry_set", "crm_denied")
             with pytest.raises(ToolError, match="entry_not_allowed"):
                 await client.call_tool("crm_time_entry_set", {"workspace": "p2enjoy", "day": JOUR, "minutes": 15,
                                                               "card_id": SOGEXIA, "person": "Camille Aubert"})
-            assert await _dernier_journal(DRISS[1]) == ("crm_time_entry_set", "refus_crm")
+            assert await _dernier_journal(DRISS[1]) == ("crm_time_entry_set", "crm_denied")
 
             vide = await appeler("crm_time_entry_set", {"workspace": "p2enjoy", "day": JOUR, "minutes": 0, "card_id": SOGEXIA})
             assert vide == {"cleared": True, "entry": None}
@@ -74,7 +74,7 @@ async def test_poser_lire_et_vider_une_case_et_les_refus_du_crm():
 
 
 async def test_la_matrice_ferme_la_saisie_a_qui_ne_tient_que_la_lecture():
-    posees = await _manquantes(FARIDA, [("temps", "consulter")])
+    posees = await _manquantes(FARIDA, [("time", "read")])
     await _poser(FARIDA, posees)
     try:
         async with Client(f"{MCP}/mcp", auth=await _jeton(FARIDA)) as client:

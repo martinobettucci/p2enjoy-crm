@@ -145,7 +145,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_mail_label_list,
-        Declaration(famille="messagerie", action="consulter", espace="workspace:workspace"),
+        Declaration(famille="mail", action="read", espace="workspace:workspace"),
         titre="List the email labels of a workspace (pastilles)",
         description=(
             "Lists the labels (pastilles) that can be put on the emails of a workspace: id, name, color, and the "
@@ -173,7 +173,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_mail_label_set,
-        Declaration(famille="messagerie", action="modifier", espace="message:message_id", autres=("mail_label:label_id",)),
+        Declaration(famille="mail", action="update", espace="message:message_id", autres=("mail_label:label_id",)),
         titre="Put or take a label on an email (pastille)",
         description=(
             "Puts a label (pastille) on an email, or takes it off with applied: false — as a person does in the inbox. "

@@ -110,7 +110,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_mail_set_read,
-        Declaration(famille="messagerie", action="modifier", espace="message:message_id"),
+        Declaration(famille="mail", action="update", espace="message:message_id"),
         titre="Mark an email read or unread",
         description=(
             "Marks one email read or unread FOR THE PERSON only, as in the CRM inbox: the reading state is personal, "
@@ -156,7 +156,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_mail_snooze,
-        Declaration(famille="messagerie", action="modifier", espace="message:message_id"),
+        Declaration(famille="mail", action="update", espace="message:message_id"),
         titre="Snooze an email until a date, or wake it up",
         description=(
             "Puts an email to sleep until a future date, as « Mettre le message en sommeil » does in the CRM: it leaves "
@@ -192,7 +192,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_mail_delete,
-        Declaration(famille="messagerie", action="supprimer", espace="message:message_id"),
+        Declaration(famille="mail", action="delete", espace="message:message_id"),
         titre="Delete an email (to the inbox trash)",
         description=(
             "Moves one email to the CRM inbox trash, as « Effacer » does: it disappears from the inbox, the affaire and "
@@ -219,7 +219,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
         crm_mail_restore,
         # UN MESSAGE EFFACÉ N'EST PLUS LISIBLE : l'ancre `trashed_message` se résout par la base, dans la corbeille visible
         # de la personne (§29.8 précisé, migration 0182).
-        Declaration(famille="messagerie", action="modifier", espace="trashed_message:message_id"),
+        Declaration(famille="mail", action="update", espace="trashed_message:message_id"),
         titre="Restore a deleted email",
         description=(
             "Brings a deleted email back from the CRM inbox trash, where it was: in its affaire, or unfiled. Pending moves "
@@ -241,7 +241,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_mail_trash_list,
-        Declaration(famille="messagerie", action="consulter", espace="workspace:workspace"),
+        Declaration(famille="mail", action="read", espace="workspace:workspace"),
         titre="List the inbox trash",
         description=(
             "Lists the deleted emails the person can see, latest deletion first: their own, or the whole workspace's if "

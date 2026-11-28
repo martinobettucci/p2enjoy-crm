@@ -125,7 +125,7 @@ class Monde:
         self.mcp.add_middleware(PolitiqueOutils(self.moteur))
         self.simule.membres = {"sujet-thomas": {ESPACE_A: "editor"}}
         self.simule.droits |= {
-            ("sujet-thomas", ESPACE_A, "messagerie", a) for a in ("consulter", "modifier", "supprimer")
+            ("sujet-thomas", ESPACE_A, "mail", a) for a in ("read", "update", "delete")
         }
 
     async def appel(self, outil: str, arguments: dict[str, Any]) -> Any:
@@ -150,14 +150,14 @@ def test_les_cinq_outils_sont_declares_dans_la_famille_messagerie(monde: Monde) 
     d = monde.moteur.declarations
     assert OUTILS <= set(d)
     attendus = {
-        "crm_mail_set_read": ("modifier", "message:message_id"),
-        "crm_mail_snooze": ("modifier", "message:message_id"),
-        "crm_mail_delete": ("supprimer", "message:message_id"),
-        "crm_mail_restore": ("modifier", "trashed_message:message_id"),
-        "crm_mail_trash_list": ("consulter", "workspace:workspace"),
+        "crm_mail_set_read": ("update", "message:message_id"),
+        "crm_mail_snooze": ("update", "message:message_id"),
+        "crm_mail_delete": ("delete", "message:message_id"),
+        "crm_mail_restore": ("update", "trashed_message:message_id"),
+        "crm_mail_trash_list": ("read", "workspace:workspace"),
     }
     for nom, (action, ancre) in attendus.items():
-        assert (d[nom].famille, d[nom].action, d[nom].espace) == ("messagerie", action, ancre), nom
+        assert (d[nom].famille, d[nom].action, d[nom].espace) == ("mail", action, ancre), nom
 
 
 async def test_effacer_porte_destructivehint_et_lire_la_corbeille_est_en_lecture_seule(monde: Monde) -> None:
@@ -169,7 +169,7 @@ async def test_effacer_porte_destructivehint_et_lire_la_corbeille_est_en_lecture
 
 
 async def test_sans_la_case_supprimer_l_effacement_n_est_pas_offert(monde: Monde) -> None:
-    monde.simule.droits -= {("sujet-thomas", ESPACE_A, "messagerie", "supprimer")}
+    monde.simule.droits -= {("sujet-thomas", ESPACE_A, "mail", "delete")}
     outils = await monde.outils()
     assert "crm_mail_delete" not in outils
     assert {"crm_mail_set_read", "crm_mail_restore", "crm_mail_trash_list"} <= set(outils)

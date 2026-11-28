@@ -163,7 +163,7 @@ async def test_admin_lelabs_entre_sans_droit(verificateur, cles, registre):
 async def test_un_droit_suffit_pour_entrer(verificateur, cles, registre, crm_simule):
     verdict = await _verdict(verificateur, cles, sujet="sujet-thomas")
     assert await admettre(registre, verdict) == "droits_absents"
-    crm_simule.droits.add(("sujet-thomas", ESPACE_A, "affaires", "consulter"))
+    crm_simule.droits.add(("sujet-thomas", ESPACE_A, "cards", "read"))
     assert await admettre(registre, verdict) is None
 
 

@@ -3,7 +3,7 @@
 #       écritures de l'onglet « Organisations » de la webapp, `organisations.ts`), §9.3 ; docs/SPEC-organisations.md §3
 #       (droits de la base, refus), §5 (la famille et ses outils)
 # @spec CRM-150 (docs/BACKLOG.md) — tranche T1 : les refus que l'outil fait lui-même sont des `RefusArgument`, journalisés
-#       `refus_crm` (docs/SPEC-mcp.md §9.3, décision 933)
+#       `crm_denied` (docs/SPEC-mcp.md §9.3, décision 933)
 # @spec CRM-152 (docs/BACKLOG.md) — tranche T3 : `crm_organization_list` appelle `organization_list` puis
 #       `organization_tracks`, la lecture de l'onglet de la webapp — `query` cherche aussi dans le site web, `tracks` filtre
 #       sur l'un d'eux, chaque organisation rend ses tracks, la réponse rend `total` (docs/SPEC-mcp.md §9.2 tervicies ;
@@ -235,7 +235,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_organization_list,
-        Declaration(famille="organizations", action="consulter", espace="workspace:workspace"),
+        Declaration(famille="organizations", action="read", espace="workspace:workspace"),
         titre="List organizations",
         description=(
             "Lists the organizations of a workspace's address book, by name: domain, website, number of contacts and "
@@ -266,7 +266,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_organization_get,
-        Declaration(famille="organizations", action="consulter", espace="organisation:organization_id"),
+        Declaration(famille="organizations", action="read", espace="organisation:organization_id"),
         titre="Read an organization",
         description=(
             "Reads an organization: domain, website, its contacts (name, job title, email, phone) and its categories "
@@ -298,7 +298,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_organization_create,
-        Declaration(famille="organizations", action="ajouter", espace="workspace:workspace"),
+        Declaration(famille="organizations", action="create", espace="workspace:workspace"),
         titre="Create an organization",
         description=(
             "Creates an organization in the workspace's address book, as the « Nouvelle organisation » form: name, and "
@@ -334,7 +334,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_organization_update,
-        Declaration(famille="organizations", action="modifier", espace="organisation:organization_id"),
+        Declaration(famille="organizations", action="update", espace="organisation:organization_id"),
         titre="Update an organization",
         description=(
             "Changes an organization's name, domain or website, as the organization page's form. Only the fields given "
@@ -361,7 +361,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_organization_category_list,
-        Declaration(famille="organizations", action="consulter", espace="workspace:workspace"),
+        Declaration(famille="organizations", action="read", espace="workspace:workspace"),
         titre="List organization categories",
         description=(
             "Lists the categories an administrator defined for the workspace's organizations (client, partner…): "
@@ -405,7 +405,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_organization_comment_list,
-        Declaration(famille="organizations", action="consulter", espace="organisation:organization_id"),
+        Declaration(famille="organizations", action="read", espace="organisation:organization_id"),
         titre="Read an organization's comments",
         description=(
             "Reads the comment thread of an organization, oldest first, as on its page: author, body, dates. A deleted "
@@ -455,7 +455,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_organization_comment_add,
-        Declaration(famille="organizations", action="ajouter", espace="organisation:organization_id"),
+        Declaration(famille="organizations", action="create", espace="organisation:organization_id"),
         titre="Comment on an organization",
         description=(
             "Adds a plain-text comment to an organization's thread, signed with your name, as on its page; business "
@@ -513,7 +513,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_organization_categories_set,
-        Declaration(famille="organizations", action="modifier", espace="organisation:organization_id"),
+        Declaration(famille="organizations", action="update", espace="organisation:organization_id"),
         titre="Set an organization's categories",
         description=(
             "Removes then adds categories on an organization, as its page's « Catégories » panel; business developers "

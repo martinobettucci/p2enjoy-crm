@@ -19,7 +19,7 @@
 # @spec CRM-111 T2.4.2 (docs/BACKLOG.md) — la liste et « Ma journée » partent des RATTACHEMENTS ; la fiche lit l'affaire et
 #       les colonnes de son plus ancien rattachement ; contrats inchangés (docs/SPEC-rattachements.md §5, §11)
 # @spec CRM-150 (docs/BACKLOG.md) — tranche T1 : les refus que l'outil fait lui-même sont des `RefusArgument`, journalisés
-#       `refus_crm` (docs/SPEC-mcp.md §9.3, décision 933)
+#       `crm_denied` (docs/SPEC-mcp.md §9.3, décision 933)
 """Lecture des affaires, sous l'identité de la personne.
 
 Les mêmes lectures que la webapp — la vue liste, la fiche, le fil unifié, « Ma journée », les affaires figées —, sous
@@ -526,7 +526,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_card_list,
-        Declaration(famille="affaires", action="consulter", espace="workspace:workspace", autres=("channel:channel_id",)),
+        Declaration(famille="cards", action="read", espace="workspace:workspace", autres=("channel:channel_id",)),
         titre="List affaires (cards)",
         description=(
             "Lists the active affaires (FR: affaires, cards) of a workspace you can read, by title: track, channel, step, "
@@ -642,7 +642,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_card_get,
-        Declaration(famille="affaires", action="consulter", espace="card:card_id"),
+        Declaration(famille="cards", action="read", espace="card:card_id"),
         titre="Read an affaire (card)",
         description=(
             "Reads one affaire (card): title, description, track, channel, workflow and step, owner, amount and currency, "
@@ -731,7 +731,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_card_timeline,
-        Declaration(famille="affaires", action="consulter", espace="card:card_id"),
+        Declaration(famille="cards", action="read", espace="card:card_id"),
         titre="Timeline of an affaire (historique)",
         description=(
             "The history of an affaire (card), oldest first, as in the web app: events written by the CRM (created, "
@@ -763,7 +763,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_card_comment_list,
-        Declaration(famille="affaires", action="consulter", espace="card:card_id"),
+        Declaration(famille="cards", action="read", espace="card:card_id"),
         titre="Comments of an affaire (commentaires)",
         description=(
             "Lists the comments of an affaire (card), oldest first. A deleted comment keeps its place without its text, "
@@ -793,7 +793,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_card_activity_list,
-        Declaration(famille="affaires", action="consulter", espace="card:card_id"),
+        Declaration(famille="cards", action="read", espace="card:card_id"),
         titre="Activities of an affaire (appels, réunions, visios)",
         description=(
             "Lists the activities that took place on an affaire (card), most recent first: type (call, meeting, visio), "
@@ -859,7 +859,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_stale_card_list,
-        Declaration(famille="affaires", action="consulter", espace="workspace:workspace"),
+        Declaration(famille="cards", action="read", espace="workspace:workspace"),
         titre="Stale affaires (affaires figées)",
         description=(
             "Lists the affaires (cards) of the workspace that stayed in their step longer than the step's reminder "
@@ -903,7 +903,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_card_mine,
-        Declaration(famille="affaires", action="consulter", espace="workspace:workspace"),
+        Declaration(famille="cards", action="read", espace="workspace:workspace"),
         titre="My day (Ma journée)",
         description=(
             "The affaires (cards) whose next action is due, in three groups: overdue, today, and upcoming within seven "

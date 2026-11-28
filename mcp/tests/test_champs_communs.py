@@ -105,7 +105,7 @@ def ecrites(monde: Monde) -> list[dict[str, Any]]:
     return [e for e in monde.simule.ecritures if e["table"] == "card_common_field_values"]
 
 
-ECRIRE = (("affaires", "consulter"), ("affaires", "modifier"))
+ECRIRE = (("cards", "read"), ("cards", "update"))
 
 
 # --- Fonctions pures --------------------------------------------------------------------------------------------------
@@ -157,16 +157,16 @@ def test_les_cles_a_ecrire_sont_jugees_avant_tout_geste() -> None:
 
 async def test_la_liste_est_declaree_en_consultation_des_affaires_et_n_apparait_qu_ouverte(lecture: Monde) -> None:
     declaration = lecture.moteur.declarations["crm_common_field_list"]
-    assert (declaration.famille, declaration.action, declaration.espace) == ("affaires", "consulter", "workspace:workspace")
+    assert (declaration.famille, declaration.action, declaration.espace) == ("cards", "read", "workspace:workspace")
     assert "crm_common_field_list" not in await lecture.outils()
-    lecture.ouvrir(("affaires", "modifier"))
+    lecture.ouvrir(("cards", "update"))
     assert "crm_common_field_list" not in await lecture.outils()
-    lecture.ouvrir(("affaires", "consulter"))
+    lecture.ouvrir(("cards", "read"))
     assert "crm_common_field_list" in await lecture.outils()
 
 
 async def test_la_liste_rend_les_champs_de_l_espace_et_les_archives_sur_demande(lecture: Monde) -> None:
-    lecture.ouvrir(("affaires", "consulter"))
+    lecture.ouvrir(("cards", "read"))
     actifs = await lecture.appel("crm_common_field_list", {"workspace": "atelier"})
     assert [c["key"] for c in actifs["fields"]] == ["siret", "segment", "budget"]
     tous = await lecture.appel("crm_common_field_list", {"workspace": "atelier", "include_archived": True})
@@ -180,7 +180,7 @@ async def test_la_liste_rend_les_champs_de_l_espace_et_les_archives_sur_demande(
 
 
 async def test_la_fiche_rend_la_partie_commune_de_l_affaire(lecture: Monde) -> None:
-    lecture.ouvrir(("affaires", "consulter"))
+    lecture.ouvrir(("cards", "read"))
     fiche = await lecture.appel("crm_card_get", {"card_id": CARD_A})
     assert [(l["key"], l["value"]) for l in fiche["common_fields"]] == [
         ("siret", "55210055400013"), ("segment", "pme"), ("budget", None), ("ancien-code", "X-12")
@@ -194,7 +194,7 @@ async def test_la_fiche_rend_la_partie_commune_de_l_affaire(lecture: Monde) -> N
 
 
 async def test_la_liste_des_affaires_filtre_par_les_champs_et_nomme_la_cle_inconnue(lecture: Monde) -> None:
-    lecture.ouvrir(("affaires", "consulter"))
+    lecture.ouvrir(("cards", "read"))
     await lecture.appel("crm_card_list", {"workspace": "atelier", "common_fields": {"segment": {"any_of": ["pme"]}}})
     envoye = [p for n, p in lecture.simule.requetes if n == "card_placements"][-1]
     assert "fc0:card_common_field_values!inner(field_id)" in envoye["select"]

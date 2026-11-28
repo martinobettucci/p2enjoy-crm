@@ -40,7 +40,7 @@ SABINE = ("plateforme", "5eed0000-0000-4000-8000-000000000018")
 EXPLOITANTE = ("exploitante", "5eed0000-0000-4000-8000-000000000017")
 #: La lectrice, membre de l'espace seedé SANS matrice (docs/SPEC-seed.md §22) : le compte « en attente ».
 FARIDA = ("viewer", "5eed0000-0000-4000-8000-000000000013")
-#: L'administratrice de l'espace seedé, `recettes:consulter` seule au seed (docs/SPEC-seed.md §22).
+#: L'administratrice de l'espace seedé, `revenues:read` seule au seed (docs/SPEC-seed.md §22).
 CAMILLE = ("admin", "5eed0000-0000-4000-8000-000000000011")
 #: Le business developer, et la matrice de démonstration de `CRM-108` (docs/SPEC-seed.md §21.4).
 DRISS = ("bizdev", "5eed0000-0000-4000-8000-000000000012")

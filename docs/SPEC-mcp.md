@@ -29,7 +29,7 @@ connecteur restreint en plus ce que l'assistant peut faire en son nom. Il en dé
 
 > **droit effectif = matrice du connecteur ∩ droits de la personne dans le CRM.**
 
-- La matrice **ne donne jamais plus** que le CRM. Accorder `affaires:ajouter` sur un espace dont la
+- La matrice **ne donne jamais plus** que le CRM. Accorder `cards:create` sur un espace dont la
   personne est lectrice n'ouvre rien : la RLS refuse.
 - La RLS et les règles métier — gardes de transition, plafond de temps, corbeille — restent les
   **seuls juges** de la donnée. Le connecteur n'a **aucun chemin parallèle** : il appelle les tables
@@ -292,7 +292,7 @@ dépôt-là). Il vaut superadministrateur de la plateforme (A1), donc franchit l
 franchit pas la RLS, qui lui accorde déjà l'administration de tout espace (décision 597).
 
 **L'inscription n'est pas une admission au CRM.** Un compte vérifié qui se connecte au connecteur
-est inscrit à `mcp_comptes` (§7.1), pour que le superadministrateur le voie et puisse lui accorder
+est inscrit à `mcp_accounts` (§7.1), pour que le superadministrateur le voie et puisse lui accorder
 des droits. Il n'obtient ni profil, ni appartenance (minimisation), sauf l'amorçage du
 superadministrateur, qui crée son profil (`docs/SPEC-plateforme.md` §3).
 
@@ -334,22 +334,22 @@ connecteur.
 | Famille | Ce qu'elle couvre |
 |---|---|
 | `structure` | tracks, channels, lecture des workflows et de leurs étapes |
-| `affaires` | affaires (cards) : champs, description, probabilité, étape, déplacement, sommeil, commentaires, timeline, contacts liés, **activités réalisées** (appels, réunions, visios — `CRM-067`, décision 647), **checklist** (lire, cocher — `CRM-068`, décision 747), **étiquettes** (lire, filtrer, poser, retirer — `CRM-069`, décision 769) |
+| `cards` | affaires (cards) : champs, description, probabilité, étape, déplacement, sommeil, commentaires, timeline, contacts liés, **activités réalisées** (appels, réunions, visios — `CRM-067`, décision 647), **checklist** (lire, cocher — `CRM-068`, décision 747), **étiquettes** (lire, filtrer, poser, retirer — `CRM-069`, décision 769) |
 | `contacts` | contacts du carnet — les organisations sont à `organizations` depuis `CRM-114` T4 ; le nom de l'organisation d'un contact reste un attribut du contact (décision 666) |
 | `organizations` | organisations : les lister, les lire, les créer, les modifier ; elles filtrent aussi les résultats `organisation` de `crm_search` (décision 666) — **ajoutée par `CRM-114`** (`docs/SPEC-organisations.md` §5, décisions 660 et 663, migration `0101`) ; nom anglais (décision 658) |
 | `budgets` | budgets, occurrences, lignes de coût d'une affaire et leurs réels |
-| `recettes` | lignes de recette d'une affaire et leurs réels ; rapport de rentabilité, réservé aux administrateurs par la base — **ajoutée par `CRM-108`** (`docs/SPEC-recettes.md` §7, décision 632, migration `0095`) |
-| `temps` | saisies de temps ; le coût du personnel en lecture, dans ce que la RLS ouvre |
-| `objectifs` | tableaux d'objectifs, blocs, flèches |
-| `messagerie` | lecture des fils d'une affaire et des messages ; envoi d'un email ; classement d'un message dans une affaire (`CRM-137`, décision 891) |
-| `workflows` | workflows, leurs étapes et leurs transitions : les créer, les modifier, les archiver — **décidée le 2026-10-26, à livrer par `CRM-118`** (décision 752) ; migration de la liste fermée au prochain numéro libre ; `crm_workflow_get` reste à `structure` ; périmètre complet : workflow, étapes et transitions, exigences d'une transition, champs de formulaire et règles de visibilité, copie, versions et remappage ; **retirer une étape ou une transition relève de `supprimer`, exception assumée** à la règle ci-dessous, le CRM ne sachant que les détruire (décision 754) ; liste des outils fixée par la spécification de la tranche ; nom anglais (décision 658) |
+| `revenues` | lignes de recette d'une affaire et leurs réels ; rapport de rentabilité, réservé aux administrateurs par la base — **ajoutée par `CRM-108`** (`docs/SPEC-recettes.md` §7, décision 632, migration `0095`) |
+| `time` | saisies de temps ; le coût du personnel en lecture, dans ce que la RLS ouvre |
+| `goals` | tableaux d'objectifs, blocs, flèches |
+| `mail` | lecture des fils d'une affaire et des messages ; envoi d'un email ; classement d'un message dans une affaire (`CRM-137`, décision 891) |
+| `workflows` | workflows, leurs étapes et leurs transitions : les créer, les modifier, les archiver — **décidée le 2026-10-26, à livrer par `CRM-118`** (décision 752) ; migration de la liste fermée au prochain numéro libre ; `crm_workflow_get` reste à `structure` ; périmètre complet : workflow, étapes et transitions, exigences d'une transition, champs de formulaire et règles de visibilité, copie, versions et remappage ; **retirer une étape ou une transition relève de `delete`, exception assumée** à la règle ci-dessous, le CRM ne sachant que les détruire (décision 754) ; liste des outils fixée par la spécification de la tranche ; nom anglais (décision 658) |
 
 | Action | Sens |
 |---|---|
-| `consulter` | lire |
-| `ajouter` | créer ; **envoyer un email** est un ajout, avec `destructiveHint` |
-| `modifier` | changer un objet existant, déplacer une affaire, la mettre en sommeil |
-| `supprimer` | **mettre à la corbeille ou archiver**, selon ce que le CRM offre pour l'objet — jamais purger (arbitrage A4). Un objet que le CRM ne sait que détruire (une saisie de temps, une ligne de coût, un bloc d'objectif) **n'a pas d'outil de suppression** : on le corrige par `modifier` |
+| `read` | lire |
+| `create` | créer ; **envoyer un email** est un ajout, avec `destructiveHint` |
+| `update` | changer un objet existant, déplacer une affaire, la mettre en sommeil |
+| `delete` | **mettre à la corbeille ou archiver**, selon ce que le CRM offre pour l'objet — jamais purger (arbitrage A4). Un objet que le CRM ne sait que détruire (une saisie de temps, une ligne de coût, un bloc d'objectif) **n'a pas d'outil de suppression** : on le corrige par `update` |
 
 La liste des espaces accessibles et la recherche globale sont des outils de **référence** : visibles
 dès qu'un droit existe dans au moins un espace, avec des résultats filtrés par la matrice (§9.2).
@@ -373,7 +373,7 @@ Elle est appliquée **côté serveur**, à deux endroits.
    1. **résout l'espace** de l'appel, selon la déclaration de l'outil (§9.1). C'est soit l'argument
       `workspace` (slug ou identifiant), soit l'espace de l'objet visé, **lu sous le jeton de la
       personne** : un objet qu'elle ne lit pas est « introuvable », quelle qu'en soit la cause ;
-   2. appelle `public.mcp_autorise(p_ws, p_famille, p_action)` **sous le jeton de la personne**,
+   2. appelle `public.mcp_is_allowed(p_ws, p_famille, p_action)` **sous le jeton de la personne**,
       pour l'action de l'outil puis pour chaque case `aussi` ;
    3. en cas de refus, rend le **refus uniforme** et l'inscrit au journal (§7.1) ;
    4. en cas d'accord, exécute l'outil, toujours sous le jeton de la personne. La RLS a le dernier
@@ -385,12 +385,12 @@ cache. Un refus de la matrice sur un espace **nommé** par la personne dit à la
 n'a pas le droit <action> sur <famille> dans l'espace <slug> ». Elle a donné cet espace, et elle
 apprend seulement ce que sa matrice lui accorde.
 
-### 6.3 `public.mcp_autorise(p_ws uuid, p_famille text, p_action text) returns boolean`
+### 6.3 `public.mcp_is_allowed(p_ws uuid, p_family text, p_action text) returns boolean`
 
-- **Forme :** `SECURITY DEFINER` (elle lit `mcp_droits`, fermée), `STABLE`, `search_path` vide.
+- **Forme :** `SECURITY DEFINER` (elle lit `mcp_grants`, fermée), `STABLE`, `search_path` vide.
   `EXECUTE` est accordé à `authenticated` seul, et révoqué nommément à `anon`.
-- **Ce qu'elle rend :** `app.est_superadmin() or exists(select 1 from public.mcp_droits where sub =
-  auth.uid() and workspace_id = p_ws and famille = p_famille and action = p_action)`.
+- **Ce qu'elle rend :** `app.est_superadmin() or exists(select 1 from public.mcp_grants where sub =
+  auth.uid() and workspace_id = p_ws and family = p_family and action = p_action)`.
 - **Validation :** une famille ou une action hors liste rend `22023`, jamais `false` ; une erreur de
   déclaration se voit ainsi au lieu de se confondre avec un refus.
 - **Ce qu'elle ne fait pas :** elle ne lit pas l'appartenance au CRM. L'intersection est faite par la
@@ -402,41 +402,41 @@ Migration ordinaire et idempotente, qui ne modifie aucune donnée existante.
 
 ### 7.1 Tables
 
-**`public.mcp_comptes`** — les comptes vérifiés qui se sont connectés au connecteur.
+**`public.mcp_accounts`** — les comptes vérifiés qui se sont connectés au connecteur.
 
 | Colonne | Type | Règle |
 |---|---|---|
 | `sub` | `uuid` | PK ; **aucune** clé vers `profiles` : un compte connecté n'a pas forcément de profil (§4) |
 | `email` | `text` | non nul, normalisé ; **mis à jour** à chaque connexion, l'adresse pouvant changer chez LeLabs |
-| `nom` | `text` | non nul, borné à 120 caractères, même chaîne de repli que le profil |
-| `premiere_connexion`, `derniere_activite` | `timestamptz` | non nuls |
+| `name` | `text` | non nul, borné à 120 caractères, même chaîne de repli que le profil |
+| `first_connected_at`, `last_active_at` | `timestamptz` | non nuls |
 
-**`public.mcp_droits`** — la matrice.
+**`public.mcp_grants`** — la matrice.
 
 | Colonne | Type | Règle |
 |---|---|---|
-| `sub` | `uuid` | FK `mcp_comptes` `ON DELETE CASCADE` |
+| `sub` | `uuid` | FK `mcp_accounts` `ON DELETE CASCADE` |
 | `workspace_id` | `uuid` | FK `workspaces` `ON DELETE CASCADE` — supprimer un espace retire ses droits |
-| `famille` | `text` | `check` fermé (§6.1) |
-| `action` | `text` | `check` : `consulter`, `ajouter`, `modifier`, `supprimer` |
-| `accorde_par` | `uuid` | FK `profiles` `ON DELETE SET NULL` |
-| `accorde_le` | `timestamptz` | non nul, `now()` |
+| `family` | `text` | `check` fermé (§6.1) |
+| `action` | `text` | `check` : `read`, `create`, `update`, `delete` |
+| `granted_by` | `uuid` | FK `profiles` `ON DELETE SET NULL` |
+| `granted_at` | `timestamptz` | non nul, `now()` |
 
-Clé primaire `(sub, workspace_id, famille, action)`.
+Clé primaire `(sub, workspace_id, family, action)`.
 
-**`public.mcp_journal`** — un appel d'outil par ligne.
+**`public.mcp_calls`** — un appel d'outil par ligne.
 
 | Colonne | Type | Règle |
 |---|---|---|
 | `id` | `bigint` | PK, identité |
 | `sub` | `uuid` | non nul ; sans clé étrangère, pour survivre à un compte retiré |
-| `outil` | `text` | non nul |
+| `tool` | `text` | non nul |
 | `workspace_id` | `uuid` | nullable, sans clé |
-| `issue` | `text` | `check` : `ok`, `refus_matrice`, `refus_crm`, `erreur`, `trop_volumineux` |
-| `duree_ms` | `integer` | non nul, ≥ 0 |
-| `cree_le` | `timestamptz` | non nul, `now()` ; indexée |
+| `outcome` | `text` | `check` : `ok`, `matrix_denied`, `crm_denied`, `error`, `too_large` |
+| `duration_ms` | `integer` | non nul, ≥ 0 |
+| `created_at` | `timestamptz` | non nul, `now()` ; indexée |
 
-**`mcp_journal` ne porte jamais d'arguments**, de contenu ni de jeton. L'objet créé est retrouvé par
+**`mcp_calls` ne porte jamais d'arguments**, de contenu ni de jeton. L'objet créé est retrouvé par
 la timeline du CRM, qui nomme son auteur.
 
 **Fermeture des trois tables :** RLS activée sans politique, privilèges retirés nommément à `anon` et
@@ -444,16 +444,16 @@ la timeline du CRM, qui nomme son auteur.
 
 ### 7.2 Inscription et amorçage
 
-**`public.mcp_inscrire_compte(p_sub uuid, p_email text, p_nom text, p_superadmins_initiaux text[]
+**`public.mcp_register_account(p_sub uuid, p_email text, p_name text, p_initial_superadmins text[]
 default '{}', p_admin_lelabs boolean default false) returns jsonb`.** Elle est réservée à
 `service_role`, et le service ne l'appelle qu'après la vérification du §4. Elle :
 
 1. insère le compte ou met à jour son adresse (normalisée), son nom (resserré, borné à 120 caractères,
-   avec la chaîne de repli du profil) et sa `derniere_activite`. Une adresse mal formée ou un `sub`
+   avec la chaîne de repli du profil) et sa `last_active_at`. Une adresse mal formée ou un `sub`
    absent lèvent `22023`. L'inscription seule **ne crée pas de profil** ;
-2. appelle `app.amorcer_superadmin(p_sub, p_email, p_nom, p_superadmins_initiaux)`
+2. appelle `app.amorcer_superadmin(p_sub, p_email, p_name, p_initial_superadmins)`
    (`docs/SPEC-plateforme.md` §3) ;
-3. rend `{"superadmin": <app.est_superadmin pour ce sub>, "droits": <nombre de lignes>}`.
+3. rend `{"superadmin": <app.est_superadmin pour ce sub>, "grants": <nombre de lignes>}`.
 
 La vérification ne passe pas par `auth.uid()` : l'appel est fait sous la clé de service. Elle est
 faite par une variante interne, `app.est_superadmin_pour(p_sub, p_admin_lelabs boolean)`, qui
@@ -463,9 +463,9 @@ reçoit le drapeau LeLabs du jeton vérifié par le service.
 
 | Fonction | Rôle |
 |---|---|
-| `mcp_inscrire_compte(…)` | §7.2 ; appelée au retour du SSO et à chaque renouvellement du jeton LeLabs, ce qui met `derniere_activite` à jour au plus toutes les 300 s |
-| `mcp_etat_compte(p_sub uuid, p_admin_lelabs boolean default false) returns jsonb` | le drapeau et la matrice d'un compte en un appel — `{"superadmin": bool, "droits": [{"workspace_id", "famille", "action"}]}` —, pour la **visibilité** des outils (§6.2, point 1), relue à chaque `tools/list` et à chaque appel |
-| `mcp_journaliser(p_sub, p_outil, p_ws, p_issue, p_duree_ms) returns void` | une ligne du journal |
+| `mcp_register_account(…)` | §7.2 ; appelée au retour du SSO et à chaque renouvellement du jeton LeLabs, ce qui met `last_active_at` à jour au plus toutes les 300 s |
+| `mcp_account_state(p_sub uuid, p_admin_lelabs boolean default false) returns jsonb` | le drapeau et la matrice d'un compte en un appel — `{"superadmin": bool, "grants": [{"workspace_id", "family", "action"}]}` —, pour la **visibilité** des outils (§6.2, point 1), relue à chaque `tools/list` et à chaque appel |
+| `mcp_log_call(p_sub, p_tool, p_ws, p_outcome, p_duration_ms) returns void` | une ligne du journal |
 
 Toutes sont `SECURITY DEFINER`, avec `search_path` vide. `EXECUTE` est accordé à `service_role`
 seul, et révoqué nommément à `public`, `anon` et `authenticated`.
@@ -479,8 +479,8 @@ Arbitrage A3 : l'administration du connecteur est un **quatrième onglet de `/pl
 connecteur.** Le responsable : « on doit pouvoir chercher parmi les utilisateurs déjà enregistrés en base ». Les droits
 se posent donc à l'avance, et valent dès la première connexion.
 
-- **Le droit vise le profil (décision D9).** `CRM-103` T1 fait pointer la clé étrangère de `mcp_droits.sub` vers
-  `public.profiles (id)`, en cascade, au lieu de `mcp_comptes`. Le `sub` LeLabs est l'identifiant du profil depuis
+- **Le droit vise le profil (décision D9).** `CRM-103` T1 fait pointer la clé étrangère de `mcp_grants.sub` vers
+  `public.profiles (id)`, en cascade, au lieu de `mcp_accounts`. Le `sub` LeLabs est l'identifiant du profil depuis
   `CRM-092`.
 - **Un compte venu au connecteur sans profil ne reçoit pas de matrice.** Un droit serait sans effet, puisque le
   connecteur agit sous la RLS (A2). La fiche le dit et renvoie à l'inscription d'une attente dans un espace.
@@ -519,9 +519,9 @@ se posent donc à l'avance, et valent dès la première connexion.
   vit dans `?espace=<slug>`, le premier par défaut.
 - **La recherche d'un utilisateur** emploie `plateforme_utilisateurs` (`docs/SPEC-plateforme.md` §6.5). L'onglet
   « Utilisateurs » de la plateforme porte, par ligne, un lien « Droits du connecteur » vers la fiche.
-- **L'enregistrement** envoie la matrice entière de l'espace choisi à `mcp_poser_droits`, puis relit la fiche.
+- **L'enregistrement** envoie la matrice entière de l'espace choisi à `mcp_set_grants`, puis relit la fiche.
 - **Les refus** `droit_invalide` et `issue_invalide` rejoignent le dictionnaire fermé de la webapp, avec un texte chacun.
-- **Le détail du journal de la plateforme** pour `mcp_droits_poses` nomme la personne, l'espace, et le nombre de cases
+- **Le détail du journal de la plateforme** pour `mcp_grants_poses` nomme la personne, l'espace, et le nombre de cases
   avant et après.
 
 ### 8.2 RPC
@@ -530,40 +530,40 @@ Toutes sont gardées par `app.exiger_superadmin()`, mêmes formes que `docs/SPEC
 
 | Fonction | Rôle |
 |---|---|
-| `mcp_comptes_liste() returns table(sub, nom, email, premiere_connexion, derniere_activite, espaces_ouverts, superadmin)` | la liste des comptes |
-| `mcp_compte(p_sub uuid) returns jsonb` | le compte, sa matrice par espace, son rôle dans chaque espace (`app.workspace_role_pour`, appartenances enregistrées seulement), son drapeau |
-| `mcp_poser_droits(p_sub uuid, p_ws uuid, p_droits jsonb) returns void` | **remplace** la matrice d'un espace par `[["affaires","consulter"], …]` ; valide chaque couple ; journalise `mcp_droits_poses` à `plateforme_journal`, avec l'avant et l'après |
-| `mcp_journal_liste(p_sub uuid default null, p_issue text default null, p_avant bigint default null, p_limite int default 50)` | le journal des appels, paginé, borné à 200 |
+| `mcp_list_accounts(p_limit integer default 200) returns table(sub, name, email, first_connected_at, last_active_at, open_workspaces, superadmin, has_profile)` | la liste des comptes |
+| `mcp_account(p_sub uuid) returns jsonb` | le compte, sa matrice par espace, son rôle dans chaque espace (`app.workspace_role_pour`, appartenances enregistrées seulement), son drapeau |
+| `mcp_set_grants(p_sub uuid, p_ws uuid, p_grants jsonb) returns void` | **remplace** la matrice d'un espace par `[["cards","read"], …]` ; valide chaque couple ; journalise `mcp_grants_poses` à `plateforme_journal`, avec l'avant et l'après |
+| `mcp_list_calls(p_sub uuid default null, p_outcome text default null, p_before bigint default null, p_limit int default 50)` | le journal des appels, paginé, borné à 200 |
 
 **Précisé le 2026-10-21, avant le code de T1, après les arbitrages A5 et D9.** Le tableau ci-dessus fixe les noms ; voici
 le contrat exact. Chaque fonction est `SECURITY DEFINER`, à `search_path` vide, gardée **en premier** par
 `app.exiger_superadmin()`, exécutable par `authenticated` seul et révoquée nommément à `public` et `anon`, comme les
 fonctions de la plateforme.
 
-- **`mcp_comptes_liste(p_limite integer default 200)`** rend `table(sub, nom, email, premiere_connexion,
-  derniere_activite, espaces_ouverts, superadmin, avec_profil)` : les comptes **venus au connecteur** (`mcp_comptes`),
+- **`mcp_list_accounts(p_limit integer default 200)`** rend `table(sub, name, email, first_connected_at,
+  last_active_at, open_workspaces, superadmin, has_profile)` : les comptes **venus au connecteur** (`mcp_accounts`),
   la dernière activité d'abord, bornés à 200.
   - `espaces_ouverts` compte les espaces où la matrice porte au moins une case.
   - `superadmin` est le drapeau **en base** : le rôle `admin` LeLabs ne se lit que dans un jeton.
   - `avec_profil` dit si la personne a un profil dans le CRM.
-- **`mcp_compte(p_sub uuid) returns jsonb`** rend la fiche d'un utilisateur, **venu ou non au connecteur** (A5) :
-  `{sub, nom, email, avec_profil, connecte, premiere_connexion, derniere_activite, superadmin, espaces}`.
+- **`mcp_account(p_sub uuid) returns jsonb`** rend la fiche d'un utilisateur, **venu ou non au connecteur** (A5) :
+  `{sub, name, email, has_profile, is_connected, first_connected_at, last_active_at, superadmin, workspaces}`.
   - **Valeurs absentes.** Le nom est celui du profil, ou à défaut celui du compte du connecteur. L'adresse est connue par
     le connecteur seulement, sinon `null`. Les dates sont `null` pour qui n'est jamais venu.
-  - **`espaces`** porte **tous** les espaces, dans l'ordre des noms : `{workspace_id, slug, nom, role, droits}`. `role`
-    vaut le rôle d'appartenance, ou `null` hors de l'espace. `droits` liste les couples `[famille, action]`, dans
+  - **`workspaces`** porte **tous** les espaces, dans l'ordre des noms : `{workspace_id, slug, name, role, grants}`. `role`
+    vaut le rôle d'appartenance, ou `null` hors de l'espace. `grants` liste les couples `[family, action]`, dans
     l'ordre des familles puis des actions du §6.1.
   - **Ni profil ni compte du connecteur** : `P0002` `profil_introuvable`.
-- **`mcp_poser_droits(p_sub uuid, p_ws uuid, p_droits jsonb) returns void`** **remplace** la matrice d'un espace.
+- **`mcp_set_grants(p_sub uuid, p_ws uuid, p_grants jsonb) returns void`** **remplace** la matrice d'un espace.
   - **Validation**, dans cet ordre : profil exigé (`P0002` `profil_introuvable` — D9, un droit sans profil serait sans
-    effet) ; espace exigé (`P0002` `espace_introuvable`) ; `p_droits` doit être un tableau de couples de deux chaînes,
+    effet) ; espace exigé (`P0002` `espace_introuvable`) ; `p_grants` doit être un tableau de couples de deux chaînes,
     famille et action du §6.1 (`22023` `droit_invalide`). Les doublons se confondent.
-  - **Écriture.** `accorde_par` reçoit `auth.uid()`.
-  - **Journal.** Un remplacement qui change l'ensemble inscrit `mcp_droits_poses` à `plateforme_journal`, avec l'espace
+  - **Écriture.** `granted_by` reçoit `auth.uid()`.
+  - **Journal.** Un remplacement qui change l'ensemble inscrit `mcp_grants_poses` à `plateforme_journal`, avec l'espace
     et `cible = {nom, espace, avant, apres}`, deux listes triées. Un remplacement à l'identique n'écrit et ne journalise
     rien.
-- **`mcp_journal_liste(…)`** rend `table(id, sub, nom, outil, workspace_id, espace_nom, issue, duree_ms, cree_le)`, le
-  plus récent d'abord, curseur `p_avant` exclusif, borné à 200. Une issue hors des cinq du §7.1 est refusée en `22023`
+- **`mcp_list_calls(…)`** rend `table(id, sub, name, tool, workspace_id, workspace_name, outcome, duration_ms, created_at)`, le
+  plus récent d'abord, curseur `p_before` exclusif, borné à 200. Une issue hors des cinq du §7.1 est refusée en `22023`
   `issue_invalide`.
 - **Deux codes de refus nouveaux**, `droit_invalide` et `issue_invalide`, rejoignent le dictionnaire fermé de la webapp
   (`docs/SPEC-plateforme.md` §6.1).
@@ -572,9 +572,9 @@ fonctions de la plateforme.
 
 1. les droits d'un `sub` sans profil sont retirés, et leur nombre est écrit par `raise notice` ; la production n'en a
    aucun ;
-2. la contrainte `mcp_droits_sub_fkey` est remplacée par une clé vers `public.profiles (id)`, en cascade.
+2. la contrainte `mcp_grants_sub_fkey` est remplacée par une clé vers `public.profiles (id)`, en cascade.
 
-`mcp_etat_compte` et `mcp_autorise` ne changent pas : elles lisent `mcp_droits` par `sub`. Le numéro de la migration est
+`mcp_account_state` et `mcp_is_allowed` ne changent pas : elles lisent `mcp_grants` par `sub`. Le numéro de la migration est
 pris au moment de l'écrire, et sa suite pgTAP prouve la garde, chaque refus, la bascule, le remplacement, le journal et
 au moins deux mutations.
 
@@ -621,16 +621,16 @@ documentation, **avant** son code. Le catalogue ci-dessous est la cible.
 |---|---|---|---|---|
 | référence | `crm_workspace_list`, `crm_search` (recherche globale ; chaque ligne est filtrée par la matrice de sa famille) | — | — | — |
 | `structure` | `crm_track_list`, `crm_track_get`, `crm_channel_list`, `crm_channel_get`, `crm_workflow_get` (étapes, transitions, champs exigés) | `crm_track_create`, `crm_channel_create` | `crm_track_update`, `crm_channel_update` | `crm_track_trash`, `crm_channel_trash`, `crm_channel_archive` (archiver ou désarchiver, `CRM-134`, §9.2 *unvicies*) |
-| `affaires` | `crm_card_list` (par channel, étape, échéance), `crm_card_get` (champs, étape, contacts, prochaine action), `crm_card_timeline`, `crm_card_comment_list`, `crm_stale_card_list` (affaires figées), `crm_card_checklist_list` (§9.2 *duodecies*) | `crm_card_create`, `crm_card_comment_add` | `crm_card_update` (titre, champs, prochaine action, échéance), `crm_card_move` (étape, par `move_card`), `crm_card_move_to_channel`, `crm_card_snooze`, `crm_card_wake`, `crm_card_contact_link` (`aussi` : `contacts:consulter`), `crm_card_checklist_set` (§9.2 *duodecies*), `crm_card_label_set` (§9.2 *tredecies*) | `crm_card_trash` |
+| `cards` | `crm_card_list` (par channel, étape, échéance), `crm_card_get` (champs, étape, contacts, prochaine action), `crm_card_timeline`, `crm_card_comment_list`, `crm_stale_card_list` (affaires figées), `crm_card_checklist_list` (§9.2 *duodecies*) | `crm_card_create`, `crm_card_comment_add` | `crm_card_update` (titre, champs, prochaine action, échéance), `crm_card_move` (étape, par `move_card`), `crm_card_move_to_channel`, `crm_card_snooze`, `crm_card_wake`, `crm_card_contact_link` (`aussi` : `contacts:consulter`), `crm_card_checklist_set` (§9.2 *duodecies*), `crm_card_label_set` (§9.2 *tredecies*) | `crm_card_trash` |
 | `contacts` — **livrée par `CRM-104` T3** (§9.2 *quinquies*) | `crm_contact_list`, `crm_contact_get` | `crm_contact_create` | `crm_contact_update` | — (le CRM ne sait que détruire, A4) |
 | `organizations` — **`CRM-114` T4** (§9.2 *sexies*) | `crm_organization_list`, `crm_organization_get` | `crm_organization_create` | `crm_organization_update` | — (décision 660) |
 | `budgets` — **`CRM-104` T4** (§9.2 *septies*) | `crm_budget_list`, `crm_budget_get` (occurrences), `crm_card_cost_list`, `crm_costs_to_enter` (« à saisir ») | `crm_card_cost_add`, `crm_card_cost_actual_add` | `crm_card_cost_update`, `crm_card_cost_actual_update`, `crm_card_cost_settle` (soldé) | — (le CRM ne sait que détruire, A4 ; l'administration des budgets reste à l'écran, décision 668) |
-| `recettes` — **livrée par `CRM-108` T4, liste fixée le 2026-10-23** (`docs/SPEC-recettes.md` §7) | `crm_card_revenue_list` (ancre `card:card_id`), `crm_revenues_to_enter` (`workspace:workspace`, paginé), `crm_profitability_report` (`workspace:workspace`, période et état facultatifs ; `aussi` : `budgets:consulter`, `temps:consulter`) | `crm_card_revenue_add` (`card:card_id`), `crm_card_revenue_actual_add` (`revenue:revenue_id`) | `crm_card_revenue_update` (`revenue:revenue_id`), `crm_card_revenue_actual_update` (`revenue_actual:revenue_actual_id`), `crm_card_revenue_settle` (`revenue:revenue_id`, soldé ou rouvert) | — (une ligne et un réel se corrigent) |
-| `temps` — **`CRM-104` T5** (§9.2 *octies*) | `crm_time_entry_list` (période, personne nommée, cible), `crm_time_report` (`temps_valorise`, dans ce que la RLS ouvre) | — | `crm_time_entry_set` (une case de la grille ; 0 la vide, décision 671) | — |
-| `objectifs` — **`CRM-104` T6** (§9.2 *nonies*) | `crm_goal_board_list`, `crm_goal_board_get` | `crm_goal_block_add`, `crm_goal_link_add` | `crm_goal_block_update` | `crm_goal_board_archive` (archiver ou désarchiver) |
-| `messagerie` — **`CRM-104` T7** (§9.2 *decies*) | `crm_card_mail_list` (fils et messages d'une affaire, sans pièce jointe), `crm_mail_get` | `crm_mail_send` (`queue_outbound_email`, `destructiveHint`, `aussi` : `affaires:consulter`) | — | — |
+| `revenues` — **livrée par `CRM-108` T4, liste fixée le 2026-10-23** (`docs/SPEC-recettes.md` §7) | `crm_card_revenue_list` (ancre `card:card_id`), `crm_revenues_to_enter` (`workspace:workspace`, paginé), `crm_profitability_report` (`workspace:workspace`, période et état facultatifs ; `aussi` : `budgets:consulter`, `time:read`) | `crm_card_revenue_add` (`card:card_id`), `crm_card_revenue_actual_add` (`revenue:revenue_id`) | `crm_card_revenue_update` (`revenue:revenue_id`), `crm_card_revenue_actual_update` (`revenue_actual:revenue_actual_id`), `crm_card_revenue_settle` (`revenue:revenue_id`, soldé ou rouvert) | — (une ligne et un réel se corrigent) |
+| `time` — **`CRM-104` T5** (§9.2 *octies*) | `crm_time_entry_list` (période, personne nommée, cible), `crm_time_report` (`temps_valorise`, dans ce que la RLS ouvre) | — | `crm_time_entry_set` (une case de la grille ; 0 la vide, décision 671) | — |
+| `goals` — **`CRM-104` T6** (§9.2 *nonies*) | `crm_goal_board_list`, `crm_goal_board_get` | `crm_goal_block_add`, `crm_goal_link_add` | `crm_goal_block_update` | `crm_goal_board_archive` (archiver ou désarchiver) |
+| `mail` — **`CRM-104` T7** (§9.2 *decies*) | `crm_card_mail_list` (fils et messages d'une affaire, sans pièce jointe), `crm_mail_get` | `crm_mail_send` (`queue_outbound_email`, `destructiveHint`, `aussi` : `cards:read`) | — | — |
 
-### 9.2 bis Tranche `affaires`, lecture — `CRM-104` T2.a (liste fixée, **validée le 2026-10-23**, décision 654)
+### 9.2 bis Tranche `cards`, lecture — `CRM-104` T2.a (liste fixée, **validée le 2026-10-23**, décision 654)
 
 **Révisé par `CRM-111` T2.4.2** (docs/SPEC-rattachements.md §5, §11) : `crm_card_list` et `crm_card_mine` lisent les
 **rattachements** (`card_placements`, l'affaire plongée, la corbeille filtrée sur elle, le tri par son titre) ;
@@ -641,9 +641,9 @@ avec les outils du §11 de cette spécification-là.
 
 *Ajout de `CRM-066` tranche 4 (décision 708, M4 B ; `docs/SPEC-analytique.md` §13.7) : `crm_card_get` et `crm_card_list`
 rendent `health_momentum` et `health_commercial`, l'objet des colonnes calculées tel quel — score, palier, composantes ;
-`null` pour une affaire décidée, archivée ou à la corbeille. Même action `consulter`, aucune case nouvelle.*
+`null` pour une affaire décidée, archivée ou à la corbeille. Même action `read`, aucune case nouvelle.*
 
-Décisions 652 et 653. Sept outils, tous `affaires:consulter`, `readOnlyHint`, sans case `aussi`. Ils lisent **les mêmes
+Décisions 652 et 653. Sept outils, tous `cards:read`, `readOnlyHint`, sans case `aussi`. Ils lisent **les mêmes
 tables et fonctions que la webapp**, sous le jeton de la personne. La RLS décide de ce qui est rendu.
 
 | Outil | Ancre | Ce qu'il lit | Ce qu'il rend |
@@ -661,9 +661,9 @@ lui. Présent, il est lu sous le jeton et soumis à la même matrice que l'espac
 pour une ancre `autres` dont l'argument a une valeur par défaut `None`, et pour elle seule.
 
 **Ce que la tranche ne fait pas.** Aucune écriture : c'est T2.b. Aucune pièce jointe, aucun message : c'est la famille
-`messagerie`. Aucune lecture des recettes ni des coûts d'une affaire : ce sont les familles `recettes` et `budgets`.
+`mail`. Aucune lecture des recettes ni des coûts d'une affaire : ce sont les familles `revenues` et `budgets`.
 
-### 9.2 ter Tranche `affaires`, écriture — `CRM-104` T2.b (liste fixée, **validée le 2026-10-23**, décision 655)
+### 9.2 ter Tranche `cards`, écriture — `CRM-104` T2.b (liste fixée, **validée le 2026-10-23**, décision 655)
 
 Décision 652. **Douze** outils — le texte proposé disait « treize », une erreur de compte ; la liste est celle du
 tableau. Chacun appelle **la table ou la fonction que la webapp appelle pour le même geste**, sous le
@@ -671,18 +671,18 @@ jeton de la personne : la base garde ses règles, et l'outil traduit ses refus (
 
 | Outil | Action | Ancre (et `autres`) | Ce qu'il appelle | Remarques |
 |---|---|---|---|---|
-| `crm_card_create` | `ajouter` | `channel:channel_id` | `creer_affaire(p_channel, p_titre)` | l'affaire naît à l'étape initiale ; rend son identifiant et sa fiche résumée |
-| `crm_card_comment_add` | `ajouter` | `card:card_id` | `POST card_comments` | texte brut, 10 000 caractères au plus ; aucune mention |
-| `crm_card_activity_add` | `ajouter` | `card:card_id` | `POST card_activities`, puis un `POST card_activity_participants` par participant | `CRM-067` T4 ; mêmes règles qu'à l'écran — date jamais future, durée 1 à 1440 ; un participant refusé n'annule pas l'activité, l'issue le compte |
-| `crm_card_update` | `modifier` | `card:card_id` | `PATCH cards` (titre, description) puis, depuis `CRM-111` T2.3.2, `PATCH card_placements` sur le rattachement de l'affaire (montant, probabilité, prochaine action et échéance, responsable) — deux écritures, chacune jugée par sa règle ; `card_field_values` en `upsert` sur `(card_id, field_id)` pour les réponses au formulaire | seuls les champs donnés sont écrits ; le responsable est **nommé** parmi les membres de l'espace, une réponse est désignée par la **clé** de son champ dans le workflow de l'affaire |
-| `crm_card_move` | `modifier`, `destructiveHint` | `card:card_id` | `move_card(card_id, to_step_id, comment)` | l'étape d'arrivée est **nommée**, résolue dans le workflow de l'affaire ; refus traduits : transition non déclarée, motif exigé, champs exigés manquants (nommés par leur libellé) |
-| `crm_card_move_to_channel` | `modifier`, `destructiveHint` | `card:card_id` ; `autres` : `channel:to_channel_id` | `move_card_to_channel(card_id, to_channel_id, to_step_id, discard_field_values)` | sur un changement de workflow, l'étape d'arrivée doit être nommée et la perte des réponses **acceptée** (`discard_field_values`), sinon le refus dit combien seraient perdues |
-| `crm_card_snooze` | `modifier` | `card:card_id` | `snooze_card(card_id, until)` | — |
-| `crm_card_wake` | `modifier` | `card:card_id` | `wake_card(card_id)` | — |
-| `crm_card_contact_link` | `modifier` ; `aussi` : `contacts:consulter` | `card:card_id` ; `autres` : `contact:contact_id` | `POST card_contacts` | rôle libre, facultatif |
-| `crm_card_contact_unlink` | `modifier` ; `aussi` : `contacts:consulter` | `card:card_id` ; `autres` : `contact:contact_id` | `DELETE card_contacts` | zéro ligne rendue est un refus, jamais un succès |
-| `crm_card_activity_update` | `modifier` | `activity:activity_id` (genre nouveau : `card_activities.workspace_id`) | `PATCH card_activities`, puis les participants par différence | l'auteur seul, comme à l'écran ; aucun outil de retrait (décision 648) |
-| `crm_card_trash` | `supprimer`, `destructiveHint` | `card:card_id` | `PATCH cards set deleted_at` — le geste de la fiche (`CRM-077`) | l'affaire part à la corbeille, d'où un administrateur la restaure ; rien n'est purgé |
+| `crm_card_create` | `create` | `channel:channel_id` | `creer_affaire(p_channel, p_titre)` | l'affaire naît à l'étape initiale ; rend son identifiant et sa fiche résumée |
+| `crm_card_comment_add` | `create` | `card:card_id` | `POST card_comments` | texte brut, 10 000 caractères au plus ; aucune mention |
+| `crm_card_activity_add` | `create` | `card:card_id` | `POST card_activities`, puis un `POST card_activity_participants` par participant | `CRM-067` T4 ; mêmes règles qu'à l'écran — date jamais future, durée 1 à 1440 ; un participant refusé n'annule pas l'activité, l'issue le compte |
+| `crm_card_update` | `update` | `card:card_id` | `PATCH cards` (titre, description) puis, depuis `CRM-111` T2.3.2, `PATCH card_placements` sur le rattachement de l'affaire (montant, probabilité, prochaine action et échéance, responsable) — deux écritures, chacune jugée par sa règle ; `card_field_values` en `upsert` sur `(card_id, field_id)` pour les réponses au formulaire | seuls les champs donnés sont écrits ; le responsable est **nommé** parmi les membres de l'espace, une réponse est désignée par la **clé** de son champ dans le workflow de l'affaire |
+| `crm_card_move` | `update`, `destructiveHint` | `card:card_id` | `move_card(card_id, to_step_id, comment)` | l'étape d'arrivée est **nommée**, résolue dans le workflow de l'affaire ; refus traduits : transition non déclarée, motif exigé, champs exigés manquants (nommés par leur libellé) |
+| `crm_card_move_to_channel` | `update`, `destructiveHint` | `card:card_id` ; `autres` : `channel:to_channel_id` | `move_card_to_channel(card_id, to_channel_id, to_step_id, discard_field_values)` | sur un changement de workflow, l'étape d'arrivée doit être nommée et la perte des réponses **acceptée** (`discard_field_values`), sinon le refus dit combien seraient perdues |
+| `crm_card_snooze` | `update` | `card:card_id` | `snooze_card(card_id, until)` | — |
+| `crm_card_wake` | `update` | `card:card_id` | `wake_card(card_id)` | — |
+| `crm_card_contact_link` | `update` ; `aussi` : `contacts:consulter` | `card:card_id` ; `autres` : `contact:contact_id` | `POST card_contacts` | rôle libre, facultatif |
+| `crm_card_contact_unlink` | `update` ; `aussi` : `contacts:consulter` | `card:card_id` ; `autres` : `contact:contact_id` | `DELETE card_contacts` | zéro ligne rendue est un refus, jamais un succès |
+| `crm_card_activity_update` | `update` | `activity:activity_id` (genre nouveau : `card_activities.workspace_id`) | `PATCH card_activities`, puis les participants par différence | l'auteur seul, comme à l'écran ; aucun outil de retrait (décision 648) |
+| `crm_card_trash` | `delete`, `destructiveHint` | `card:card_id` | `PATCH cards set deleted_at` — le geste de la fiche (`CRM-077`) | l'affaire part à la corbeille, d'où un administrateur la restaure ; rien n'est purgé |
 
 **Les identifiants qui ne sont pas des ancres.** Trois arguments désignent un objet sans être résolus par la politique,
 parce que l'objet est **jugé dans l'affaire** par la base ou par l'outil :
@@ -703,24 +703,24 @@ et sa timeline nomme la personne.
 
 ### 9.2 quater Tranche `structure` et recherche — `CRM-104` T1 (liste fixée, **validée le 2026-10-24**, décision 656)
 
-Décision 652 : elle suit la tranche `affaires`. **Douze outils**, qui lisent et écrivent ce que l'arborescence et la
+Décision 652 : elle suit la tranche `cards`. **Douze outils**, qui lisent et écrivent ce que l'arborescence et la
 palette de recherche de la webapp lisent et écrivent (`administration-arborescence.ts`, `recherche.ts`). Les écritures
 sont réservées par la base à qui administre l'espace ; l'outil traduit son refus.
 
 | Outil | Action | Ancre (et `autres`) | Ce qu'il appelle | Remarques |
 |---|---|---|---|---|
-| `crm_search` | référence | — | `recherche_globale(p_terme, p_limite)` | chaque ligne n'est rendue que si la matrice ouvre `consulter` sur la famille de son objet **dans son espace** : affaire et commentaire → `affaires`, contact et organisation → `contacts`, message → `messagerie` |
-| `crm_track_list` | `consulter` | `workspace:workspace` | `tracks` | nom, slug, description, couleur, icône, rang, archivé ; les tracks à la corbeille n'y sont pas |
-| `crm_track_get` | `consulter` | `track:track_id` | `tracks`, `channels` | le track et ses channels, avec leur workflow nommé et `can_write` (`ecriture_permise`, `CRM-093`) |
-| `crm_channel_list` | `consulter` | `workspace:workspace` ; `autres` : `track:track_id`, **facultative** | `channels` | par track au besoin |
-| `crm_channel_get` | `consulter` | `channel:channel_id` | `channels`, `workflows` | description, workflow nommé, `can_write`, nombre d'affaires actives |
-| `crm_workflow_get` | `consulter` | `workflow:workflow_id` (genre nouveau : `workflows.workspace_id`) | `workflows`, `workflow_steps`, `workflow_transitions`, `form_fields`, `workflow_transition_required_fields` | les étapes dans l'ordre (initiale, probabilité, seuil de relance), les transitions déclarées (motif exigé, champs exigés **par libellé**), les champs du formulaire |
-| `crm_track_create` | `ajouter` | `workspace:workspace` | `POST tracks` | nom, slug, couleur, icône, description |
-| `crm_channel_create` | `ajouter` | `track:track_id` ; `autres` : `workflow:workflow_id` | `POST channels` | le workflow est obligatoire (`CRM-033`) |
-| `crm_track_update` | `modifier` | `track:track_id` | `PATCH tracks` | nom, couleur, icône, description — **jamais le slug**, l'adresse du track (`administration-arborescence.ts`) |
-| `crm_channel_update` | `modifier` | `channel:channel_id` | `PATCH channels` | nom, description — **jamais le workflow** : le changer passe par `change_channel_workflow` et le remappage des affaires (`CRM-019`), un geste d'écran |
-| `crm_track_trash` | `supprimer`, `destructiveHint` | `track:track_id` | `PATCH tracks set deleted_at` | le geste de l'arborescence (`CRM-077`) ; restaurable par un administrateur |
-| `crm_channel_trash` | `supprimer`, `destructiveHint` | `channel:channel_id` | `PATCH channels set deleted_at` | idem |
+| `crm_search` | référence | — | `recherche_globale(p_terme, p_limite)` | chaque ligne n'est rendue que si la matrice ouvre `read` sur la famille de son objet **dans son espace** : affaire et commentaire → `cards`, contact et organisation → `contacts`, message → `mail` |
+| `crm_track_list` | `read` | `workspace:workspace` | `tracks` | nom, slug, description, couleur, icône, rang, archivé ; les tracks à la corbeille n'y sont pas |
+| `crm_track_get` | `read` | `track:track_id` | `tracks`, `channels` | le track et ses channels, avec leur workflow nommé et `can_write` (`ecriture_permise`, `CRM-093`) |
+| `crm_channel_list` | `read` | `workspace:workspace` ; `autres` : `track:track_id`, **facultative** | `channels` | par track au besoin |
+| `crm_channel_get` | `read` | `channel:channel_id` | `channels`, `workflows` | description, workflow nommé, `can_write`, nombre d'affaires actives |
+| `crm_workflow_get` | `read` | `workflow:workflow_id` (genre nouveau : `workflows.workspace_id`) | `workflows`, `workflow_steps`, `workflow_transitions`, `form_fields`, `workflow_transition_required_fields` | les étapes dans l'ordre (initiale, probabilité, seuil de relance), les transitions déclarées (motif exigé, champs exigés **par libellé**), les champs du formulaire |
+| `crm_track_create` | `create` | `workspace:workspace` | `POST tracks` | nom, slug, couleur, icône, description |
+| `crm_channel_create` | `create` | `track:track_id` ; `autres` : `workflow:workflow_id` | `POST channels` | le workflow est obligatoire (`CRM-033`) |
+| `crm_track_update` | `update` | `track:track_id` | `PATCH tracks` | nom, couleur, icône, description — **jamais le slug**, l'adresse du track (`administration-arborescence.ts`) |
+| `crm_channel_update` | `update` | `channel:channel_id` | `PATCH channels` | nom, description — **jamais le workflow** : le changer passe par `change_channel_workflow` et le remappage des affaires (`CRM-019`), un geste d'écran |
+| `crm_track_trash` | `delete`, `destructiveHint` | `track:track_id` | `PATCH tracks set deleted_at` | le geste de l'arborescence (`CRM-077`) ; restaurable par un administrateur |
+| `crm_channel_trash` | `delete`, `destructiveHint` | `channel:channel_id` | `PATCH channels set deleted_at` | idem |
 
 **Ce que la tranche ne fait pas.** Ni archiver ni réordonner un track ou un channel ; ni éditer un workflow, ni le
 publier, ni le restaurer ; ni le catalogue des nœuds. *Révisé par `CRM-134` (décision 871) : archiver et désarchiver un
@@ -740,16 +740,16 @@ nouvelle `organizations` de `CRM-114`, avec leur création et leur modification 
 
 | Outil | Action | Ancre (et `autres`) | Ce qu'il appelle | Remarques |
 |---|---|---|---|---|
-| `crm_contact_list` | `consulter` | `workspace:workspace` ; `autres` : `organisation:organization_id`, **facultative** | `contacts` | par nom, adresse ou fonction (`query`), par organisation ; paginé ; l'organisation de chaque contact nommée |
-| `crm_contact_get` | `consulter` | `contact:contact_id` | `contacts`, `card_contacts` | la fiche, son organisation nommée, et les affaires auxquelles il est lié, avec son rôle dans chacune |
-| `crm_contact_create` | `ajouter` | `workspace:workspace` ; `autres` : `organisation:organization_id`, **facultative** | `POST contacts` | nom obligatoire ; fonction, adresse, téléphone, organisation existante facultatifs |
-| `crm_contact_update` | `modifier` | `contact:contact_id` ; `autres` : `organisation:organization_id`, **facultative** | `PATCH contacts` | seuls les champs donnés ; une chaîne vide efface un champ facultatif ; `detach_organization` retire l'organisation |
+| `crm_contact_list` | `read` | `workspace:workspace` ; `autres` : `organisation:organization_id`, **facultative** | `contacts` | par nom, adresse ou fonction (`query`), par organisation ; paginé ; l'organisation de chaque contact nommée |
+| `crm_contact_get` | `read` | `contact:contact_id` | `contacts`, `card_contacts` | la fiche, son organisation nommée, et les affaires auxquelles il est lié, avec son rôle dans chacune |
+| `crm_contact_create` | `create` | `workspace:workspace` ; `autres` : `organisation:organization_id`, **facultative** | `POST contacts` | nom obligatoire ; fonction, adresse, téléphone, organisation existante facultatifs |
+| `crm_contact_update` | `update` | `contact:contact_id` ; `autres` : `organisation:organization_id`, **facultative** | `PATCH contacts` | seuls les champs donnés ; une chaîne vide efface un champ facultatif ; `detach_organization` retire l'organisation |
 
 **Ce que la tranche ne fait pas, et pourquoi.**
 - **Aucun outil de suppression d'un contact.** Le CRM ne sait que le **détruire**, ses rattachements avec lui, et
   « supprimer » ne veut jamais dire purger (§6.1, arbitrage A4). Le geste reste celui de la fiche du contact.
 - **Les organisations** — les lire, les créer, les modifier — sont la famille `organizations` de `CRM-114`.
-- **Le rôle d'un contact dans une affaire** se pose avec `crm_card_contact_link` (`affaires`).
+- **Le rôle d'un contact dans une affaire** se pose avec `crm_card_contact_link` (`cards`).
 
 **Preuves** (§13) : pour chaque outil, contre la vraie base et un vrai client MCP — succès, refus par la matrice, refus
 par le CRM malgré la matrice ouverte (la lectrice qui crée un contact), journal écrit ; et **E2E** : un contact créé par
@@ -762,10 +762,10 @@ sous le jeton de la personne. **Aucun outil de suppression** (décision 660).
 
 | Outil | Action | Ancre | Ce qu'il appelle | Remarques |
 |---|---|---|---|---|
-| `crm_organization_list` | `consulter` | `workspace:workspace` | `organizations`, compte embarqué `contacts(count)` | par nom ou domaine (`query`) ; par nom ; paginé ; le nombre de contacts de chacune |
-| `crm_organization_get` | `consulter` | `organisation:organization_id` | `organizations`, `contacts` | la fiche, et ses contacts (nom, fonction, adresse, téléphone) |
-| `crm_organization_create` | `ajouter` | `workspace:workspace` | `POST organizations` | nom obligatoire ; domaine (mis en minuscules, comme l'écran) et site web facultatifs |
-| `crm_organization_update` | `modifier` | `organisation:organization_id` | `PATCH organizations` | seuls les champs donnés ; une chaîne vide efface le domaine ou le site web |
+| `crm_organization_list` | `read` | `workspace:workspace` | `organizations`, compte embarqué `contacts(count)` | par nom ou domaine (`query`) ; par nom ; paginé ; le nombre de contacts de chacune |
+| `crm_organization_get` | `read` | `organisation:organization_id` | `organizations`, `contacts` | la fiche, et ses contacts (nom, fonction, adresse, téléphone) |
+| `crm_organization_create` | `create` | `workspace:workspace` | `POST organizations` | nom obligatoire ; domaine (mis en minuscules, comme l'écran) et site web facultatifs |
+| `crm_organization_update` | `update` | `organisation:organization_id` | `PATCH organizations` | seuls les champs donnés ; une chaîne vide efface le domaine ou le site web |
 
 **Refus nommés** : `domain_taken` (`23505`, le domaine est unique dans l'espace) ; la contrainte de forme nommée
 (`organizations_name_check`, `organizations_domain_check`, `organizations_website_check`) ; le reste comme partout.
@@ -786,21 +786,21 @@ l'onglet « Organisations ».
 ### 9.2 septies Famille `budgets` — `CRM-104` T4 (liste fixée, **validée le 2026-10-24**, décisions 668 et 669)
 
 **Neuf outils** : les lectures des budgets et des coûts, et les **lignes de coût d'une affaire**, en miroir de la famille
-`recettes` (§9.2 et `docs/SPEC-recettes.md` §7). Les mêmes tables que la webapp (`budgets.ts`, `couts-ecrans.ts`,
+`revenues` (§9.2 et `docs/SPEC-recettes.md` §7). Les mêmes tables que la webapp (`budgets.ts`, `couts-ecrans.ts`,
 `card-costs.ts`, `reels-ligne.ts`, `couts-a-saisir.ts`), sous le jeton de la personne ; la base tient le réel dérivé, la
 ligne soldée figée, le rattachement à un budget ou une occurrence clôturés, et la garde d'écriture de l'affaire.
 
 | Outil | Action | Ancre (et `autres`) | Ce qu'il appelle | Remarques |
 |---|---|---|---|---|
-| `crm_budget_list` | `consulter` | `workspace:workspace` ; `autres` : `track:track_id`, **facultative** | `budgets`, `card_costs` | les budgets des tracks lisibles : nom, devise, récurrent, enveloppe, clôturé, seuil d'ancienneté ; prévu et réel cumulés des lignes lisibles, par budget ; `include_closed` |
-| `crm_budget_get` | `consulter` | `budget:budget_id` | `budgets`, `budget_occurrences`, `card_costs` | le budget, ses occurrences (période, enveloppe, clôturée) et ses lignes, chacune avec son affaire ; prévu, réel et lignes sans réel par occurrence |
-| `crm_card_cost_list` | `consulter` | `card:card_id` | `card_costs`, `card_cost_actuals` | les lignes de coût d'une affaire : libellé, prévu, réel (somme des réels), soldée, budget et occurrence nommés, et chaque réel |
-| `crm_costs_to_enter` | `consulter` | `workspace:workspace` ; `autres` : `track:track_id`, **facultative** | `card_costs` (`reel_saisissable`) | l'onglet « À saisir » : lignes non soldées, plus anciennes d'abord ; `you_can_enter` ; paginé |
-| `crm_card_cost_add` | `ajouter` | `card:card_id` ; `autres` : `budget:budget_id` | `POST card_costs` | libellé, prévu, budget ; occurrence exigée si le budget est récurrent, refusée sinon (la base le dit) |
-| `crm_card_cost_actual_add` | `ajouter` | `cost:cost_id` | `POST card_cost_actuals` | montant, date (aujourd'hui par défaut), libellé ; refusé sur une ligne soldée |
-| `crm_card_cost_update` | `modifier` | `cost:cost_id` ; `autres` : `budget:budget_id`, **facultative** | `PATCH card_costs` | libellé, prévu, budget et occurrence ; seuls les champs donnés ; le réel n'est pas écrivable |
-| `crm_card_cost_actual_update` | `modifier` | `cost_actual:cost_actual_id` | `PATCH card_cost_actuals` | montant, date, libellé ; refusé sur une ligne soldée |
-| `crm_card_cost_settle` | `modifier` | `cost:cost_id` | `PATCH card_costs` (`settled_at`) | solder (sans réel, la ligne vaut 0) ou rouvrir |
+| `crm_budget_list` | `read` | `workspace:workspace` ; `autres` : `track:track_id`, **facultative** | `budgets`, `card_costs` | les budgets des tracks lisibles : nom, devise, récurrent, enveloppe, clôturé, seuil d'ancienneté ; prévu et réel cumulés des lignes lisibles, par budget ; `include_closed` |
+| `crm_budget_get` | `read` | `budget:budget_id` | `budgets`, `budget_occurrences`, `card_costs` | le budget, ses occurrences (période, enveloppe, clôturée) et ses lignes, chacune avec son affaire ; prévu, réel et lignes sans réel par occurrence |
+| `crm_card_cost_list` | `read` | `card:card_id` | `card_costs`, `card_cost_actuals` | les lignes de coût d'une affaire : libellé, prévu, réel (somme des réels), soldée, budget et occurrence nommés, et chaque réel |
+| `crm_costs_to_enter` | `read` | `workspace:workspace` ; `autres` : `track:track_id`, **facultative** | `card_costs` (`reel_saisissable`) | l'onglet « À saisir » : lignes non soldées, plus anciennes d'abord ; `you_can_enter` ; paginé |
+| `crm_card_cost_add` | `create` | `card:card_id` ; `autres` : `budget:budget_id` | `POST card_costs` | libellé, prévu, budget ; occurrence exigée si le budget est récurrent, refusée sinon (la base le dit) |
+| `crm_card_cost_actual_add` | `create` | `cost:cost_id` | `POST card_cost_actuals` | montant, date (aujourd'hui par défaut), libellé ; refusé sur une ligne soldée |
+| `crm_card_cost_update` | `update` | `cost:cost_id` ; `autres` : `budget:budget_id`, **facultative** | `PATCH card_costs` | libellé, prévu, budget et occurrence ; seuls les champs donnés ; le réel n'est pas écrivable |
+| `crm_card_cost_actual_update` | `update` | `cost_actual:cost_actual_id` | `PATCH card_cost_actuals` | montant, date, libellé ; refusé sur une ligne soldée |
+| `crm_card_cost_settle` | `update` | `cost:cost_id` | `PATCH card_costs` (`settled_at`) | solder (sans réel, la ligne vaut 0) ou rouvrir |
 
 **Trois genres d'ancre nouveaux** : `cost` (`card_costs`, résolu jusqu'à l'espace par son affaire) et `cost_actual`
 (`card_cost_actuals`, par sa ligne puis son affaire), comme `revenue` et `revenue_actual` ; et `occurrence`
@@ -823,7 +823,7 @@ exigée, interdite ou d'un autre budget, et le rattachement à un budget ou une 
 par le CRM malgré la matrice ouverte (la lectrice qui ajoute une ligne), journal écrit ; et **E2E** : une ligne de coût
 ajoutée par le connecteur paraît dans la section « Coûts » de la fiche de l'affaire.
 
-### 9.2 octies Famille `temps` — `CRM-104` T5 (liste fixée, **validée le 2026-10-24**, décisions 671 et 672)
+### 9.2 octies Famille `time` — `CRM-104` T5 (liste fixée, **validée le 2026-10-24**, décisions 671 et 672)
 
 **Trois outils** : lire ses saisies de temps et le rapport valorisé, et **poser une case de la grille** — les mêmes tables et
 la même fonction que la webapp (`saisie-temps.ts`, `rapport-temps.ts`), sous le jeton de la personne. La base tient le
@@ -833,9 +833,9 @@ l'espace pour un autre, sur une cible que cette personne peut lire.
 
 | Outil | Action | Ancre (et `autres`) | Ce qu'il appelle | Remarques |
 |---|---|---|---|---|
-| `crm_time_entry_list` | `consulter` | `workspace:workspace` ; `autres` : `track:track_id`, `channel:channel_id`, `card:card_id`, **facultatives** | `saisies_temps` | une période (`date_from`, `date_to`, 93 jours au plus) ; vos saisies par défaut, celles d'une personne **nommée**, ou de tout l'espace (`everyone`) — la RLS ne rend que les siennes à qui n'administre pas ; chaque saisie avec sa cible nommée ; total en minutes |
-| `crm_time_report` | `consulter` | `workspace:workspace` ; `autres` : `track:track_id`, `card:card_id`, **facultatives** | `public.temps_valorise` | minutes et coût valorisé par personne et cible sur la période, ramenés aux tracks de l'espace ; montants par devise, jamais additionnés entre devises ; les minutes sans taux comptées à part ; chaque ligne porte `shared` — une saisie sur une affaire à plusieurs rattachements lisibles paraît sous chacun, et les totaux ne la comptent qu'une fois (`CRM-111` T4.1, décision 814) |
-| `crm_time_entry_set` | `modifier` | `workspace:workspace` ; `autres` : `track:track_id`, `channel:channel_id`, `card:card_id`, **facultatives** (exactement une) | `saisies_temps` (`POST`, `PATCH` ou `DELETE` de la case) | les minutes d'une personne (vous par défaut, ou nommée), un jour, sur une cible ; la case existante est remplacée ; **0 vide la case**, comme l'écran (décision 671) |
+| `crm_time_entry_list` | `read` | `workspace:workspace` ; `autres` : `track:track_id`, `channel:channel_id`, `card:card_id`, **facultatives** | `saisies_temps` | une période (`date_from`, `date_to`, 93 jours au plus) ; vos saisies par défaut, celles d'une personne **nommée**, ou de tout l'espace (`everyone`) — la RLS ne rend que les siennes à qui n'administre pas ; chaque saisie avec sa cible nommée ; total en minutes |
+| `crm_time_report` | `read` | `workspace:workspace` ; `autres` : `track:track_id`, `card:card_id`, **facultatives** | `public.temps_valorise` | minutes et coût valorisé par personne et cible sur la période, ramenés aux tracks de l'espace ; montants par devise, jamais additionnés entre devises ; les minutes sans taux comptées à part ; chaque ligne porte `shared` — une saisie sur une affaire à plusieurs rattachements lisibles paraît sous chacun, et les totaux ne la comptent qu'une fois (`CRM-111` T4.1, décision 814) |
+| `crm_time_entry_set` | `update` | `workspace:workspace` ; `autres` : `track:track_id`, `channel:channel_id`, `card:card_id`, **facultatives** (exactement une) | `saisies_temps` (`POST`, `PATCH` ou `DELETE` de la case) | les minutes d'une personne (vous par défaut, ou nommée), un jour, sur une cible ; la case existante est remplacée ; **0 vide la case**, comme l'écran (décision 671) |
 
 **La personne est nommée, jamais désignée par un identifiant** : le moteur exige que tout identifiant passé à un outil
 soit une ancre (§6.2), et il n'existe pas d'ancre « profil ». Le nom est résolu parmi les membres de l'espace, comme le
@@ -846,13 +846,13 @@ responsable de `crm_card_update` ; un nom ambigu ou inconnu est refusé.
 
 **Ce que la tranche ne fait pas, et pourquoi.**
 - **Le coût du personnel** — les versions de taux — reste un geste de l'écran, réservé aux administrateurs.
-- **Aucun outil de suppression** distinct : vider une case est le geste de la grille, rangé sous `modifier` (décision 671).
+- **Aucun outil de suppression** distinct : vider une case est le geste de la grille, rangé sous `update` (décision 671).
 
 **Preuves** (§13) : pour chaque outil, contre la vraie base et un vrai client MCP — succès, refus par la matrice, refus
 par le CRM malgré la matrice ouverte (la saisie d'une personne qu'on n'administre pas, le plafond), journal écrit ; et
 **E2E** : du temps posé par le connecteur paraît dans la bande « Votre semaine » de la fiche de l'affaire.
 
-### 9.2 nonies Famille `objectifs` — `CRM-104` T6 (liste fixée, **validée le 2026-10-24**, décisions 673 et 674)
+### 9.2 nonies Famille `goals` — `CRM-104` T6 (liste fixée, **validée le 2026-10-24**, décisions 673 et 674)
 
 **Six outils**, ceux du catalogue (§9.2) : lire les canevas d'objectifs, et les composer sans jamais rien détruire. Les
 mêmes tables que la webapp (`objectifs.ts`, `objectifs-ecriture.ts`) : `goal_boards`, `goal_blocks`, `goal_links`, sous
@@ -861,12 +861,12 @@ manuel** (`fill_percent`, `docs/SPEC-goals.md` §1) : le connecteur l'écrit, il
 
 | Outil | Action | Ancre (et `autres`) | Ce qu'il appelle | Remarques |
 |---|---|---|---|---|
-| `crm_goal_board_list` | `consulter` | `workspace:workspace` | `goal_boards` | les tableaux de l'espace, par position ; les archivés avec `include_archived` |
-| `crm_goal_board_get` | `consulter` | `board:board_id` | `goal_boards`, `goal_blocks`, `goal_links` | le tableau, `can_write` ; ses blocs **en texte** — titre, texte, avancement, channel lié nommé — dans l'ordre de lecture du canevas (haut en bas, gauche à droite) ; ses flèches entre blocs, avec leur sens |
-| `crm_goal_block_add` | `ajouter` | `board:board_id` ; `autres` : `channel:channel_id`, **facultative** | `POST goal_blocks` | titre, texte, avancement (0 à 100), channel lié ; **placé automatiquement** à droite du bloc le plus à droite, à la taille d'un bloc neuf de l'écran |
-| `crm_goal_link_add` | `ajouter` | `board:board_id` ; `autres` : `block:source_block_id`, `block:target_block_id` | `POST goal_links` | une flèche entre deux blocs du tableau ; sens `forward`, `backward` ou `both` ; libellé facultatif ; un doublon est refusé (`23505`) |
-| `crm_goal_block_update` | `modifier` | `block:block_id` ; `autres` : `channel:channel_id`, **facultative** | `PATCH goal_blocks` | titre, texte (chaîne vide qui efface), avancement, channel lié ou détaché ; **jamais la géométrie** — déplacer ou redimensionner reste un geste de l'écran |
-| `crm_goal_board_archive` | `supprimer` | `board:board_id` | `PATCH goal_boards` (`archived_at`) | archive le tableau, ou le désarchive (`archived=false`) ; c'est le « supprimer » du §6.1, jamais une purge |
+| `crm_goal_board_list` | `read` | `workspace:workspace` | `goal_boards` | les tableaux de l'espace, par position ; les archivés avec `include_archived` |
+| `crm_goal_board_get` | `read` | `board:board_id` | `goal_boards`, `goal_blocks`, `goal_links` | le tableau, `can_write` ; ses blocs **en texte** — titre, texte, avancement, channel lié nommé — dans l'ordre de lecture du canevas (haut en bas, gauche à droite) ; ses flèches entre blocs, avec leur sens |
+| `crm_goal_block_add` | `create` | `board:board_id` ; `autres` : `channel:channel_id`, **facultative** | `POST goal_blocks` | titre, texte, avancement (0 à 100), channel lié ; **placé automatiquement** à droite du bloc le plus à droite, à la taille d'un bloc neuf de l'écran |
+| `crm_goal_link_add` | `create` | `board:board_id` ; `autres` : `block:source_block_id`, `block:target_block_id` | `POST goal_links` | une flèche entre deux blocs du tableau ; sens `forward`, `backward` ou `both` ; libellé facultatif ; un doublon est refusé (`23505`) |
+| `crm_goal_block_update` | `update` | `block:block_id` ; `autres` : `channel:channel_id`, **facultative** | `PATCH goal_blocks` | titre, texte (chaîne vide qui efface), avancement, channel lié ou détaché ; **jamais la géométrie** — déplacer ou redimensionner reste un geste de l'écran |
+| `crm_goal_board_archive` | `delete` | `board:board_id` | `PATCH goal_boards` (`archived_at`) | archive le tableau, ou le désarchive (`archived=false`) ; c'est le « supprimer » du §6.1, jamais une purge |
 
 **Un genre d'ancre nouveau** : `block` (`goal_blocks`, résolu jusqu'à l'espace par son tableau). `board` existe déjà.
 
@@ -879,13 +879,13 @@ manuel** (`fill_percent`, `docs/SPEC-goals.md` §1) : le connecteur l'écrit, il
 par le CRM malgré la matrice ouverte (la lectrice qui ajoute un bloc), journal écrit ; et **E2E** : un bloc ajouté par le
 connecteur paraît sur le canevas, avec son avancement.
 
-### 9.2 decies Famille `messagerie` — `CRM-104` T7 (liste fixée, **validée par la session le 2026-10-24**, décision 684, **confirmée par le responsable**, décision 706 ; périmètre arbitré par la décision 676)
+### 9.2 decies Famille `mail` — `CRM-104` T7 (liste fixée, **validée par la session le 2026-10-24**, décision 684, **confirmée par le responsable**, décision 706 ; périmètre arbitré par la décision 676)
 
 > **Révisée par `CRM-128`** (décision 829, `docs/SPEC-mails-prepares.md` §5 ; *écrit le 2026-11-03, avant le code*) :
 > **le connecteur n'envoie plus**. `crm_mail_send` est retiré du catalogue, sans alias ; `crm_mail_prepare` écrit un
 > mail préparé que seule la personne relit et envoie depuis l'interface web, `crm_mail_draft_list` liste ses mails
-> préparés en attente, `crm_mail_draft_discard` en écarte un (genre d'ancre `draft`). Même famille, actions `ajouter`,
-> `consulter` et `supprimer`, aucune case nouvelle. La base refuse tout envoi direct sous le jeton du connecteur
+> préparés en attente, `crm_mail_draft_discard` en écarte un (genre d'ancre `draft`). Même famille, actions `create`,
+> `read` et `delete`, aucune case nouvelle. La base refuse tout envoi direct sous le jeton du connecteur
 > (`review_required`). **Écrit en développement par `CRM-128` T3 le 2026-11-03** : ce qui suit décrit l'état livré par
 > `CRM-104` T7, en vigueur en production jusqu'à la livraison de `CRM-128` ; partout où il dit « envoyer », lire
 > « préparer » (`prepare_email` au lieu de `queue_outbound_email`, sans `destructiveHint`).
@@ -896,9 +896,9 @@ le droit d'emprunter l'identité d'expédition, la signature, le quota et le jou
 
 | Outil | Action | Ancre (et `autres`) | Ce qu'il appelle | Remarques |
 |---|---|---|---|---|
-| `crm_card_mail_list` | `consulter` | `card:card_id` | `mail_messages` | les messages classés dans l'affaire, du plus ancien au plus récent : sens, date, expéditeur, destinataires, objet, un extrait du texte ; paginé ; **jamais les pièces jointes** |
-| `crm_mail_get` | `consulter` | `message:message_id` | `mail_messages` | un message : en-têtes et **texte** (`body_text`) ; ni le HTML ni les pièces jointes |
-| `crm_mail_send` | `ajouter` (`destructiveHint` ; `aussi` : `affaires:consulter`) | `card:card_id` ; `autres` : `message:in_reply_to_message_id`, **facultative** | `public.queue_outbound_email` | destinataires, copie, objet, texte ; l'identité d'expédition **désignée par son adresse** parmi celles que la personne peut emprunter (la sienne, ou celle du service pour un administrateur) ; en réponse éventuelle à un message de l'affaire |
+| `crm_card_mail_list` | `read` | `card:card_id` | `mail_messages` | les messages classés dans l'affaire, du plus ancien au plus récent : sens, date, expéditeur, destinataires, objet, un extrait du texte ; paginé ; **jamais les pièces jointes** |
+| `crm_mail_get` | `read` | `message:message_id` | `mail_messages` | un message : en-têtes et **texte** (`body_text`) ; ni le HTML ni les pièces jointes |
+| `crm_mail_send` | `create` (`destructiveHint` ; `aussi` : `cards:read`) | `card:card_id` ; `autres` : `message:in_reply_to_message_id`, **facultative** | `public.queue_outbound_email` | destinataires, copie, objet, texte ; l'identité d'expédition **désignée par son adresse** parmi celles que la personne peut emprunter (la sienne, ou celle du service pour un administrateur) ; en réponse éventuelle à un message de l'affaire |
 
 **Un genre d'ancre nouveau** : `message` (`mail_messages`, qui porte son espace). L'identité d'expédition est désignée
 par son adresse et non par un identifiant : le moteur exige que tout identifiant soit une ancre (§6.2), et l'adresse est
@@ -914,15 +914,15 @@ adresses possibles.
 
 **L'état lu, ajouté par `CRM-057` tranche 2** (décision 708, M1 B ; `docs/SPEC-mail-subsystem.md` §18 bis.5) :
 `crm_card_mail_list` et `crm_mail_get` rendent `read`, l'état de la personne que le connecteur représente. Aucun outil ne
-marque, et lire par le connecteur ne marque pas. Même action `consulter`, aucune case nouvelle.
+marque, et lire par le connecteur ne marque pas. Même action `read`, aucune case nouvelle.
 
 **La copie cachée, ajoutée par `CRM-058` tranche 2** (décision 708, M2 B ; `docs/SPEC-mail-subsystem.md` §19 bis.2
 point 9) : `crm_mail_send` prend `bcc` (cinquante adresses au plus), transmis en `p_bcc` ; remise par l'enveloppe, jamais
-montrée aux destinataires. Même action `ajouter`, aucune case nouvelle.
+montrée aux destinataires. Même action `create`, aucune case nouvelle.
 
 **Les pièces jointes lues, ajoutées par `CRM-074` T4** (décisions 788 et 789 ; `docs/SPEC-pieces-jointes.md` §6) — elles
 **révisent** la ligne « ni lues ni envoyées » ci-dessous, pour la lecture seulement. Même famille, même action
-`consulter`, **aucune case nouvelle** :
+`read`, **aucune case nouvelle** :
 - `crm_card_mail_list` et `crm_mail_get` remplacent `attachment_count` par **`attachments`** : pour chaque pièce, par nom,
   `id`, `filename`, `mime_type`, `size_bytes` et `status` (`available` pour une pièce saine, `scanning`, `infected`,
   `not_scanned`) ; jamais le contenu ni le chemin de stockage ;
@@ -986,7 +986,7 @@ ci-dessus est inchangée :
     sans la casse. **Absente**, elle vaut l'identité **par défaut** de la personne, à défaut l'unique identité possible ;
     s'il y en a plusieurs sans défaut, l'appel est refusé en nommant les adresses possibles, et s'il n'y en a aucune, en
     le disant. *Révision de la décision 684 par la décision 805* : le défaut n'est pas un choix implicite, c'est le
-    choix explicite de la personne, fait dans les réglages. Famille `messagerie`, action `ajouter` : aucune famille ni
+    choix explicite de la personne, fait dans les réglages. Famille `mail`, action `create` : aucune famille ni
     case nouvelle.
   - **Une réponse** désigne un message **classé dans cette affaire** : un message lisible d'une autre affaire, ou non
     classé, est refusé (`reply_outside_card`) avant l'appel — la fonction ne le vérifie pas, l'écran ne le propose pas.
@@ -1031,35 +1031,35 @@ de `CRM-068` T3b ; il est marqué *après T1.b* ou *après `CRM-068` T3b* ci-des
 
 | Outil | Action | Ancre (et `autres`) | Ce qu'il appelle | Remarques |
 |---|---|---|---|---|
-| `crm_workflow_list` | `consulter` | `workspace:workspace` | `workflows` | nom, portée, track, défaut, archivé, workflow d'origine d'une copie ; les archivés sur demande |
-| `crm_workflow_create` | `ajouter` | `workspace:workspace` ; `autres` : `track:track_id`, facultative | `POST workflows` | `creerWorkflow` : nom (`trim`), portée `global` ou `track`, `track_id` forcé à nul sous `global` ; `is_default` jamais envoyé. Un workflow naît **sans étape** : c'est un brouillon (§3.5) |
-| `crm_workflow_starter_create` | `ajouter` | `workspace:workspace` | `creer_workflow_de_depart(p_workspace)` | le geste « workflow de départ » (`CRM-094`) |
-| `crm_workflow_step_add` | `ajouter` | `workflow:workflow_id` ; `autres` : `node:node_id` | `POST workflow_steps` | `ajouterEtape` : position en fin (trigger) ; surcharges facultatives (libellé, probabilité, seuil de relance) |
-| `crm_workflow_transition_add` | `ajouter` | `workflow:workflow_id` ; `autres` : `step:from_step_id`, `step:to_step_id` | `POST workflow_transitions` | `declarerTransition` : libellé, motif exigé |
-| `crm_workflow_update` | `modifier` | `workflow:workflow_id` | `PATCH workflows` | **après T1.b** : le nom (`PATCH workflows`), et la désignation par défaut par la fonction atomique `set_default_workflow` (décision 758) |
-| `crm_workflow_step_update` | `modifier` | `step:step_id` | `PATCH workflow_steps` | `surchargerEtape` : libellé, probabilité, seuil ; `null` rend la valeur du catalogue (§2.5 : `0` n'est pas `null`). `is_initial: true` suit `designerEtapeInitiale` : l'ancienne initiale retirée, puis la nouvelle posée |
-| `crm_workflow_step_move` | `modifier` | `step:step_id` ; `autres` : `step:after_step_id`, facultative | `PATCH workflow_steps set position` | une écriture, la position entre les deux voisines (`calculerDeplacement`) ; sans `after_step_id`, en tête |
-| `crm_workflow_transition_update` | `modifier` | `transition:transition_id` | `PATCH workflow_transitions` | `modifierTransition` : libellé, motif exigé ; ni le départ ni l'arrivée |
-| `crm_workflow_step_remove` | `supprimer`, `destructiveHint` | `step:step_id` | `DELETE workflow_steps` | `retirerEtape` ; emporte ses arêtes (§3.4) ; **une étape occupée par une affaire est refusée par la base** ; exception assumée à « `supprimer` = corbeille ou archive » (décision 754) |
-| `crm_workflow_transition_remove` | `supprimer`, `destructiveHint` | `transition:transition_id` | `DELETE workflow_transitions` | `retirerTransition` ; même exception |
-| `crm_workflow_archive` | `supprimer`, `destructiveHint` | `workflow:workflow_id` | `PATCH workflows set archived_at` | **après T1.b**, avec la garde côté serveur qu'elle pose : refusé pour un workflow qu'emploie un channel hors corbeille (`workflow_in_use`) ou pour le workflow par défaut (`workflow_is_default`) ; archive seulement, rétablir reste un geste d'écran (décision 758) |
+| `crm_workflow_list` | `read` | `workspace:workspace` | `workflows` | nom, portée, track, défaut, archivé, workflow d'origine d'une copie ; les archivés sur demande |
+| `crm_workflow_create` | `create` | `workspace:workspace` ; `autres` : `track:track_id`, facultative | `POST workflows` | `creerWorkflow` : nom (`trim`), portée `global` ou `track`, `track_id` forcé à nul sous `global` ; `is_default` jamais envoyé. Un workflow naît **sans étape** : c'est un brouillon (§3.5) |
+| `crm_workflow_starter_create` | `create` | `workspace:workspace` | `creer_workflow_de_depart(p_workspace)` | le geste « workflow de départ » (`CRM-094`) |
+| `crm_workflow_step_add` | `create` | `workflow:workflow_id` ; `autres` : `node:node_id` | `POST workflow_steps` | `ajouterEtape` : position en fin (trigger) ; surcharges facultatives (libellé, probabilité, seuil de relance) |
+| `crm_workflow_transition_add` | `create` | `workflow:workflow_id` ; `autres` : `step:from_step_id`, `step:to_step_id` | `POST workflow_transitions` | `declarerTransition` : libellé, motif exigé |
+| `crm_workflow_update` | `update` | `workflow:workflow_id` | `PATCH workflows` | **après T1.b** : le nom (`PATCH workflows`), et la désignation par défaut par la fonction atomique `set_default_workflow` (décision 758) |
+| `crm_workflow_step_update` | `update` | `step:step_id` | `PATCH workflow_steps` | `surchargerEtape` : libellé, probabilité, seuil ; `null` rend la valeur du catalogue (§2.5 : `0` n'est pas `null`). `is_initial: true` suit `designerEtapeInitiale` : l'ancienne initiale retirée, puis la nouvelle posée |
+| `crm_workflow_step_move` | `update` | `step:step_id` ; `autres` : `step:after_step_id`, facultative | `PATCH workflow_steps set position` | une écriture, la position entre les deux voisines (`calculerDeplacement`) ; sans `after_step_id`, en tête |
+| `crm_workflow_transition_update` | `update` | `transition:transition_id` | `PATCH workflow_transitions` | `modifierTransition` : libellé, motif exigé ; ni le départ ni l'arrivée |
+| `crm_workflow_step_remove` | `delete`, `destructiveHint` | `step:step_id` | `DELETE workflow_steps` | `retirerEtape` ; emporte ses arêtes (§3.4) ; **une étape occupée par une affaire est refusée par la base** ; exception assumée à « `delete` = corbeille ou archive » (décision 754) |
+| `crm_workflow_transition_remove` | `delete`, `destructiveHint` | `transition:transition_id` | `DELETE workflow_transitions` | `retirerTransition` ; même exception |
+| `crm_workflow_archive` | `delete`, `destructiveHint` | `workflow:workflow_id` | `PATCH workflows set archived_at` | **après T1.b**, avec la garde côté serveur qu'elle pose : refusé pour un workflow qu'emploie un channel hors corbeille (`workflow_in_use`) ou pour le workflow par défaut (`workflow_is_default`) ; archive seulement, rétablir reste un geste d'écran (décision 758) |
 
 #### T2.b — le formulaire, la visibilité, les exigences (douze outils)
 
 | Outil | Action | Ancre (et `autres`) | Ce qu'il appelle | Remarques |
 |---|---|---|---|---|
-| `crm_workflow_form_get` | `consulter` | `workflow:workflow_id` | `form_fields`, `form_field_rules`, `workflow_transition_required_fields`, `workflow_step_checklist_items`, `workflow_transition_required_checklist_items` | les champs, archivés compris ; la grille champ × étape (`hidden`, `visible`, `required`, ou le défaut) ; les exigences de chaque transition (champs et points de checklist) ; les points de checklist de chaque étape |
-| `crm_transition_requirement_preview` | `consulter` | `field:field_id` ; `autres` : `step:step_id`, `transition:transition_id`, facultatives | `previsualiser_exigence` | le nombre d'affaires touchées, sur place et à l'entrée (§7 bis.13) — à appeler avant d'exiger un champ |
-| `crm_form_field_add` | `ajouter` | `workflow:workflow_id` | `POST form_fields` | `declarerChamp` : clé, libellé, type (les quinze), options, aide |
-| `crm_form_field_update` | `modifier` | `field:field_id` | `PATCH form_fields` | `modifierChamp` : libellé, aide, options ; **jamais la clé ni le type** |
-| `crm_form_field_move` | `modifier` | `field:field_id` ; `autres` : `field:after_field_id`, facultative | `PATCH form_fields set position` | comme `crm_workflow_step_move` |
-| `crm_form_field_visibility_set` | `modifier` | `field:field_id` ; `autres` : `step:step_id` | `upsert form_field_rules`, ou `DELETE` pour `default` | `reglerVisibilite`, `rendreAuDefaut` : rendre une case au défaut est un réglage |
-| `crm_transition_required_field_set` | `modifier` | `transition:transition_id` ; `autres` : `field:field_id` | `POST` ou `DELETE workflow_transition_required_fields` | `exigerChamp`, `retirerExigence` ; `required` vrai ou faux ; `modifier`, un réglage de la transition (décision 756) |
-| `crm_step_checklist_item_add` | `ajouter` | `step:step_id` | `POST workflow_step_checklist_items` | **après `CRM-068` T3b** |
-| `crm_step_checklist_item_update` | `modifier` | `checklist_item:item_id` | `PATCH workflow_step_checklist_items` | libellé, position ; **après `CRM-068` T3b** |
-| `crm_transition_required_checklist_item_set` | `modifier` | `transition:transition_id` ; `autres` : `checklist_item:item_id` | `POST` ou `DELETE workflow_transition_required_checklist_items` | **après `CRM-068` T3b** |
-| `crm_form_field_archive` | `supprimer`, `destructiveHint` | `field:field_id` | `PATCH form_fields set archived_at` | `archiverChamp` : un champ ne se supprime pas |
-| `crm_step_checklist_item_archive` | `supprimer`, `destructiveHint` | `checklist_item:item_id` | `PATCH workflow_step_checklist_items set archived_at` | **après `CRM-068` T3b** ; le geste exact (archive ou retrait) suit l'éditeur |
+| `crm_workflow_form_get` | `read` | `workflow:workflow_id` | `form_fields`, `form_field_rules`, `workflow_transition_required_fields`, `workflow_step_checklist_items`, `workflow_transition_required_checklist_items` | les champs, archivés compris ; la grille champ × étape (`hidden`, `visible`, `required`, ou le défaut) ; les exigences de chaque transition (champs et points de checklist) ; les points de checklist de chaque étape |
+| `crm_transition_requirement_preview` | `read` | `field:field_id` ; `autres` : `step:step_id`, `transition:transition_id`, facultatives | `previsualiser_exigence` | le nombre d'affaires touchées, sur place et à l'entrée (§7 bis.13) — à appeler avant d'exiger un champ |
+| `crm_form_field_add` | `create` | `workflow:workflow_id` | `POST form_fields` | `declarerChamp` : clé, libellé, type (les quinze), options, aide |
+| `crm_form_field_update` | `update` | `field:field_id` | `PATCH form_fields` | `modifierChamp` : libellé, aide, options ; **jamais la clé ni le type** |
+| `crm_form_field_move` | `update` | `field:field_id` ; `autres` : `field:after_field_id`, facultative | `PATCH form_fields set position` | comme `crm_workflow_step_move` |
+| `crm_form_field_visibility_set` | `update` | `field:field_id` ; `autres` : `step:step_id` | `upsert form_field_rules`, ou `DELETE` pour `default` | `reglerVisibilite`, `rendreAuDefaut` : rendre une case au défaut est un réglage |
+| `crm_transition_required_field_set` | `update` | `transition:transition_id` ; `autres` : `field:field_id` | `POST` ou `DELETE workflow_transition_required_fields` | `exigerChamp`, `retirerExigence` ; `required` vrai ou faux ; `update`, un réglage de la transition (décision 756) |
+| `crm_step_checklist_item_add` | `create` | `step:step_id` | `POST workflow_step_checklist_items` | **après `CRM-068` T3b** |
+| `crm_step_checklist_item_update` | `update` | `checklist_item:item_id` | `PATCH workflow_step_checklist_items` | libellé, position ; **après `CRM-068` T3b** |
+| `crm_transition_required_checklist_item_set` | `update` | `transition:transition_id` ; `autres` : `checklist_item:item_id` | `POST` ou `DELETE workflow_transition_required_checklist_items` | **après `CRM-068` T3b** |
+| `crm_form_field_archive` | `delete`, `destructiveHint` | `field:field_id` | `PATCH form_fields set archived_at` | `archiverChamp` : un champ ne se supprime pas |
+| `crm_step_checklist_item_archive` | `delete`, `destructiveHint` | `checklist_item:item_id` | `PATCH workflow_step_checklist_items set archived_at` | **après `CRM-068` T3b** ; le geste exact (archive ou retrait) suit l'éditeur |
 
 **Les quatre outils de checklist, livrés en développement le 2026-10-27** (`CRM-068` T3b livré), dans
 `mcp/crm_mcp/outils/workflows_checklists.py`, les écritures de `administration-checklists.ts`. Précisions du code :
@@ -1074,13 +1074,13 @@ geste d'écran, comme restaurer un champ. Les refus nommés : `label`, `checklis
 
 | Outil | Action | Ancre (et `autres`) | Ce qu'il appelle | Remarques |
 |---|---|---|---|---|
-| `crm_workflow_version_list` | `consulter` | `workflow:workflow_id` | `workflow_versions` | numéro, note, auteur, date ; sans la composition |
-| `crm_workflow_version_compare` | `consulter` | `version:base_version_id` ; `autres` : `version:target_version_id` | `compare_workflow_versions` | ajouts, retraits, modifications, par libellé |
-| `crm_workflow_source_compare` | `consulter` | `workflow:workflow_id` | `workflow_derivations`, `compare_workflow_with_source` | la divergence d'une copie avec sa source (§4 ter) |
-| `crm_workflow_remap_plan` | `consulter` | `version:version_id` | `plan_card_remapping(target_version_id, step_overrides)` | où chaque affaire atterrirait ; n'écrit rien ; `card_limit` n'est pas offert, l'écran ne l'envoie pas |
-| `crm_workflow_copy_to_track` | `ajouter` | `workflow:workflow_id` ; `autres` : `track:track_id` | `copy_workflow_to_track(workflow_id, track_id, new_name)` | **après T1.b** : aucun écran n'appelle la fonction aujourd'hui |
-| `crm_workflow_version_publish` | `ajouter` | `workflow:workflow_id` | `publish_workflow_version(target_workflow_id, note)` | une photographie immuable (§7 ter.5) |
-| `crm_workflow_version_restore` | `modifier`, `destructiveHint` | `version:version_id` | `restore_workflow_version(target_version_id, step_overrides)` | réécrit la composition vivante **et remappe les affaires**, en une transaction ; le plan est rejoué dans la transaction (§7 ter.13). **Aucune empreinte vivante n'est transmise** : aucune fonction publique ne la rend, et l'écran ne l'envoie pas (`docs/SPEC-workflow-engine.md` §7 ter.14.8) — *corrigé à l'écriture du code, le 2026-10-27 ; la première rédaction le supposait possible*. La description demande de montrer le plan à la personne avant |
+| `crm_workflow_version_list` | `read` | `workflow:workflow_id` | `workflow_versions` | numéro, note, auteur, date ; sans la composition |
+| `crm_workflow_version_compare` | `read` | `version:base_version_id` ; `autres` : `version:target_version_id` | `compare_workflow_versions` | ajouts, retraits, modifications, par libellé |
+| `crm_workflow_source_compare` | `read` | `workflow:workflow_id` | `workflow_derivations`, `compare_workflow_with_source` | la divergence d'une copie avec sa source (§4 ter) |
+| `crm_workflow_remap_plan` | `read` | `version:version_id` | `plan_card_remapping(target_version_id, step_overrides)` | où chaque affaire atterrirait ; n'écrit rien ; `card_limit` n'est pas offert, l'écran ne l'envoie pas |
+| `crm_workflow_copy_to_track` | `create` | `workflow:workflow_id` ; `autres` : `track:track_id` | `copy_workflow_to_track(workflow_id, track_id, new_name)` | **après T1.b** : aucun écran n'appelle la fonction aujourd'hui |
+| `crm_workflow_version_publish` | `create` | `workflow:workflow_id` | `publish_workflow_version(target_workflow_id, note)` | une photographie immuable (§7 ter.5) |
+| `crm_workflow_version_restore` | `update`, `destructiveHint` | `version:version_id` | `restore_workflow_version(target_version_id, step_overrides)` | réécrit la composition vivante **et remappe les affaires**, en une transaction ; le plan est rejoué dans la transaction (§7 ter.13). **Aucune empreinte vivante n'est transmise** : aucune fonction publique ne la rend, et l'écran ne l'envoie pas (`docs/SPEC-workflow-engine.md` §7 ter.14.8) — *corrigé à l'écriture du code, le 2026-10-27 ; la première rédaction le supposait possible*. La description demande de montrer le plan à la personne avant |
 
 **Refus nommés**, et non le refus uniforme : la personne qui administre doit savoir pourquoi. Les contraintes nommées
 (`23514`) et les unicités (`23505` : un nœud déjà présent, une seconde étape initiale, une arête déjà déclarée, une clé
@@ -1100,19 +1100,19 @@ workflows, leurs étapes, transitions et formulaire, le catalogue de nœuds ; ve
 lecture d'un workflow reste à Structure. »
 
 **La migration** (T2.a, au prochain numéro libre) : `workflows` après `structure` dans les quatre listes fermées
-(`mcp_droits_famille`, `mcp_autorise`, `mcp_compte`, `mcp_poser_droits`), sur le modèle de `0101` ; retour arrière :
+(`mcp_droits_famille`, `mcp_is_allowed`, `mcp_account`, `mcp_set_grants`), sur le modèle de `0101` ; retour arrière :
 retirer les droits de la famille, puis réappliquer `0101`.
 
 #### T2.d — le catalogue de nœuds, le workflow d'un channel (six outils)
 
 | Outil | Action | Ancre (et `autres`) | Ce qu'il appelle | Remarques |
 |---|---|---|---|---|
-| `crm_workflow_node_list` | `consulter` | `workspace:workspace` | `workflow_nodes_catalog` | clé, libellé, type, couleur, probabilité et seuil par défaut, rang ; les archivés sur demande |
-| `crm_workflow_node_create` | `ajouter` | `workspace:workspace` | `POST workflow_nodes_catalog` | `creerNoeud` |
-| `crm_workflow_node_update` | `modifier` | `node:node_id` | `PATCH workflow_nodes_catalog` | `modifierNoeud` : libellé, **type**, couleur, probabilité et seuil — *le type ajouté à l'écriture du code, le 2026-10-27 : l'écran le modifie* ; **jamais la clé** (§2.3) |
-| `crm_workflow_node_move` | `modifier` | `node:node_id` ; `autres` : `node:after_node_id`, facultative | `PATCH workflow_nodes_catalog set position` | `deplacerNoeud`, comme `crm_workflow_step_move` |
-| `crm_workflow_node_archive` | `supprimer`, `destructiveHint` | `node:node_id` | `PATCH workflow_nodes_catalog set archived_at` | `archiverNoeud` ; la garde d'un nœud occupé (`docs/SPEC-workflow-engine.md` §2.6) est rendue nommée |
-| `crm_channel_workflow_change` | `modifier`, `destructiveHint` | `channel:channel_id` ; `autres` : `workflow:workflow_id` | `change_channel_workflow(channel_id, workflow_id, step_mapping, discard_field_values)` | **après T1.b** ; remappe toutes les affaires du channel, la correspondance des étapes explicite et exhaustive (`docs/SPEC-change-channel-workflow.md`) ; la perte des réponses de formulaire exigée explicitement, comme `crm_card_move_to_channel`. `crm_channel_update` (`structure`) ne change toujours pas le workflow |
+| `crm_workflow_node_list` | `read` | `workspace:workspace` | `workflow_nodes_catalog` | clé, libellé, type, couleur, probabilité et seuil par défaut, rang ; les archivés sur demande |
+| `crm_workflow_node_create` | `create` | `workspace:workspace` | `POST workflow_nodes_catalog` | `creerNoeud` |
+| `crm_workflow_node_update` | `update` | `node:node_id` | `PATCH workflow_nodes_catalog` | `modifierNoeud` : libellé, **type**, couleur, probabilité et seuil — *le type ajouté à l'écriture du code, le 2026-10-27 : l'écran le modifie* ; **jamais la clé** (§2.3) |
+| `crm_workflow_node_move` | `update` | `node:node_id` ; `autres` : `node:after_node_id`, facultative | `PATCH workflow_nodes_catalog set position` | `deplacerNoeud`, comme `crm_workflow_step_move` |
+| `crm_workflow_node_archive` | `delete`, `destructiveHint` | `node:node_id` | `PATCH workflow_nodes_catalog set archived_at` | `archiverNoeud` ; la garde d'un nœud occupé (`docs/SPEC-workflow-engine.md` §2.6) est rendue nommée |
+| `crm_channel_workflow_change` | `update`, `destructiveHint` | `channel:channel_id` ; `autres` : `workflow:workflow_id` | `change_channel_workflow(channel_id, workflow_id, step_mapping, discard_field_values)` | **après T1.b** ; remappe toutes les affaires du channel, la correspondance des étapes explicite et exhaustive (`docs/SPEC-change-channel-workflow.md`) ; la perte des réponses de formulaire exigée explicitement, comme `crm_card_move_to_channel`. `crm_channel_update` (`structure`) ne change toujours pas le workflow |
 
 #### T2.e — les quatre outils qui suivent leur écran (après T1.b)
 
@@ -1131,7 +1131,7 @@ nommer celles qui manquent. Les consignes au modèle gagnent une ligne : demande
 
 **Les points ouverts du 2026-10-26 sont tranchés** (décision 756) : les gestes sans écran reçoivent d'abord leur écran
 (T1.b) ; le catalogue et le workflow d'un channel entrent dans la famille (T2.d) ; exiger ou ne plus exiger relève de
-`modifier`.
+`update`.
 
 **Preuves** (§13), par sous-tranche et par outil : succès ; refus par la matrice (case décochée) ; **refus par le CRM
 malgré la matrice ouverte** (un business developer qui ajoute une étape : la base le réserve à l'administrateur) ;
@@ -1154,8 +1154,8 @@ sous un compte administrateur, et constate le refus pour un compte qui n'adminis
 
 ### 9.2 duodecies La checklist d'une affaire — `CRM-068` T5 (liste fixée par `docs/SPEC-checklists.md` §5, validée le 2026-10-26, décisions 747 et 748 ; précisée le 2026-10-27, décision 767)
 
-**Famille `affaires`, existante** : aucune migration, aucune ligne nouvelle dans la matrice. Lire la checklist relève de
-`consulter`, cocher ou décocher un point de `modifier`. Les deux outils lisent et écrivent **la table que la fiche lit et
+**Famille `cards`, existante** : aucune migration, aucune ligne nouvelle dans la matrice. Lire la checklist relève de
+`read`, cocher ou décocher un point de `update`. Les deux outils lisent et écrivent **la table que la fiche lit et
 écrit** (`card_checklist_items`), sous le jeton de la personne : la RLS décide de ce qui est rendu et de qui coche
 (`docs/SPEC-checklists.md` §3.2), et le déclencheur de la base pose l'heure, l'auteur et la ligne du fil.
 
@@ -1163,8 +1163,8 @@ sous un compte administrateur, et constate le refus pour un compte qui n'adminis
 
 | Outil | Action | Ancre (et `autres`) | Ce qu'il appelle | Ce qu'il rend |
 |---|---|---|---|---|
-| `crm_card_checklist_list` | `consulter` | `card:card_id` | `card_checklist_items` de l'affaire, avec l'étape d'origine d'un point d'étape et les transitions qui l'exigent (`COLONNES_POINT_CHECKLIST` de la webapp) | les points **libres**, puis les points **de l'étape courante**, puis ceux des étapes traversées ; pour chacun : identifiant, libellé, coché, par qui et quand, et « exigé pour passer à *étape* » ; le compte « n sur m » de l'étape courante |
-| `crm_card_checklist_set` | `modifier` | `card:card_id` ; `autres` : `card_checklist_item:item_id` | `PATCH card_checklist_items set checked` filtré sur l'affaire | le point relu ; zéro ligne rendue est un refus, jamais un succès |
+| `crm_card_checklist_list` | `read` | `card:card_id` | `card_checklist_items` de l'affaire, avec l'étape d'origine d'un point d'étape et les transitions qui l'exigent (`COLONNES_POINT_CHECKLIST` de la webapp) | les points **libres**, puis les points **de l'étape courante**, puis ceux des étapes traversées ; pour chacun : identifiant, libellé, coché, par qui et quand, et « exigé pour passer à *étape* » ; le compte « n sur m » de l'étape courante |
+| `crm_card_checklist_set` | `update` | `card:card_id` ; `autres` : `card_checklist_item:item_id` | `PATCH card_checklist_items set checked` filtré sur l'affaire | le point relu ; zéro ligne rendue est un refus, jamais un succès |
 
 **Ce que la tranche ne fait pas** (décision 747) : ni ajouter, ni renommer, ni retirer un point ; aucun outil pour les
 modèles d'affaires. Ce sont des gestes d'écran.
@@ -1176,15 +1176,15 @@ paraît coché sur la fiche, avec le nom de la personne, et la ligne du fil.
 
 ### 9.2 tredecies Les étiquettes d'une affaire — `CRM-069` T3 (liste fixée par `docs/SPEC-etiquettes-digest.md` §4, validée le 2026-10-28, décisions 769 et 771)
 
-**Famille `affaires`, existante** : aucune migration, aucune ligne nouvelle. Les outils lisent et écrivent les tables que
+**Famille `cards`, existante** : aucune migration, aucune ligne nouvelle. Les outils lisent et écrivent les tables que
 la fiche et la vue liste lisent et écrivent (`labels`, `card_labels`), sous le jeton de la personne : la RLS décide, et le
 déclencheur de la base pose l'espace, l'auteur et la ligne du fil.
 
 | Outil | Action | Ancre | Ce qui change |
 |---|---|---|---|
-| `crm_card_get` | `consulter` | `card:card_id` | rend `labels` : nom, couleur et archivage de chaque étiquette de l'affaire, triées par nom |
-| `crm_card_list` | `consulter` | inchangée | rend `labels` sur chaque ligne ; un argument facultatif `label` (un **nom**, sans tenir compte de la casse) borne la liste aux affaires qui portent cette étiquette, au serveur, avant la pagination |
-| `crm_card_label_set` (nouveau) | `modifier` | `card:card_id` | `add` et `remove` : deux listes de **noms**, résolus dans le catalogue de l'espace de l'affaire (sans tenir compte de la casse). Un nom inconnu, ou archivé dans `add`, est refusé avant toute écriture, et le refus nomme les étiquettes possibles. Chaque nom devient un `POST` ou un `DELETE card_labels` ; poser une étiquette déjà posée, ou retirer une absente, ne change rien et le dit. Rend les étiquettes de l'affaire après le geste |
+| `crm_card_get` | `read` | `card:card_id` | rend `labels` : nom, couleur et archivage de chaque étiquette de l'affaire, triées par nom |
+| `crm_card_list` | `read` | inchangée | rend `labels` sur chaque ligne ; un argument facultatif `label` (un **nom**, sans tenir compte de la casse) borne la liste aux affaires qui portent cette étiquette, au serveur, avant la pagination |
+| `crm_card_label_set` (nouveau) | `update` | `card:card_id` | `add` et `remove` : deux listes de **noms**, résolus dans le catalogue de l'espace de l'affaire (sans tenir compte de la casse). Un nom inconnu, ou archivé dans `add`, est refusé avant toute écriture, et le refus nomme les étiquettes possibles. Chaque nom devient un `POST` ou un `DELETE card_labels` ; poser une étiquette déjà posée, ou retirer une absente, ne change rien et le dit. Rend les étiquettes de l'affaire après le geste |
 
 Les noms ne finissent pas par `_id` : ils sont jugés dans l'espace de l'affaire, comme l'étape d'arrivée de
 `crm_card_move` (§9.2 ter). **Le catalogue n'a pas d'outil** (décision 769) : il reste un geste des Réglages.
@@ -1195,15 +1195,15 @@ connecteur paraît sur la fiche, et le fil la nomme.
 
 ### 9.2 quattuordecies Les vues sauvegardées — `CRM-071` T3 (décision 775 ; `docs/SPEC-vues-import-export.md` §4)
 
-*Écrit le 2026-10-30, avant le code.* **Famille `affaires`, existante, action `consulter`** : aucune migration, aucune
+*Écrit le 2026-10-30, avant le code.* **Famille `cards`, existante, action `read`** : aucune migration, aucune
 ligne nouvelle. Les vues sont lues dans `saved_views`, sous le jeton de la personne : la RLS ne rend que ses vues
 privées et les vues de l'espace sur les channels qu'elle lit. **Aucune écriture de vue** : enregistrer, modifier,
 publier ou supprimer restent des gestes de l'écran.
 
 | Outil | Action | Ancre | Ce qui change |
 |---|---|---|---|
-| `crm_view_list` (nouveau) | `consulter` | `channel:channel_id` | les vues du channel lisibles par la personne, par nom : `id`, `name`, `visibility` (`private` ou `workspace`), et leurs filtres **traduits en clair** — `sort`, `direction`, `step` (le nom de l'étape), `label` (le nom de l'étiquette), `search`, `include_snoozed` |
-| `crm_card_list` | `consulter` | inchangée | un argument facultatif `view` (le **nom** de la vue, sans tenir compte de la casse, ou son identifiant) : ses filtres et son tri s'appliquent, son channel devient celui de la liste ; un argument de l'appel sur la même dimension l'emporte sur la vue. Une vue inconnue est refusée **avant toute lecture des affaires**, et le refus nomme les vues possibles |
+| `crm_view_list` (nouveau) | `read` | `channel:channel_id` | les vues du channel lisibles par la personne, par nom : `id`, `name`, `visibility` (`private` ou `workspace`), et leurs filtres **traduits en clair** — `sort`, `direction`, `step` (le nom de l'étape), `label` (le nom de l'étiquette), `search`, `include_snoozed` |
+| `crm_card_list` | `read` | inchangée | un argument facultatif `view` (le **nom** de la vue, sans tenir compte de la casse, ou son identifiant) : ses filtres et son tri s'appliquent, son channel devient celui de la liste ; un argument de l'appel sur la même dimension l'emporte sur la vue. Une vue inconnue est refusée **avant toute lecture des affaires**, et le refus nomme les vues possibles |
 
 Les filtres d'une vue s'appliquent **comme la vue liste les applique** : l'étape par son identifiant sur le rattachement,
 l'étiquette par un plongement `!inner`, la recherche en plein texte sur `search_tsv` avec la configuration
@@ -1231,15 +1231,15 @@ même action, aucune case nouvelle. **Preuves** : `mcp/tests/test_vues.py` (la t
 ### 9.2 quindecies Les rattachements d'une affaire — `CRM-111` T9 (`docs/SPEC-rattachements.md` §11 ; décision 826)
 
 *Écrit le 2026-11-03, avant le code.* Les deux questions de `CLAUDE.md` sont tranchées au §11 de la spécification : la
-famille `affaires`, ses quatre actions, **aucune famille ni case nouvelle**, **aucun outil de retrait** (geste
+famille `cards`, ses quatre actions, **aucune famille ni case nouvelle**, **aucun outil de retrait** (geste
 d'administrateur dans la webapp, décision 643). Un genre d'ancre s'ajoute : **`placement`**, résolu par
 `card_placements.workspace_id`, libellé « rattachement ».
 
 | Outil | Action | Ancre (et `autres`) | Ce qu'il appelle | Remarques |
 |---|---|---|---|---|
-| `crm_card_attach` | `ajouter` | `card:card_id` ; `autres` : `channel:channel_id` | `attach_card(p_card, p_channel)` | le rattachement naît à l'étape initiale du workflow du channel ; un rattachement archivé au même channel est désarchivé tel quel ; refus traduits : `already_attached`, `channel_closed`, `step_not_initial` |
-| `crm_card_placement_update` | `modifier` | `placement:placement_id` | `PATCH card_placements` (montant, probabilité, prochaine action et échéance, responsable) ; `card_field_values` en `upsert` sur `(placement_id, field_id)` pour les réponses du bloc | les mêmes champs, désignations et refus que la partie « rattachement » de `crm_card_update` ; seuls les champs donnés sont écrits |
-| `crm_card_placement_archive` | `supprimer` | `placement:placement_id` | `PATCH card_placements set archived_at` — le geste du bloc « Rattachements » | `archived` vaut `true` par défaut ; `false` désarchive ; zéro ligne rendue est un refus |
+| `crm_card_attach` | `create` | `card:card_id` ; `autres` : `channel:channel_id` | `attach_card(p_card, p_channel)` | le rattachement naît à l'étape initiale du workflow du channel ; un rattachement archivé au même channel est désarchivé tel quel ; refus traduits : `already_attached`, `channel_closed`, `step_not_initial` |
+| `crm_card_placement_update` | `update` | `placement:placement_id` | `PATCH card_placements` (montant, probabilité, prochaine action et échéance, responsable) ; `card_field_values` en `upsert` sur `(placement_id, field_id)` pour les réponses du bloc | les mêmes champs, désignations et refus que la partie « rattachement » de `crm_card_update` ; seuls les champs donnés sont écrits |
+| `crm_card_placement_archive` | `delete` | `placement:placement_id` | `PATCH card_placements set archived_at` — le geste du bloc « Rattachements » | `archived` vaut `true` par défaut ; `false` désarchive ; zéro ligne rendue est un refus |
 
 **Les outils existants désignent un rattachement.**
 - `crm_card_get` rend, en plus de la partie commune, la liste **`placements`** des rattachements que la personne lit —
@@ -1260,16 +1260,16 @@ journal écrit ; unitaires des traductions ; `scripts/verify-mcp.sh --rapide`.
 
 ### 9.2 sexdecies Les champs de l'affaire — `CRM-112` T9 (`docs/SPEC-champs-communs.md` §11 ; décisions 664, 837 et 846)
 
-*Écrit le 2026-11-05, avant le code.* **Famille `affaires`, aucune case nouvelle** (décisions 664 et 837) : lister, lire et
-filtrer sont `consulter`, écrire une valeur est `modifier`. Le connecteur **ne définit pas** les champs : créer, modifier,
+*Écrit le 2026-11-05, avant le code.* **Famille `cards`, aucune case nouvelle** (décisions 664 et 837) : lister, lire et
+filtrer sont `read`, écrire une valeur est `update`. Le connecteur **ne définit pas** les champs : créer, modifier,
 archiver ou exiger un champ reste un geste d'administrateur dans la webapp.
 
 | Outil | Action | Ancre | Ce qu'il fait |
 |---|---|---|---|
-| `crm_common_field_list` | `consulter` | `workspace:workspace` | les champs de l'affaire de l'espace, dans l'ordre de `position` : `key`, `label`, `type`, `help`, `choices` (`key`, `label`) pour un choix, `currency` pour un montant, `listed`, `archived` ; les archivés seulement si `include_archived` |
-| `crm_card_get` | `consulter` (inchangé) | `card:card_id` | gagne `common_fields` : chaque champ actif, valeur comprise ou `null`, puis les archivés qui portent une valeur — `field`, `key`, `type`, `value`, `value_label` pour un choix, `archived` ; la forme de la partie commune de la fiche (`docs/DESIGN_SYSTEM.md` §5.88) |
-| `crm_card_update` | `modifier` (inchangé) | `card:card_id` | gagne `common_fields`, un objet `{<clé>: <valeur>}` ; `null` vide la valeur ; une mise à jour de la ligne, une insertion sinon, comme l'écran (`ecrireValeurCommune`) |
-| `crm_card_list` | `consulter` (inchangé) | inchangée | gagne `common_fields`, un objet `{<clé>: <condition>}` dans la forme des vues (`docs/SPEC-champs-communs.md` §8, précision T4.d), combiné aux filtres de la vue `view` : pour une même clé, la condition donnée l'emporte |
+| `crm_common_field_list` | `read` | `workspace:workspace` | les champs de l'affaire de l'espace, dans l'ordre de `position` : `key`, `label`, `type`, `help`, `choices` (`key`, `label`) pour un choix, `currency` pour un montant, `listed`, `archived` ; les archivés seulement si `include_archived` |
+| `crm_card_get` | `read` (inchangé) | `card:card_id` | gagne `common_fields` : chaque champ actif, valeur comprise ou `null`, puis les archivés qui portent une valeur — `field`, `key`, `type`, `value`, `value_label` pour un choix, `archived` ; la forme de la partie commune de la fiche (`docs/DESIGN_SYSTEM.md` §5.88) |
+| `crm_card_update` | `update` (inchangé) | `card:card_id` | gagne `common_fields`, un objet `{<clé>: <valeur>}` ; `null` vide la valeur ; une mise à jour de la ligne, une insertion sinon, comme l'écran (`ecrireValeurCommune`) |
+| `crm_card_list` | `read` (inchangé) | inchangée | gagne `common_fields`, un objet `{<clé>: <condition>}` dans la forme des vues (`docs/SPEC-champs-communs.md` §8, précision T4.d), combiné aux filtres de la vue `view` : pour une même clé, la condition donnée l'emporte |
 
 **Refus et contrôles du connecteur**, nommés plutôt que fondus dans le refus uniforme :
 - **une clé inconnue de l'espace** est refusée avant tout appel, en nommant les clés possibles ; pour le filtre, une clé
@@ -1290,14 +1290,14 @@ contre le vrai Keycloak et la vraie base, sur des champs posés par la clé de s
 
 ### 9.2 septendecies Classer un message — `CRM-137` (`docs/SPEC-mail-subsystem.md` §26 ; décisions 877, 891 et 893)
 
-*Écrit le 2026-11-10, avant le code.* **Famille `messagerie`, aucune case nouvelle** (décision 877) : lister les affaires
-candidates est `consulter`, classer est `modifier` — un message existant change d'appartenance. Aucun outil de
+*Écrit le 2026-11-10, avant le code.* **Famille `mail`, aucune case nouvelle** (décision 877) : lister les affaires
+candidates est `read`, classer est `update` — un message existant change d'appartenance. Aucun outil de
 classement n'existait (décision 891).
 
 | Outil | Action | Ancre (et `autres`) | Ce qu'il appelle | Remarques |
 |---|---|---|---|---|
-| `crm_mail_classification_candidates` | `consulter` | `message:message_id` | `classification_candidates` | Arguments : `message_id`, `known_sender` (booléen, **vrai par défaut**, comme la case de l'écran), `search` (facultatif), `limit` (1 à 100, défaut 50). Rend les affaires dans l'ordre de la base : `card_id`, `title`, `path`, `known_sender`. Quand `known_sender` est vrai et que rien ne revient, la réponse le dit en une phrase pour l'assistant — « l'expéditeur n'est le contact d'aucune affaire ; relancer avec `known_sender: false` » —, qui est l'action de l'état vide de l'écran. |
-| `crm_mail_classify` | `modifier` | `message:message_id` (`autres` : `card:card_id`) | `classify_message` | Arguments : `message_id`, `card_id`. La base garde tout (droit d'écrire l'affaire, affaire rangée refusée, message illisible) ; ses refus sont rendus traduits, jamais le message brut. Pas d'`destructiveHint` : le geste se défait dans l'interface (« Retirer de l'affaire », §16.5.5). |
+| `crm_mail_classification_candidates` | `read` | `message:message_id` | `classification_candidates` | Arguments : `message_id`, `known_sender` (booléen, **vrai par défaut**, comme la case de l'écran), `search` (facultatif), `limit` (1 à 100, défaut 50). Rend les affaires dans l'ordre de la base : `card_id`, `title`, `path`, `known_sender`. Quand `known_sender` est vrai et que rien ne revient, la réponse le dit en une phrase pour l'assistant — « l'expéditeur n'est le contact d'aucune affaire ; relancer avec `known_sender: false` » —, qui est l'action de l'état vide de l'écran. |
+| `crm_mail_classify` | `update` | `message:message_id` (`autres` : `card:card_id`) | `classify_message` | Arguments : `message_id`, `card_id`. La base garde tout (droit d'écrire l'affaire, affaire rangée refusée, message illisible) ; ses refus sont rendus traduits, jamais le message brut. Pas d'`destructiveHint` : le geste se défait dans l'interface (« Retirer de l'affaire », §16.5.5). |
 
 **Pas d'outil pour retirer un message de son affaire** : la décision 891 ne l'a pas demandé, et le geste reste dans
 l'interface. **Les deux outils s'inscrivent au catalogue** de la famille, et la ligne « Messagerie » de l'onglet
@@ -1305,7 +1305,7 @@ l'interface. **Les deux outils s'inscrivent au catalogue** de la famille, et la 
 
 ### 9.2 duodevicies « Seulement moi » sur le fil d'une affaire — `CRM-139` (`docs/SPEC-mail-subsystem.md` §27 ; décisions 879 et 902)
 
-*Écrit le 2026-11-10, avant le code.* **Famille `messagerie`, aucune case nouvelle** (décision 879). Aucun outil ne liste
+*Écrit le 2026-11-10, avant le code.* **Famille `mail`, aucune case nouvelle** (décision 879). Aucun outil ne liste
 l'inbox : celui qui liste des messages est `crm_card_mail_list` (§9.2 *decies*). Il reçoit l'argument.
 
 | Outil | Changement | Remarques |
@@ -1317,18 +1317,18 @@ l'inbox : celui qui liste des messages est `crm_card_mail_list` (§9.2 *decies*)
 *Révisé le 2026-11-20 par `CRM-160` (décisions 959 et 960).* `only_me` suit la règle élargie de `concerns_me` sans
 changement de code (`docs/SPEC-mail-subsystem.md` §27.7). Une réponse reçue dans un fil où la personne a écrit, ou dans
 une affaire dont elle est responsable d'un rattachement actif, est rendue. La **description** de l'outil le dit. La famille
-reste `messagerie`, l'action `consulter`, et aucune case n'est ajoutée.
+reste `mail`, l'action `read`, et aucune case n'est ajoutée.
 
 ### 9.2 undevicies L'outbox — `CRM-144` (`docs/SPEC-mail-subsystem.md` §28 ; décisions 898 et 906)
 
-*Écrit le 2026-11-10, avant le code.* **Famille `messagerie`, cases existantes** (décision 898) : lire en `consulter`,
-annuler et réessayer en `modifier`. **Un genre d'ancre nouveau, `outbox`** : `mail_outbox`, qui porte son `workspace_id`.
+*Écrit le 2026-11-10, avant le code.* **Famille `mail`, cases existantes** (décision 898) : lire en `read`,
+annuler et réessayer en `update`. **Un genre d'ancre nouveau, `outbox`** : `mail_outbox`, qui porte son `workspace_id`.
 
 | Outil | Action | Ancre | Ce qu'il appelle | Remarques |
 |---|---|---|---|---|
-| `crm_mail_outbox_list` | `consulter` | `workspace` ; `autres` : `card:card_id`, facultative | `mail_outbox` sous la RLS | `box` : `queued` (avec `sending`), `sent` ou `failed` ; `card_id` facultatif ; paginé (`limit` 25, borné à 100, `offset`). Par envoi : `id`, `status`, `card_id`, `card_title`, `to`, `cc`, `subject`, `from_address`, `created_by` (nom), `next_attempt_at`, `sent_at`, `attempts`, `error` (le code et sa phrase), `cancellable`, `retryable` (les colonnes calculées de §28.6). Jamais le corps, jamais les pièces. Le récapitulatif quotidien n'y est pas (§28.1) |
-| `crm_mail_outbox_cancel` | `modifier` (`destructiveHint`) | `outbox:outbox_id` | `public.cancel_outbound_email` | refus nommés de §28.3 : l'assistant dit à la personne pourquoi, `outbox_uncertain` avec la phrase de la décision 906 |
-| `crm_mail_outbox_retry` | `modifier` | `outbox:outbox_id` | `public.retry_outbound_email` | refus nommés de §28.4 ; rend l'état `queued` et l'heure prévue |
+| `crm_mail_outbox_list` | `read` | `workspace` ; `autres` : `card:card_id`, facultative | `mail_outbox` sous la RLS | `box` : `queued` (avec `sending`), `sent` ou `failed` ; `card_id` facultatif ; paginé (`limit` 25, borné à 100, `offset`). Par envoi : `id`, `status`, `card_id`, `card_title`, `to`, `cc`, `subject`, `from_address`, `created_by` (nom), `next_attempt_at`, `sent_at`, `attempts`, `error` (le code et sa phrase), `cancellable`, `retryable` (les colonnes calculées de §28.6). Jamais le corps, jamais les pièces. Le récapitulatif quotidien n'y est pas (§28.1) |
+| `crm_mail_outbox_cancel` | `update` (`destructiveHint`) | `outbox:outbox_id` | `public.cancel_outbound_email` | refus nommés de §28.3 : l'assistant dit à la personne pourquoi, `outbox_uncertain` avec la phrase de la décision 906 |
+| `crm_mail_outbox_retry` | `update` | `outbox:outbox_id` | `public.retry_outbound_email` | refus nommés de §28.4 ; rend l'état `queued` et l'heure prévue |
 
 **Annuler est irréversible** : `destructiveHint` l'annonce, pour que l'assistant demande confirmation avant l'appel.
 **Réessayer envoie un message** : l'assistant le dit avant d'appeler l'outil, comme il le dit avant de préparer un email ;
@@ -1340,21 +1340,21 @@ le CRM ».
 
 ### 9.2 vicies Le prévisionnel et le réel d'une organisation — `CRM-146` (`docs/SPEC-recettes.md` §12 ; décisions 900, 903 et 908)
 
-*Écrit le 2026-11-10, avant le code.* **Famille `recettes`, action `consulter`, aucune case nouvelle** (décision 900).
+*Écrit le 2026-11-10, avant le code.* **Famille `revenues`, action `read`, aucune case nouvelle** (décision 900).
 L'ancre `organisation`, qui existe (§9.2 *sexies*), situe l'espace.
 
 | Outil | Action | Ancre | Ce qu'il appelle | Remarques |
 |---|---|---|---|---|
-| `crm_organization_revenues` | `consulter` | `organisation:organization_id` | `public.organization_revenue_totals(p_organization_id)` | Rend `organization_id` et `by_currency` : par devise, `currency`, `estimated_total`, `actual_total` (nul si aucun réel n'est connu), `progress` (le réel sur le prévu, nul quand le prévu est nul ou négatif ; peut dépasser 1), `cards`, `shared_cards`, `revenue_lines`, `lines_without_actual`. Une organisation sans recette rend `by_currency` vide. Une note le dit au modèle : une affaire compte pour chaque organisation dont un contact y est rattaché, et les devises ne s'additionnent pas. Une organisation illisible reçoit le refus uniforme (§6.2) |
+| `crm_organization_revenues` | `read` | `organisation:organization_id` | `public.organization_revenue_totals(p_organization_id)` | Rend `organization_id` et `by_currency` : par devise, `currency`, `estimated_total`, `actual_total` (nul si aucun réel n'est connu), `progress` (le réel sur le prévu, nul quand le prévu est nul ou négatif ; peut dépasser 1), `cards`, `shared_cards`, `revenue_lines`, `lines_without_actual`. Une organisation sans recette rend `by_currency` vide. Une note le dit au modèle : une affaire compte pour chaque organisation dont un contact y est rattaché, et les devises ne s'additionnent pas. Une organisation illisible reçoit le refus uniforme (§6.2) |
 
 **Aucune case `aussi`** [choix de rédaction, décision 908] : l'outil ne rend aucune donnée de l'organisation, son nom
-compris — seulement des sommes de recettes, que la famille `recettes` garde. **La ligne « Recettes » de l'onglet
+compris — seulement des sommes de recettes, que la famille `revenues` garde. **La ligne « Recettes » de l'onglet
 « Connecteur MCP »** voit sa phrase de portée complétée : « … ; prévisionnel et réel d'une organisation ».
 
 ### 9.2 unvicies Archiver ou désarchiver un channel — `CRM-134` (`docs/SPEC-channels.md` §11 ; décisions 871 et 919)
 
 *Écrit le 2026-11-11, avant le code.* **Famille `structure`, aucune case nouvelle** (décision 871). L'action est
-`supprimer`, comme pour `crm_goal_board_archive` et `crm_card_placement_archive` : c'est le « supprimer (corbeille ou
+`delete`, comme pour `crm_goal_board_archive` et `crm_card_placement_archive` : c'est le « supprimer (corbeille ou
 archive) » du §6.1, jamais une purge, et le même outil défait le geste. **Avec `destructiveHint`**, comme ses deux
 précédents. *Révisé à l'écriture du code (T2)* : la première rédaction disait « sans », ce que le §9.1 et le moteur
 de politique refusent (« une suppression porte `destructiveHint` ») ; l'assistant demande donc confirmation avant de
@@ -1362,7 +1362,7 @@ retirer un channel des onglets, et c'est le comportement voulu pour un geste qui
 
 | Outil | Action | Ancre | Ce qu'il appelle | Remarques |
 |---|---|---|---|---|
-| `crm_channel_archive` | `supprimer` | `channel:channel_id` | `PATCH channels set archived_at`, l'écriture de Réglages et de la vue (`archiverChannel`) | `archived` vaut `true` par défaut ; `false` désarchive. Rend `channel_id`, `name` et `archived`. Un channel déjà dans l'état demandé n'est pas réécrit, et l'outil le dit. Zéro ligne rendue est un refus du CRM : archiver un channel est réservé aux administrateurs de l'espace (`docs/SPEC-channels.md` §6.1), et l'outil le dit en ces termes. Un channel illisible reçoit le refus uniforme (§6.2) |
+| `crm_channel_archive` | `delete` | `channel:channel_id` | `PATCH channels set archived_at`, l'écriture de Réglages et de la vue (`archiverChannel`) | `archived` vaut `true` par défaut ; `false` désarchive. Rend `channel_id`, `name` et `archived`. Un channel déjà dans l'état demandé n'est pas réécrit, et l'outil le dit. Zéro ligne rendue est un refus du CRM : archiver un channel est réservé aux administrateurs de l'espace (`docs/SPEC-channels.md` §6.1), et l'outil le dit en ces termes. Un channel illisible reçoit le refus uniforme (§6.2) |
 
 **`crm_channel_list` et `crm_channel_get`** rendent déjà `archived` : rien ne change pour eux.
 
@@ -1372,15 +1372,15 @@ refus du CRM pour un business developer dont la matrice est ouverte, la ligne re
 
 ### 9.2 duovicies Les pastilles d'un mail — `CRM-141` (`docs/SPEC-mail-subsystem.md` §31 ; décisions 883, 923, 924 et 926)
 
-*Écrit le 2026-11-11, avant le code.* **Famille `messagerie`, aucune case nouvelle** (décisions 923 et 924). **L'assistant
+*Écrit le 2026-11-11, avant le code.* **Famille `mail`, aucune case nouvelle** (décisions 923 et 924). **L'assistant
 connecté juge lui-même** : il lit le mail et les pastilles de l'espace, puis pose ou retire ; **aucun outil ne transmet
 une demande au LLM du CRM**, ni ne demande une réévaluation.
 
 | Outil | Action | Ancre (et `autres`) | Ce qu'il appelle | Remarques |
 |---|---|---|---|---|
-| `crm_mail_label_list` | `consulter` | `workspace:workspace` | `mail_labels` | les pastilles de l'espace : identifiant, nom, couleur, **descriptif** — ce que le LLM du CRM lit pour décider, et que l'assistant lit pour la même raison —, `archived` ; les archivées en dernier |
-| `crm_mail_get` *(révisé)* | `consulter` | `message:message_id` | `mail_messages`, `mail_message_labels`, `mail_label_evaluations` | rend en plus `labels` — les pastilles **posées**, chacune avec `label_id`, `name`, `source` (`llm` ou `manual`) et `archived` — et `labels_state` (`pending`, `done`, `failed`, ou nul pour un mail envoyé) |
-| `crm_mail_label_set` | `modifier` | `message:message_id` ; `autres` : `mail_label:label_id` | `public.set_message_label` | `applied` vaut `true` par défaut ; `false` retire. **Un choix manuel** (décision 924) : la réévaluation par le LLM du CRM ne le défait jamais. Refus traduits : `forbidden` (« réservé à qui édite l'espace : administrateurs et business developers »), `label_archived`, `label_not_found`, `message_not_found` (le refus uniforme) |
+| `crm_mail_label_list` | `read` | `workspace:workspace` | `mail_labels` | les pastilles de l'espace : identifiant, nom, couleur, **descriptif** — ce que le LLM du CRM lit pour décider, et que l'assistant lit pour la même raison —, `archived` ; les archivées en dernier |
+| `crm_mail_get` *(révisé)* | `read` | `message:message_id` | `mail_messages`, `mail_message_labels`, `mail_label_evaluations` | rend en plus `labels` — les pastilles **posées**, chacune avec `label_id`, `name`, `source` (`llm` ou `manual`) et `archived` — et `labels_state` (`pending`, `done`, `failed`, ou nul pour un mail envoyé) |
+| `crm_mail_label_set` | `update` | `message:message_id` ; `autres` : `mail_label:label_id` | `public.set_message_label` | `applied` vaut `true` par défaut ; `false` retire. **Un choix manuel** (décision 924) : la réévaluation par le LLM du CRM ne le défait jamais. Refus traduits : `forbidden` (« réservé à qui édite l'espace : administrateurs et business developers »), `label_archived`, `label_not_found`, `message_not_found` (le refus uniforme) |
 
 **Un genre d'ancre nouveau** : `mail_label` (`mail_labels`, qui porte son espace) ; le moteur exige que tout identifiant
 soit une ancre (§6.2).
@@ -1394,7 +1394,7 @@ poser et retirer (la base constate la ligne `manual`), une réévaluation qui ne
 refus par la matrice, le refus du CRM pour la lectrice malgré la case ouverte, le journal écrit.
 
 *Révisé par `CRM-155` (2026-11-18, avant le code ; décisions 943 et 948 ; `docs/SPEC-mail-subsystem.md` §31.12)* —
-**famille `messagerie`, action `consulter`, aucune case nouvelle** :
+**famille `mail`, action `read`, aucune case nouvelle** :
 - `crm_card_mail_list` gagne l'argument facultatif **`labels`**, une liste d'identifiants de pastille : il ne rend que
   les messages qui portent **au moins une** de ces pastilles, **posée** (OU, la règle de l'inbox). Ce n'est pas une
   ancre — le précédent de `tracks` au §9.2 *tervicies* : un identifiant d'un autre espace ou illisible ne retient rien,
@@ -1406,7 +1406,7 @@ refus par la matrice, le refus du CRM pour la lectrice malgré la case ouverte, 
 *Précisé au code (T2, 2026-11-18)* : l'embarquement qui filtre porte l'alias `filtre_pastille` (`!inner`, `label_id in`,
 `applied is true`), celui des pastilles rendues l'alias `pastilles` — la même séparation que l'inbox, pour ne pas amputer
 les pastilles rendues. Les fonctions vivent dans `mcp/crm_mcp/outils/messagerie_pastilles.py` (`pastilles_du_filtre`,
-`EMBARQUEMENT_PASTILLES`, `EMBARQUEMENT_FILTRE`). Un refus d'argument est journalisé `refus_crm`.
+`EMBARQUEMENT_PASTILLES`, `EMBARQUEMENT_FILTRE`). Un refus d'argument est journalisé `crm_denied`.
 
 *Écrit au code de T5 (2026-11-11)* : le module `mcp/crm_mcp/outils/messagerie_pastilles.py`. `crm_mail_label_set` rend,
 après la pose ou le retrait, les pastilles que le message porte alors (la forme de `labels` de `crm_mail_get`). `labels`
@@ -1427,10 +1427,10 @@ la prise (`claimed_at`), puis `record_label_evaluation` sous la clé de service.
 - **Un refus fait par le connecteur** (`CRM-150`, décision 933). Quand un outil refuse lui-même une demande qu'il ne peut
   pas résoudre — un nom inconnu ou ambigu (étape, membre, étiquette, pastille…), une clé de champ inconnue, une date ou une
   valeur mal formée, un argument manquant que l'outil exige —, il lève un **refus d'argument**, qui dit ce qui manque et,
-  quand il le peut, les valeurs possibles. **Il est journalisé `refus_crm`** (« Refusé par le CRM »), comme un refus de la
+  quand il le peut, les valeurs possibles. **Il est journalisé `crm_denied`** (« Refusé par le CRM »), comme un refus de la
   base. **`erreur` ne garde que les pannes** : le CRM qui répond `5xx` ou ne répond pas, une exception de l'outil. Une
   seule classe dans le code (`RefusArgument`, `crm_mcp/politique.py`), employée par tous les outils ; la contrainte de
-  `mcp_journal.issue` (§7.1) est inchangée.
+  `mcp_calls.issue` (§7.1) est inchangée.
 
 ## 10. Configuration
 
@@ -1468,7 +1468,7 @@ commit que le code qui la lit.
 - **Journaux.** Des journaux JSON sur la sortie standard, une ligne par événement, jamais à `debug`
   pour FastMCP, qui y écrirait les arguments. On n'y trouve jamais de jeton, de code, d'adresse ni
   d'argument d'outil.
-- **Audit.** Une ligne par appel, à la sortie standard **et** à `mcp_journal` (§7.1).
+- **Audit.** Une ligne par appel, à la sortie standard **et** à `mcp_calls` (§7.1).
 - **Les erreurs de protocole** — `CRM-164`, *écrit le 2026-11-24, avant le code*. Une enveloppe ASGI
   (`crm_mcp/journal_protocole.py`) entoure **toute** l'application, garde d'entrée comprise. Elle écrit une ligne pour chaque
   réponse en erreur sur `/mcp` et sur les points OAuth (§3.5) :
@@ -1505,28 +1505,28 @@ commit que le code qui la lit.
   chemins :
   - les comptes sont inscrits par une **vraie connexion OAuth** d'un client MCP de test
     (`e2e/mcp/client.ts`, repris d'`e2e/mcp.ts` d'Evoliz) ;
-  - la matrice est posée par l'écran d'administration (ou par `mcp_poser_droits` sous le jeton de
+  - la matrice est posée par l'écran d'administration (ou par `mcp_set_grants` sous le jeton de
     Sabine), et des créations sont faites par le connecteur ;
   - cela couvre un compte en attente, un compte avec droits de lecture sur un espace, un compte avec
-    écriture sur `affaires`, un refus de la matrice et un refus du CRM au journal.
+    écriture sur `cards`, un refus de la matrice et un refus du CRM au journal.
   - **Précisé le 2026-10-23, avec `CRM-103` T3** (`docs/SPEC-seed.md` §22). Le seed couvre le compte en attente
-    (Farida), la lecture (Camille, `recettes:consulter`, à qui le rapport de rentabilité reste invisible) et le refus du
+    (Farida), la lecture (Camille, `revenues:read`, à qui le rapport de rentabilité reste invisible) et le refus du
     CRM (le rapport, pour Driss). **Pas de refus de la matrice** : avec un seul espace, un outil fermé est invisible et
-    ne s'appelle pas ; ce refus est prouvé par `mcp/tests/test_politique.py`, à deux espaces simulés. L'écriture sur `affaires` et
-    les créations par le connecteur attendent les outils `affaires` de `CRM-104` T2. Le parcours OAuth du seed est celui
+    ne s'appelle pas ; ce refus est prouvé par `mcp/tests/test_politique.py`, à deux espaces simulés. L'écriture sur `cards` et
+    les créations par le connecteur attendent les outils `cards` de `CRM-104` T2. Le parcours OAuth du seed est celui
     des preuves d'intégration, `mcp/tests/parcours_oauth.py`.
 
 ## 13. Preuves
 
 | Unité | Preuves |
 |---|---|
-| `CRM-102` T3 | **Intégration** (`mcp/tests/test_integration_oauth.py`, marque `integration`), jouée par `scripts/verify-mcp.sh` dans l'image `dev` **sur le réseau Compose**, contre le vrai Keycloak, la vraie base et le vrai service `mcp` ; seule l'origine publique `localhost:${MCP_DEV_PORT}` est réécrite vers `mcp:8080`, `sso.localhost` étant le même dedans et dehors : `401` et métadonnées (`resource`, `issuer` = l'origine) ; parcours complet de `plateforme@` (superadministratrice en base) et d'`exploitante@` (`admin` LeLabs), jusqu'à `crm_workspace_list` — vide pour la première (RLS, D7), l'espace seedé pour la seconde — et la ligne au `mcp_journal` ; « Droits en attente » pour `admin@` (vérifié, sans droit) ; « Compte en attente de vérification » pour `attendu@` (sans `verified`) et `adresse-non-verifiee@` ; aucun code émis sur un refus ; `offline_access` demandé **si et seulement si** la case est cochée, et le renouvellement qui survit à la fin de la session du SSO **seulement** dans ce cas ; jeton forgé, et vrai jeton du realm émis pour un autre client (`crm-audience-etrangere`), refusés ; adresse de retour hors liste refusée ; `/pret` à `200`. **E2E** : un vrai client MCP, connecté **dans le navigateur**, case cochée. **Assemblage** : `scripts/verify-spark.sh` résout la cellule profil éteint et allumé — limites mémoire, secrets de `mcp` présents seulement allumé, Caddy sans secret, révision des routes. `scripts/verify-mcp.sh` rejoue le tout, avec des dégradations réelles |
-| `CRM-102` | **pytest unitaires** : jeton interne (revendications, échéance bornée, `lelabs_admin`), garde, réglages, déclaration des outils. **Intégration** contre le vrai Keycloak et la vraie base : parcours OAuth complet en requêtes directes ; refus sans `verified` et sans adresse vérifiée ; « Droits en attente » ; `offline_access` demandé **seulement** case cochée ; jeton forgé, d'un autre client ou HS256 refusé ; amorçage par la première connexion ; `crm_workspace_list` sous la RLS. **pgTAP** `0085_connecteur_mcp.test.sql` : fermeture, privilèges, `mcp_autorise` (superadministrateur, porteur de `lelabs_admin`, matrice, famille invalide en `22023`), cascade d'un espace supprimé, mutations. **E2E** : un vrai client MCP connecté dans le navigateur, case cochée. `scripts/verify-mcp.sh` |
+| `CRM-102` T3 | **Intégration** (`mcp/tests/test_integration_oauth.py`, marque `integration`), jouée par `scripts/verify-mcp.sh` dans l'image `dev` **sur le réseau Compose**, contre le vrai Keycloak, la vraie base et le vrai service `mcp` ; seule l'origine publique `localhost:${MCP_DEV_PORT}` est réécrite vers `mcp:8080`, `sso.localhost` étant le même dedans et dehors : `401` et métadonnées (`resource`, `issuer` = l'origine) ; parcours complet de `plateforme@` (superadministratrice en base) et d'`exploitante@` (`admin` LeLabs), jusqu'à `crm_workspace_list` — vide pour la première (RLS, D7), l'espace seedé pour la seconde — et la ligne au `mcp_calls` ; « Droits en attente » pour `admin@` (vérifié, sans droit) ; « Compte en attente de vérification » pour `attendu@` (sans `verified`) et `adresse-non-verifiee@` ; aucun code émis sur un refus ; `offline_access` demandé **si et seulement si** la case est cochée, et le renouvellement qui survit à la fin de la session du SSO **seulement** dans ce cas ; jeton forgé, et vrai jeton du realm émis pour un autre client (`crm-audience-etrangere`), refusés ; adresse de retour hors liste refusée ; `/pret` à `200`. **E2E** : un vrai client MCP, connecté **dans le navigateur**, case cochée. **Assemblage** : `scripts/verify-spark.sh` résout la cellule profil éteint et allumé — limites mémoire, secrets de `mcp` présents seulement allumé, Caddy sans secret, révision des routes. `scripts/verify-mcp.sh` rejoue le tout, avec des dégradations réelles |
+| `CRM-102` | **pytest unitaires** : jeton interne (revendications, échéance bornée, `lelabs_admin`), garde, réglages, déclaration des outils. **Intégration** contre le vrai Keycloak et la vraie base : parcours OAuth complet en requêtes directes ; refus sans `verified` et sans adresse vérifiée ; « Droits en attente » ; `offline_access` demandé **seulement** case cochée ; jeton forgé, d'un autre client ou HS256 refusé ; amorçage par la première connexion ; `crm_workspace_list` sous la RLS. **pgTAP** `0085_connecteur_mcp.test.sql` : fermeture, privilèges, `mcp_is_allowed` (superadministrateur, porteur de `lelabs_admin`, matrice, famille invalide en `22023`), cascade d'un espace supprimé, mutations. **E2E** : un vrai client MCP connecté dans le navigateur, case cochée. `scripts/verify-mcp.sh` |
 | `CRM-102` T6 | **pytest unitaires** : `SITE_URL` obligatoire et nommée quand elle manque ; l'accueil porte le lien vers `${SITE_URL}/plateforme`, échappé ; `/plateforme` et `/admin` en `302` vers cette adresse, sans chaîne de requête, et `/plateforme/autre` non redirigé. **Intégration** contre la vraie pile : le service en route rend ce `302`. **E2E** : depuis l'accueil, le lien mène à l'écran Plateforme de la webapp, à la souris et au clavier ; captures de l'accueil renouvelées aux quatre paliers, observées. **Assemblage** : `scripts/verify-spark.sh` mesure que `SITE_URL` atteint `mcp` allumé |
 | `CRM-102` T5 | **Contrôles de production** portés dans `scripts/spark/verifier.sh` par `scripts/lib/connecteur-mcp.sh` (`docs/SPEC-deploiement-spark.md` §7, point 7 ; décision 683). **Harnais** `scripts/verify-controles-connecteur.sh` : les quatre contrôles publics contre le vrai service de développement ; contre-épreuves — origine et `SITE_URL` fausses, serveur qui rend `200` à tout, port fermé ; cellule simulée devant un vrai Caddy de la cellule, webapp montée pour que l'hôte non aiguillé reçoive `200` comme en production |
 | `CRM-164` | **pytest unitaires** : un second renouvellement avec le même jeton, dans la fenêtre, rend la même paire, sans appel au SSO ; deux renouvellements simultanés n'en font qu'un ; hors de la fenêtre, un autre client, un jeton rendu révoqué ou renouvelé : `invalid_grant` ; la mémoire bornée. Pour l'enveloppe : un `-32603` dans un corps JSON et dans un événement SSE, un `404` de session inconnue, un `invalid_grant` de `/token`, une exception non rattrapée — chacun journalisé avec ses champs et sans le message ; une réponse sans erreur n'écrit rien. **Intégration** contre le vrai Keycloak (`test_integration_oauth.py`) : deux renouvellements rapprochés avec le même jeton — **rouge avant** (le second rend `invalid_grant`), même paire après ; la fenêtre dépassée refuse encore, et la session continue par la paire rendue. *Précisé au code* : la preuve tourne dans un conteneur jetable, qui ne lit pas le journal du service. Les lignes `renouvellement_rejoue` et `protocole_erreur` (`/token`, `invalid_grant`) sont donc constatées par `docker logs` à chaque passage, et le rejeu accepté n'y laisse plus le faux « Rejecting with invalid_grant » de FastMCP : la fenêtre est consultée avant lui |
 | `CRM-103` | **pgTAP** et **API** : chaque RPC refusée à l'anonyme, à la lectrice et à l'administrateur d'espace. **E2E UI** : matrice posée à la souris et au clavier, avertissement « pas membre », effet constaté par un appel MCP réel ; captures aux quatre paliers, observées ; manuel (chapitre 11) |
-| `CRM-108` T4 | Pour **chaque** outil de la famille `recettes`, contre la vraie base : succès ; **refus par la matrice** (case `recettes` décochée ; pour le rapport, case `budgets:consulter` ou `temps:consulter` décochée) ; **refus par le CRM** malgré la matrice ouverte (la lectrice qui ajoute une ligne, le business developer qui demande le rapport en `42501`) ; journal écrit. Déclarations des genres `revenue` et `revenue_actual` vérifiées au démarrage. La marge Python prouvée sur les mêmes cas que `webapp/src/lib/rentabilite.ts`. **E2E** : une ligne ajoutée par le connecteur paraît dans le bloc « Recettes » de la fiche |
+| `CRM-108` T4 | Pour **chaque** outil de la famille `revenues`, contre la vraie base : succès ; **refus par la matrice** (case `revenues` décochée ; pour le rapport, case `budgets:consulter` ou `time:read` décochée) ; **refus par le CRM** malgré la matrice ouverte (la lectrice qui ajoute une ligne, le business developer qui demande le rapport en `42501`) ; journal écrit. Déclarations des genres `revenue` et `revenue_actual` vérifiées au démarrage. La marge Python prouvée sur les mêmes cas que `webapp/src/lib/rentabilite.ts`. **E2E** : une ligne ajoutée par le connecteur paraît dans le bloc « Recettes » de la fiche |
 | `CRM-104` | Par tranche et pour **chaque** outil, contre la vraie base et un vrai client MCP : succès ; **refus par la matrice** (case décochée) ; **refus par le CRM** malgré la matrice ouverte (lectrice, objet d'un autre espace) ; journal écrit. **E2E** : l'effet est constaté dans la webapp (une affaire créée par le connecteur apparaît au board, et sa timeline nomme la personne) |
 
 ## 14. Compromis connus
@@ -1584,7 +1584,7 @@ Cette actualisation est committée comme documentation avant le code de la tranc
 §5).
 
 **Première application, `CRM-108` (2026-10-23).** La question a été posée pour les recettes et la rentabilité : oui,
-dans une **famille nouvelle**, `recettes`, sur décision du responsable (décision 632, arbitrages 5 et 6) — la migration
+dans une **famille nouvelle**, `revenues`, sur décision du responsable (décision 632, arbitrages 5 et 6) — la migration
 `0095` l'ajoute à la liste fermée, et les outils sont livrés par `CRM-108` T4.
 
 **Inventaire du 2026-10-23, pour `CRM-104`** (décisions 652 et 653). Les fonctionnalités livrées depuis le 2026-10-20,
@@ -1592,16 +1592,16 @@ d'après `CHANGELOG.md` et `docs/BACKLOG.md` :
 
 | Unité | Fonctionnalité | Dans le connecteur |
 |---|---|---|
-| `CRM-067` | activités réalisées d'une affaire | **oui**, `affaires` — `crm_card_activity_list` (T2.a), `crm_card_activity_add`, `crm_card_activity_update` (T2.b) ; aucun retrait (décisions 648, 653) |
+| `CRM-067` | activités réalisées d'une affaire | **oui**, `cards` — `crm_card_activity_list` (T2.a), `crm_card_activity_add`, `crm_card_activity_update` (T2.b) ; aucun retrait (décisions 648, 653) |
 | `CRM-093` | capacités lues par l'interface | **oui**, en lecture : `crm_card_get` rend `can_write` ; `structure` rendra celles des channels (T1) |
 | `CRM-105` | description d'un track, d'un channel, d'une affaire | **oui** : lue par `crm_card_get` (T2.a), écrite par `crm_card_update` (T2.b) ; tracks et channels avec `structure` (T1) |
 | `CRM-066` | surcharge de probabilité d'une affaire | **oui** : lue par `crm_card_get`, écrite par `crm_card_update` (T2.b) |
 | `CRM-061` | « Ma journée » | **oui** : `crm_card_mine` (T2.a) |
 | `CRM-095` | créer une affaire depuis le board | **oui** : `crm_card_create` (T2.b), par `creer_affaire` |
 | `CRM-099` | plusieurs réels par ligne de coût | **oui**, `budgets` (T4) |
-| `CRM-098`, `CRM-106` | saisie de temps, bande de la semaine | **oui**, `temps` (T5) ; la bande est une forme d'écran |
+| `CRM-098`, `CRM-106` | saisie de temps, bande de la semaine | **oui**, `time` (T5) ; la bande est une forme d'écran |
 | `CRM-107` | calculateur du coût par quart | **non** : une aide de saisie d'écran, sans donnée |
-| `CRM-108` | recettes et rentabilité | **oui**, `recettes` — livrée (`CRM-108` T4) |
+| `CRM-108` | recettes et rentabilité | **oui**, `revenues` — livrée (`CRM-108` T4) |
 | `CRM-070` | membres et droits fins | **non** (décision 653) |
 | `CRM-097` | suggestions de l'assistant IA | **non** (décision 653) |
 | `CRM-109` | refus d'admission | **non** (décision 640) |
@@ -1619,16 +1619,16 @@ le connecteur. La réponse est écrite dans la spécification de l'unité.
 fonctionnalité relève-t-elle d'une permission distincte**, c'est-à-dire d'une **famille nouvelle** de la matrice (§6.1),
 avec sa propre ligne de cases, ou d'une famille existante dont elle partage les cases ? La réponse est écrite à côté de
 la première. Une famille nouvelle entraîne la migration de la liste fermée (§6.1, §7.1) et sa phrase dans l'onglet
-« Connecteur MCP » (§8.1), comme pour `recettes`. L'inventaire du point 1 ne couvre donc que les
+« Connecteur MCP » (§8.1), comme pour `revenues`. L'inventaire du point 1 ne couvre donc que les
 fonctionnalités antérieures à cette règle, ou celles pour lesquelles la question n'a pas été posée.
 
 *Révisé par `CRM-159` (2026-11-20, avant le code ; décisions 957 et 958 ; `docs/SPEC-mail-subsystem.md` §31.13)* —
-**oui, en lecture, famille `messagerie`, action `consulter`, aucune case nouvelle** :
+**oui, en lecture, famille `mail`, action `read`, aucune case nouvelle** :
 - `crm_mail_label_list` rend **`hidden`** (booléen) pour chaque pastille : vrai quand ses mails sont masqués dans l'inbox
   par défaut ;
 - `crm_search` : ses lignes `message` suivent `recherche_globale`, qui écarte les mails des fils masqués ; la réponse gagne
   **`hidden_mails`**, une ligne par pastille cachée qui a écarté des mails répondant au terme (`label_id`, `label_name`,
-  `count`), **restreinte aux espaces où la matrice ouvre `consulter` sur `messagerie`** — la règle qui filtre déjà ses
+  `count`), **restreinte aux espaces où la matrice ouvre `read` sur `mail`** — la règle qui filtre déjà ses
   lignes `message` ; la clé est absente quand il n'y a rien à dire ;
 - `crm_card_mail_list` **ne change pas** : la liste d'une affaire ne masque rien, comme l'onglet Mails de la fiche
   (décision 958) ;
@@ -1636,7 +1636,7 @@ fonctionnalités antérieures à cette règle, ou celles pour lesquelles la ques
 
 ### 9.2 tervicies Lister les organisations : la recherche, le filtre par track, leurs tracks — `CRM-152` (`docs/SPEC-organisations.md` §8 ; décisions 931 et 936)
 
-**Famille `organizations`, existante, action `consulter`** ; aucune case nouvelle, aucune migration de la matrice.
+**Famille `organizations`, existante, action `read`** ; aucune case nouvelle, aucune migration de la matrice.
 `crm_organization_list(workspace, query, tracks, limit, offset)` appelle `organization_list` sous le jeton de la personne :
 - `query` cherche dans le nom, le domaine **et le site web** ;
 - **`tracks`**, nouveau, facultatif : une liste d'identifiants de track ; l'organisation est rattachée à l'un d'eux. Un
@@ -1647,7 +1647,7 @@ fonctionnalités antérieures à cette règle, ou celles pour lesquelles la ques
 - ni filtre de recettes ni tri : la décision 931 n'en retient pas pour le connecteur.
 
 *Précisé au code (T3, 2026-11-18)* : un identifiant de `tracks` mal formé est refusé par l'outil (`RefusArgument`, journalisé
-`refus_crm`, §9.3), sans appel ; les identifiants sont dédoublonnés, cinquante au plus. `query` n'est plus nettoyée de ses
+`crm_denied`, §9.3), sans appel ; les identifiants sont dédoublonnés, cinquante au plus. `query` n'est plus nettoyée de ses
 caractères spéciaux : la fonction l'échappe, « 100% » cherche « 100% ». `has_more` se déduit de `total`. `contacts` reste le
 nombre de contacts lus ; `has_revenues` n'est pas rendu.
 
@@ -1656,14 +1656,14 @@ nombre de contacts lus ; `has_revenues` n'est pas rendu.
 **Famille `organizations`, existante** ; aucune case nouvelle, aucune migration de la matrice.
 - `crm_organization_list` gagne **`categories`** (identifiants, l'une d'elles ; un mal formé refusé par l'outil, comme
   `tracks`) ; chaque organisation rend `categories` (`id`, `name`, `archived`) ; `crm_organization_get` aussi.
-- `crm_organization_category_list(workspace)` — `consulter`, ancre `workspace:workspace` : le catalogue, par nom,
+- `crm_organization_category_list(workspace)` — `read`, ancre `workspace:workspace` : le catalogue, par nom,
   archivées comprises et marquées.
-- `crm_organization_comment_list(organization_id, limit, offset)` — `consulter`, ancre `organisation:organization_id` : le
+- `crm_organization_comment_list(organization_id, limit, offset)` — `read`, ancre `organisation:organization_id` : le
   fil dans l'ordre ; un commentaire supprimé rend `deleted: true` et aucun corps ; l'auteur par `id` et nom.
-- `crm_organization_comment_add(organization_id, body, mentions)` — `ajouter`, ancre `organisation:organization_id` :
+- `crm_organization_comment_add(organization_id, body, mentions)` — `create`, ancre `organisation:organization_id` :
   publie sous le jeton de la personne (la lectrice est refusée par la base, `RefusCrm`), puis pose chaque mention ; la
   réponse rend le commentaire et, par mention, `ok` ou le refus nommé (`mention_destinataire_sans_acces`).
-- `crm_organization_categories_set(organization_id, add, remove)` — `modifier`, ancre `organisation:organization_id` :
+- `crm_organization_categories_set(organization_id, add, remove)` — `update`, ancre `organisation:organization_id` :
   retire puis pose ; une catégorie archivée à poser est nommée (`category_archived`) ; rend les catégories obtenues.
 - **Ni modification ni suppression d'un commentaire, ni administration du catalogue** par le connecteur.
 - *Précisé à l'écriture du code (T5, 2026-11-18)* :
@@ -1683,9 +1683,9 @@ nombre de contacts lus ; `has_revenues` n'est pas rendu.
 
 ### 9.2 Effacer, restaurer, lire et endormir un message — `CRM-138` (décisions 878 et 917)
 
-**Famille `messagerie`, existante** ; aucune case ni famille nouvelle, aucune migration de la matrice. Cinq outils,
-`crm_mail_set_read`, `crm_mail_snooze` (`modifier`), `crm_mail_delete` (`supprimer`, destructif), `crm_mail_restore`
-(`modifier`) et `crm_mail_trash_list` (`consulter`), tels que `docs/SPEC-mail-subsystem.md` §29.8 les décrit, sous le jeton de
+**Famille `mail`, existante** ; aucune case ni famille nouvelle, aucune migration de la matrice. Cinq outils,
+`crm_mail_set_read`, `crm_mail_snooze` (`update`), `crm_mail_delete` (`delete`, destructif), `crm_mail_restore`
+(`update`) et `crm_mail_trash_list` (`read`), tels que `docs/SPEC-mail-subsystem.md` §29.8 les décrit, sous le jeton de
 la personne.
 
 *Précisé avant le code de T4 (2026-11-11)* — les contrats :
@@ -1695,7 +1695,7 @@ la personne.
   `snooze_thread(workspace, thread_key, until)` ; `until` absent réveille (`wake_thread`). Rend `{message_id, snoozed_until}`
   (nul au réveil) et `thread` : tout le fil dort, avec ses réponses. Refus nommés : `snooze_date_in_past`,
   `snooze_date_required`, `thread_not_found` (introuvable).
-- `crm_mail_delete(message_id, also_mailbox=false)`, ancre `message:message_id`, action `supprimer`, `destructiveHint` :
+- `crm_mail_delete(message_id, also_mailbox=false)`, ancre `message:message_id`, action `delete`, `destructiveHint` :
   `delete_message` ; rend `{message_id, deleted_at, mailbox_moves}` et la durée de restauration. Refus nommés : `forbidden`,
   `no_writable_mailbox`, `message_not_found` (introuvable).
 - `crm_mail_restore(message_id)`, **ancre `trashed_message:message_id`** (un message effacé n'est plus lisible, §29.8
@@ -1710,7 +1710,7 @@ la personne.
 ### 9.2 L'espace courant — `CRM-161` T4 (`docs/SPEC-espace-courant.md` §17 ; décision 998)
 
 *Écrit le 2026-11-25, avant le code.* **Aucune famille, aucune case, aucun outil nouveau** (décision 965) ; **famille
-`messagerie` inchangée** pour le seul rendu qui change : le lien de relecture de `crm_mail_prepare` et de
+`mail` inchangée** pour le seul rendu qui change : le lien de relecture de `crm_mail_prepare` et de
 `crm_mail_draft_list` devient **`{SITE_URL}/<slug-de-l'espace>/inbox?brouillon=<id>`**, le slug de l'espace de l'ancre lu
 sous le jeton de la personne, **avant** `prepare_email` ; une lecture du slug qui échoue est un refus, jamais un retour à
 l'ancienne adresse. L'audit outil par outil (29 outils ancrés sur un espace nommé, 104 sur un objet, 2 multi-espaces) est
@@ -1841,19 +1841,19 @@ qui cherche dans la liste — le nom d'un prompt est donc calculé d'une seule f
 - **`prompts/get`** rend **un message `user`** : une ligne d'en-tête, « Espace : {nom} (workspace : {slug}) », une ligne
   vide, puis `body`. L'en-tête dit à l'assistant quel `workspace` passer aux outils, sans que l'administrateur l'écrive.
   Un nom inconnu, ou devenu invisible, rend l'erreur de FastMCP pour un prompt inconnu.
-- **Le journal** : chaque `prompts/get` inscrit une ligne à `mcp_journal` — outil `prompt:<key>`, l'espace du prompt,
+- **Le journal** : chaque `prompts/get` inscrit une ligne à `mcp_calls` — outil `prompt:<key>`, l'espace du prompt,
   issue `ok` — et à la sortie standard, comme un appel d'outil (§7.1, §11). Jamais le texte.
 - **Les consignes au modèle** (`INSTRUCTIONS`) gagnent une ligne : le connecteur propose des prompts par espace, des
   parcours guidés qu'un administrateur édite dans le CRM.
 - *Précisé au code de T2 (2026-11-17)* : le module cite aussi `CRM-102` en tête, la traçabilité de `scripts/verify-mcp.sh`
   n'acceptant dans `mcp/` que les unités du connecteur ; le contrôle « registre fermé » de ce script nomme désormais ses
-  trois tables (`mcp_comptes`, `mcp_droits`, `mcp_journal`) au lieu de `mcp_%`, puisque `mcp_prompts` porte ses
+  trois tables (`mcp_accounts`, `mcp_grants`, `mcp_calls`) au lieu de `mcp_%`, puisque `mcp_prompts` porte ses
   politiques. Une table illisible rend une liste vide, sans erreur ; le client la reprend une fois, une lecture étant
   idempotente.
 
 ### 17.6 Le relevé d'usage — source des défauts
 
-Relevé en lecture seule de `mcp_journal` en production par la session de livraison, le 2026-11-17 : **4 038 appels,
+Relevé en lecture seule de `mcp_calls` en production par la session de livraison, le 2026-11-17 : **4 038 appels,
 2 comptes, du 2026-10-26 au 2026-11-17** ; aucun contenu ni identifiant.
 
 - **Les plus appelés** : `card_update` 682, `card_get` 599, `card_list` 406, `card_move` 276, `search` 215,
@@ -2150,8 +2150,8 @@ Une migration ordinaire, **un seul fichier, une seule transaction**, au prochain
 8. **`-- sans effet de types`** n'est pas permis : la migration porte les types, `webapp/src/lib/database.types.ts` est régénéré
    et son test de types (`database.types.test-d.ts`) suit (garde INC-165).
 
-**Retour arrière** : une migration inverse, écrite **avec** la migration, **non appliquée** et gardée dans
-`docs/PROD_MIGRATIONS.md` (même ordre, correspondances renversées) ; la conversion des valeurs est une bijection, rien
+**Retour arrière** : une migration inverse, écrite **avec** la migration, **non appliquée**, hors du runner (`supabase/rollback/<numéro>_connecteur_mcp_anglais.inverse.sql`, même ordre, correspondances renversées, anciennes définitions des fonctions) et décrite dans
+`docs/PROD_MIGRATIONS.md` ; la conversion des valeurs est une bijection, rien
 n'est perdu. Elle suppose que le service `mcp` et la webapp précédents sont redéployés avec elle. **Sauvegarde** de la base
 avant l'application en production (`CLAUDE.md` §9, §12).
 
@@ -2170,9 +2170,8 @@ avant l'application en production (`CLAUDE.md` §9, §12).
 - **Tests, scripts, documents** : pgTAP `0085`, `0084`, `0087`, `0092`, `0111`, `0120` ; `scripts/verify-mcp.sh` ; E2E
   `connecteur-*.spec.ts`, `plateforme-mcp.spec.ts`, `connecteur-administration.spec.ts` ; pytest `mcp/tests` ; types générés ;
   `docs/SPEC-mcp.md` §6.1, §6.3, §7, §8.2, §9.2 et §11, `docs/SCHEMA.md` §9 quinquies, `docs/DAT.md`, `docs/SPEC-seed.md`,
-  `docs/SPEC-plateforme.md`, `docs/SPEC-permissions-rls.md`, les spécifications de famille (`SPEC-recettes`, `SPEC-organisations`…) qui
-  citent une famille, `CHANGELOG.md`. L'historique (`JOURNAL.md`, entrées de `BACKLOG.md` et de `INCONSISTENCY_REPORT.md`)
-  **n'est pas réécrit** : il garde la langue de son époque.
+  `docs/SPEC-plateforme.md`, `docs/SPEC-permissions-rls.md`, `CHANGELOG.md`. **Ne sont pas réécrits** : l'historique (`JOURNAL.md`, entrées de `BACKLOG.md` et de `INCONSISTENCY_REPORT.md`), les notes des migrations antérieures de `SCHEMA.md` et les
+  spécifications d'unité écrites avant le lot (`SPEC-recettes`, `SPEC-organisations`, `SPEC-refus-404`, `SPEC-deplacement-track`…), qui racontent une migration datée : ils gardent la langue de leur époque ; les noms actuels sont ceux du §19.2.
 - **`CLAUDE.md`** (« Spécificités du projet », la consigne du connecteur) cite « `recettes` », « `budgets` », `docs/SPEC-mcp.md`
   §6.1 : sa réécriture en anglais est **soumise au responsable** avec le lot ; **le fichier n'est pas modifié par la session
   qui porte l'unité sans son accord**.

@@ -19,9 +19,9 @@ const DRISS = { adresse: 'bizdev@p2enjoy.test', sub: '5eed0000-0000-4000-8000-00
 const TRIMESTRE = '5eed0000-0000-4000-8000-0000000000e1'
 const TITRE = 'E2E MCP Objectif'
 const CASES: readonly [string, string][] = [
-	['objectifs', 'consulter'],
-	['objectifs', 'ajouter'],
-	['objectifs', 'modifier'],
+	['goals', 'read'],
+	['goals', 'create'],
+	['goals', 'update'],
 ]
 const rest = (chemin: string) => `${URL_API}/rest/v1/${chemin}`
 let posees: [string, string][] = []
@@ -34,12 +34,12 @@ async function retirerBloc(request: APIRequestContext): Promise<void> {
 
 test.beforeEach(async ({ request }) => {
 	await retirerBloc(request)
-	const tenues = (await (await request.get(rest(`mcp_droits?select=famille,action&sub=eq.${DRISS.sub}&workspace_id=eq.${ESPACE}`), { headers: enTetesService() })).json()) as { famille: string; action: string }[]
-	posees = CASES.filter(([f, a]) => !tenues.some((t) => t.famille === f && t.action === a)).map(([f, a]) => [f, a])
+	const tenues = (await (await request.get(rest(`mcp_grants?select=family,action&sub=eq.${DRISS.sub}&workspace_id=eq.${ESPACE}`), { headers: enTetesService() })).json()) as { family: string; action: string }[]
+	posees = CASES.filter(([f, a]) => !tenues.some((t) => t.family === f && t.action === a)).map(([f, a]) => [f, a])
 	if (posees.length > 0) {
-		const pose = await request.post(rest('mcp_droits'), {
+		const pose = await request.post(rest('mcp_grants'), {
 			headers: { ...enTetesService(), prefer: 'return=minimal' },
-			data: posees.map(([famille, action]) => ({ sub: DRISS.sub, workspace_id: ESPACE, famille, action })),
+			data: posees.map(([famille, action]) => ({ sub: DRISS.sub, workspace_id: ESPACE, family: famille, action })),
 		})
 		expect(pose.status()).toBe(201)
 	}
@@ -47,7 +47,7 @@ test.beforeEach(async ({ request }) => {
 
 test.afterEach(async ({ request }) => {
 	for (const [famille, action] of posees) {
-		await request.delete(rest(`mcp_droits?sub=eq.${DRISS.sub}&workspace_id=eq.${ESPACE}&famille=eq.${famille}&action=eq.${action}`), {
+		await request.delete(rest(`mcp_grants?sub=eq.${DRISS.sub}&workspace_id=eq.${ESPACE}&family=eq.${famille}&action=eq.${action}`), {
 			headers: enTetesService(),
 		})
 	}

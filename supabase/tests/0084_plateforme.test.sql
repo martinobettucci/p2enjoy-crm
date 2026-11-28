@@ -335,10 +335,10 @@ select is((select pg_catalog.count(*)::integer from public.plateforme_profils('%
 -- des profils ne lui ouvrirait rien, la fonction lit pour elle. Driss est venu au connecteur, Farida jamais, dans la
 -- transaction de la suite.
 select pg_temp.redevenir_proprietaire();
-insert into public.mcp_comptes (sub, email, nom, derniere_activite)
+insert into public.mcp_accounts (sub, email, name, last_active_at)
 	values ('5eed0000-0000-4000-8000-000000000012', 'driss@exemple.test', 'Driss Lemoine', '2026-10-21 08:30:00+00')
-	on conflict (sub) do update set derniere_activite = excluded.derniere_activite;
-delete from public.mcp_comptes where sub = '5eed0000-0000-4000-8000-000000000013';
+	on conflict (sub) do update set last_active_at = excluded.last_active_at;
+delete from public.mcp_accounts where sub = '5eed0000-0000-4000-8000-000000000013';
 create temporary table attendu_utilisateurs on commit drop as
 	select least(pg_catalog.count(*), 200)::integer as n from public.profiles;
 grant select on attendu_utilisateurs to authenticated;

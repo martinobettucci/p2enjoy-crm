@@ -35,7 +35,7 @@ CARD = "5eed0000-0000-4000-8000-0000000000c1"
 ESPACE = "5eed0000-0000-4000-8000-000000000001"
 CAMILLE = "5eed0000-0000-4000-8000-000000000011"
 MARQUE = "crm138-mcp"
-CASES = [("messagerie", "consulter"), ("messagerie", "modifier"), ("messagerie", "supprimer")]
+CASES = [("mail", "read"), ("mail", "update"), ("mail", "delete")]
 
 
 async def _poser_message() -> tuple[str, str]:
@@ -104,7 +104,7 @@ async def test_driss_lit_endort_efface_et_restaure_par_le_connecteur():
             # LA CASE « boîte mail » : Driss n'écrit aucune boîte où le message figure — la base refuse, rien n'est effacé.
             with pytest.raises(ToolError, match="no_writable_mailbox"):
                 await client.call_tool("crm_mail_delete", {"message_id": message, "also_mailbox": True})
-            assert await _dernier_journal(DRISS[1]) == ("crm_mail_delete", "refus_crm")
+            assert await _dernier_journal(DRISS[1]) == ("crm_mail_delete", "crm_denied")
             assert (await _ligne(message))["deleted_at"] is None
 
             efface = (await client.call_tool("crm_mail_delete", {"message_id": message})).structured_content
@@ -142,7 +142,7 @@ async def test_un_message_de_la_corbeille_d_autrui_ne_se_restaure_pas():
             await _attendre_visible(client, "crm_mail_restore")
             with pytest.raises(ToolError, match="Introuvable ou hors de votre périmètre : message de la corbeille"):
                 await client.call_tool("crm_mail_restore", {"message_id": message})
-            assert await _dernier_journal(DRISS[1]) == ("crm_mail_restore", "refus_crm")
+            assert await _dernier_journal(DRISS[1]) == ("crm_mail_restore", "crm_denied")
             corbeille = (await client.call_tool("crm_mail_trash_list", {"workspace": ESPACE})).structured_content
             assert message not in [m["message_id"] for m in corbeille["messages"]]
         assert (await _ligne(message))["deleted_by"] == CAMILLE
@@ -152,11 +152,11 @@ async def test_un_message_de_la_corbeille_d_autrui_ne_se_restaure_pas():
 
 
 async def test_sans_la_case_supprimer_effacer_n_est_pas_offert():
-    posees = await _manquantes(DRISS, [("messagerie", "consulter"), ("messagerie", "modifier")])
+    posees = await _manquantes(DRISS, [("mail", "read"), ("mail", "update")])
     await _poser(DRISS, posees)
-    tenue = ("messagerie", "supprimer") not in await _manquantes(DRISS, [("messagerie", "supprimer")])
+    tenue = ("mail", "delete") not in await _manquantes(DRISS, [("mail", "delete")])
     if tenue:
-        await _retirer(DRISS, [("messagerie", "supprimer")])
+        await _retirer(DRISS, [("mail", "delete")])
     try:
         async with Client(f"{MCP}/mcp", auth=await _jeton(DRISS)) as client:
             await _attendre_outils(
@@ -166,7 +166,7 @@ async def test_sans_la_case_supprimer_effacer_n_est_pas_offert():
             )
     finally:
         if tenue:
-            await _poser(DRISS, [("messagerie", "supprimer")])
+            await _poser(DRISS, [("mail", "delete")])
         await _retirer(DRISS, posees)
 
 
@@ -181,7 +181,7 @@ async def test_la_lectrice_est_refusee_par_le_crm_malgre_la_matrice_ouverte_et_r
             # La RLS cache c1 et ses messages à la lectrice : l'ancre ne se résout pas, le refus est uniforme.
             with pytest.raises(ToolError, match="Introuvable ou hors de votre périmètre"):
                 await client.call_tool("crm_mail_delete", {"message_id": message})
-            assert await _dernier_journal(FARIDA[1]) == ("crm_mail_delete", "refus_crm")
+            assert await _dernier_journal(FARIDA[1]) == ("crm_mail_delete", "crm_denied")
         assert (await _ligne(message))["deleted_at"] is None
     finally:
         await _retirer(FARIDA, posees)

@@ -34,11 +34,11 @@ N3 = "a0000000-0000-4000-8000-0000000000d3"
 NB = "b0000000-0000-4000-8000-0000000000d9"
 THOMAS = Identite("sujet-thomas", "thomas@exemple.test", "Thomas", True, False, 4_000_000_000)
 OUTILS = {
-    "crm_workflow_node_list": ("consulter", "workspace:workspace"),
-    "crm_workflow_node_create": ("ajouter", "workspace:workspace"),
-    "crm_workflow_node_update": ("modifier", "node:node_id"),
-    "crm_workflow_node_move": ("modifier", "node:node_id"),
-    "crm_workflow_node_archive": ("supprimer", "node:node_id"),
+    "crm_workflow_node_list": ("read", "workspace:workspace"),
+    "crm_workflow_node_create": ("create", "workspace:workspace"),
+    "crm_workflow_node_update": ("update", "node:node_id"),
+    "crm_workflow_node_move": ("update", "node:node_id"),
+    "crm_workflow_node_archive": ("delete", "node:node_id"),
 }
 
 
@@ -111,7 +111,7 @@ class Monde:
         self.mcp.add_middleware(PolitiqueOutils(self.moteur))
         self.simule.membres = {"sujet-thomas": {ESPACE_A: "admin"}}
         self.simule.droits |= {
-            ("sujet-thomas", ESPACE_A, "workflows", a) for a in ("consulter", "ajouter", "modifier", "supprimer")
+            ("sujet-thomas", ESPACE_A, "workflows", a) for a in ("read", "create", "update", "delete")
         }
 
     async def appel(self, outil: str, arguments: dict[str, Any]) -> Any:
@@ -209,7 +209,7 @@ async def test_les_refus_du_catalogue_sont_nommes(monde: Monde) -> None:
 async def test_archiver_horodate_et_la_matrice_le_ferme(monde: Monde) -> None:
     await monde.appel("crm_workflow_node_archive", {"node_id": N2})
     assert monde.derniere()["corps"]["archived_at"] is not None
-    monde.simule.droits.discard(("sujet-thomas", ESPACE_A, "workflows", "supprimer"))
+    monde.simule.droits.discard(("sujet-thomas", ESPACE_A, "workflows", "delete"))
     monde.simule.ecritures.clear()
     with pytest.raises(ToolError):
         await monde.appel("crm_workflow_node_archive", {"node_id": N1})

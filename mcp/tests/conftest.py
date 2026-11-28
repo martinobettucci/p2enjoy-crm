@@ -1,6 +1,6 @@
 # @spec CRM-102 (docs/BACKLOG.md) — tranche T2 : montages des tests unitaires du connecteur
 # @verifies CRM-102 T2 — docs/SPEC-mcp.md §5 (jeton interne accepté par PostgREST : HS256, `aud`, `role`), §6.3
-#           (`mcp_autorise` sous le jeton de la personne), §7.2 et §7.3 (RPC du registre réservées à la clé de service)
+#           (`mcp_is_allowed` sous le jeton de la personne), §7.2 et §7.3 (RPC du registre réservées à la clé de service)
 """Un CRM simulé, en mémoire, derrière un transport ASGI.
 
 Il modèle le CONTRAT que le service attend de PostgREST, et seulement lui : clé de service pour le registre, jeton
@@ -106,11 +106,11 @@ class CrmSimule:
             return JSONResponse({"message": "indisponible"}, status_code=503)
         fonction = requete.path_params["fonction"]
         corps = await requete.json()
-        if fonction in ("mcp_inscrire_compte", "mcp_etat_compte", "mcp_journaliser"):
+        if fonction in ("mcp_register_account", "mcp_account_state", "mcp_log_call"):
             if not self._service(requete):
                 return JSONResponse({"code": "42501", "message": "permission denied"}, status_code=403)
             return getattr(self, f"_{fonction}")(corps)
-        if fonction == "mcp_autorise":
+        if fonction == "mcp_is_allowed":
             personne = self._personne(requete)
             if personne is None:
                 return JSONResponse({"code": "PGRST301", "message": "JWT invalide"}, status_code=401)
@@ -118,7 +118,7 @@ class CrmSimule:
             ouvert = (
                 personne.get("lelabs_admin") is True
                 or sub in self.superadmins
-                or (sub, corps["p_ws"], corps["p_famille"], corps["p_action"]) in self.droits
+                or (sub, corps["p_ws"], corps["p_family"], corps["p_action"]) in self.droits
             )
             return JSONResponse(ouvert)
         return JSONResponse({"message": "fonction inconnue"}, status_code=404)
@@ -126,23 +126,23 @@ class CrmSimule:
     def _etat(self, sub: str, admin: bool) -> dict[str, Any]:
         return {
             "superadmin": admin or sub in self.superadmins,
-            "droits": [{"workspace_id": w, "famille": f, "action": a} for s, w, f, a in sorted(self.droits) if s == sub],
+            "grants": [{"workspace_id": w, "family": f, "action": a} for s, w, f, a in sorted(self.droits) if s == sub],
         }
 
-    def _mcp_inscrire_compte(self, corps: dict[str, Any]) -> Response:
+    def _mcp_register_account(self, corps: dict[str, Any]) -> Response:
         sub = corps["p_sub"]
         self.comptes.setdefault(sub, {"inscriptions": 0})
-        self.comptes[sub].update(email=corps["p_email"], nom=corps["p_nom"])
+        self.comptes[sub].update(email=corps["p_email"], nom=corps["p_name"])
         self.comptes[sub]["inscriptions"] += 1
-        if not self.superadmins and (corps["p_email"] or "").lower() in corps["p_superadmins_initiaux"]:
+        if not self.superadmins and (corps["p_email"] or "").lower() in corps["p_initial_superadmins"]:
             self.superadmins.add(sub)
         etat = self._etat(sub, corps["p_admin_lelabs"])
-        return JSONResponse({"superadmin": etat["superadmin"], "droits": len(etat["droits"])})
+        return JSONResponse({"superadmin": etat["superadmin"], "grants": len(etat["grants"])})
 
-    def _mcp_etat_compte(self, corps: dict[str, Any]) -> Response:
+    def _mcp_account_state(self, corps: dict[str, Any]) -> Response:
         return JSONResponse(self._etat(corps["p_sub"], corps["p_admin_lelabs"]))
 
-    def _mcp_journaliser(self, corps: dict[str, Any]) -> Response:
+    def _mcp_log_call(self, corps: dict[str, Any]) -> Response:
         self.journal.append(corps)
         return Response(status_code=204)
 

@@ -10,7 +10,7 @@
 """Joué par `scripts/verify-mcp.sh` dans l'image `dev`, sur le réseau Compose (`CRM_MCP_INTEGRATION=1`) ; ignoré sinon.
 
 Le business developer reçoit, par la clé de service, les cases `affaires` (ajouter, modifier, supprimer, consulter) et
-`contacts:consulter` ; elles sont retirées à la fin, et l'affaire créée par la preuve est effacée par la clé de service —
+`contacts:read` ; elles sont retirées à la fin, et l'affaire créée par la preuve est effacée par la clé de service —
 la matrice et le jeu de démonstration sont rendus tels qu'ils étaient."""
 
 from __future__ import annotations
@@ -29,18 +29,18 @@ SOGEXIA = "5eed0000-0000-4000-8000-0000000000c2"
 LEO = "5eed0000-0000-4000-8000-000000000091"
 CAMILLE = "5eed0000-0000-4000-8000-000000000011"
 TITRE = "Affaire MCP intégration"
-CASES = [("affaires", a) for a in ("consulter", "ajouter", "modifier", "supprimer")] + [("contacts", "consulter")]
+CASES = [("cards", a) for a in ("read", "create", "update", "delete")] + [("contacts", "read")]
 
 
 async def _poser(qui, cases) -> None:
-    lignes = [{"sub": qui[1], "workspace_id": ESPACE_SEEDE, "famille": f, "action": a} for f, a in cases]
-    assert (await _service("POST", "/mcp_droits", json=lignes)).status_code == 201
+    lignes = [{"sub": qui[1], "workspace_id": ESPACE_SEEDE, "family": f, "action": a} for f, a in cases]
+    assert (await _service("POST", "/mcp_grants", json=lignes)).status_code == 201
 
 
 async def _retirer(qui, cases) -> None:
     for famille, action in cases:
         await _service(
-            "DELETE", "/mcp_droits", params={"sub": f"eq.{qui[1]}", "famille": f"eq.{famille}", "action": f"eq.{action}"}
+            "DELETE", "/mcp_grants", params={"sub": f"eq.{qui[1]}", "family": f"eq.{famille}", "action": f"eq.{action}"}
         )
 
 
@@ -107,7 +107,7 @@ async def test_le_parcours_complet_d_une_affaire_par_le_connecteur():
             # Le déplacement, et les deux refus nommés que la base garde.
             with pytest.raises(ToolError, match="transition_not_allowed"):
                 await client.call_tool("crm_card_move", {"card_id": ident, "to_step": "Négociation"})
-            assert await _dernier_journal(DRISS[1]) == ("crm_card_move", "refus_crm")
+            assert await _dernier_journal(DRISS[1]) == ("crm_card_move", "crm_denied")
             with pytest.raises(ToolError, match="comment_required"):
                 await client.call_tool("crm_card_move", {"card_id": ident, "to_step": "Perdu"})
             deplacee = await appeler("crm_card_move", {"card_id": ident, "to_step": "Relance"})
@@ -139,7 +139,7 @@ async def test_le_parcours_complet_d_une_affaire_par_le_connecteur():
 
 async def test_refuses_par_le_crm_malgre_la_matrice_ouverte():
     """La lectrice, toute la famille ouverte : « Grands comptes » lui est fermé, « Refonte » ne s'écrit pas. Chaque refus
-    est uniforme et nommé `refus_crm` au journal ; rien n'est écrit."""
+    est uniforme et nommé `crm_denied` au journal ; rien n'est écrit."""
     await _poser(FARIDA, CASES)
     avant = (await _service("GET", "/cards", params={"id": f"eq.{SOGEXIA}", "select": "*"})).json()
     try:
@@ -156,7 +156,7 @@ async def test_refuses_par_le_crm_malgre_la_matrice_ouverte():
             for outil, arguments in appels.items():
                 with pytest.raises(ToolError):
                     await client.call_tool(outil, arguments)
-                assert await _dernier_journal(FARIDA[1]) == (outil, "refus_crm"), outil
+                assert await _dernier_journal(FARIDA[1]) == (outil, "crm_denied"), outil
         assert (await _service("GET", "/cards", params={"id": f"eq.{SOGEXIA}", "select": "*"})).json() == avant
         assert (await _service("GET", "/cards", params={"title": f"like.{TITRE}*", "select": "id"})).json() == []
     finally:
@@ -165,7 +165,7 @@ async def test_refuses_par_le_crm_malgre_la_matrice_ouverte():
 
 
 async def test_sans_la_case_supprimer_la_corbeille_n_existe_pas():
-    cases = [c for c in CASES if c != ("affaires", "supprimer")]
+    cases = [c for c in CASES if c != ("cards", "delete")]
     await _poser(DRISS, cases)
     try:
         async with Client(f"{MCP}/mcp", auth=await _jeton(DRISS)) as client:
@@ -224,7 +224,7 @@ async def test_rattacher_regler_deplacer_et_archiver_un_rattachement_par_le_conn
             # Rattacher deux fois au même channel : le CRM le refuse, et le dit.
             with pytest.raises(ToolError, match="already_attached"):
                 await client.call_tool("crm_card_attach", {"card_id": ident, "channel_id": REFONTE})
-            assert await _dernier_journal(DRISS[1]) == ("crm_card_attach", "refus_crm")
+            assert await _dernier_journal(DRISS[1]) == ("crm_card_attach", "crm_denied")
     finally:
         await _retirer(DRISS, CASES)
         await _nettoyer()
@@ -250,7 +250,7 @@ async def test_la_lectrice_ne_rattache_ni_n_archive_et_ne_voit_qu_un_rattachemen
             for outil, arguments in appels.items():
                 with pytest.raises(ToolError):
                     await client.call_tool(outil, arguments)
-                assert await _dernier_journal(FARIDA[1]) == (outil, "refus_crm"), outil
+                assert await _dernier_journal(FARIDA[1]) == (outil, "crm_denied"), outil
         apres = (await _service("GET", "/card_placements", params={"card_id": f"eq.{billetterie}", "select": "*", "order": "id"})).json()
         assert apres == avant
     finally:
@@ -258,7 +258,7 @@ async def test_la_lectrice_ne_rattache_ni_n_archive_et_ne_voit_qu_un_rattachemen
 
 
 async def test_sans_la_case_ajouter_rattacher_n_existe_pas():
-    cases = [c for c in CASES if c != ("affaires", "ajouter")]
+    cases = [c for c in CASES if c != ("cards", "create")]
     await _poser(DRISS, cases)
     try:
         async with Client(f"{MCP}/mcp", auth=await _jeton(DRISS)) as client:

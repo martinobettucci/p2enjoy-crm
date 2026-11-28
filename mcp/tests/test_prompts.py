@@ -72,7 +72,7 @@ class Monde:
         self.mcp = FastMCP("test")
         prompts.ajouter(self.mcp, self.moteur, self.crm)
         self.simule.membres = {"sujet-thomas": {ESPACE_A: "admin"}}
-        self.simule.droits |= {("sujet-thomas", ESPACE_A, "affaires", "consulter")}
+        self.simule.droits |= {("sujet-thomas", ESPACE_A, "cards", "read")}
 
     async def liste(self) -> dict[str, Any]:
         async with Client(self.mcp) as client:
@@ -141,7 +141,7 @@ async def test_obtenir_rend_le_message_et_journalise(monde: Monde) -> None:
     assert resultat.messages[0].content.text == (
         "Espace : Atelier (workspace : atelier)\n\nTexte de faire-le-point.\n2. Deuxième étape."
     )
-    assert [(j["p_outil"], j["p_ws"], j["p_issue"]) for j in monde.simule.journal] == [
+    assert [(j["p_tool"], j["p_ws"], j["p_outcome"]) for j in monde.simule.journal] == [
         ("prompt:faire-le-point", ESPACE_A, "ok")
     ]
     assert monde.simule.journal[0]["p_sub"] == "sujet-thomas"

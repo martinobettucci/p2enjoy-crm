@@ -1,7 +1,7 @@
 # @spec CRM-102 (docs/BACKLOG.md) — tranche T2 : preuves unitaires de la politique, par un vrai client MCP en mémoire
 # @verifies CRM-120 (docs/BACKLOG.md) — tranche T3 : un refus « introuvable » en 404 est traduit (docs/SPEC-refus-404.md §4)
 # @verifies CRM-102 T2 — docs/SPEC-mcp.md §5 (le jeton interne porte l'appel jusqu'au CRM et ne lui survit pas), §6.2
-#           (visibilité par la matrice ; espace lu sous le jeton de la personne ; `mcp_autorise` pour l'action et chaque
+#           (visibilité par la matrice ; espace lu sous le jeton de la personne ; `mcp_is_allowed` pour l'action et chaque
 #           case `aussi` ; refus uniforme ; refus nommé sur un espace donné ; outil caché = outil inconnu ; superadmin
 #           franchit la matrice), §7.1 (journal : sujet, outil, espace, issue — jamais un argument), §9.1 (déclaration
 #           vérifiée : liste fermée, complétude des identifiants, annotations), §9.3 (garde de taille, traduction des
@@ -63,17 +63,17 @@ def _outils_de_test(serveur: FastMCP, moteur: MoteurPolitique) -> None:
     async def epreuve_gros(workspace: str) -> dict:
         return {"texte": "x" * 5000}
 
-    moteur.enregistrer(serveur, epreuve_track_get, Declaration("structure", "consulter", "track:track_id"),
+    moteur.enregistrer(serveur, epreuve_track_get, Declaration("structure", "read", "track:track_id"),
                        titre="t", description="d")
-    moteur.enregistrer(serveur, epreuve_card_create, Declaration("affaires", "ajouter", "workspace:workspace"),
+    moteur.enregistrer(serveur, epreuve_card_create, Declaration("cards", "create", "workspace:workspace"),
                        titre="t", description="d")
     moteur.enregistrer(serveur, epreuve_card_link,
-                       Declaration("affaires", "modifier", "workspace:workspace", aussi=(("contacts", "consulter"),),
+                       Declaration("cards", "update", "workspace:workspace", aussi=(("contacts", "read"),),
                                    autres=("track:contact_id",)),
                        titre="t", description="d")
-    moteur.enregistrer(serveur, epreuve_budget_get, Declaration("budgets", "consulter", "budget:budget_id"),
+    moteur.enregistrer(serveur, epreuve_budget_get, Declaration("budgets", "read", "budget:budget_id"),
                        titre="t", description="d")
-    moteur.enregistrer(serveur, epreuve_gros, Declaration("structure", "consulter", "workspace:workspace"),
+    moteur.enregistrer(serveur, epreuve_gros, Declaration("structure", "read", "workspace:workspace"),
                        titre="t", description="d")
 
 
@@ -93,10 +93,10 @@ class Monde:
         self.mcp.add_middleware(PolitiqueOutils(self.moteur))
         crm_simule.membres = {"sujet-thomas": {ESPACE_A: "editor", ESPACE_B: "viewer"}, "sujet-ana": {ESPACE_A: "admin"}}
         crm_simule.droits |= {
-            ("sujet-thomas", ESPACE_A, "structure", "consulter"),
-            ("sujet-thomas", ESPACE_A, "affaires", "ajouter"),
-            ("sujet-thomas", ESPACE_A, "affaires", "modifier"),
-            ("sujet-thomas", ESPACE_A, "budgets", "consulter"),
+            ("sujet-thomas", ESPACE_A, "structure", "read"),
+            ("sujet-thomas", ESPACE_A, "cards", "create"),
+            ("sujet-thomas", ESPACE_A, "cards", "update"),
+            ("sujet-thomas", ESPACE_A, "budgets", "read"),
         }
 
     async def appel(self, qui: Identite, outil: str, arguments: dict | None = None):
@@ -133,17 +133,17 @@ async def refus(coroutine, attendu: str) -> str:
 @pytest.mark.parametrize(
     ("declaration", "signature", "destructif", "attendu"),
     [
-        (Declaration("finances", "consulter", "workspace:workspace"), "workspace", False, "famille inconnue"),
-        (Declaration("affaires", "lire", "workspace:workspace"), "workspace", False, "action inconnue"),
-        (Declaration("affaires", "consulter", "facture:facture_id"), "facture_id", False, "genre d'ancre inconnu"),
-        (Declaration("affaires", "consulter", "card:card_id"), "autre", False, "argument absent"),
-        (Declaration("affaires", "consulter", "card:card_id"), "card_id,channel_id", False, "'channel_id' non déclaré"),
-        (Declaration("affaires", "consulter", "card:card_id"), "card_id,workspace", False, "'workspace' non déclaré"),
-        (Declaration("affaires", "consulter", REFERENCE), "", False, "résout son espace"),
-        (Declaration(REFERENCE, "ajouter", REFERENCE), "", False, "un outil de référence consulte"),
-        (Declaration("affaires", "consulter", "card:card_id", aussi=(("x", "y"),)), "card_id", False, "case `aussi`"),
-        (Declaration("affaires", "supprimer", "card:card_id"), "card_id", False, "porte `destructiveHint`"),
-        (Declaration("affaires", "consulter", "card:card_id"), "card_id", True, "ne porte pas `destructiveHint`"),
+        (Declaration("finances", "read", "workspace:workspace"), "workspace", False, "famille inconnue"),
+        (Declaration("cards", "lire", "workspace:workspace"), "workspace", False, "action inconnue"),
+        (Declaration("cards", "read", "facture:facture_id"), "facture_id", False, "genre d'ancre inconnu"),
+        (Declaration("cards", "read", "card:card_id"), "autre", False, "argument absent"),
+        (Declaration("cards", "read", "card:card_id"), "card_id,channel_id", False, "'channel_id' non déclaré"),
+        (Declaration("cards", "read", "card:card_id"), "card_id,workspace", False, "'workspace' non déclaré"),
+        (Declaration("cards", "read", REFERENCE), "", False, "résout son espace"),
+        (Declaration(REFERENCE, "create", REFERENCE), "", False, "un outil de référence consulte"),
+        (Declaration("cards", "read", "card:card_id", aussi=(("x", "y"),)), "card_id", False, "case `aussi`"),
+        (Declaration("cards", "delete", "card:card_id"), "card_id", False, "porte `destructiveHint`"),
+        (Declaration("cards", "read", "card:card_id"), "card_id", True, "ne porte pas `destructiveHint`"),
     ],
 )
 def test_declaration_invalide_refusee(declaration, signature, destructif, attendu):
@@ -157,7 +157,7 @@ async def test_outil_declare_deux_fois_refuse(monde):
         return {}
 
     with pytest.raises(DeclarationInvalide, match="déclaré deux fois"):
-        monde.moteur.enregistrer(monde.mcp, crm_workspace_list, Declaration(REFERENCE, "consulter", REFERENCE),
+        monde.moteur.enregistrer(monde.mcp, crm_workspace_list, Declaration(REFERENCE, "read", REFERENCE),
                                  titre="t", description="d")
 
 
@@ -177,8 +177,8 @@ async def test_visibilite_par_la_matrice(monde):
     assert await monde.outils(VERA) == set(), "sans droit : aucun outil, pas même la référence"
     assert await monde.outils(THOMAS) == {
         "crm_workspace_list", "epreuve_track_get", "epreuve_card_create", "epreuve_budget_get", "epreuve_gros",
-    }, "`epreuve_card_link` exige aussi contacts:consulter dans le même espace"
-    monde.simule.droits.add(("sujet-thomas", ESPACE_A, "contacts", "consulter"))
+    }, "`epreuve_card_link` exige aussi contacts:read dans le même espace"
+    monde.simule.droits.add(("sujet-thomas", ESPACE_A, "contacts", "read"))
     assert "epreuve_card_link" in await monde.outils(THOMAS)
 
 
@@ -209,8 +209,8 @@ async def test_succes_sous_le_jeton_de_la_personne(monde):
     assert jetons and all(j["sub"] == "sujet-thomas" and j["iss"] == EMETTEUR and j["canal"] == "mcp" for j in jetons)
     assert all("lelabs_admin" not in j for j in jetons)
     assert monde.simule.journal[-1] == {
-        "p_sub": "sujet-thomas", "p_outil": "epreuve_track_get", "p_ws": ESPACE_A, "p_issue": "ok",
-        "p_duree_ms": monde.simule.journal[-1]["p_duree_ms"],
+        "p_sub": "sujet-thomas", "p_tool": "epreuve_track_get", "p_ws": ESPACE_A, "p_outcome": "ok",
+        "p_duration_ms": monde.simule.journal[-1]["p_duration_ms"],
     }
     assert APPEL.get() is None, "l'appel et son jeton interne ne survivent pas à la requête"
 
@@ -219,14 +219,14 @@ async def test_objet_cache_par_le_crm_refus_uniforme(monde):
     monde.simule.membres["sujet-thomas"].pop(ESPACE_B)
     texte = await refus(monde.appel(THOMAS, "epreuve_track_get", {"track_id": TRACK_B}), "Introuvable ou hors de votre")
     assert texte.endswith(f"track {TRACK_B}.")
-    assert monde.simule.journal[-1]["p_issue"] == "refus_crm"
+    assert monde.simule.journal[-1]["p_outcome"] == "crm_denied"
 
 
 async def test_objet_ferme_par_la_matrice_meme_refus(monde):
     """Thomas LIT le track de « bureau » dans le CRM, mais la matrice ferme cet espace : même texte qu'introuvable."""
     texte = await refus(monde.appel(THOMAS, "epreuve_track_get", {"track_id": TRACK_B}), "Introuvable ou hors de votre")
     assert texte.endswith(f"track {TRACK_B}.")
-    assert (monde.simule.journal[-1]["p_issue"], monde.simule.journal[-1]["p_ws"]) == ("refus_matrice", ESPACE_B)
+    assert (monde.simule.journal[-1]["p_outcome"], monde.simule.journal[-1]["p_ws"]) == ("matrix_denied", ESPACE_B)
 
 
 async def test_identifiant_inexistant_ou_mal_forme_meme_refus(monde):
@@ -237,7 +237,7 @@ async def test_identifiant_inexistant_ou_mal_forme_meme_refus(monde):
 async def test_espace_nomme_refus_nomme(monde):
     await refus(
         monde.appel(THOMAS, "epreuve_card_create", {"workspace": "bureau", "titre": "x"}),
-        "Le connecteur n'a pas le droit « ajouter » sur « affaires » dans l'espace bureau.",
+        "Le connecteur n'a pas le droit « create » sur « cards » dans l'espace bureau.",
     )
     assert await monde.appel(THOMAS, "epreuve_card_create", {"workspace": "atelier", "titre": "x"}) == {"cree": "x"}
     assert await monde.appel(THOMAS, "epreuve_card_create", {"workspace": ESPACE_A, "titre": "y"}) == {"cree": "y"}
@@ -251,7 +251,7 @@ async def test_espace_inconnu_ou_non_lisible(monde):
 
 async def test_case_aussi_et_ancre_secondaire_verifiees(monde):
     monde.simule.droits |= {
-        ("sujet-thomas", ESPACE_A, "contacts", "consulter"),
+        ("sujet-thomas", ESPACE_A, "contacts", "read"),
     }
     assert await monde.appel(THOMAS, "epreuve_card_link", {"workspace": "atelier", "contact_id": TRACK_A}) == {"lie": TRACK_A}
     # L'ancre secondaire est lue et soumise à la même matrice : un objet de « bureau » est refusé.
@@ -259,9 +259,9 @@ async def test_case_aussi_et_ancre_secondaire_verifiees(monde):
                         "Introuvable ou hors de votre")
     assert texte.endswith(f"track {TRACK_B}.")
     # La case `aussi` est vérifiée dans l'espace de l'appel.
-    monde.simule.droits.add(("sujet-thomas", ESPACE_B, "affaires", "modifier"))
+    monde.simule.droits.add(("sujet-thomas", ESPACE_B, "cards", "update"))
     await refus(monde.appel(THOMAS, "epreuve_card_link", {"workspace": "bureau", "contact_id": TRACK_B}),
-                "Le connecteur n'a pas le droit « consulter » sur « contacts » dans l'espace bureau.")
+                "Le connecteur n'a pas le droit « read » sur « contacts » dans l'espace bureau.")
 
 
 async def test_espace_lu_par_une_relation(monde):
@@ -299,13 +299,13 @@ async def test_jeton_lelabs_echu_refuse(monde):
 async def test_journal_sans_argument(monde):
     await monde.appel(THOMAS, "epreuve_card_create", {"workspace": "atelier", "titre": "Titre confidentiel"})
     assert "Titre confidentiel" not in repr(monde.simule.journal)
-    assert set(monde.simule.journal[-1]) == {"p_sub", "p_outil", "p_ws", "p_issue", "p_duree_ms"}
+    assert set(monde.simule.journal[-1]) == {"p_sub", "p_tool", "p_ws", "p_outcome", "p_duration_ms"}
 
 
 async def test_garde_de_taille(crm_simule, transport_crm):
     monde = Monde(crm_simule, transport_crm, taille_max=1000)
     await refus(monde.appel(THOMAS, "epreuve_gros", {"workspace": "atelier"}), "Réponse trop volumineuse")
-    assert crm_simule.journal[-1]["p_issue"] == "trop_volumineux"
+    assert crm_simule.journal[-1]["p_outcome"] == "too_large"
     await monde.crm.fermer()
 
 
@@ -322,7 +322,7 @@ async def test_liste_des_espaces_restreinte_par_la_matrice(monde):
                 "slug": "atelier",
                 "name": "Atelier",
                 "role": "editor",
-                "rights": ["affaires:ajouter", "affaires:modifier", "budgets:consulter", "structure:consulter"],
+                "rights": ["budgets:read", "cards:create", "cards:update", "structure:read"],
             }
         ],
     }

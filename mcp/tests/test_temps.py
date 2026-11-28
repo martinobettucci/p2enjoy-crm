@@ -114,7 +114,7 @@ class Monde:
         self.mcp.add_middleware(AuditOutils(self.moteur.registre, 200_000))
         self.mcp.add_middleware(PolitiqueOutils(self.moteur))
         self.simule.membres = {"sujet-thomas": {ESPACE_A: "editor"}}
-        self.simule.droits |= {("sujet-thomas", ESPACE_A, "temps", a) for a in ("consulter", "modifier")}
+        self.simule.droits |= {("sujet-thomas", ESPACE_A, "time", a) for a in ("read", "update")}
 
     async def appel(self, outil: str, arguments: dict[str, Any]) -> Any:
         self.moteur._visibilites.clear()
@@ -130,11 +130,11 @@ async def monde():
 
 
 async def test_trois_outils_et_leurs_actions(monde: Monde) -> None:
-    declares = {n: (d.action, d.espace) for n, d in monde.moteur.declarations.items() if d.famille == "temps"}
+    declares = {n: (d.action, d.espace) for n, d in monde.moteur.declarations.items() if d.famille == "time"}
     assert declares == {
-        "crm_time_entry_list": ("consulter", "workspace:workspace"),
-        "crm_time_report": ("consulter", "workspace:workspace"),
-        "crm_time_entry_set": ("modifier", "workspace:workspace"),
+        "crm_time_entry_list": ("read", "workspace:workspace"),
+        "crm_time_report": ("read", "workspace:workspace"),
+        "crm_time_entry_set": ("update", "workspace:workspace"),
     }
     assert monde.moteur.facultatives["crm_time_entry_set"] == frozenset({"track_id", "channel_id", "card_id"})
 

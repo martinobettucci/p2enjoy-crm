@@ -285,8 +285,8 @@ describe('le connecteur MCP (CRM-103 T2)', () => {
 		const etat = await lireComptesMcp(
 			client(
 				repondre([
-					{ sub: 'u-12', nom: 'Driss Lemoine', email: 'driss@exemple.test', derniere_activite: '2026-10-21T08:30:00Z', espaces_ouverts: 1, superadmin: false, avec_profil: true },
-					{ sub: 'u-x', nom: 'Sans Profil', email: 'x@exemple.test', derniere_activite: '2026-10-21T08:00:00Z', espaces_ouverts: 0, superadmin: false, avec_profil: false },
+					{ sub: 'u-12', name: 'Driss Lemoine', email: 'driss@exemple.test', last_active_at: '2026-10-21T08:30:00Z', open_workspaces: 1, superadmin: false, has_profile: true },
+					{ sub: 'u-x', name: 'Sans Profil', email: 'x@exemple.test', last_active_at: '2026-10-21T08:00:00Z', open_workspaces: 0, superadmin: false, has_profile: false },
 				]),
 			),
 		)
@@ -301,15 +301,15 @@ describe('le connecteur MCP (CRM-103 T2)', () => {
 			client(
 				repondre({
 					sub: 'u-y',
-					nom: 'Yannick Témoin',
+					name: 'Yannick Témoin',
 					email: null,
-					avec_profil: true,
-					connecte: false,
-					derniere_activite: null,
+					has_profile: true,
+					is_connected: false,
+					last_active_at: null,
 					superadmin: false,
-					espaces: [
-						{ workspace_id: 'w-1', slug: 'p2enjoy', nom: 'P2Enjoy', role: null, droits: [['affaires', 'consulter'], ['finances', 'consulter'], ['affaires', 'purger']] },
-						{ workspace_id: 'w-2', slug: 'atelier', nom: 'Atelier', role: 'viewer', droits: [] },
+					workspaces: [
+						{ workspace_id: 'w-1', slug: 'p2enjoy', name: 'P2Enjoy', role: null, grants: [['cards', 'read'], ['finances', 'consulter'], ['affaires', 'purger']] },
+						{ workspace_id: 'w-2', slug: 'atelier', name: 'Atelier', role: 'viewer', grants: [] },
 					],
 				}),
 			),
@@ -318,24 +318,24 @@ describe('le connecteur MCP (CRM-103 T2)', () => {
 		expect(etat.statut).toBe('pret')
 		if (etat.statut !== 'pret') return
 		expect([etat.donnees.email, etat.donnees.derniereActivite, etat.donnees.connecte]).toEqual([null, null, false])
-		expect([...(etat.donnees.espaces[0]?.droits ?? [])]).toEqual(['affaires:consulter'])
+		expect([...(etat.donnees.espaces[0]?.droits ?? [])]).toEqual(['cards:read'])
 		expect(etat.donnees.espaces.map((e) => e.role)).toEqual([null, 'viewer'])
 	})
 
 	it('envoie la matrice entière, dans l’ordre des familles puis des actions, et rend le refus par son code', async () => {
 		const appels: Appel[] = []
-		const droits = new Set([caseMcp('messagerie', 'ajouter'), caseMcp('temps', 'consulter'), caseMcp('recettes', 'consulter'), caseMcp('budgets', 'consulter'), caseMcp('organizations', 'ajouter'), caseMcp('contacts', 'consulter'), caseMcp('affaires', 'modifier'), caseMcp('affaires', 'consulter'), caseMcp('workflows', 'modifier'), caseMcp('structure', 'supprimer')])
+		const droits = new Set([caseMcp('mail', 'create'), caseMcp('time', 'read'), caseMcp('revenues', 'read'), caseMcp('budgets', 'read'), caseMcp('organizations', 'create'), caseMcp('contacts', 'read'), caseMcp('cards', 'update'), caseMcp('cards', 'read'), caseMcp('workflows', 'update'), caseMcp('structure', 'delete')])
 		const ok = await poserDroitsMcp(client(() => ({ data: null, error: null, status: 204 }), appels), 'u-y', 'w-1', droits)
 		expect(ok).toEqual({ statut: 'ok', valeur: null })
 		expect(appels[0]).toEqual({
-			nom: 'mcp_poser_droits',
+			nom: 'mcp_set_grants',
 			args: {
 				p_sub: 'u-y',
 				p_ws: 'w-1',
 				// `recettes` entre `budgets` et `temps` depuis `CRM-108` (docs/SPEC-recettes.md §7) ; `organizations` entre
 				// `contacts` et `budgets` depuis `CRM-114` T4 (docs/SPEC-organisations.md §5) ; `workflows` entre `structure` et
 				// `affaires` depuis `CRM-118` T2.a (docs/SPEC-mcp.md §9.2 undecies).
-				p_droits: [['structure', 'supprimer'], ['workflows', 'modifier'], ['affaires', 'consulter'], ['affaires', 'modifier'], ['contacts', 'consulter'], ['organizations', 'ajouter'], ['budgets', 'consulter'], ['recettes', 'consulter'], ['temps', 'consulter'], ['messagerie', 'ajouter']],
+				p_grants: [['structure', 'delete'], ['workflows', 'update'], ['cards', 'read'], ['cards', 'update'], ['contacts', 'read'], ['organizations', 'create'], ['budgets', 'read'], ['revenues', 'read'], ['time', 'read'], ['mail', 'create']],
 			},
 		})
 		const refus = await poserDroitsMcp(client(() => ({ data: null, error: { message: 'profil_introuvable' }, status: 404 })), 'u-x', 'w-1', droits)
@@ -345,10 +345,10 @@ describe('le connecteur MCP (CRM-103 T2)', () => {
 	it('filtre le journal des appels, rend une issue inconnue `null`, et pagine sur une page pleine', async () => {
 		const appels: Appel[] = []
 		const etat = await lireJournalMcp(
-			client(repondre([{ id: 7, nom: 'Driss Lemoine', outil: 'crm_workspace_list', espace_nom: null, issue: 'inconnue', duree_ms: 12, cree_le: '2026-10-21T08:30:00Z' }]), appels),
-			{ sub: 'u-12', issue: 'refus_matrice' },
+			client(repondre([{ id: 7, name: 'Driss Lemoine', tool: 'crm_workspace_list', workspace_name: null, outcome: 'inconnue', duration_ms: 12, created_at: '2026-10-21T08:30:00Z' }]), appels),
+			{ sub: 'u-12', issue: 'matrix_denied' },
 		)
-		expect(appels[0]?.args).toEqual({ p_sub: 'u-12', p_issue: 'refus_matrice', p_avant: null, p_limite: 50 })
+		expect(appels[0]?.args).toEqual({ p_sub: 'u-12', p_outcome: 'matrix_denied', p_before: null, p_limit: 50 })
 		expect(etat.statut === 'pret' && etat.donnees[0]?.issue).toBe(null)
 		expect(curseurSuivantMcp(etat.statut === 'pret' ? etat.donnees : [])).toBe(null)
 		const pleine = Array.from({ length: 50 }, (_, i) => ({ id: 100 - i, nom: '', outil: '', espaceNom: null, issue: null, dureeMs: 0, creeLe: '' }))

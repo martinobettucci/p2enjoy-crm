@@ -21,8 +21,8 @@ const GRANDS_COMPTES = '5eed0000-0000-4000-8000-000000000032'
 const SLUG = 'e2e-mcp-canal'
 const NOM = 'E2E MCP canal'
 const CASES: readonly [string, string][] = [
-	['structure', 'consulter'],
-	['structure', 'ajouter'],
+	['structure', 'read'],
+	['structure', 'create'],
 ]
 const rest = (chemin: string) => `${URL_API}/rest/v1/${chemin}`
 
@@ -30,7 +30,7 @@ test.use({ viewport: { width: 1440, height: 900 } })
 
 async function retirer(request: APIRequestContext): Promise<void> {
 	for (const [famille, action] of CASES) {
-		await request.delete(rest(`mcp_droits?sub=eq.${CAMILLE.sub}&workspace_id=eq.${ESPACE}&famille=eq.${famille}&action=eq.${action}`), {
+		await request.delete(rest(`mcp_grants?sub=eq.${CAMILLE.sub}&workspace_id=eq.${ESPACE}&family=eq.${famille}&action=eq.${action}`), {
 			headers: enTetesService(),
 		})
 	}
@@ -39,9 +39,9 @@ async function retirer(request: APIRequestContext): Promise<void> {
 
 test.beforeEach(async ({ request }) => {
 	await retirer(request)
-	const pose = await request.post(rest('mcp_droits'), {
+	const pose = await request.post(rest('mcp_grants'), {
 		headers: { ...enTetesService(), prefer: 'return=minimal' },
-		data: CASES.map(([famille, action]) => ({ sub: CAMILLE.sub, workspace_id: ESPACE, famille, action })),
+		data: CASES.map(([famille, action]) => ({ sub: CAMILLE.sub, workspace_id: ESPACE, family: famille, action })),
 	})
 	expect(pose.status()).toBe(201)
 })

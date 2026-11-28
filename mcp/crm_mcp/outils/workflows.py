@@ -10,7 +10,7 @@
 #       §7 bis.9 (les gestes de l'éditeur), §7 quater (le workflow de départ) ; docs/SPEC-administration-arborescence.md
 #       §6.2 (le déplacement en une écriture, le milieu de deux voisines)
 # @spec CRM-150 (docs/BACKLOG.md) — tranche T1 : les refus que l'outil fait lui-même sont des `RefusArgument`, journalisés
-#       `refus_crm` (docs/SPEC-mcp.md §9.3, décision 933)
+#       `crm_denied` (docs/SPEC-mcp.md §9.3, décision 933)
 """Le workflow, ses étapes et ses transitions, écrits sous l'identité de la personne.
 
 Chaque outil fait l'écriture que l'éditeur de workflows de la webapp fait pour le même geste ; la base réserve ces
@@ -188,7 +188,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_workflow_list,
-        Declaration(famille="workflows", action="consulter", espace="workspace:workspace"),
+        Declaration(famille="workflows", action="read", espace="workspace:workspace"),
         titre="List workflows",
         description=(
             "Lists the workflows of a workspace, the default one first: scope (global or one track), default, archived, "
@@ -224,7 +224,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_workflow_create,
-        Declaration(famille="workflows", action="ajouter", espace="workspace:workspace", autres=("track:track_id",)),
+        Declaration(famille="workflows", action="create", espace="workspace:workspace", autres=("track:track_id",)),
         titre="Create a workflow",
         description=(
             "Creates an empty workflow, global or for one track, as the workflow editor does. It is a draft until it has "
@@ -244,7 +244,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_workflow_starter_create,
-        Declaration(famille="workflows", action="ajouter", espace="workspace:workspace"),
+        Declaration(famille="workflows", action="create", espace="workspace:workspace"),
         titre="Create the starter workflow (workflow de départ)",
         description=(
             "Creates the ready-made sales cycle (seven steps, from Prospection to Livré and Perdu) in a workspace that has "
@@ -278,7 +278,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_workflow_step_add,
-        Declaration(famille="workflows", action="ajouter", espace="workflow:workflow_id", autres=("node:node_id",)),
+        Declaration(famille="workflows", action="create", espace="workflow:workflow_id", autres=("node:node_id",)),
         titre="Add a step to a workflow",
         description=(
             "Adds a step at the end of a workflow from a catalogue node, optionally overriding its label, probability, "
@@ -311,7 +311,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
         serveur,
         crm_workflow_transition_add,
         Declaration(
-            famille="workflows", action="ajouter", espace="workflow:workflow_id",
+            famille="workflows", action="create", espace="workflow:workflow_id",
             autres=("step:from_step_id", "step:to_step_id"),
         ),
         titre="Declare a move between two steps",
@@ -385,7 +385,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_workflow_step_update,
-        Declaration(famille="workflows", action="modifier", espace="step:step_id"),
+        Declaration(famille="workflows", action="update", espace="step:step_id"),
         titre="Update a step",
         description=(
             "Changes a step's label, probability, reminder threshold or description overrides, drops some of them (reset) so the "
@@ -425,7 +425,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_workflow_step_move,
-        Declaration(famille="workflows", action="modifier", espace="step:step_id", autres=("step:after_step_id",)),
+        Declaration(famille="workflows", action="update", espace="step:step_id", autres=("step:after_step_id",)),
         titre="Reorder a step",
         description=(
             "Moves a step in the board's column order, right after another step or first. The order is display only: "
@@ -455,7 +455,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_workflow_transition_update,
-        Declaration(famille="workflows", action="modifier", espace="transition:transition_id"),
+        Declaration(famille="workflows", action="update", espace="transition:transition_id"),
         titre="Update a move",
         description="Changes a move's button label or whether it demands a reason. Its departure and arrival never change.",
     )
@@ -477,7 +477,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_workflow_step_remove,
-        Declaration(famille="workflows", action="supprimer", espace="step:step_id"),
+        Declaration(famille="workflows", action="delete", espace="step:step_id"),
         titre="Remove a step from a workflow",
         description=(
             "Removes a step and every move to or from it, for good — a step has no trash. The CRM refuses while affaires "
@@ -498,7 +498,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_workflow_transition_remove,
-        Declaration(famille="workflows", action="supprimer", espace="transition:transition_id"),
+        Declaration(famille="workflows", action="delete", espace="transition:transition_id"),
         titre="Remove a move",
         description="Removes a declared move, for good: affaires can no longer go from its departure to its arrival.",
         destructif=True,

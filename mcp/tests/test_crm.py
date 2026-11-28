@@ -50,12 +50,12 @@ async def test_ecriture_jamais_rejouee():
         await _client(rejoue).rpc("jeton-personne", "creer_affaire", {"p_titre": "x"})
     assert len(rejoue.requetes) == 1
     with pytest.raises(CrmIndisponible):
-        await _client(Rejoue(echecs=1)).rpc_service("mcp_journaliser", {})
+        await _client(Rejoue(echecs=1)).rpc_service("mcp_log_call", {})
 
 
 async def test_rpc_declaree_idempotente_reprise():
     rejoue = Rejoue(echecs=1, reponse=httpx2.Response(200, json=True))
-    assert (await _client(rejoue).rpc("jeton", "mcp_autorise", {}, idempotent=True)).corps is True
+    assert (await _client(rejoue).rpc("jeton", "mcp_is_allowed", {}, idempotent=True)).corps is True
     assert len(rejoue.requetes) == 2
 
 
@@ -63,16 +63,16 @@ async def test_deux_identites_jamais_melees():
     rejoue = Rejoue(echecs=0)
     client = _client(rejoue)
     await client.lire("jeton-personne", "cards", {"id": "eq.x"})
-    await client.rpc_service("mcp_etat_compte", {"p_sub": "s"})
+    await client.rpc_service("mcp_account_state", {"p_sub": "s"})
     personne, service = rejoue.requetes
     assert (personne.headers["apikey"], personne.headers["authorization"]) == ("cle-anonyme", "Bearer jeton-personne")
     assert (service.headers["apikey"], service.headers["authorization"]) == ("cle-service", "Bearer cle-service")
     assert str(personne.url) == "http://kong:8000/rest/v1/cards?id=eq.x"
-    assert str(service.url) == "http://kong:8000/rest/v1/rpc/mcp_etat_compte"
+    assert str(service.url) == "http://kong:8000/rest/v1/rpc/mcp_account_state"
 
 
 async def test_corps_vide_ou_illisible():
-    vide = await _client(Rejoue(0, httpx2.Response(204))).rpc_service("mcp_journaliser", {})
+    vide = await _client(Rejoue(0, httpx2.Response(204))).rpc_service("mcp_log_call", {})
     assert (vide.statut, vide.corps, vide.reussie) == (204, None, True)
     texte = await _client(Rejoue(0, httpx2.Response(502, text="<html>Bad gateway</html>"))).lire("j", "cards", {})
     assert (texte.corps, texte.reussie, texte.message) == ("<html>Bad gateway</html>", False, None)

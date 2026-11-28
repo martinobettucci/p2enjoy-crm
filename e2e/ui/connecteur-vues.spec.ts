@@ -23,16 +23,16 @@ const rest = (chemin: string) => `${URL_API}/rest/v1/${chemin}`
 test.use({ viewport: { width: 1440, height: 1000 } })
 
 async function retirer(request: APIRequestContext): Promise<void> {
-	await request.delete(rest(`mcp_droits?sub=eq.${DRISS.sub}&workspace_id=eq.${ESPACE}&famille=eq.affaires&action=eq.consulter`), {
+	await request.delete(rest(`mcp_grants?sub=eq.${DRISS.sub}&workspace_id=eq.${ESPACE}&famille=eq.affaires&action=eq.consulter`), {
 		headers: enTetesService(),
 	})
 }
 
 test.beforeEach(async ({ request }) => {
 	await retirer(request)
-	const pose = await request.post(rest('mcp_droits'), {
+	const pose = await request.post(rest('mcp_grants'), {
 		headers: { ...enTetesService(), prefer: 'return=minimal' },
-		data: [{ sub: DRISS.sub, workspace_id: ESPACE, famille: 'affaires', action: 'consulter' }],
+		data: [{ sub: DRISS.sub, workspace_id: ESPACE, family: 'cards', action: 'read' }],
 	})
 	expect(pose.status()).toBe(201)
 })

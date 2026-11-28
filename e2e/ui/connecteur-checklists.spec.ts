@@ -20,9 +20,9 @@ const DRISS = { adresse: 'bizdev@p2enjoy.test', sub: '5eed0000-0000-4000-8000-00
 const CHANNEL_CHECKLISTS = '5eed0000-0000-4000-8000-0000000c6841'
 const TITRE = 'E2E MCP checklist'
 const CASES: readonly [string, string][] = [
-	['affaires', 'consulter'],
-	['affaires', 'ajouter'],
-	['affaires', 'modifier'],
+	['cards', 'read'],
+	['cards', 'create'],
+	['cards', 'update'],
 ]
 const rest = (chemin: string) => `${URL_API}/rest/v1/${chemin}`
 
@@ -30,7 +30,7 @@ test.use({ viewport: { width: 1440, height: 1000 } })
 
 async function retirer(request: APIRequestContext): Promise<void> {
 	for (const [famille, action] of CASES) {
-		await request.delete(rest(`mcp_droits?sub=eq.${DRISS.sub}&workspace_id=eq.${ESPACE}&famille=eq.${famille}&action=eq.${action}`), {
+		await request.delete(rest(`mcp_grants?sub=eq.${DRISS.sub}&workspace_id=eq.${ESPACE}&family=eq.${famille}&action=eq.${action}`), {
 			headers: enTetesService(),
 		})
 	}
@@ -39,9 +39,9 @@ async function retirer(request: APIRequestContext): Promise<void> {
 
 test.beforeEach(async ({ request }) => {
 	await retirer(request)
-	const pose = await request.post(rest('mcp_droits'), {
+	const pose = await request.post(rest('mcp_grants'), {
 		headers: { ...enTetesService(), prefer: 'return=minimal' },
-		data: CASES.map(([famille, action]) => ({ sub: DRISS.sub, workspace_id: ESPACE, famille, action })),
+		data: CASES.map(([famille, action]) => ({ sub: DRISS.sub, workspace_id: ESPACE, family: famille, action })),
 	})
 	expect(pose.status()).toBe(201)
 })

@@ -1846,6 +1846,26 @@ d'où le constat du responsable ci-dessous.
 **Retour arrière** : la webapp et la fonction `functions` de la révision d'avant ; supprimer les trois fonctions de la migration (`docs/SCHEMA.md`) — aucune donnée n'est écrite par l'assistant.
 **Risque connu** : un plan sur de gros fils peut approcher la borne de 90 s par lot de cinq conversations ; la demande se coupe alors proprement (message, « Réessayer »).
 
+### 2.88 `INC-286` lot 1, décisions 992 et 1004 — le connecteur MCP en anglais : la migration 0208, le service `mcp` et la webapp (EN ATTENTE)
+
+`docs/SPEC-mcp.md` §19 ; `docs/SCHEMA.md` « Migration `0208` » ; `docs/DAT.md` §12 bis. Quatre morceaux, **livrés ensemble dans une même fenêtre** — base, service et webapp se parlent par des noms qui changent tous à la fois : la migration `0208`
+(trois tables, leurs colonnes, huit fonctions, les valeurs des familles, des actions et des issues ; les droits accordés et les lignes du journal sont **convertis**, jamais révoqués), l'image `mcp`, la webapp et le seed.
+**Aucune variable, aucun secret.** Aucun objet nouveau pour l'utilisateur : l'onglet « Plateforme ▸ Connecteur MCP » est identique à l'œil, les outils gardent leurs noms.
+
+| # | Geste | Qui | Comment |
+|---|---|---|---|
+| 1 | **Sauvegarde** | session de livraison | un `pg_dump` de la base avant tout geste (`CLAUDE.md` §9) |
+| 2 | **Lecture de la production avant** (lecture seule) | session de livraison | `select family || '|' || action, count(*) from mcp_droits group by 1` et `select issue, count(*) from mcp_journal group by 1`, plus les comptes de `mcp_comptes` : à conserver pour le geste 6 |
+| 3 | Appliquer la migration `0208` | session de livraison, sur instruction du responsable | le runner (§4) ; **une transaction** ; elle refuse une valeur inconnue et lève si les comptes avant et après diffèrent ; elle dit `INC-286 lot 1 : n compte(s), n droit(s), n appel(s) convertis ou renommés, aucun perdu` |
+| 4 | Redéployer l'image `mcp` | session de livraison | **dans la même fenêtre** : entre le 3 et le 4, le connecteur est indisponible (le registre répond « indisponible », jamais « accordé ») ; les assistants relisent la liste des outils à leur prochaine connexion |
+| 5 | Livrer la webapp | session de livraison | comme toute livraison de la webapp (§4) |
+| 6 | Constater (technique) | session de livraison | les comptes par (famille, action) et par issue **égalent** ceux du geste 2 par la table de correspondance (`docs/SPEC-mcp.md` §19.2) ; `select count(*) from pg_proc where prosrc ~ '\mmcp_(droits|journal|comptes)\M'` rend 0 ; `GET /sante` du connecteur rend 200 |
+| 7 | Constater (usage) | le responsable | depuis son assistant (Claude ou ChatGPT) : se reconnecter au connecteur, constater que les outils d'avant sont là (ses droits n'ont pas bougé) et qu'un outil répond ; dans « Plateforme ▸ Connecteur MCP », la matrice d'un compte, le journal et son filtre par issue se lisent comme avant |
+
+**Ce que la migration ne touche pas** : le journal de la plateforme (`plateforme_journal`, son geste `mcp_droits_poses` et son détail), les codes d'erreur — lots 2 et 7 d'`INC-286`.
+**Retour arrière** : `supabase/rollback/0208_connecteur_mcp_anglais.inverse.sql` (hors du runner, mêmes gestes renversés, conversion inverse, anciennes définitions des fonctions), **avec** l'image `mcp` et la webapp de la révision d'avant redéployées ; sauvegarde du geste 1 en dernier recours.
+**Risques connus** : une session d'assistant ouverte pendant la fenêtre reçoit « registre indisponible » puis se reconnecte ; les valeurs que lisent les assistants changent (`cards:read` au lieu de `affaires:consulter`, dans `crm_workspace_list` et les messages de refus).
+
 ### 2.89 `CRM-130` T1, décisions 860 à 864, 1007, 1009 et 1028 — les couloirs du board : la migration 0209 (EN ATTENTE ; l'écran est la tranche T2)
 
 `docs/SPEC-couloirs.md` ; `docs/SCHEMA.md` « Migration `0209` ». **Une migration, aucun service, aucune variable, aucun secret.** Elle ne montre rien à personne : le board se rend comme avant tant que la webapp de `CRM-130` T2 n'est pas livrée. Elle peut donc partir **seule**, ou avec la webapp de T2, jamais après.

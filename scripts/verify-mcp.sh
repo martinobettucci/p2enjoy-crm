@@ -86,7 +86,7 @@ RESEAU="$(projet_pile)_default"
 IMAGE=crm-mcp:dev
 CADDY="$(projet_pile)-verif-mcp-caddy"  # par emplacement (CRM-115 T5)
 HOTE_CADDY=crm.mcp.exemple.test
-SIGNATURE_ETAT='public.mcp_etat_compte(uuid, boolean)'
+SIGNATURE_ETAT='public.mcp_account_state(uuid, boolean)'
 TRAVAIL=$(mktemp -d)
 chmod 700 "$TRAVAIL"
 psql_base() { docker exec -i "$(conteneur db)" psql -U postgres -v ON_ERROR_STOP=1 -qAt "$@"; }
@@ -160,19 +160,19 @@ done < <(
 )
 
 titre '2. Le registre, mesuré'
-[ "$(psql_base -c "select count(*) from pg_class where oid in ('public.mcp_comptes'::regclass, 'public.mcp_droits'::regclass, 'public.mcp_journal'::regclass) and relrowsecurity")" = 3 ] \
+[ "$(psql_base -c "select count(*) from pg_class where oid in ('public.mcp_accounts'::regclass, 'public.mcp_grants'::regclass, 'public.mcp_calls'::regclass) and relrowsecurity")" = 3 ] \
 	&& ok 'RLS activée sur les trois tables du registre' || fail 'RLS absente d’une table du registre'
 # Les TROIS tables du registre, nommées : `mcp_prompts` (`CRM-149`, docs/SPEC-mcp.md §17.3) porte les siennes, et se lit
 # par tout membre de l'espace.
-[ "$(psql_base -c "select count(*) from pg_policies where tablename in ('mcp_comptes', 'mcp_droits', 'mcp_journal')")" = 0 ] \
+[ "$(psql_base -c "select count(*) from pg_policies where tablename in ('mcp_accounts', 'mcp_grants', 'mcp_calls')")" = 0 ] \
 	&& ok 'aucune politique : le registre est fermé à l’API' || fail 'une politique ouvre le registre'
-[ "$(psql_base -c "select bool_or(has_table_privilege(r, t, p))::text from unnest(array['anon','authenticated']) r, unnest(array['public.mcp_comptes','public.mcp_droits','public.mcp_journal']) t, unnest(array['select','insert','update','delete']) p")" = false ] \
+[ "$(psql_base -c "select bool_or(has_table_privilege(r, t, p))::text from unnest(array['anon','authenticated']) r, unnest(array['public.mcp_accounts','public.mcp_grants','public.mcp_calls']) t, unnest(array['select','insert','update','delete']) p")" = false ] \
 	&& ok 'aucun privilège client sur le registre' || fail 'un rôle client garde un privilège sur le registre'
-[ "$(psql_base -c "select string_agg(p.proname || ':' || has_function_privilege('authenticated', p.oid, 'execute')::text || ':' || has_function_privilege('service_role', p.oid, 'execute')::text, ',' order by p.proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname like 'mcp\_%' and p.prosecdef and p.proconfig @> array['search_path=\"\"'] and not has_function_privilege('anon', p.oid, 'execute')")" = 'mcp_autorise:true:false,mcp_compte:true:true,mcp_comptes_liste:true:true,mcp_etat_compte:false:true,mcp_inscrire_compte:false:true,mcp_journal_liste:true:true,mcp_journaliser:false:true,mcp_poser_droits:true:true' ] \
-	&& ok 'mcp_autorise pour authenticated seul, les trois RPC du registre pour service_role seul, les quatre d’administration pour authenticated (service_role par défaut, comme les plateforme_*), gardées par le drapeau' \
+[ "$(psql_base -c "select string_agg(p.proname || ':' || has_function_privilege('authenticated', p.oid, 'execute')::text || ':' || has_function_privilege('service_role', p.oid, 'execute')::text, ',' order by p.proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname like 'mcp\_%' and p.prosecdef and p.proconfig @> array['search_path=\"\"'] and not has_function_privilege('anon', p.oid, 'execute')")" = 'mcp_account:true:true,mcp_account_state:false:true,mcp_is_allowed:true:false,mcp_list_accounts:true:true,mcp_list_calls:true:true,mcp_log_call:false:true,mcp_register_account:false:true,mcp_set_grants:true:true' ] \
+	&& ok 'mcp_is_allowed pour authenticated seul, les trois RPC du registre pour service_role seul, les quatre d’administration pour authenticated (service_role par défaut, comme les plateforme_*), gardées par le drapeau' \
 	|| fail 'une fonction mcp_* s’écarte de sa forme ou de ses privilèges'
-[ "$(psql_base -c "select pg_get_constraintdef(oid) from pg_constraint where conname = 'mcp_droits_sub_fkey'")" = 'FOREIGN KEY (sub) REFERENCES profiles(id) ON DELETE CASCADE' ] \
-	&& ok 'la matrice vise le profil, en cascade (CRM-103, D9)' || fail 'la clé de mcp_droits.sub ne vise pas les profils'
+[ "$(psql_base -c "select pg_get_constraintdef(oid) from pg_constraint where conname = 'mcp_grants_sub_fkey'")" = 'FOREIGN KEY (sub) REFERENCES profiles(id) ON DELETE CASCADE' ] \
+	&& ok 'la matrice vise le profil, en cascade (CRM-103, D9)' || fail 'la clé de mcp_grants.sub ne vise pas les profils'
 
 titre '3. Le service'
 ORIGINE="http://localhost:$(valeur MCP_DEV_PORT)"
@@ -223,7 +223,7 @@ else
 fi
 
 titre '7. Dégradations réelles, puis restauration constatée'
-# a. Le code : la politique cesse de consulter `mcp_autorise`.
+# a. Le code : la politique cesse de consulter `mcp_is_allowed`.
 cp -r mcp/crm_mcp "$TRAVAIL/mutant"
 python3 - "$TRAVAIL/mutant/politique.py" <<'PY'
 import sys

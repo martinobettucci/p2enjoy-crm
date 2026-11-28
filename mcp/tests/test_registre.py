@@ -23,28 +23,28 @@ async def registre(transport_crm):
 
 
 def test_etat_ouvre_par_espace_avec_ses_cases_aussi():
-    etat = EtatCompte(False, frozenset({(ESPACE_A, "affaires", "modifier"), (ESPACE_B, "contacts", "consulter")}))
+    etat = EtatCompte(False, frozenset({(ESPACE_A, "cards", "update"), (ESPACE_B, "contacts", "read")}))
     assert etat.peut_entrer
-    assert etat.ouvre("affaires", "modifier")
-    assert not etat.ouvre("affaires", "ajouter")
+    assert etat.ouvre("cards", "update")
+    assert not etat.ouvre("cards", "create")
     # La case `aussi` doit être ouverte DANS LE MÊME espace que la case principale.
-    assert not etat.ouvre("affaires", "modifier", aussi=(("contacts", "consulter"),))
-    etat_complet = EtatCompte(False, etat.droits | {(ESPACE_A, "contacts", "consulter")})
-    assert etat_complet.ouvre("affaires", "modifier", aussi=(("contacts", "consulter"),))
+    assert not etat.ouvre("cards", "update", aussi=(("contacts", "read"),))
+    etat_complet = EtatCompte(False, etat.droits | {(ESPACE_A, "contacts", "read")})
+    assert etat_complet.ouvre("cards", "update", aussi=(("contacts", "read"),))
 
 
 def test_sans_droit_ni_drapeau_le_compte_attend():
     assert not EtatCompte(False, frozenset()).peut_entrer
     assert EtatCompte(True, frozenset()).peut_entrer
-    assert EtatCompte(True, frozenset()).ouvre("budgets", "supprimer")
+    assert EtatCompte(True, frozenset()).ouvre("budgets", "delete")
 
 
 async def test_inscription_amorce_puis_etat(registre, crm_simule):
     etat = await registre.inscrire(ANA)
     assert etat.superadmin and etat.peut_entrer
     assert crm_simule.comptes["sujet-ana"]["email"] == "ana@exemple.test"
-    crm_simule.droits.add(("sujet-ana", ESPACE_A, "temps", "ajouter"))
-    assert (await registre.etat(ANA)).droits == frozenset({(ESPACE_A, "temps", "ajouter")})
+    crm_simule.droits.add(("sujet-ana", ESPACE_A, "time", "create"))
+    assert (await registre.etat(ANA)).droits == frozenset({(ESPACE_A, "time", "create")})
 
 
 async def test_registre_refuse_donne_registre_indisponible(registre, crm_simule):
@@ -65,7 +65,7 @@ async def test_registre_sans_cle_de_service_refuse(transport_crm):
 async def test_journal_sans_argument(registre, crm_simule):
     await registre.journaliser("sujet-ana", "crm_workspace_list", None, "ok", 12)
     assert crm_simule.journal == [
-        {"p_sub": "sujet-ana", "p_outil": "crm_workspace_list", "p_ws": None, "p_issue": "ok", "p_duree_ms": 12}
+        {"p_sub": "sujet-ana", "p_tool": "crm_workspace_list", "p_ws": None, "p_outcome": "ok", "p_duration_ms": 12}
     ]
 
 

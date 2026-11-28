@@ -25,18 +25,18 @@ CAMILLE = ("admin", "5eed0000-0000-4000-8000-000000000011")
 CONSEIL = "5eed0000-0000-4000-8000-000000000021"
 GRANDS_COMPTES = "5eed0000-0000-4000-8000-000000000032"
 SLUG = "mcp-integration"
-STRUCTURE = [("structure", a) for a in ("consulter", "ajouter", "modifier", "supprimer")]
+STRUCTURE = [("structure", a) for a in ("read", "create", "update", "delete")]
 
 
 async def _poser(qui, cases) -> None:
-    lignes = [{"sub": qui[1], "workspace_id": ESPACE_SEEDE, "famille": f, "action": a} for f, a in cases]
-    assert (await _service("POST", "/mcp_droits", json=lignes)).status_code == 201
+    lignes = [{"sub": qui[1], "workspace_id": ESPACE_SEEDE, "family": f, "action": a} for f, a in cases]
+    assert (await _service("POST", "/mcp_grants", json=lignes)).status_code == 201
 
 
 async def _retirer(qui, cases) -> None:
     for famille, action in cases:
         await _service(
-            "DELETE", "/mcp_droits", params={"sub": f"eq.{qui[1]}", "famille": f"eq.{famille}", "action": f"eq.{action}"}
+            "DELETE", "/mcp_grants", params={"sub": f"eq.{qui[1]}", "family": f"eq.{famille}", "action": f"eq.{action}"}
         )
 
 
@@ -103,18 +103,18 @@ async def test_l_arborescence_lue_creee_modifiee_et_mise_a_la_corbeille_par_l_ad
 
 
 async def test_la_recherche_suit_la_matrice_de_chaque_famille():
-    await _poser(CAMILLE, [("structure", "consulter")])
+    await _poser(CAMILLE, [("structure", "read")])
     try:
         async with Client(f"{MCP}/mcp", auth=await _jeton(CAMILLE)) as client:
             await _attendre_visible(client, "crm_search")
-            # Camille porte `recettes:consulter` (seed §22) et la structure : aucune famille de la recherche n'est ouverte.
+            # Camille porte `revenues:read` (seed §22) et la structure : aucune famille de la recherche n'est ouverte.
             assert (await client.call_tool("crm_search", {"query": "Sogexia"})).structured_content["results"] == []
-            await _poser(CAMILLE, [("affaires", "consulter")])
+            await _poser(CAMILLE, [("cards", "read")])
             resultats = (await client.call_tool("crm_search", {"query": "Sogexia"})).structured_content["results"]
             assert resultats and {r["kind"] for r in resultats} <= {"affaire", "commentaire"}
             assert await _dernier_journal(CAMILLE[1]) == ("crm_search", "ok")
     finally:
-        await _retirer(CAMILLE, [("structure", "consulter"), ("affaires", "consulter")])
+        await _retirer(CAMILLE, [("structure", "read"), ("cards", "read")])
 
 
 VITRINE = "5eed0000-0000-4000-8000-0000000000c1"
@@ -127,7 +127,7 @@ async def test_la_recherche_trouve_une_affaire_par_un_champ_de_l_affaire_et_le_n
         "workspace_id": ESPACE_SEEDE, "key": cle, "label": "SIRET MCP", "type": "text", "options": {},
     })).status_code == 201
     champ = (await _service("GET", "/card_common_fields", params={"key": f"eq.{cle}", "select": "id"})).json()[0]["id"]
-    await _poser(CAMILLE, [("affaires", "consulter")])
+    await _poser(CAMILLE, [("cards", "read")])
     try:
         assert (await _service("POST", "/card_common_field_values", json={
             "card_id": VITRINE, "field_id": champ, "workspace_id": ESPACE_SEEDE, "value": "Quorvex 552 100 554",
@@ -140,12 +140,12 @@ async def test_la_recherche_trouve_une_affaire_par_un_champ_de_l_affaire_et_le_n
                 "subtitle": resultats[0]["subtitle"], "excerpt": "SIRET MCP : Quorvex 552 100 554",
             }]
     finally:
-        await _retirer(CAMILLE, [("affaires", "consulter")])
+        await _retirer(CAMILLE, [("cards", "read")])
         await _service("DELETE", "/card_common_fields", params={"key": f"eq.{cle}"})
 
 
 async def test_le_business_developer_est_refuse_par_le_crm_et_la_corbeille_fermee_par_la_matrice():
-    cases = [("structure", "consulter"), ("structure", "ajouter"), ("structure", "modifier")]
+    cases = [("structure", "read"), ("structure", "create"), ("structure", "update")]
     await _nettoyer()
     await _poser(DRISS, cases)
     try:
@@ -157,10 +157,10 @@ async def test_le_business_developer_est_refuse_par_le_crm_et_la_corbeille_ferme
                 await client.call_tool("crm_track_create", {
                     "workspace": "p2enjoy", "name": "Refusé", "slug": SLUG, "color": "accent", "icon": "sparkles",
                 })
-            assert await _dernier_journal(DRISS[1]) == ("crm_track_create", "refus_crm")
+            assert await _dernier_journal(DRISS[1]) == ("crm_track_create", "crm_denied")
             with pytest.raises(ToolError, match="Introuvable ou hors de votre périmètre"):
                 await client.call_tool("crm_track_update", {"track_id": CONSEIL, "name": "Renommé"})
-            assert await _dernier_journal(DRISS[1]) == ("crm_track_update", "refus_crm")
+            assert await _dernier_journal(DRISS[1]) == ("crm_track_update", "crm_denied")
             with pytest.raises(ToolError):
                 await client.call_tool("crm_track_trash", {"track_id": CONSEIL})
         assert (await _service("GET", "/tracks", params={"id": f"eq.{CONSEIL}", "select": "name,deleted_at"})).json() == [
@@ -173,18 +173,18 @@ async def test_le_business_developer_est_refuse_par_le_crm_et_la_corbeille_ferme
 
 async def test_archiver_un_channel_est_refuse_par_le_crm_au_business_developer_et_ferme_par_la_matrice():
     """`CRM-134` T2 : la case `supprimer` ouverte, la base réserve l'archivage à l'administratrice ; fermée, l'outil part."""
-    cases = [("structure", "consulter"), ("structure", "supprimer")]
+    cases = [("structure", "read"), ("structure", "delete")]
     await _poser(DRISS, cases)
     try:
         async with Client(f"{MCP}/mcp", auth=await _jeton(DRISS)) as client:
             await _attendre_visible(client, "crm_channel_archive")
             with pytest.raises(ToolError, match="reserved to the administrators"):
                 await client.call_tool("crm_channel_archive", {"channel_id": GRANDS_COMPTES})
-            assert await _dernier_journal(DRISS[1]) == ("crm_channel_archive", "refus_crm")
+            assert await _dernier_journal(DRISS[1]) == ("crm_channel_archive", "crm_denied")
         assert (await _service("GET", "/channels", params={"id": f"eq.{GRANDS_COMPTES}", "select": "archived_at"})).json() == [
             {"archived_at": None}
         ]
-        await _retirer(DRISS, [("structure", "supprimer")])
+        await _retirer(DRISS, [("structure", "delete")])
         async with Client(f"{MCP}/mcp", auth=await _jeton(DRISS)) as client:
             await _attendre_outils(client, lambda noms: "crm_channel_archive" not in noms, "la case fermée retire l'outil")
     finally:

@@ -4,7 +4,7 @@
 #       `budgets.ts`, `couts-ecrans.ts`, `card-costs.ts`, `reels-ligne.ts`, `couts-a-saisir.ts`), §9.3 ;
 #       docs/SPEC-costs.md §2.3 (ligne, occurrence, clôture), §2.3 bis (réels multiples, réel dérivé, ligne soldée)
 # @spec CRM-150 (docs/BACKLOG.md) — tranche T1 : les refus que l'outil fait lui-même sont des `RefusArgument`, journalisés
-#       `refus_crm` (docs/SPEC-mcp.md §9.3, décision 933)
+#       `crm_denied` (docs/SPEC-mcp.md §9.3, décision 933)
 """Budgets et lignes de coût d'une affaire, sous l'identité de la personne.
 
 Les mêmes tables que la webapp (`budgets`, `budget_occurrences`, `card_costs`, `card_cost_actuals`) ; la base tient le
@@ -148,7 +148,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_budget_list,
-        Declaration(famille="budgets", action="consulter", espace="workspace:workspace", autres=("track:track_id",)),
+        Declaration(famille="budgets", action="read", espace="workspace:workspace", autres=("track:track_id",)),
         titre="List budgets (coûts)",
         description=(
             "Lists the budgets of the workspace's tracks you can read: name, currency, recurrent or not, planned "
@@ -214,7 +214,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_budget_get,
-        Declaration(famille="budgets", action="consulter", espace="budget:budget_id"),
+        Declaration(famille="budgets", action="read", espace="budget:budget_id"),
         titre="Read a budget",
         description=(
             "Reads a budget: its envelope, its occurrences (period, planned amount, closed) with planned and known actual "
@@ -258,7 +258,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_card_cost_list,
-        Declaration(famille="budgets", action="consulter", espace="card:card_id"),
+        Declaration(famille="budgets", action="read", espace="card:card_id"),
         titre="List cost lines of an affaire (coûts)",
         description=(
             "Lists the cost lines (FR: lignes de coût) of an affaire (card): label, planned cost, actual cost (the sum of "
@@ -308,7 +308,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_costs_to_enter,
-        Declaration(famille="budgets", action="consulter", espace="workspace:workspace", autres=("track:track_id",)),
+        Declaration(famille="budgets", action="read", espace="workspace:workspace", autres=("track:track_id",)),
         titre="Cost lines awaiting actuals (coûts à saisir)",
         description=(
             "Lists the unsettled cost lines of the workspace you can read, oldest first — the « À saisir » tab. "
@@ -346,7 +346,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
         crm_card_cost_add,
         Declaration(
             famille="budgets",
-            action="ajouter",
+            action="create",
             espace="card:card_id",
             autres=("budget:budget_id", "occurrence:occurrence_id"),
         ),
@@ -378,7 +378,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_card_cost_actual_add,
-        Declaration(famille="budgets", action="ajouter", espace="cost:cost_id"),
+        Declaration(famille="budgets", action="create", espace="cost:cost_id"),
         titre="Add an actual cost (coût réel)",
         description=(
             "Adds an actual cost (an invoice, an expense) to a cost line; the line's actual cost becomes the sum of its "
@@ -426,7 +426,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
         crm_card_cost_update,
         Declaration(
             famille="budgets",
-            action="modifier",
+            action="update",
             espace="cost:cost_id",
             autres=("budget:budget_id", "occurrence:occurrence_id"),
         ),
@@ -465,7 +465,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_card_cost_actual_update,
-        Declaration(famille="budgets", action="modifier", espace="cost_actual:cost_actual_id"),
+        Declaration(famille="budgets", action="update", espace="cost_actual:cost_actual_id"),
         titre="Correct an actual cost (coût réel)",
         description="Corrects the amount, date or label of an actual cost. Refused on a settled line.",
     )
@@ -488,7 +488,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_card_cost_settle,
-        Declaration(famille="budgets", action="modifier", espace="cost:cost_id"),
+        Declaration(famille="budgets", action="update", espace="cost:cost_id"),
         titre="Settle or reopen a cost line (soldé)",
         description="Settles a cost line (no more actuals; with none, its actual cost becomes 0) or reopens it.",
     )

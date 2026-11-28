@@ -224,7 +224,7 @@ async def monde():
     await m.crm.fermer()
 
 
-TOUT = (("affaires", "ajouter"), ("affaires", "modifier"), ("affaires", "supprimer"), ("contacts", "consulter"))
+TOUT = (("cards", "create"), ("cards", "update"), ("cards", "delete"), ("contacts", "read"))
 
 
 # --- Déclarations ------------------------------------------------------------------------------------------------------
@@ -235,17 +235,17 @@ TOUT = (("affaires", "ajouter"), ("affaires", "modifier"), ("affaires", "supprim
 async def test_les_quinze_outils_leurs_actions_et_leurs_annotations(monde: Monde) -> None:
     declarations = {n: d for n, d in monde.moteur.declarations.items() if n in OUTILS}
     assert set(declarations) == OUTILS
-    assert {n for n, d in declarations.items() if d.action == "ajouter"} == {
+    assert {n for n, d in declarations.items() if d.action == "create"} == {
         "crm_card_create", "crm_card_comment_add", "crm_card_activity_add", "crm_card_attach"
     }
-    assert {n for n, d in declarations.items() if d.action == "supprimer"} == {"crm_card_trash", "crm_card_placement_archive"}
+    assert {n for n, d in declarations.items() if d.action == "delete"} == {"crm_card_trash", "crm_card_placement_archive"}
     assert declarations["crm_card_activity_update"].espace == "activity:activity_id"
     assert declarations["crm_card_move_to_channel"].autres == ("channel:to_channel_id", "placement:placement_id")
     for nom in ("crm_card_move", "crm_card_snooze", "crm_card_wake"):
         assert declarations[nom].autres == ("placement:placement_id",)
     assert declarations["crm_card_placement_update"].espace == "placement:placement_id"
     assert declarations["crm_card_attach"].autres == ("channel:channel_id",)
-    assert declarations["crm_card_contact_link"].aussi == (("contacts", "consulter"),)
+    assert declarations["crm_card_contact_link"].aussi == (("contacts", "read"),)
     monde.ouvrir(*TOUT)
     outils = await monde.outils()
     destructifs = {n for n in OUTILS if outils[n].annotations.destructive_hint}
@@ -254,9 +254,9 @@ async def test_les_quinze_outils_leurs_actions_et_leurs_annotations(monde: Monde
 
 
 async def test_lier_un_contact_exige_aussi_de_consulter_les_contacts(monde: Monde) -> None:
-    monde.ouvrir(("affaires", "modifier"))
+    monde.ouvrir(("cards", "update"))
     assert "crm_card_contact_link" not in await monde.outils()
-    monde.ouvrir(("contacts", "consulter"))
+    monde.ouvrir(("contacts", "read"))
     assert "crm_card_contact_link" in await monde.outils()
 
 

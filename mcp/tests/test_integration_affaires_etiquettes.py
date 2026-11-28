@@ -29,18 +29,18 @@ WORKFLOW_CHECKLISTS = "5eed0000-0000-4000-8000-0000000c6801"
 ETAPE_INITIALE = "5eed0000-0000-4000-8000-0000000c6811"
 TITRE = "ZZ MCP Etiquettes"
 PREUVES = ("ZZ MCP Prioritaire", "ZZ MCP Archivée")
-CASES = [("affaires", "consulter"), ("affaires", "modifier")]
+CASES = [("cards", "read"), ("cards", "update")]
 
 
 async def _poser(qui, cases) -> None:
-    lignes = [{"sub": qui[1], "workspace_id": ESPACE_SEEDE, "famille": f, "action": a} for f, a in cases]
-    assert (await _service("POST", "/mcp_droits", json=lignes)).status_code == 201
+    lignes = [{"sub": qui[1], "workspace_id": ESPACE_SEEDE, "family": f, "action": a} for f, a in cases]
+    assert (await _service("POST", "/mcp_grants", json=lignes)).status_code == 201
 
 
 async def _retirer(qui, cases) -> None:
     for famille, action in cases:
         await _service(
-            "DELETE", "/mcp_droits", params={"sub": f"eq.{qui[1]}", "famille": f"eq.{famille}", "action": f"eq.{action}"}
+            "DELETE", "/mcp_grants", params={"sub": f"eq.{qui[1]}", "family": f"eq.{famille}", "action": f"eq.{action}"}
         )
 
 
@@ -70,13 +70,13 @@ async def _catalogue() -> str:
 
 
 async def test_sans_la_case_modifier_la_pose_n_existe_pas():
-    await _poser(DRISS, [("affaires", "consulter")])
+    await _poser(DRISS, [("cards", "read")])
     try:
         async with Client(f"{MCP}/mcp", auth=await _jeton(DRISS)) as client:
             await _attendre_outils(client, lambda noms: "crm_card_list" in noms and "crm_card_label_set" not in noms,
                                    "la pose d'étiquette reste visible")
     finally:
-        await _retirer(DRISS, [("affaires", "consulter")])
+        await _retirer(DRISS, [("cards", "read")])
 
 
 async def test_poser_lire_filtrer_retirer_par_le_connecteur():
@@ -119,7 +119,7 @@ async def test_la_lectrice_est_refusee_par_le_crm_malgre_la_matrice_ouverte():
             await _attendre_visible(client, "crm_card_label_set")
             with pytest.raises(ToolError):
                 await client.call_tool("crm_card_label_set", {"card_id": carte, "add": [PREUVES[0]]})
-            assert await _dernier_journal(FARIDA[1]) == ("crm_card_label_set", "refus_crm")
+            assert await _dernier_journal(FARIDA[1]) == ("crm_card_label_set", "crm_denied")
         assert (await _service("GET", "/card_labels", params={"card_id": f"eq.{carte}", "select": "card_id"})).json() == []
     finally:
         await _retirer(FARIDA, CASES)

@@ -187,7 +187,7 @@ async def test_driss_liste_annule_et_reessaie_par_le_connecteur():
     await _nettoyer_outils()
     en_file = await _poser_envoi("queued")
     echec = await _poser_envoi("failed", "auth_failed")
-    posees = await _manquantes(DRISS, [("messagerie", "consulter"), ("messagerie", "modifier")])
+    posees = await _manquantes(DRISS, [("mail", "read"), ("mail", "update")])
     await _poser(DRISS, posees)
     try:
         async with Client(f"{MCP}/mcp", auth=await _jeton(DRISS)) as client:
@@ -208,7 +208,7 @@ async def test_driss_liste_annule_et_reessaie_par_le_connecteur():
             assert await _statut(en_file) == "cancelled"
             with pytest.raises(ToolError, match="outbox_cancelled"):
                 await client.call_tool("crm_mail_outbox_cancel", {"outbox_id": en_file})
-            assert await _dernier_journal(DRISS[1]) == ("crm_mail_outbox_cancel", "refus_crm")
+            assert await _dernier_journal(DRISS[1]) == ("crm_mail_outbox_cancel", "crm_denied")
 
             reessaye = (await client.call_tool("crm_mail_outbox_retry", {"outbox_id": echec})).structured_content
             assert reessaye["outbox_id"] == echec and reessaye["status"] in ("queued", "sending", "sent")
@@ -219,11 +219,11 @@ async def test_driss_liste_annule_et_reessaie_par_le_connecteur():
 
 
 async def test_sans_la_case_modifier_annuler_et_reessayer_ne_sont_pas_offerts():
-    posees = await _manquantes(DRISS, [("messagerie", "consulter")])
+    posees = await _manquantes(DRISS, [("mail", "read")])
     await _poser(DRISS, posees)
-    tenue = ("messagerie", "modifier") not in await _manquantes(DRISS, [("messagerie", "modifier")])
+    tenue = ("mail", "update") not in await _manquantes(DRISS, [("mail", "update")])
     if tenue:
-        await _retirer(DRISS, [("messagerie", "modifier")])
+        await _retirer(DRISS, [("mail", "update")])
     try:
         async with Client(f"{MCP}/mcp", auth=await _jeton(DRISS)) as client:
             await _attendre_outils(
@@ -234,14 +234,14 @@ async def test_sans_la_case_modifier_annuler_et_reessayer_ne_sont_pas_offerts():
             )
     finally:
         if tenue:
-            await _poser(DRISS, [("messagerie", "modifier")])
+            await _poser(DRISS, [("mail", "update")])
         await _retirer(DRISS, posees)
 
 
 async def test_la_lectrice_est_refusee_par_le_crm_malgre_la_matrice_ouverte_et_rien_n_est_annule():
     await _nettoyer_outils()
     en_file = await _poser_envoi("queued")
-    posees = await _manquantes(FARIDA, [("messagerie", "consulter"), ("messagerie", "modifier")])
+    posees = await _manquantes(FARIDA, [("mail", "read"), ("mail", "update")])
     await _poser(FARIDA, posees)
     try:
         async with Client(f"{MCP}/mcp", auth=await _jeton(FARIDA)) as client:
@@ -249,7 +249,7 @@ async def test_la_lectrice_est_refusee_par_le_crm_malgre_la_matrice_ouverte_et_r
             # La RLS cache `c1` et ses envois à la lectrice : l'ancre ne se résout pas, le refus est uniforme.
             with pytest.raises(ToolError, match="Introuvable ou hors de votre périmètre"):
                 await client.call_tool("crm_mail_outbox_cancel", {"outbox_id": en_file})
-            assert await _dernier_journal(FARIDA[1]) == ("crm_mail_outbox_cancel", "refus_crm")
+            assert await _dernier_journal(FARIDA[1]) == ("crm_mail_outbox_cancel", "crm_denied")
         assert await _statut(en_file) == "queued"
     finally:
         await _retirer(FARIDA, posees)

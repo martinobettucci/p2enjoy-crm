@@ -5,7 +5,7 @@
 #       calculé), §2.3 (sens d'une flèche), §2.4 (une flèche relie deux blocs du même tableau), §4.1 (un bloc lié à un
 #       channel fermé est invisible)
 # @spec CRM-150 (docs/BACKLOG.md) — tranche T1 : les refus que l'outil fait lui-même sont des `RefusArgument`, journalisés
-#       `refus_crm` (docs/SPEC-mcp.md §9.3, décision 933)
+#       `crm_denied` (docs/SPEC-mcp.md §9.3, décision 933)
 """Les canevas d'objectifs, sous l'identité de la personne : lire, ajouter un bloc ou une flèche, modifier un bloc,
 archiver un tableau.
 
@@ -115,7 +115,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_goal_board_list,
-        Declaration(famille="objectifs", action="consulter", espace="workspace:workspace"),
+        Declaration(famille="goals", action="read", espace="workspace:workspace"),
         titre="List goal boards (objectifs)",
         description="Lists the goal boards (FR: tableaux d'objectifs) of a workspace, in their order; archived ones on request.",
     )
@@ -165,7 +165,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_goal_board_get,
-        Declaration(famille="objectifs", action="consulter", espace="board:board_id"),
+        Declaration(famille="goals", action="read", espace="board:board_id"),
         titre="Read a goal board",
         description=(
             "Reads a goal board as text: its blocks in reading order (title, text, progress percentage entered by "
@@ -209,7 +209,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_goal_block_add,
-        Declaration(famille="objectifs", action="ajouter", espace="board:board_id", autres=("channel:channel_id",)),
+        Declaration(famille="goals", action="create", espace="board:board_id", autres=("channel:channel_id",)),
         titre="Add a block to a goal board",
         description=(
             "Adds a block to a goal board: title, optional text, progress (0–100, entered, never computed) and an "
@@ -241,8 +241,8 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
         serveur,
         crm_goal_link_add,
         Declaration(
-            famille="objectifs",
-            action="ajouter",
+            famille="goals",
+            action="create",
             espace="board:board_id",
             autres=("block:source_block_id", "block:target_block_id"),
         ),
@@ -289,7 +289,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_goal_block_update,
-        Declaration(famille="objectifs", action="modifier", espace="block:block_id", autres=("channel:channel_id",)),
+        Declaration(famille="goals", action="update", espace="block:block_id", autres=("channel:channel_id",)),
         titre="Update a goal block",
         description=(
             "Changes a goal block's title, text, progress (0–100) or linked channel; only the fields given are written. "
@@ -315,7 +315,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_goal_board_archive,
-        Declaration(famille="objectifs", action="supprimer", espace="board:board_id"),
+        Declaration(famille="goals", action="delete", espace="board:board_id"),
         titre="Archive or restore a goal board",
         description="Archives a goal board (it leaves the list, nothing is destroyed) or restores it with archived=false.",
         destructif=True,

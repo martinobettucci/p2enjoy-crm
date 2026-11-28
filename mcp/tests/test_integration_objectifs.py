@@ -23,7 +23,7 @@ TRIMESTRE = "5eed0000-0000-4000-8000-0000000000e1"
 CLOS = "5eed0000-0000-4000-8000-0000000000e2"
 PIPELINE = "5eed0000-0000-4000-8000-0000000000e1"
 NOM = "Bloc MCP intégration"
-TOUTES = [("objectifs", a) for a in ("consulter", "ajouter", "modifier", "supprimer")]
+TOUTES = [("goals", a) for a in ("read", "create", "update", "delete")]
 
 
 async def _nettoyer() -> None:
@@ -63,7 +63,7 @@ async def test_lire_composer_et_archiver_un_canevas():
             with pytest.raises(ToolError, match="link_exists"):
                 await client.call_tool("crm_goal_link_add", {"board_id": TRIMESTRE, "source_block_id": PIPELINE,
                                                              "target_block_id": bloc["id"]})
-            assert await _dernier_journal(DRISS[1]) == ("crm_goal_link_add", "refus_crm")
+            assert await _dernier_journal(DRISS[1]) == ("crm_goal_link_add", "crm_denied")
             await appeler("crm_goal_block_update", {"block_id": bloc["id"], "fill_percent": 55, "body": "Par le connecteur"})
             relu = (await _service("GET", "/goal_blocks", params={"id": f"eq.{bloc['id']}", "select": "fill_percent,body"})).json()
             assert relu == [{"fill_percent": 55, "body": "Par le connecteur"}]
@@ -79,7 +79,7 @@ async def test_lire_composer_et_archiver_un_canevas():
 
 async def test_la_lectrice_est_refusee_par_le_crm_et_la_matrice_ferme_la_modification():
     await _nettoyer()
-    posees = await _manquantes(FARIDA, [("objectifs", "consulter"), ("objectifs", "ajouter")])
+    posees = await _manquantes(FARIDA, [("goals", "read"), ("goals", "create")])
     await _poser(FARIDA, posees)
     try:
         async with Client(f"{MCP}/mcp", auth=await _jeton(FARIDA)) as client:
@@ -88,7 +88,7 @@ async def test_la_lectrice_est_refusee_par_le_crm_et_la_matrice_ferme_la_modific
             )
             with pytest.raises(ToolError):
                 await client.call_tool("crm_goal_block_add", {"board_id": TRIMESTRE, "title": NOM})
-            assert await _dernier_journal(FARIDA[1]) == ("crm_goal_block_add", "refus_crm")
+            assert await _dernier_journal(FARIDA[1]) == ("crm_goal_block_add", "crm_denied")
             with pytest.raises(ToolError):
                 await client.call_tool("crm_goal_block_update", {"block_id": PIPELINE, "fill_percent": 99})
         assert (await _service("GET", "/goal_blocks", params={"title": f"eq.{NOM}", "select": "id"})).json() == []

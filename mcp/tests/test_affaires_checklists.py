@@ -103,13 +103,13 @@ async def monde():
     await m.crm.fermer()
 
 
-TOUT = (("affaires", "consulter"), ("affaires", "modifier"))
+TOUT = (("cards", "read"), ("cards", "update"))
 
 
 async def test_deux_outils_leurs_actions_et_leurs_ancres(monde: Monde) -> None:
     declarations = monde.moteur.declarations
-    assert declarations["crm_card_checklist_list"].action == "consulter"
-    assert declarations["crm_card_checklist_set"].action == "modifier"
+    assert declarations["crm_card_checklist_list"].action == "read"
+    assert declarations["crm_card_checklist_set"].action == "update"
     assert declarations["crm_card_checklist_set"].espace == "card:card_id"
     assert declarations["crm_card_checklist_set"].autres == ("card_checklist_item:item_id",)
     monde.ouvrir(*TOUT)
@@ -120,7 +120,7 @@ async def test_deux_outils_leurs_actions_et_leurs_ancres(monde: Monde) -> None:
 
 
 async def test_la_matrice_ferme_le_cochage_sans_fermer_la_lecture(monde: Monde) -> None:
-    monde.ouvrir(("affaires", "consulter"))
+    monde.ouvrir(("cards", "read"))
     outils = await monde.outils()
     assert "crm_card_checklist_list" in outils
     assert "crm_card_checklist_set" not in outils

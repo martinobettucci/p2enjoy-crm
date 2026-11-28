@@ -3656,108 +3656,108 @@ export type Database = {
           },
         ]
       }
-      mcp_comptes: {
+      mcp_accounts: {
         Row: {
-          derniere_activite: string
           email: string
-          nom: string
-          premiere_connexion: string
+          first_connected_at: string
+          last_active_at: string
+          name: string
           sub: string
         }
         Insert: {
-          derniere_activite?: string
           email: string
-          nom: string
-          premiere_connexion?: string
+          first_connected_at?: string
+          last_active_at?: string
+          name: string
           sub: string
         }
         Update: {
-          derniere_activite?: string
           email?: string
-          nom?: string
-          premiere_connexion?: string
+          first_connected_at?: string
+          last_active_at?: string
+          name?: string
           sub?: string
         }
         Relationships: []
       }
-      mcp_droits: {
+      mcp_calls: {
         Row: {
-          accorde_le: string
-          accorde_par: string | null
+          created_at: string
+          duration_ms: number
+          id: number
+          outcome: string
+          sub: string
+          tool: string
+          workspace_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          duration_ms: number
+          id?: never
+          outcome: string
+          sub: string
+          tool: string
+          workspace_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          duration_ms?: number
+          id?: never
+          outcome?: string
+          sub?: string
+          tool?: string
+          workspace_id?: string | null
+        }
+        Relationships: []
+      }
+      mcp_grants: {
+        Row: {
           action: string
-          famille: string
+          family: string
+          granted_at: string
+          granted_by: string | null
           sub: string
           workspace_id: string
         }
         Insert: {
-          accorde_le?: string
-          accorde_par?: string | null
           action: string
-          famille: string
+          family: string
+          granted_at?: string
+          granted_by?: string | null
           sub: string
           workspace_id: string
         }
         Update: {
-          accorde_le?: string
-          accorde_par?: string | null
           action?: string
-          famille?: string
+          family?: string
+          granted_at?: string
+          granted_by?: string | null
           sub?: string
           workspace_id?: string
         }
         Relationships: [
           {
-            foreignKeyName: "mcp_droits_accorde_par_fkey"
-            columns: ["accorde_par"]
+            foreignKeyName: "mcp_grants_granted_by_fkey"
+            columns: ["granted_by"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "mcp_droits_sub_fkey"
+            foreignKeyName: "mcp_grants_sub_fkey"
             columns: ["sub"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "mcp_droits_workspace_id_fkey"
+            foreignKeyName: "mcp_grants_workspace_id_fkey"
             columns: ["workspace_id"]
             isOneToOne: false
             referencedRelation: "workspaces"
             referencedColumns: ["id"]
           },
         ]
-      }
-      mcp_journal: {
-        Row: {
-          cree_le: string
-          duree_ms: number
-          id: number
-          issue: string
-          outil: string
-          sub: string
-          workspace_id: string | null
-        }
-        Insert: {
-          cree_le?: string
-          duree_ms: number
-          id?: never
-          issue: string
-          outil: string
-          sub: string
-          workspace_id?: string | null
-        }
-        Update: {
-          cree_le?: string
-          duree_ms?: number
-          id?: never
-          issue?: string
-          outil?: string
-          sub?: string
-          workspace_id?: string | null
-        }
-        Relationships: []
       }
       mcp_prompts: {
         Row: {
@@ -6300,69 +6300,69 @@ export type Database = {
         Args: { p_message_id: string }
         Returns: undefined
       }
-      mcp_autorise: {
-        Args: { p_action: string; p_famille: string; p_ws: string }
+      mcp_account: { Args: { p_sub: string }; Returns: Json }
+      mcp_account_state: {
+        Args: { p_admin_lelabs?: boolean; p_sub: string }
+        Returns: Json
+      }
+      mcp_is_allowed: {
+        Args: { p_action: string; p_family: string; p_ws: string }
         Returns: boolean
       }
-      mcp_compte: { Args: { p_sub: string }; Returns: Json }
-      mcp_comptes_liste: {
-        Args: { p_limite?: number }
+      mcp_list_accounts: {
+        Args: { p_limit?: number }
         Returns: {
-          avec_profil: boolean
-          derniere_activite: string
           email: string
-          espaces_ouverts: number
-          nom: string
-          premiere_connexion: string
+          first_connected_at: string
+          has_profile: boolean
+          last_active_at: string
+          name: string
+          open_workspaces: number
           sub: string
           superadmin: boolean
         }[]
       }
-      mcp_etat_compte: {
-        Args: { p_admin_lelabs?: boolean; p_sub: string }
-        Returns: Json
-      }
-      mcp_inscrire_compte: {
+      mcp_list_calls: {
         Args: {
-          p_admin_lelabs?: boolean
-          p_email: string
-          p_nom: string
-          p_sub: string
-          p_superadmins_initiaux?: string[]
-        }
-        Returns: Json
-      }
-      mcp_journal_liste: {
-        Args: {
-          p_avant?: number
-          p_issue?: string
-          p_limite?: number
+          p_before?: number
+          p_limit?: number
+          p_outcome?: string
           p_sub?: string
         }
         Returns: {
-          cree_le: string
-          duree_ms: number
-          espace_nom: string
+          created_at: string
+          duration_ms: number
           id: number
-          issue: string
-          nom: string
-          outil: string
+          name: string
+          outcome: string
           sub: string
+          tool: string
           workspace_id: string
+          workspace_name: string
         }[]
       }
-      mcp_journaliser: {
+      mcp_log_call: {
         Args: {
-          p_duree_ms: number
-          p_issue: string
-          p_outil: string
+          p_duration_ms: number
+          p_outcome: string
           p_sub: string
+          p_tool: string
           p_ws: string
         }
         Returns: undefined
       }
-      mcp_poser_droits: {
-        Args: { p_droits: Json; p_sub: string; p_ws: string }
+      mcp_register_account: {
+        Args: {
+          p_admin_lelabs?: boolean
+          p_email: string
+          p_initial_superadmins?: string[]
+          p_name: string
+          p_sub: string
+        }
+        Returns: Json
+      }
+      mcp_set_grants: {
+        Args: { p_grants: Json; p_sub: string; p_ws: string }
         Returns: undefined
       }
       mentionnables: {

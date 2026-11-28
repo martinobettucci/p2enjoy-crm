@@ -18,6 +18,9 @@ d'exécuter le code attendu.
 - **INC-339 (3), le contrôle des jetons suit les fonctions qui reconstruisent** : `verify-cards.sh`, `verify-channels.sh`, `verify-copie-workflow.sh` et `verify-droits-fins.sh` redemandent leurs jetons (300 s) après une reconstruction. Outillage de preuve : rien ne change dans le produit livré.
 - **INC-355, `verify-mail-inbox.sh` nomme les politiques de `storage.objects`** : les cinq, chacune bornée à son bucket, au lieu d'en compter une ; deux dégradations depuis la base prouvent qu'il mord. Outillage de preuve : rien ne change dans le produit livré.
 - **INC-275, le témoin du temps réel de `commentaires.spec.ts` attend l'événement de preuve lui-même** : un canari tardif ne conclut plus la preuve (rouge avant par injection d'un canari tardif, 3 sur 3 ; vert après, 3 sur 3). Preuve seule, produit inchangé.
+- **`INC-286` lot 1 — le connecteur MCP en anglais** (décisions 992, 1004 et 1030). Les trois tables du registre (`mcp_accounts`, `mcp_grants`, `mcp_calls`), leurs colonnes, huit fonctions, les familles (`cards`, `revenues`, `time`, `goals`, `mail`), les actions (`read`, `create`, `update`, `delete`)
+  et les issues du journal passent à l'anglais, **sans alias** ; les droits déjà accordés et les lignes du journal sont convertis, aucun n'est perdu. Le service `mcp`, la webapp, le seed et les tests suivent dans le même changement. Aucun changement visible : l'écran « Connecteur MCP »
+  est le même. Les codes d'erreur et le journal de la plateforme restent (lots suivants). Contrat §2.88.
 
 ## [Publié]
 

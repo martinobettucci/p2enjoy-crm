@@ -52,7 +52,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_workspace_list,
-        Declaration(famille=REFERENCE, action="consulter", espace=REFERENCE),
+        Declaration(famille=REFERENCE, action="read", espace=REFERENCE),
         titre="List workspaces (espaces)",
         description=(
             "Lists the CRM workspaces (FR: espaces) this connector may act on for you: the ones you can read in the CRM "

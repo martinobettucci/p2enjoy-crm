@@ -9,7 +9,7 @@
 // @verifies CLAUDE.md §10 (le refus d'un non-superadministrateur), §15 (état déterministe, effets confirmés en base et par
 //           un vrai client), §16 (captures observées)
 //
-// Tout part du SEED (docs/SPEC-seed.md §22) : Farida sans matrice, Camille à `recettes:consulter` seule, Driss et sa
+// Tout part du SEED (docs/SPEC-seed.md §22) : Farida sans matrice, Camille à `revenues:read` seule, Driss et sa
 // matrice du §21.4. Les matrices que ces scénarios changent sont rendues à l'état du seed, avant et après chaque
 // scénario, par la clé de service — et ce retour est CONSTATÉ. Le registre et le journal ne sont jamais écrits ici : ils
 // ne naissent que des vrais appels du client MCP.
@@ -30,26 +30,26 @@ const rest = (chemin: string) => `${URL_API}/rest/v1/${chemin}`
 /** La matrice de chacun au seed (docs/SPEC-seed.md §22.1). */
 const SEED: readonly { sub: string; droits: readonly [string, string][] }[] = [
 	{ sub: FARIDA.sub, droits: [] },
-	{ sub: CAMILLE.sub, droits: [['recettes', 'consulter']] },
+	{ sub: CAMILLE.sub, droits: [['revenues', 'read']] },
 ]
 
 test.use({ viewport: { width: 1440, height: 900 } })
 
 async function droits(request: APIRequestContext, sub: string): Promise<[string, string][]> {
-	const reponse = await request.get(rest(`mcp_droits?sub=eq.${sub}&workspace_id=eq.${ESPACE}&select=famille,action&order=famille,action`), {
+	const reponse = await request.get(rest(`mcp_grants?sub=eq.${sub}&workspace_id=eq.${ESPACE}&select=family,action&order=family,action`), {
 		headers: enTetesService(),
 	})
-	return ((await reponse.json()) as { famille: string; action: string }[]).map((l) => [l.famille, l.action])
+	return ((await reponse.json()) as { family: string; action: string }[]).map((l) => [l.family, l.action])
 }
 
 async function rendreLeSeed(request: APIRequestContext): Promise<void> {
 	for (const { sub, droits: attendus } of SEED) {
 		if (JSON.stringify(await droits(request, sub)) === JSON.stringify(attendus)) continue
-		await request.delete(rest(`mcp_droits?sub=eq.${sub}&workspace_id=eq.${ESPACE}`), { headers: enTetesService() })
+		await request.delete(rest(`mcp_grants?sub=eq.${sub}&workspace_id=eq.${ESPACE}`), { headers: enTetesService() })
 		if (attendus.length > 0) {
-			await request.post(rest('mcp_droits'), {
+			await request.post(rest('mcp_grants'), {
 				headers: { ...enTetesService(), prefer: 'return=minimal' },
-				data: attendus.map(([famille, action]) => ({ sub, workspace_id: ESPACE, famille, action, accorde_par: SABINE.sub })),
+				data: attendus.map(([famille, action]) => ({ sub, workspace_id: ESPACE, family: famille, action, granted_by: SABINE.sub })),
 			})
 		}
 		expect(await droits(request, sub), `la matrice du seed de ${sub} est rendue`).toEqual(attendus)
@@ -132,9 +132,9 @@ test.describe('L’administration du connecteur (docs/SPEC-mcp.md §8.1, docs/DE
 		await expect(caseAffaires, 'relu après l’enregistrement').toBeChecked()
 
 		// L'effet en base, puis par un VRAI client MCP : le droit vaut dès la connexion suivante (A5), sous la RLS.
-		expect(await droits(request, FARIDA.sub)).toEqual([['affaires', 'consulter']])
+		expect(await droits(request, FARIDA.sub)).toEqual([['cards', 'read']])
 		const vus = (await espacesVusParLeConnecteur(browser, FARIDA.adresse)) as { workspaces: { slug: string; role: string; rights: unknown }[] }
-		expect(vus.workspaces.map((e) => [e.slug, e.role, e.rights])).toEqual([['p2enjoy', 'viewer', ['affaires:consulter']]])
+		expect(vus.workspaces.map((e) => [e.slug, e.role, e.rights])).toEqual([['p2enjoy', 'viewer', ['cards:read']]])
 
 		// Sa fiche relit son journal : l'appel du client y est, « Réussi ».
 		await page.reload()
@@ -165,7 +165,7 @@ test.describe('L’administration du connecteur (docs/SPEC-mcp.md §8.1, docs/DE
 		await page.getByRole('button', { name: 'Annuler les modifications' }).focus()
 		await page.keyboard.press('Enter')
 		await expect(page.getByRole('checkbox', { name: 'Budgets : consulter' })).not.toBeChecked()
-		expect(await droits(request, CAMILLE.sub), 'annuler n’écrit rien').toEqual([['recettes', 'consulter']])
+		expect(await droits(request, CAMILLE.sub), 'annuler n’écrit rien').toEqual([['revenues', 'read']])
 
 		// Une seule case, à la barre d'espace, puis « Enregistrer les droits » à la touche Entrée.
 		const caseTemps = page.getByRole('checkbox', { name: 'Temps : consulter' })
@@ -176,8 +176,8 @@ test.describe('L’administration du connecteur (docs/SPEC-mcp.md §8.1, docs/DE
 		await page.keyboard.press('Enter')
 		await expect(page.getByTestId('message-mcp')).toHaveText('Droits enregistrés.')
 		expect(await droits(request, CAMILLE.sub)).toEqual([
-			['recettes', 'consulter'],
-			['temps', 'consulter'],
+			['revenues', 'read'],
+			['time', 'read'],
 		])
 		await expect(page).toHaveURL(/espace=p2enjoy|\/plateforme\/mcp\/[^?]+$/u)
 	})
@@ -210,7 +210,7 @@ test.describe('L’administration du connecteur (docs/SPEC-mcp.md §8.1, docs/DE
 			await suite.click()
 			await expect.poll(() => lignes.count(), { message: 'la page suivante du journal arrive' }).toBeGreaterThan(avant)
 		}
-		for (const ligne of await lignes.all()) await expect(ligne).toHaveAttribute('data-issue', 'refus_crm')
+		for (const ligne of await lignes.all()) await expect(ligne).toHaveAttribute('data-issue', 'crm_denied')
 		await expect(refusDuSeed.first()).toBeVisible()
 		await capturer(page, 'journal-refus-crm-xl-1440', UNITE)
 

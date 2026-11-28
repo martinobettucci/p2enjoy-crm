@@ -7,7 +7,7 @@
 # @verifies docs/SPEC-mcp.md §9.2 duovicies, §13 ; docs/SPEC-mail-subsystem.md §31.4, §31.5 ; docs/JOURNAL.md décision 924
 # @verifies CRM-155 (docs/BACKLOG.md) — tranche T2 : `labels` sur `crm_card_mail_list` contre la vraie base — l'une des
 #           pastilles, en OU, chaque message une fois, la retirée à la main qui ne retient rien, les pastilles de chaque
-#           message rendues, l'identifiant mal formé refusé et journalisé `refus_crm` (docs/SPEC-mcp.md §9.2 duovicies,
+#           message rendues, l'identifiant mal formé refusé et journalisé `crm_denied` (docs/SPEC-mcp.md §9.2 duovicies,
 #           révisé ; docs/SPEC-mail-subsystem.md §31.12.5)
 # @verifies CRM-159 (docs/BACKLOG.md) — tranche T3 : contre la vraie base, `crm_mail_label_list` rend Spam cachée, `crm_search`
 #           ne rend pas le mail masqué et le compte dans `hidden_mails`, `crm_card_mail_list` le garde (docs/SPEC-mcp.md §9.2
@@ -37,7 +37,7 @@ ESPACE = "5eed0000-0000-4000-8000-000000000001"
 CARD_C1 = "5eed0000-0000-4000-8000-0000000000c1"
 CARD_C7 = "5eed0000-0000-4000-8000-0000000000c7"
 MARQUE = "crm141-mcp"
-CASES = [("messagerie", "consulter"), ("messagerie", "modifier")]
+CASES = [("mail", "read"), ("mail", "update")]
 
 
 async def _poser_message(card: str) -> str:
@@ -106,18 +106,18 @@ async def test_driss_lit_pose_et_retire_et_la_reevaluation_ne_defait_pas_sa_pose
 
             with pytest.raises(ToolError, match="label_archived"):
                 await client.call_tool("crm_mail_label_set", {"message_id": message, "label_id": await _pastille("Newsletter")})
-            assert await _dernier_journal(DRISS[1]) == ("crm_mail_label_set", "refus_crm")
+            assert await _dernier_journal(DRISS[1]) == ("crm_mail_label_set", "crm_denied")
     finally:
         await _retirer(DRISS, posees)
         await _nettoyer()
 
 
 async def test_sans_la_case_modifier_la_pose_n_est_pas_offerte():
-    posees = await _manquantes(DRISS, [("messagerie", "consulter")])
+    posees = await _manquantes(DRISS, [("mail", "read")])
     await _poser(DRISS, posees)
-    tenue = ("messagerie", "modifier") not in await _manquantes(DRISS, [("messagerie", "modifier")])
+    tenue = ("mail", "update") not in await _manquantes(DRISS, [("mail", "update")])
     if tenue:
-        await _retirer(DRISS, [("messagerie", "modifier")])
+        await _retirer(DRISS, [("mail", "update")])
     try:
         async with Client(f"{MCP}/mcp", auth=await _jeton(DRISS)) as client:
             await _attendre_outils(
@@ -127,7 +127,7 @@ async def test_sans_la_case_modifier_la_pose_n_est_pas_offerte():
             )
     finally:
         if tenue:
-            await _poser(DRISS, [("messagerie", "modifier")])
+            await _poser(DRISS, [("mail", "update")])
         await _retirer(DRISS, posees)
 
 
@@ -143,7 +143,7 @@ async def test_la_lectrice_est_refusee_par_le_crm_malgre_la_matrice_ouverte():
             # Elle lit le message (c7) : l'ancre se résout, et c'est la base qui refuse — `forbidden`, nommé.
             with pytest.raises(ToolError, match="forbidden — reserved to whoever edits the workspace"):
                 await client.call_tool("crm_mail_label_set", {"message_id": message, "label_id": lead})
-            assert await _dernier_journal(FARIDA[1]) == ("crm_mail_label_set", "refus_crm")
+            assert await _dernier_journal(FARIDA[1]) == ("crm_mail_label_set", "crm_denied")
         # Rien n'est écrit à la main ; la passe de la minute a pu, elle, évaluer le message.
         assert all(source != "manual" for source, _ in (await _lignes(message)).values())
     finally:
@@ -197,7 +197,7 @@ async def test_crm_155_la_liste_filtre_par_pastilles_en_ou_et_rend_les_pastilles
 
             with pytest.raises(ToolError, match="labels must be label ids"):
                 await client.call_tool("crm_card_mail_list", {"card_id": CARD_C1, "labels": ["Spam"]})
-            assert await _dernier_journal(DRISS[1]) == ("crm_card_mail_list", "refus_crm")
+            assert await _dernier_journal(DRISS[1]) == ("crm_card_mail_list", "crm_denied")
     finally:
         await _retirer(DRISS, posees)
         await _nettoyer()

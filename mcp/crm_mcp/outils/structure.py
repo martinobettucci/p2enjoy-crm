@@ -11,7 +11,7 @@
 #       ligne est le refus réservé aux administrateurs (docs/SPEC-mcp.md §9.2 unvicies ; docs/SPEC-channels.md §11 ;
 #       décisions 871 et 919)
 # @spec CRM-150 (docs/BACKLOG.md) — tranche T1 : les refus que l'outil fait lui-même sont des `RefusArgument`, journalisés
-#       `refus_crm` (docs/SPEC-mcp.md §9.3, décision 933)
+#       `crm_denied` (docs/SPEC-mcp.md §9.3, décision 933)
 # @spec CRM-159 (docs/BACKLOG.md) — tranche T3 : `crm_search` rend `hidden_mails`, les mails que le masquage a écartés par
 #       pastille cachée, restreints aux espaces où la matrice ouvre `consulter` sur `messagerie` — docs/SPEC-mcp.md §9.2
 #       duovicies (révisé) ; docs/SPEC-mail-subsystem.md §31.13.6, §31.13.7 ; décision 958
@@ -43,12 +43,12 @@ COLONNES_CHANNEL = "id,track_id,name,slug,description,workflow_id,position,archi
 
 #: La famille de la matrice qui ouvre chaque genre de résultat de `recherche_globale` (docs/SPEC-mcp.md §9.2 quater).
 FAMILLE_DU_RESULTAT = {
-    "affaire": "affaires",
-    "commentaire": "affaires",
+    "affaire": "cards",
+    "commentaire": "cards",
     "contact": "contacts",
     # `CRM-114` : la famille distincte des organisations (décision 666, docs/SPEC-mcp.md §9.2 sexies).
     "organisation": "organizations",
-    "message": "messagerie",
+    "message": "mail",
 }
 
 
@@ -131,7 +131,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
                 continue
             cle = (espace, famille)
             if cle not in ouvertes:
-                ouvertes[cle] = await moteur.autorise(appel.jeton, espace, famille, "consulter")
+                ouvertes[cle] = await moteur.autorise(appel.jeton, espace, famille, "read")
             if ouvertes[cle]:
                 resultats.append({
                     "kind": ligne["objet"], "id": ligne["id"], "workspace_id": espace, "title": ligne.get("titre"),
@@ -147,9 +147,9 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
                 espace = ligne.get("workspace_id")
                 if not isinstance(espace, str) or not ligne.get("mail_count"):
                     continue
-                cle = (espace, "messagerie")
+                cle = (espace, "mail")
                 if cle not in ouvertes:
-                    ouvertes[cle] = await moteur.autorise(appel.jeton, espace, "messagerie", "consulter")
+                    ouvertes[cle] = await moteur.autorise(appel.jeton, espace, "mail", "read")
                 if ouvertes[cle]:
                     caches.append({"label_id": ligne.get("label_id"), "label_name": ligne.get("label_name"), "count": ligne["mail_count"]})
             if caches:
@@ -159,7 +159,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_search,
-        Declaration(famille="reference", action="consulter", espace="reference"),
+        Declaration(famille="reference", action="read", espace="reference"),
         titre="Search the CRM (recherche)",
         description=(
             "Searches affaires, contacts, organisations, comments and messages, as the web app's search box. A result is "
@@ -187,7 +187,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_track_list,
-        Declaration(famille="structure", action="consulter", espace="workspace:workspace"),
+        Declaration(famille="structure", action="read", espace="workspace:workspace"),
         titre="List tracks",
         description="Lists the tracks of a workspace you can read, in their order: name, slug, description, color, icon.",
     )
@@ -211,7 +211,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_track_get,
-        Declaration(famille="structure", action="consulter", espace="track:track_id"),
+        Declaration(famille="structure", action="read", espace="track:track_id"),
         titre="Read a track",
         description="Reads a track and its channels, each with its workflow and whether you can write in it (can_write).",
     )
@@ -233,7 +233,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_channel_list,
-        Declaration(famille="structure", action="consulter", espace="workspace:workspace", autres=("track:track_id",)),
+        Declaration(famille="structure", action="read", espace="workspace:workspace", autres=("track:track_id",)),
         titre="List channels",
         description="Lists the channels of a workspace you can read, optionally of one track, with their workflow.",
     )
@@ -264,7 +264,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_channel_get,
-        Declaration(famille="structure", action="consulter", espace="channel:channel_id"),
+        Declaration(famille="structure", action="read", espace="channel:channel_id"),
         titre="Read a channel",
         description="Reads a channel: description, workflow, whether you can write in it, and how many active affaires it holds.",
     )
@@ -360,7 +360,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_workflow_get,
-        Declaration(famille="structure", action="consulter", espace="workflow:workflow_id"),
+        Declaration(famille="structure", action="read", espace="workflow:workflow_id"),
         titre="Read a workflow",
         description=(
             "Reads a workflow: its steps in order (initial, kind, probability, reminder threshold), the declared moves "
@@ -395,7 +395,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_track_create,
-        Declaration(famille="structure", action="ajouter", espace="workspace:workspace"),
+        Declaration(famille="structure", action="create", espace="workspace:workspace"),
         titre="Create a track",
         description="Creates a track in a workspace, as the tree editor does. Reserved by the CRM to workspace administrators.",
     )
@@ -423,7 +423,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_channel_create,
-        Declaration(famille="structure", action="ajouter", espace="track:track_id", autres=("workflow:workflow_id",)),
+        Declaration(famille="structure", action="create", espace="track:track_id", autres=("workflow:workflow_id",)),
         titre="Create a channel",
         description="Creates a channel in a track with its workflow, as the tree editor does. Reserved to administrators.",
     )
@@ -451,7 +451,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_track_update,
-        Declaration(famille="structure", action="modifier", espace="track:track_id"),
+        Declaration(famille="structure", action="update", espace="track:track_id"),
         titre="Update a track",
         description="Renames a track or changes its color, icon or description. Its slug — its address — never changes.",
     )
@@ -475,7 +475,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_channel_update,
-        Declaration(famille="structure", action="modifier", espace="channel:channel_id"),
+        Declaration(famille="structure", action="update", espace="channel:channel_id"),
         titre="Update a channel",
         description=(
             "Renames a channel or changes its description. Changing its workflow remaps its affaires and stays a gesture "
@@ -498,7 +498,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_track_trash,
-        Declaration(famille="structure", action="supprimer", espace="track:track_id"),
+        Declaration(famille="structure", action="delete", espace="track:track_id"),
         titre="Move a track to the trash (corbeille)",
         description="Moves a track, with its channels and affaires, to the trash; an administrator can restore it.",
         destructif=True,
@@ -556,7 +556,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_channel_archive,
-        Declaration(famille="structure", action="supprimer", espace="channel:channel_id"),
+        Declaration(famille="structure", action="delete", espace="channel:channel_id"),
         titre="Archive or unarchive a channel",
         description=(
             "Archives a channel (it leaves the tab bar and is listed under « Archivés », its affaires untouched), or "
@@ -570,7 +570,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_channel_trash,
-        Declaration(famille="structure", action="supprimer", espace="channel:channel_id"),
+        Declaration(famille="structure", action="delete", espace="channel:channel_id"),
         titre="Move a channel to the trash (corbeille)",
         description="Moves a channel, with its affaires, to the trash; an administrator can restore it.",
         destructif=True,

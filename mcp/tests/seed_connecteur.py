@@ -6,7 +6,7 @@
 
     python -m tests.seed_connecteur
 
-La matrice de Camille et celle de Driss sont posées AVANT, par `mcp_poser_droits` sous le jeton de la
+La matrice de Camille et celle de Driss sont posées AVANT, par `mcp_set_grants` sous le jeton de la
 superadministratrice. Ce module ne fait que ce qu'un client MCP fait : se connecter, puis appeler. Un appel n'est rejoué
 que si le journal ne porte pas déjà sa ligne `(compte, outil, issue)` ; le registre n'est lu que par la clé de service,
 et jamais écrit. Code de sortie non nul, avec la cause, dès qu'une attente manque.
@@ -35,21 +35,21 @@ APPELS: dict[tuple[str, str], list[tuple[str, dict[str, Any], str]]] = {
     DRISS: [
         ("crm_card_revenue_list", {"card_id": CARTE}, "ok"),
         # Matrice ouverte, mais le rapport est réservé aux administrateurs : `42501 rentabilite_reservee`.
-        ("crm_profitability_report", {"workspace": "p2enjoy"}, "refus_crm"),
+        ("crm_profitability_report", {"workspace": "p2enjoy"}, "crm_denied"),
     ],
 }
 
 
 async def _journalise(sub: str, outil: str, issue: str) -> bool:
     lignes = await _service(
-        "GET", "/mcp_journal", params={"sub": f"eq.{sub}", "outil": f"eq.{outil}", "issue": f"eq.{issue}", "limit": "1"}
+        "GET", "/mcp_calls", params={"sub": f"eq.{sub}", "tool": f"eq.{outil}", "outcome": f"eq.{issue}", "limit": "1"}
     )
     assert lignes.status_code == 200, f"lecture du journal : HTTP {lignes.status_code}"
     return bool(lignes.json())
 
 
 async def _au_registre(sub: str) -> bool:
-    lignes = await _service("GET", "/mcp_comptes", params={"sub": f"eq.{sub}", "select": "sub"})
+    lignes = await _service("GET", "/mcp_accounts", params={"sub": f"eq.{sub}", "select": "sub"})
     assert lignes.status_code == 200, f"lecture du registre : HTTP {lignes.status_code}"
     return bool(lignes.json())
 
@@ -66,7 +66,7 @@ async def _compte_en_attente() -> str:
 
 
 #: Un outil que la matrice ferme est INVISIBLE, cases `aussi` comprises (docs/SPEC-seed.md §22.1) : Camille, qui n'a que
-#: `recettes:consulter`, ne voit pas le rapport de rentabilité, qui exige aussi `budgets` et `temps`.
+#: `revenues:read`, ne voit pas le rapport de rentabilité, qui exige aussi `budgets` et `temps`.
 INVISIBLES = {CAMILLE: {"crm_profitability_report"}}
 
 

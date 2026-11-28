@@ -8,7 +8,7 @@
 #       prévisualisation des effets) ; docs/SPEC-form-composer.md §2.2 à §2.7, §3.1 à §3.3 ;
 #       docs/SPEC-transition-required-fields.md §1, §2, §4
 # @spec CRM-150 (docs/BACKLOG.md) — tranche T1 : les refus que l'outil fait lui-même sont des `RefusArgument`, journalisés
-#       `refus_crm` (docs/SPEC-mcp.md §9.3, décision 933)
+#       `crm_denied` (docs/SPEC-mcp.md §9.3, décision 933)
 """Le formulaire d'un workflow, écrit sous l'identité de la personne.
 
 Chaque outil fait l'écriture que l'éditeur de workflows fait pour le même geste ; la base réserve ces écritures à qui
@@ -199,7 +199,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_workflow_form_get,
-        Declaration(famille="workflows", action="consulter", espace="workflow:workflow_id"),
+        Declaration(famille="workflows", action="read", espace="workflow:workflow_id"),
         titre="Read a workflow's form",
         description=(
             "Reads a workflow's form as the workflow editor shows it: every field, archived ones included, each field's "
@@ -235,7 +235,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
         serveur,
         crm_transition_requirement_preview,
         Declaration(
-            famille="workflows", action="consulter", espace="field:field_id",
+            famille="workflows", action="read", espace="field:field_id",
             autres=("step:step_id", "transition:transition_id"),
         ),
         titre="Preview what requiring a field would do",
@@ -272,7 +272,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_form_field_add,
-        Declaration(famille="workflows", action="ajouter", espace="workflow:workflow_id"),
+        Declaration(famille="workflows", action="create", espace="workflow:workflow_id"),
         titre="Add a field to a workflow's form",
         description=(
             "Adds a question to the form of every affaire following the workflow, at the end: a key (never changes), a "
@@ -309,7 +309,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_form_field_update,
-        Declaration(famille="workflows", action="modifier", espace="field:field_id"),
+        Declaration(famille="workflows", action="update", espace="field:field_id"),
         titre="Update a form field",
         description=(
             "Changes a field's label, help text, choices or currency, as the workflow editor does. Its key and its type "
@@ -348,7 +348,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_form_field_move,
-        Declaration(famille="workflows", action="modifier", espace="field:field_id", autres=("field:after_field_id",)),
+        Declaration(famille="workflows", action="update", espace="field:field_id", autres=("field:after_field_id",)),
         titre="Reorder a form field",
         description="Moves a field in the form's order, right after another field or first.",
     )
@@ -387,7 +387,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_form_field_visibility_set,
-        Declaration(famille="workflows", action="modifier", espace="field:field_id", autres=("step:step_id",)),
+        Declaration(famille="workflows", action="update", espace="field:field_id", autres=("step:step_id",)),
         titre="Set a field's visibility at a step",
         description=(
             "Sets whether a field is hidden, visible or required at one step, or returns the cell to its default. Before "
@@ -425,7 +425,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_transition_required_field_set,
-        Declaration(famille="workflows", action="modifier", espace="transition:transition_id", autres=("field:field_id",)),
+        Declaration(famille="workflows", action="update", espace="transition:transition_id", autres=("field:field_id",)),
         titre="Require a field for a move, or stop requiring it",
         description=(
             "Makes a move (transition) require a form field to be answered, or stops requiring it — a setting of the move. "
@@ -451,7 +451,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     moteur.enregistrer(
         serveur,
         crm_form_field_archive,
-        Declaration(famille="workflows", action="supprimer", espace="field:field_id"),
+        Declaration(famille="workflows", action="delete", espace="field:field_id"),
         titre="Archive a form field",
         description=(
             "Archives a field, as the workflow editor does — a field is never deleted: it leaves the form, its answers are "

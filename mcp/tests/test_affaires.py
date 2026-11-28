@@ -265,24 +265,24 @@ async def monde():
 
 
 async def test_les_sept_outils_sont_declares_en_consultation_et_lecture_seule(monde: Monde) -> None:
-    declares = {n for n, d in monde.moteur.declarations.items() if d.famille == "affaires"}
+    declares = {n for n, d in monde.moteur.declarations.items() if d.famille == "cards"}
     assert declares == OUTILS
-    assert all(monde.moteur.declarations[n].action == "consulter" for n in OUTILS)
+    assert all(monde.moteur.declarations[n].action == "read" for n in OUTILS)
     assert monde.moteur.declarations["crm_card_list"].autres == ("channel:channel_id",)
     assert monde.moteur.facultatives["crm_card_list"] == frozenset({"channel_id"})
 
 
 async def test_visibles_seulement_quand_la_matrice_ouvre_affaires_consulter(monde: Monde) -> None:
     assert not (await monde.outils()) & OUTILS
-    monde.ouvrir(("affaires", "ajouter"))
+    monde.ouvrir(("cards", "create"))
     assert not (await monde.outils()) & OUTILS
-    monde.ouvrir(("affaires", "consulter"))
+    monde.ouvrir(("cards", "read"))
     assert OUTILS <= await monde.outils()
 
 
 def test_l_ancre_d_espace_ne_peut_pas_etre_facultative() -> None:
     with pytest.raises(DeclarationInvalide, match="ancre d'espace est obligatoire"):
-        Declaration(famille="affaires", action="consulter", espace="workspace:workspace").verifier(
+        Declaration(famille="cards", action="read", espace="workspace:workspace").verifier(
             "x", {"workspace"}, False, frozenset({"workspace"})
         )
 
@@ -291,14 +291,14 @@ def test_l_ancre_d_espace_ne_peut_pas_etre_facultative() -> None:
 
 
 async def test_une_affaire_d_un_autre_espace_rend_le_refus_uniforme(monde: Monde) -> None:
-    monde.ouvrir(("affaires", "consulter"))
+    monde.ouvrir(("cards", "read"))
     for outil in ("crm_card_get", "crm_card_timeline", "crm_card_comment_list", "crm_card_activity_list"):
         with pytest.raises(ToolError, match="Introuvable ou hors de votre périmètre : affaire"):
             await monde.appel(outil, {"card_id": CARD_B})
 
 
 async def test_la_liste_sans_channel_ne_resout_aucune_ancre_et_filtre_par_l_espace(monde: Monde) -> None:
-    monde.ouvrir(("affaires", "consulter"))
+    monde.ouvrir(("cards", "read"))
     resultat = await monde.appel("crm_card_list", {"workspace": "atelier"})
     assert [c["title"] for c in resultat["cards"]] == ["Migration ERP"]
     assert resultat["cards"][0]["step"] == {"id": ETAPE_1, "name": "Prospection"}
@@ -312,7 +312,7 @@ async def test_la_liste_sans_channel_ne_resout_aucune_ancre_et_filtre_par_l_espa
 
 
 async def test_un_channel_d_un_autre_espace_est_lu_et_refuse(monde: Monde) -> None:
-    monde.ouvrir(("affaires", "consulter"))
+    monde.ouvrir(("cards", "read"))
     with pytest.raises(ToolError, match="Introuvable ou hors de votre périmètre : channel"):
         await monde.appel("crm_card_list", {"workspace": "atelier", "channel_id": CHANNEL_B})
     resultat = await monde.appel("crm_card_list", {"workspace": "atelier", "channel_id": CHANNEL_A})
@@ -321,7 +321,7 @@ async def test_un_channel_d_un_autre_espace_est_lu_et_refuse(monde: Monde) -> No
 
 
 async def test_la_liste_traduit_ses_filtres_pour_postgrest(monde: Monde) -> None:
-    monde.ouvrir(("affaires", "consulter"))
+    monde.ouvrir(("cards", "read"))
     await monde.appel(
         "crm_card_list",
         {"workspace": "atelier", "query": "ERP*,(x)", "step": "Négociation", "due": "today", "include_snoozed": True},
@@ -338,7 +338,7 @@ async def test_la_liste_traduit_ses_filtres_pour_postgrest(monde: Monde) -> None
 
 
 async def test_la_fiche_nomme_tout_et_rend_la_capacite_d_ecrire(monde: Monde) -> None:
-    monde.ouvrir(("affaires", "consulter"))
+    monde.ouvrir(("cards", "read"))
     fiche = await monde.appel("crm_card_get", {"card_id": CARD_A})
     assert fiche["title"] == "Migration ERP" and fiche["description"] == "Reprise des achats"
     assert fiche["channel"]["name"] == "Grands comptes" and fiche["workflow"]["name"] == "Cycle de vente"
@@ -355,7 +355,7 @@ async def test_la_fiche_nomme_tout_et_rend_la_capacite_d_ecrire(monde: Monde) ->
 
 
 async def test_le_fil_fusionne_trois_sources_dans_l_ordre_ou_l_histoire_s_est_ecrite(monde: Monde) -> None:
-    monde.ouvrir(("affaires", "consulter"))
+    monde.ouvrir(("cards", "read"))
     fil = await monde.appel("crm_card_timeline", {"card_id": CARD_A})
     assert [(e["kind"], e["at"][:10]) for e in fil["entries"]] == [
         ("event", "2026-10-01"), ("comment", "2026-10-02"), ("activity", "2026-10-02"), ("event", "2026-10-03")
@@ -367,14 +367,14 @@ async def test_le_fil_fusionne_trois_sources_dans_l_ordre_ou_l_histoire_s_est_ec
 
 
 async def test_les_affaires_figees_restent_dans_l_espace_et_se_rangent_par_retard(monde: Monde) -> None:
-    monde.ouvrir(("affaires", "consulter"))
+    monde.ouvrir(("cards", "read"))
     figees = await monde.appel("crm_stale_card_list", {"workspace": "atelier"})
     assert [c["title"] for c in figees["cards"]] == ["Gros retard", "Petit retard"]
     assert figees["cards"][0]["step"]["name"] == "Prospection" and figees["cards"][0]["channel"]["name"] == "Grands comptes"
 
 
 async def test_ma_journee_filtre_par_la_personne_sous_la_portee_mine(monde: Monde) -> None:
-    monde.ouvrir(("affaires", "consulter"))
+    monde.ouvrir(("cards", "read"))
     journee = await monde.appel("crm_card_mine", {"workspace": "atelier"})
     assert monde.requetes("card_placements")[-1]["owner_id"] == "eq.sujet-thomas"
     assert [c["title"] for c in journee["overdue"]] == ["Migration ERP"]
@@ -453,7 +453,7 @@ def test_les_bornes_de_la_journee_suivent_le_fuseau() -> None:
 
 
 async def test_les_deux_scores_de_sante_sont_rendus_par_la_liste_et_la_fiche(monde: Monde) -> None:
-    monde.ouvrir(("affaires", "consulter"))
+    monde.ouvrir(("cards", "read"))
     fiche = await monde.appel("crm_card_get", {"card_id": CARD_A})
     assert fiche["health_momentum"] == {"score": 85, "tier": "healthy",
                                         "penalties": [{"code": "next_action_missing", "points": 15}]}

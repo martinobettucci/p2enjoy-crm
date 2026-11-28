@@ -25,7 +25,7 @@ from .test_integration_recettes import DRISS, _attendre_outils, _dernier_journal
 GRANDS_COMPTES = "5eed0000-0000-4000-8000-000000000032"
 SOGEXIA = "5eed0000-0000-4000-8000-0000000000c2"
 TITRE = "Affaire MCP champs communs"
-CASES = [("affaires", a) for a in ("consulter", "ajouter", "modifier", "supprimer")]
+CASES = [("cards", a) for a in ("read", "create", "update", "delete")]
 #: Les outils que la preuve appelle sous le jeton de Driss : elle attend qu'ils soient tous visibles avant le premier appel.
 OUTILS_DRISS = {"crm_common_field_list", "crm_card_create", "crm_card_update", "crm_card_get", "crm_card_list"}
 CHAMPS = [
@@ -37,14 +37,14 @@ CHAMPS = [
 
 
 async def _poser(qui, cases) -> None:
-    lignes = [{"sub": qui[1], "workspace_id": ESPACE_SEEDE, "famille": f, "action": a} for f, a in cases]
-    assert (await _service("POST", "/mcp_droits", json=lignes)).status_code == 201
+    lignes = [{"sub": qui[1], "workspace_id": ESPACE_SEEDE, "family": f, "action": a} for f, a in cases]
+    assert (await _service("POST", "/mcp_grants", json=lignes)).status_code == 201
 
 
 async def _retirer(qui, cases) -> None:
     for famille, action in cases:
         await _service(
-            "DELETE", "/mcp_droits", params={"sub": f"eq.{qui[1]}", "famille": f"eq.{famille}", "action": f"eq.{action}"}
+            "DELETE", "/mcp_grants", params={"sub": f"eq.{qui[1]}", "family": f"eq.{famille}", "action": f"eq.{action}"}
         )
 
 
@@ -122,7 +122,7 @@ async def test_lire_ecrire_et_filtrer_les_champs_de_l_affaire_par_le_connecteur(
             # Les refus nommés : la base pour une valeur hors choix, le connecteur pour un champ archivé ou inconnu.
             with pytest.raises(ToolError, match="invalid_field_value — the value of 'mcp-t9-segment'"):
                 await client.call_tool("crm_card_update", {"card_id": ident, "common_fields": {"mcp-t9-segment": "geant"}})
-            assert await _dernier_journal(DRISS[1]) == ("crm_card_update", "refus_crm")
+            assert await _dernier_journal(DRISS[1]) == ("crm_card_update", "crm_denied")
             with pytest.raises(ToolError, match="common_field_archived"):
                 await client.call_tool("crm_card_update", {"card_id": ident, "title": f"{TITRE} renommée",
                                                            "common_fields": {"mcp-t9-ancien": "Y"}})
@@ -151,7 +151,7 @@ async def test_la_lectrice_ne_peut_pas_ecrire_un_champ_de_l_affaire_malgre_la_ma
             await _attendre_outils(client, lambda noms: "crm_card_update" in noms, "crm_card_update reste invisible")
             with pytest.raises(ToolError):
                 await client.call_tool("crm_card_update", {"card_id": SOGEXIA, "common_fields": {"mcp-t9-siret": "1"}})
-            assert await _dernier_journal(FARIDA[1]) == ("crm_card_update", "refus_crm")
+            assert await _dernier_journal(FARIDA[1]) == ("crm_card_update", "crm_denied")
         assert not [k for k in await _valeurs(SOGEXIA) if k.startswith("mcp-t9-")]
     finally:
         await _retirer(FARIDA, CASES)

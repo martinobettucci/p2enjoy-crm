@@ -1,10 +1,10 @@
 # @spec CRM-102 (docs/BACKLOG.md) — tranche T2 : l'audit des appels d'outils et la garde de taille
-# @spec CRM-150 (docs/BACKLOG.md) — tranche T1 : des arguments que l'outil ne valide pas sont un refus, journalisé `refus_crm`,
+# @spec CRM-150 (docs/BACKLOG.md) — tranche T1 : des arguments que l'outil ne valide pas sont un refus, journalisé `crm_denied`,
 #       jamais une `erreur` (docs/SPEC-mcp.md §9.3, décision 933)
-# @spec docs/SPEC-mcp.md §7.1 (`mcp_journal` : sujet, outil, espace, issue, durée — jamais un argument), §9.3 (garde de
+# @spec docs/SPEC-mcp.md §7.1 (`mcp_calls` : sujet, outil, espace, issue, durée — jamais un argument), §9.3 (garde de
 #       taille), §11 (une ligne par appel, à la sortie standard ET au journal ; jamais un jeton ni une adresse)
 # @spec Repris du connecteur Evoliz (p2enjoy-evoliz, `evoliz_mcp/audit.py`, révision 80a3e27). Écarts : la ligne part
-#       aussi au registre, l'issue suit la liste fermée du `check` de `mcp_journal`, l'adresse n'est pas journalisée.
+#       aussi au registre, l'issue suit la liste fermée du `check` de `mcp_calls`, l'adresse n'est pas journalisée.
 """Audit nominatif des appels d'outils et garde de taille des réponses.
 
 La garde refuse une réponse trop longue pour le contexte d'un modèle, en disant sa taille et comment la réduire, plutôt
@@ -42,11 +42,11 @@ def taille(resultat: Any) -> int:
 
 def issue_d_exception(erreur: Exception) -> str:
     """L'issue d'un appel qui lève (décision 933) : celle que l'exception porte ; des arguments que la déclaration de l'outil
-    refuse sont un refus fait par le connecteur, `refus_crm` ; le reste est une panne, `erreur`."""
+    refuse sont un refus fait par le connecteur, `crm_denied` ; le reste est une panne, `erreur`."""
     issue = getattr(erreur, "issue_audit", None)
     if issue:
         return str(issue)
-    return "refus_crm" if isinstance(erreur, ValidationError) else "erreur"
+    return "crm_denied" if isinstance(erreur, ValidationError) else "error"
 
 
 class AuditOutils(Middleware):
@@ -61,7 +61,7 @@ class AuditOutils(Middleware):
             extra={"sujet": appel.sujet, "outil": nom, "espace": appel.espace, "issue": issue, "duree_ms": duree_ms, **extra},
         )
         if appel.sujet is None:
-            # Sans identité vérifiée, rien ne s'inscrit au registre : `mcp_journal.sub` n'est jamais deviné.
+            # Sans identité vérifiée, rien ne s'inscrit au registre : `mcp_calls.sub` n'est jamais deviné.
             return
         try:
             await self.registre.journaliser(appel.sujet, nom, appel.espace, issue, duree_ms)
@@ -85,7 +85,7 @@ class AuditOutils(Middleware):
                 raise
             mesure = taille(resultat)
             if mesure > self.taille_max:
-                await self._inscrire(appel, nom, "trop_volumineux", debut, taille=mesure)
+                await self._inscrire(appel, nom, "too_large", debut, taille=mesure)
                 raise ToolError(
                     f"Réponse trop volumineuse : {mesure} caractères, au-delà de la limite de {self.taille_max}. "
                     "Réduisez-la : limit plus petit et offset suivant, ou filtres plus précis."
