@@ -21220,3 +21220,11 @@ le simulateur ; seed ; captures observées ; manuel ; contrat. La campagne compl
 *`verify-droits-fins.sh --rapide` ne borne pas ses sous-harnais (52 min sous verrou). Fiche `INC-376`, sur le modèle d'`INC-368` / `INC-373`. Connecteur MCP : sans objet.*
 
 - [ ] **INC-376 — borner les sous-harnais de `verify-droits-fins.sh` aux specs de leur unité** (`--suites-completes` pour l'entier) ; preuve : contrôle de sources étendu, harnais rejoué sous verrou, durée consignée.
+
+## Tri — l'état réel du journal des incohérences, puis le groupe produit/interface (demandé par la session de livraison, 2026-11-28)
+
+*Partie 1 (documents seuls) : établir, fiche par fiche, si elle est close (avec la preuve), ouverte (porteuse, prochaine étape) ou en attente du responsable ; uniformiser la marque de clôture (« **CLOSE le … **» en tête du corps) ; rendre la liste des fiches ouvertes en trois groupes — produit/interface, harnais/outillage (vers dd), arbitrage. Partie 2 : le groupe produit/interface, par lots, rouge avant, spécification d'abord quand le comportement change. Fiches : `docs/INCONSISTENCY_REPORT.md`. Connecteur MCP : sans objet pour la partie 1 ; à poser par lot pour la partie 2.*
+
+- [@] **Partie 1 — l'état réel du journal des incohérences**.
+  *Prise en charge : session interactive 4891a451 (p2enjoy-crm-06, ex-7a) depuis 2026-11-28 21:54 UTC — état avant : [ ] ; confiée par la session de livraison (c2)*
+
