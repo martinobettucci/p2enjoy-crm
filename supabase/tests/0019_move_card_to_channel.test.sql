@@ -1,3 +1,4 @@
+-- @verifies CRM-162 (docs/BACKLOG.md) — tranche T1 : `track_moved` entre au `CHECK` des événements — quatorzième évolution du garde-fou de compte (docs/SPEC-deplacement-track.md §10), décision 51
 -- @verifies CRM-138 (docs/BACKLOG.md) — tranche T1 : `mail_deleted` et `mail_restored` entrent au `CHECK` des événements
 -- @verifies CRM-069 (docs/BACKLOG.md) tranche T1 — révision d'un garde-fou de compte (docs/SPEC-etiquettes-digest.md §2), décision 51
 -- @verifies CRM-068 (docs/BACKLOG.md) tranche T1 — révision d'un garde-fou de compte (docs/SPEC-checklists.md §3), décision 51
