@@ -21225,6 +21225,6 @@ le simulateur ; seed ; captures observées ; manuel ; contrat. La campagne compl
 
 *Partie 1 (documents seuls) : établir, fiche par fiche, si elle est close (avec la preuve), ouverte (porteuse, prochaine étape) ou en attente du responsable ; uniformiser la marque de clôture (« **CLOSE le … **» en tête du corps) ; rendre la liste des fiches ouvertes en trois groupes — produit/interface, harnais/outillage (vers dd), arbitrage. Partie 2 : le groupe produit/interface, par lots, rouge avant, spécification d'abord quand le comportement change. Fiches : `docs/INCONSISTENCY_REPORT.md`. Connecteur MCP : sans objet pour la partie 1 ; à poser par lot pour la partie 2.*
 
-- [@] **Partie 1 — l'état réel du journal des incohérences**.
-  *Prise en charge : session interactive 4891a451 (p2enjoy-crm-06, ex-7a) depuis 2026-11-28 21:54 UTC — état avant : [ ] ; confiée par la session de livraison (c2)*
+- [x] **Partie 1 — l'état réel du journal des incohérences** (2026-11-28) : 241 fiches relues par les sources, **214 closes**, **27 ouvertes** (1 produit/interface, 13 harnais/outillage vers dd, 13 en attente du responsable) ; ligne `**CLOSE le …**`, `**OUVERTE …**` ou `**EN ATTENTE DU RESPONSABLE …**` en tête du corps de chaque fiche ; index au début de `docs/INCONSISTENCY_REPORT.md`. Relevé fait par lecture, sans rejouer la pile.
+- [ ] **Partie 2 — le groupe produit/interface** : une seule fiche vivante, INC-288 (RLS, sans déclencheur) ; les candidats annoncés (INC-233, 253 à 262, 293, 323, 325, 332, 333, 365) sont tous **déjà closes**. À arbitrer par la session de livraison.
 

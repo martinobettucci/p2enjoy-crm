@@ -19,6 +19,43 @@ suppression non validée de données, abandon d'un contrôle d'autorisation back
 le canal par lequel ces choix remontent au concepteur humain ; il n'est pas l'endroit où consigner
 une question que l'agent avait les moyens de trancher lui-même.
 
+## État du registre au 2026-11-28 — fiches closes, ouvertes, en attente du responsable
+
+*Établi le 2026-11-28 par la session `p2enjoy-crm-06` (ex-7a), à la demande de la session de livraison, **par lecture des sources** (corps de la fiche, `docs/BACKLOG.md`, `docs/JOURNAL.md`, code et dépôt) ; aucune pile n'a été jouée pour ce relevé, sauf les rejeux nommés dans les fiches.* Le registre compte **241 fiches** : **214 closes**, **27 ouvertes**. Chaque fiche porte, **en tête de son corps**, une ligne `**CLOSE le AAAA-MM-JJ**` (avec sa preuve, ou renvoi à la clôture consignée plus bas pour les fiches closes avant ce relevé), `**OUVERTE (…)**` ou `**EN ATTENTE DU RESPONSABLE (…)**`. Ce relevé est la **seule** liste des fiches vivantes ; les « Retirées » ci-dessous sont l'historique.
+
+### Produit / interface — 1 fiche
+- **INC-288** — performance (RLS) : les politiques de lecture évaluent `app.can_read_channel` à chaque ligne ; arbitrage rendu (décision 667) : appliqué à `cards`, `card_placements`, `card_field_values` seulement ; douze autres tables inchangées, en attente d'une unité. Pas de porteuse ; déclenchée quand le volume réel de production le rend visible.
+
+### Harnais / outillage (session harnais, `p2enjoy-crm-dd`) — 13 fiches
+- **INC-125** — harnais : compteurs de `verify-harness.sh` dérivés (INC-125 et INC-141, décision 995, `docs/BACKLOG.md` `[~]`) ; reste le rejeu complet du harnais sur base fraîche, sous verrou. Porteuse : session harnais (dd).
+- **INC-133** — harnais : `npm run e2e:api` rouge dans `verify-cards.sh`, vert seul ; porteuse : session harnais (dd). Prochaine étape : rejouer — probablement caduque depuis INC-368 (`verify-cards.sh` ne rejoue plus que les specs de son unité).
+- **INC-141** — harnais : compteurs dérivés posés (INC-125 et INC-141, `docs/BACKLOG.md` `[~]`) ; reste le rejeu complet de `verify-colonnes-protegees.sh` sur base fraîche, sous verrou. Porteuse : session harnais (dd).
+- **INC-211** — harnais : `verify-move-card.sh` rouge en série, vert seul, cause non établie ; porteuse : session harnais (dd), `CRM-034`. Prochaine étape : rejouer en série ; peut être caduque depuis INC-252 (restauration par le runner complet).
+- **INC-246** — harnais : la campagne d'interface interne du harnais rend des échecs que la directe ne rend pas ; mise en œuvre due à `CRM-008`. Porteuse : session harnais (dd). Prochaine étape : nommer UNE condition qui diffère (base seedée à froid ou `vite preview` réutilisé).
+- **INC-275** — preuve : le scénario Temps réel §13.9 de `e2e/api/commentaires.spec.ts` peut conclure sur un canari tardif ; correction proposée dans la fiche (attendre l'événement de preuve lui-même). Porteuse : session harnais (dd). À arbitrer avant le code.
+- **INC-298** — harnais : le seed jeté par `reconstruire_base_dev` — sortie à garder et à citer ; en partie traitée par INC-366 ; reprise par le lot G (INC-298 dans `docs/SPEC-test-harness.md` §3.20 f). Porteuse : session harnais (dd), Lot G.
+- **INC-312** — harnais/seed : le seed meurt sur l'envoi de démonstration juste après une reconstruction (stockage encore injoignable) ; correction écrite (attente du stockage, scénario déterministe rouge avant / vert après) dans le Lot G. Porteuse : session harnais (dd), Lot G (`docs/SPEC-test-harness.md` §3.20).
+- **INC-320** — preuve : `e2e/ui/plateforme-mcp.spec.ts` lit le refus du seed sur la première page du journal, qu'une campagne d'intégration remplit ; le produit se conduit comme spécifié. Porteuse : session harnais (dd), `CRM-103`. Prochaine étape : filtrer par compte (`p_sub`) ou lire le journal propre à la fiche de Driss.
+- **INC-338** — harnais : la cible 3/6 est abandonnée avec les jetons d'API (arbitrage du responsable) ; `0015_colonnes_protegees.test.sql` et `verify-colonnes-protegees.sh` révisés, restent à rejouer sur la pile — pgTAP rejoué vert aux campagnes, reste le rejeu entier du harnais (INC-370, INC-371). Porteuse : session harnais (dd).
+- **INC-339** — harnais : sous-harnais de `verify-droits-fins.sh` — Lot G, point (3) fait le 2026-11-28 ; restent (1) et (2), (4) (INC-374, en attente de décision), (5) et INC-376. Porteuse : session harnais (dd), Lot G.
+- **INC-342** — preuves : les cinq preuves de la fiche sont vertes ; restent hors des cinq `connecteur-organisations.spec.ts:70` (ordre des preuves de connecteur) et « Ma journée » après minuit, relevés le 2026-11-04. Porteuse : session harnais (dd). Prochaine étape : rendre ces deux preuves indépendantes de l'ordre et de l'heure.
+- **INC-376** — harnais : `verify-droits-fins.sh --rapide` ne borne pas ses sous-harnais (`verify-tracks.sh` joue `npm run e2e:ui` en entier sous le verrou, 52 min) ; décision : les borner aux specs de leur unité (`--suites-completes` pour l'entier) ; code à faire avec sa spécification (`docs/SPEC-test-harness.md` §3.17). Porteuse : session harnais (dd).
+
+### En attente du responsable (arbitrage ou constat en production) — 13 fiches
+- **INC-150** — outillage : un harnais sur cinquante et un a une façade `npm`, contre la règle du README §5 ; deux issues (retirer l'alias, ou l'assumer et nuancer la règle) — arbitrage dû au responsable, jamais rendu.
+- **INC-277** — production : `verifier.sh` rouge sur `realtime` (INC-277, 1 redémarrage consécutif à la recréation) et la mémoire de Kong à constater ; décision 992 exécutée le 2026-11-25, constat à la prochaine fenêtre — en attente du responsable.
+- **INC-278** — preuve : « Ma journée » du contrat du seed suppose un seed appliqué le jour même ; ouverte le 2026-10-21 « à arbitrer » ; trois issues dans la fiche (rejouer la section d'échéances, accepter un seed d'un autre jour, documenter le prérequis) — en attente du responsable.
+- **INC-286** — la langue des noms : lot 1 (connecteur MCP) arbitré le 2026-11-25 (décision 992), spécifié le 2026-11-26 (décision 1004), pris en charge par la session 30 (`docs/BACKLOG.md`, Lot E) ; les lots 2 à 10 attendent chacun une décision du responsable.
+- **INC-290** — images MinIO : corrigée pour le développement (images de Chainguard) ; pour la cellule Spark, image dérivée livrée (INC-329, décision 794, `[P]`) — en attente du constat du responsable à la prochaine livraison de la cellule.
+- **INC-299** — infrastructure : correctif livré (Kong ferme une connexion amont inactive à 3 s, `docs/DAT.md` §3.5 bis, `[P]`) ; l'arbitrage du 2026-10-25 (décision 701, option A) demande de mesurer en isolation sur une pile non partagée pour établir si PostgREST ferme sous charge — en attente du constat du responsable en production.
+- **INC-310** — intermittents d'interface : neuf fiches closes sur la campagne de `c9f4f073` (décision 1015), trois corrigées ; reste la cause de transport d'INC-311 — en attente de la livraison d'INC-311 a et de l'accord du responsable pour le signalement en amont.
+- **INC-311** — transport Kong → fonctions : diagnostic rendu (décision 1017), filet livré en développement (INC-311 a, `e897e5b3`), règle de triage écrite (`docs/SPEC-test-harness.md` §3.22) ; reste la livraison et le signalement en amont, qui attend l'accord du responsable.
+- **INC-326** — mail : migration `0142` (le classement automatique écrit `mail_attachments.card_id`), pgTAP `0132` rouge puis 7/7, `ingestion.spec.ts` ; tranche `[P]` — en attente du constat du responsable en production.
+- **INC-329** — cellule : image MinIO dérivée (décision 794), construite et prouvée en développement, `[P]` — en attente du constat du responsable à la prochaine livraison de la cellule.
+- **INC-357** — connecteur : `crm_card_move` journalise `refus_crm` pour une étape inconnue ; corrigée en développement le 2026-11-17 (`CRM-150` T1, rouge avant), livrée ; à fermer au constat du responsable en production (contrat §2.50).
+- **INC-361** — résumé quotidien : le résumé cite les mentions non lues du fil d'une organisation (arbitré le 2026-11-25, décision 992) ; Lot F livré, migration `0206` en production le 2026-11-26 — en attente du constat du responsable.
+- **INC-374** — harnais/migrations : la décision 1009 (7) ne peut pas faire converger le rejeu de `0106`, `0125` et `0132` par une migration nouvelle ; trois options (A, B, C) dans la fiche — arbitrage du responsable demandé par dd, `INC-339` (4) l'attend.
+
 ## Retrait dès l'arbitrage rendu
 
 **Règle, posée le 2026-08-15 par le responsable, qui remplace l'ancienne politique du
@@ -502,6 +539,8 @@ qu'aucune mesure ne permet de trancher seul, ou un point que `CLAUDE.md` §26 r�
 
 ### INC-226 — Trois lieux renvoient les notifications à `CRM-063`, unité qui porte tout autre chose
 
+**CLOSE le 2026-08-26** — les trois renvois (`docs/SPEC-cards.md` §13.1 et deux lieux de `0015_commentaires.sql`) corrigés vers `CRM-064` et `docs/SPEC-notifications.md` dans le même changement que la spécification ; aucun quatrième porteur trouvé le 2026-11-28 (recherche des renvois « notifications → `CRM-063` »).
+
 *Consignée le 2026-08-26 par la session `CRM-064` tranche 1, en écrivant `docs/SPEC-notifications.md`.*
 
 **Le constat, mesuré par lecture.** Trois lieux du dépôt annoncent que les notifications de mention
@@ -535,6 +574,8 @@ qu'aucun quatrième porteur ne subsiste.
 ---
 
 ### INC-221 — CLOSE le 2026-08-26 : une preuve d'armement laissait ses inscriptions en base, et le `ON DELETE RESTRICT` de la migration 60 en faisait rougir DEUX suites pgTAP sans rapport
+
+**CLOSE le 2026-08-26** — CLOSE par `CRM-063` sous-tranche 4c : la preuve d'armement retire ses inscriptions.
 
 *Consignée le 2026-08-26 par la session `CRM-060` tranche 6. **CLOSE le même jour par la session
 `CRM-063` sous-tranche 4c**, qui est le porteur que cette entrée désignait — le journal de la
@@ -619,6 +660,8 @@ futur. Le choix appartient au porteur de `CRM-063`.
 
 ### INC-222 — CLOSE le 2026-08-26 : une assertion pgTAP figeait une date que le seed TRANSLATE chaque jour
 
+**CLOSE le 2026-08-26.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 *Consignée le 2026-08-26 par la session `CRM-060` tranche 6. **CLOSE le même jour par la session
 `CRM-063` sous-tranche 4c**, porteur désigné.*
 
@@ -684,6 +727,8 @@ consignée le 2026-08-16 par la session qui a clos `CRM-079`.*
 
 ### INC-162 — `verify-cards.sh` attend « 14/1/1/14 » là où le seed en produit « 15/1/1/15 » depuis `CRM-060` tranche 4d
 
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 **Nature :** la section 8 de `scripts/verify-cards.sh` — « le seed est conforme et convergent » —
 compare l'état du seed à un compteur figé. Le seed a été enrichi depuis, et le compteur ne l'a pas
 été dans le même changement. Le contrôle rougit donc sur une **dérive de compteur**, pas sur un
@@ -720,6 +765,8 @@ dans ces conditions ne dit rien du produit.
 **CLOSE le 2026-11-25 — tri des fiches INC-123 à INC-209 (session `p2enjoy-crm-dd`, par lecture du code, des commits et des décisions ; aucune pile, aucun code touché).** `scripts/verify-cards.sh` (lignes 532-537) : voir INC-132 — le contrôle est retourné par la **décision 497** (INC-191), et le seed peut grandir sans le rougir.
 
 ### INC-161 — `e2e:mail` rougit sur un `WARNING` que la veille de `mail-sync` émet en fonctionnement NORMAL
+
+**CLOSE le 2026-10-12.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 **Nature :** le scénario `S3` de `e2e/mail/mail-sync.spec.ts` (ligne 231) exige que **chaque** ligne
 de la console de `mail-sync` porte un niveau `DEBUG` ou `INFO`. Or la boucle de veille émet
@@ -761,6 +808,8 @@ destiné uniquement à rendre une preuve verte » que `docs/CloudWorker.md` §3.
 
 ### INC-160 — `verify-champs-formulaire.sh` laisse en base un `move_card` d'AVANT les migrations qui lui ont fait écrire son commentaire
 
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 **Nature :** exactement le mécanisme d'INC-129, sur un autre harnais. Pour se restaurer après ses
 trois dégradations, `scripts/verify-champs-formulaire.sh` **rejoue**
 `supabase/migrations/0009_champs_formulaire.sql` (quatre fois, lignes 169 à 438). Or des migrations
@@ -799,6 +848,8 @@ dégradation du harnais et non le produit.
 
 ### INC-159 — « Six types distincts » annoncé pour sept champs qui en couvraient sept — écart de commentaire, CORRIGÉ
 
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 **Nature :** `supabase/seed/apply-seed.sh` et `docs/SPEC-seed.md` §2.10 écrivaient tous deux « Six
 types distincts sont couverts » à propos des sept champs seedés du workflow global. MESURÉ, ces sept
 champs couvrent **sept** types : `money`, `select`, `date`, `textarea`, `checkbox`, `url`, `number`
@@ -819,6 +870,8 @@ livraison de 4d.
 **CLOSE le 2026-11-25 — tri des fiches INC-123 à INC-209 (session `p2enjoy-crm-dd`, par lecture du code, des commits et des décisions ; aucune pile, aucun code touché).** Corrigée (`7452bc17`) : l'écart de commentaire est réécrit avec le seed.
 
 ### INC-158 — Trois classes citées par des composants ne sont PAS engendrées, et n'ont donc aucun effet
+
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 **Nature :** exactement le défaut que `docs/DESIGN_SYSTEM.md` §11 décrit comme le plus dangereux du
 projet — « une classe dont le jeton n'est pas déclaré n'est **pas engendrée du tout**, et en
@@ -858,6 +911,8 @@ pas existant sous `py-2` ; `text-text-1` → `text-ink`, le jeton d'encre du §1
 
 ### INC-157 — La barre d'onglets écrit « Aucun channel » sur les routes transverses, qui n'en ont pas
 
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 **Nature :** un état vide rendu là où il n'y a rien à vider. La barre d'onglets de la coquille
 (`docs/DESIGN_SYSTEM.md` §4 : « les channels du track courant ») est rendue sur **toutes** les
 routes, y compris celles qui n'appartiennent à aucun track — `/inbox`, `/ma-journee`, `/reglages`
@@ -888,6 +943,8 @@ coquille depuis une unité de carnet ferait exactement le contraire de ce que le
 **CLOSE le 2026-11-25 — tri des fiches INC-123 à INC-209 (session `p2enjoy-crm-dd`, par lecture du code, des commits et des décisions ; aucune pile, aucun code touché).** Corrigée par `CRM-131` (`fbbb0a6f`) : hors d'un track, `webapp/src/app/TabBar.tsx` (lignes 206-221) ne prétend plus une absence — il écrit « Ouvrez un channel… » (`tabs.pick`) quand des channels sont lisibles, et « Aucun channel » seulement quand il n'y en a aucun (`TabBar.test.tsx:104-114`). Mêmes constats : INC-180, INC-208.
 
 ### INC-156 — `verify-harness.sh` appelait une fonction inexistante et mourait au milieu — CORRIGÉ le 2026-08-18
+
+**CLOSE le 2026-08-18.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 **Nature :** un harnais s'interrompait silencieusement au tiers de son parcours en rendant quand
 même un verdict. Sa section « 2 bis. Dénombrement des scénarios » s'ouvrait par `titre "…"`. **La
@@ -929,6 +986,8 @@ rendre.
 
 ### INC-155 — INC-141 a un SECOND porteur : `verify-move-card.sh` fige lui aussi « quinze cards seedées »
 
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 **Nature :** compteur périmé dans un harnais — **exactement le défaut d'INC-141**, consignée le
 2026-08-17 sur `verify-colonnes-protegees.sh`, mais dans un second fichier que cette entrée nomme
 pour qu'une correction d'INC-141 ne laisse pas l'autre derrière elle. La ligne « les quinze cards du
@@ -956,6 +1015,8 @@ choix qui appartient au porteur d'INC-141.
 **CLOSE le 2026-11-25 — tri des fiches INC-123 à INC-209 (session `p2enjoy-crm-dd`, par lecture du code, des commits et des décisions ; aucune pile, aucun code touché).** `scripts/verify-move-card.sh` (lignes 678-690) ne fige plus « quinze cards » : l'assertion est RETOURNÉE (INC-191, **décision 497**) — elle compare le compte à l'instantané relevé à l'OUVERTURE du harnais (`$CARDS_A_L_OUVERTURE`) et ne porte aucune valeur littérale.
 
 ### INC-154 — Trois harnais restauraient `move_card` depuis la migration 0019, effaçant le lot G — CORRIGÉ le 2026-08-18
+
+**CLOSE le 2026-08-18.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 **Nature :** des harnais laissaient le produit DÉGRADÉ en sortant — **cinquième occurrence** de la
 classe des décisions 108, 135, 143, 145 et d'INC-153. `scripts/verify-valeurs-champs.sh`,
@@ -989,6 +1050,8 @@ résolution.
 
 ### INC-153 — `verify-mail-classement.sh` restaurait `classify_message` depuis la migration 0025, effaçant la garde §18.2 — CORRIGÉ le 2026-08-18
 
+**CLOSE le 2026-08-18.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 **Nature :** un harnais laissait le produit DÉGRADÉ en sortant — même classe que la décision 135 et
 qu'INC-129. Sa dégradation « l'événement de timeline retiré du classement manuel » remplaçait
 `public.classify_message` par un corps de sonde, puis le **restaurait en l'extrayant de
@@ -1019,6 +1082,8 @@ Après correction, le harnais rejoué laisse `classify_message` porteur de sa ga
 **CLOSE le 2026-11-25 — tri des fiches INC-123 à INC-209 (session `p2enjoy-crm-dd`, par lecture du code, des commits et des décisions ; aucune pile, aucun code touché).** Corrigée le 2026-08-18 (`b8a320de`) : la restauration extrait `classify_message` de la migration qui la porte, `MIGRATION_LOT_G` derrière `MIGRATION_FINALE`.
 
 ### INC-152 — Un scénario au clavier de `commentaires-gestes.spec.ts` rend un verdict intermittent
+
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 **Nature :** flake préexistant sur une assertion de focus ; le scénario échoue **1 fois sur 3** en
 rejeu isolé depuis un seed frais, et il échoue avec la même signature — `expect(locator).toBeFocused() failed` —
@@ -1071,6 +1136,8 @@ les deux autres files du même dossier passent en 24/24 sur ce même rejeu isol�
 **CLOSE le 2026-11-25 — tri des fiches INC-123 à INC-209 (session `p2enjoy-crm-dd`, par lecture du code, des commits et des décisions ; aucune pile, aucun code touché).** Le scénario nommé (« les deux actions sont atteignables AU CLAVIER, sans jamais survoler », `e2e/ui/commentaires-gestes.spec.ts:280`) est stabilisé par INC-189 b (**décision 594**, `18904605`) : il attend la carte et « Modifier » avant de tabuler (ligne 316), 24/24 en trois répétitions. INC-189 close (`e670a74f`).
 
 ### INC-151 — Le projet `mail` était INLISTABLE sans Docker — CORRIGÉ le 2026-08-18
+
+**CLOSE le 2026-08-18.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 **Nature :** effet de bord au chargement du module ; la collecte des tests exige l'infrastructure.
 **Relevé le :** 2026-08-18, en cherchant à COMPTER les scénarios sans les exécuter.
@@ -1139,6 +1206,8 @@ sont désormais vérifiés sans Docker.
 
 ### INC-150 — Un harnais sur cinquante et un a reçu une façade `npm`, contre la règle du README
 
+**EN ATTENTE DU RESPONSABLE (état établi le 2026-11-28)** — outillage : un harnais sur cinquante et un a une façade `npm`, contre la règle du README §5 ; deux issues (retirer l'alias, ou l'assumer et nuancer la règle) — arbitrage dû au responsable, jamais rendu.
+
 **Nature :** doublure d'interface contredisant une règle écrite ; arbitrage dû au responsable.
 **Relevé le :** 2026-08-18, par audit statique du `package.json` contre `README.md`.
 
@@ -1175,6 +1244,8 @@ exception non écrite à une règle écrite — est la seule qui ne se défende 
 
 ### INC-149 — Trente et un tokens existaient sans figurer au design system — CORRIGÉ le 2026-08-18
 
+**CLOSE le 2026-08-18.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 **Nature :** dérive documentaire ; le design system décrivait des valeurs sans jamais les nommer.
 **Relevé le :** 2026-08-18, par audit statique — aucune exécution requise, donc valable malgré la
 panne du poste (INC-145).
@@ -1207,6 +1278,8 @@ pose ? ». Ici la question est « que vaut `--spacing-3` ? », et elle restait s
 **CLOSE le 2026-11-25 — tri des fiches INC-123 à INC-209 (session `p2enjoy-crm-dd`, par lecture du code, des commits et des décisions ; aucune pile, aucun code touché).** Corrigée le 2026-08-18 (`f92df93c`), sans toucher à une décision de conception.
 
 ### INC-148 — Quatorze unités n'ont aucun test unitaire dédié, là où `CLAUDE.md` §15 en exige un
+
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 **Arbitrée le 2026-11-25 (décision 992)** : pour une unité d'infrastructure, son harnais dédié tient lieu de test unitaire ; la règle est précisée et le harnais de chacune des quatorze unités est nommé ; écarté : rouvrir les quatorze unités.
 
@@ -1279,6 +1352,8 @@ unitaire ; écarté : rouvrir les quatorze unités. CLOSE.** La règle, ses born
 
 ### INC-147 — La preuve de refus n° 9 mesure une absence, pas un refus
 
+**CLOSE le 2026-08-18.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 **Nature :** assertion trop large sur un objet jamais créé ; la preuve ne peut pas échouer.
 **Relevé le :** 2026-08-18, par relecture, dans le prolongement d'INC-146 — et **le scénario est
 vert**, comme l'était le précédent.
@@ -1345,6 +1420,8 @@ annoncée, et lui adjoindre un témoin positif quand un refus est en jeu.
 **CLOSE le 2026-11-25 — tri des fiches INC-123 à INC-209 (session `p2enjoy-crm-dd`, par lecture du code, des commits et des décisions ; aucune pile, aucun code touché).** Corrigée le 2026-08-18 sur les deux points (`7fa90a68`, `b4437abf`) : le refus des pièces jointes est prouvé, mais là où l'entrée ne le cherchait pas ; soldée par la **décision 443** (`2d87b126`).
 
 ### INC-146 — Une assertion qui fige une absence est restée VERTE après la naissance de son objet
+
+**CLOSE le 2026-08-18.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 **Nature :** fausse preuve ; le mécanisme de la décision 51 a échoué sans le dire.
 **Relevé le :** 2026-08-18, par relecture — la pile ne tournait pas, et aucune exécution n'aurait
@@ -1471,6 +1548,8 @@ preuve.
 **CLOSE le 2026-11-25 — tri des fiches INC-123 à INC-209 (session `p2enjoy-crm-dd`, par lecture du code, des commits et des décisions ; aucune pile, aucun code touché).** Corrigée le 2026-08-18 (`7fa90a68`, `51dbd01a`) et soldée par la **décision 443** (`2d87b126`). Le reste dû — appeler les RPC avec leur signature réelle — est sans urgence de sécurité, ses refus étant tenus en base.
 
 ### INC-145 — Un harnais rendait « aucune anomalie » en sautant quatre contrôles
+
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 **Nature :** vert obtenu par omission ; la sonde de disponibilité se trompait de sujet.
 **Relevé le :** 2026-08-18, en rejouant `scripts/verify-scripts.sh` pour la preuve de démarrage à
@@ -1638,6 +1717,8 @@ sur cette base.
 
 ### INC-144 — Les migrations 17 et 20 ne se rejouent plus sur une base peuplée — CLOSE le 2026-08-17
 
+**CLOSE le 2026-08-17.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 **Nature :** dépendance d'ordre ; le rejeu d'une migration ancienne casse une contrainte élargie depuis.
 **Relevé le :** 2026-08-17, en exécutant `scripts/verify-move-card-to-channel.sh`.
 
@@ -1680,6 +1761,8 @@ anomalie**, avec deux contrôles ajoutés dont un qui exige que le vocabulaire r
 
 ### INC-143 — Quatre unités restent `[~]` au nom d'INC-021, close depuis une semaine
 
+**CLOSE le 2026-08-18** — les quatre unités (`CRM-042`, `CRM-045`, `CRM-046`, `CRM-047`) sont `[x]` et leurs écarts annotés « INC-021 est close depuis le 2026-08-07 » (`docs/BACKLOG.md`).
+
 **Nature :** blocage cité longtemps après la disparition de sa cause ; il fausse le décompte du backlog.
 **Relevé le :** 2026-08-14, en passant les unités `[~]` en revue une par une.
 
@@ -1707,6 +1790,8 @@ Definition of Done réclame, l'exécuter, produire et observer ses captures, pui
 plus généralement : à la fermeture d'une entrée du registre, chercher les écarts qui la nomment.
 
 ### INC-142 — Les preuves d'interface laissent des résidus, et toute assertion à compteur devient rouge
+
+**CLOSE le 2026-11-28** — l'instrument `scripts/mesurer-residus.sh` est livré (INC-142 b) et l'audit de la campagne est joué (INC-142 c, re-close le 2026-11-28, `move-card.spec.ts` rouge avant, vert après) ; limite conservée : les suites `manuel` et `ui` autres que checklists et board n'ont pas été mesurées, l'instrument se rejoue quand une assertion à compteur redevient rouge sans cause.
 
 **Nature :** défaut de nettoyage des preuves ; il rend rouges des assertions étrangères à l'unité fautive.
 **Relevé le :** 2026-08-14, en cherchant la cause des huit échecs de `verify-colonnes-protegees.sh`.
@@ -1762,6 +1847,8 @@ autour de la **campagne complète** (`scripts/mesurer-residus.sh autour -- <la c
 **Limite** : la suite `manuel` n'a pas été mesurée (elle réécrit `docs/manuel/images`) ; les suites `ui` autres que celles de checklists et du board ne l'ont pas été non plus — l'instrument reste à jouer autour d'elles quand une assertion à compteur redevient rouge sans cause.
 
 ### INC-123 — l'hôte de vérification ne porte pas le navigateur qu'exige `@playwright/test` 1.62.1
+
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 *Porteur : `CRM-008` (harnais de preuves). Mesuré le 2026-08-16, campagne complète.*
 
@@ -1833,6 +1920,8 @@ l'appelant.
 
 ### INC-124 — `mail-sync` journalise un `WARNING` légitime que la preuve S3 interdit
 
+**CLOSE le 2026-10-12.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 *Porteur : `CRM-054` (console opérationnelle de `mail-sync`). Mesuré le 2026-08-16.*
 
 `e2e/mail/mail-sync.spec.ts:210` — « chaque ligne est un JSON borné, sans secret ni avertissement » —
@@ -1856,6 +1945,8 @@ présent. Le comportement est laissé **strictement inchangé** en attendant.
 **CLOSE le 2026-11-25 — tri des fiches INC-123 à INC-209 (session `p2enjoy-crm-dd`, par lecture du code, des commits et des décisions ; aucune pile, aucun code touché).** La preuve S3 de `e2e/mail/mail-sync.spec.ts` juge le passage qu'elle ouvre, avec au moins un tour complet de la veille de fond (ligne 228) ; les scénarios de `e2e/mail/` ne partagent plus d'état avec la veille et prouvent leur contrat sur l'état final (INC-271, **décision 624**, `8d7ee182`, **RÉSOLUE le 2026-10-12**). Les avertissements légitimes d'autres scénarios (renommage de dossier refusé, compte jetable) n'y entrent plus. Famille : INC-124, INC-128, INC-135, INC-161, INC-172, INC-181, INC-205.
 
 ### INC-125 — les trois garde-fous globaux de `verify-harness.sh` ont de nouveau dérivé, et INC-101 l'avait déjà dit
+
+**OUVERTE (état établi le 2026-11-28)** — harnais : compteurs de `verify-harness.sh` dérivés (INC-125 et INC-141, décision 995, `docs/BACKLOG.md` `[~]`) ; reste le rejeu complet du harnais sur base fraîche, sous verrou. Porteuse : session harnais (dd).
 
 **Mesuré le 2026-08-16**, pile debout et seedée, sur un arbre dont le travail de la session est
 committé. `scripts/verify-harness.sh` rend **28 contrôles, 3 anomalies**, et les trois sont des
@@ -1908,6 +1999,8 @@ sur la pile, en fenêtre de la session de livraison.
 
 ### INC-126 — la proposition de clé est inutilisable pour tout libellé portant « œ »
 
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 *Porteur : `CRM-075` (`proposerSlug`). Mesuré le 2026-08-16 par la session `CRM-030`, dans la preuve
 d'interface du catalogue de nœuds.*
 
@@ -1945,6 +2038,8 @@ et des channels, mais la proposition reste modifiable et le slug d'un objet exis
 
 ### INC-127 — le `README.md` annonce « 40 cas » de `pytest` là où la suite en compte 242
 
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 *Porteur : `CRM-008` (documentation des preuves) et `CRM-051` (le sujet de la suite). Mesuré le
 2026-08-16 par la session `CRM-030`, en exécutant la campagne de fin de session.*
 
@@ -1970,6 +2065,8 @@ of Done. Il se décide une fois, pour les trois supports à la fois.
 **CLOSE le 2026-11-25 — tri des fiches INC-123 à INC-209 (session `p2enjoy-crm-dd`, par lecture du code, des commits et des décisions ; aucune pile, aucun code touché).** `README.md` ne porte plus « 40 » : le compte est DATÉ (ligne 528, « 289 le 2026-11-05 ») et le service `mail-sync` compte 28 fichiers de tests. Le mécanisme de dérive des compteurs de harnais reste suivi avec INC-125.
 
 ### INC-128 — `e2e/mail/dossiers.spec.ts` échoue dans sa suite complète et passe seul
+
+**CLOSE le 2026-10-12.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 *Porteur : `CRM-056` (l'arborescence IMAP). Mesuré le 2026-08-16 par la session `CRM-030`, dans la
 campagne de fin de session.*
@@ -2003,6 +2100,8 @@ donc entièrement par deux entrées ouvertes, et non par l'unité en cours.
 **CLOSE le 2026-11-25 — tri des fiches INC-123 à INC-209 (session `p2enjoy-crm-dd`, par lecture du code, des commits et des décisions ; aucune pile, aucun code touché).** La preuve S3 de `e2e/mail/mail-sync.spec.ts` juge le passage qu'elle ouvre, avec au moins un tour complet de la veille de fond (ligne 228) ; les scénarios de `e2e/mail/` ne partagent plus d'état avec la veille et prouvent leur contrat sur l'état final (INC-271, **décision 624**, `8d7ee182`, **RÉSOLUE le 2026-10-12**). Le scénario « renommer un TRACK renomme son dossier » n'existe plus sous cette forme : `e2e/mail/dossiers.spec.ts` (lignes 286-387) est jugé sur l'état et rend ses boîtes intactes. Famille : INC-124, INC-128, INC-135, INC-161, INC-172, INC-181, INC-205.
 
 ### INC-129 — `verify-copie-workflow.sh` REJOUE la migration 19 et RAMÈNE `move_card` à son état d'avant la migration 35
+
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 *Relevé le 2026-08-16 pendant `CRM-032`, unité d'interface. Étranger à cette unité : le changement
 de la session ne touche aucun `.sql`, aucun script et aucun seed — vérifié par
@@ -2081,6 +2180,8 @@ et le comportement est laissé **inchangé**. Elle ne demande aucun arbitrage : 
 par son unité, pas un choix à trancher.
 
 ### INC-130 — une classe citée par l'éditeur de workflows n'existe pas dans le CSS produit
+
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 *Porteur : `CRM-076` (éditeur de workflows). Mesuré le 2026-08-16 par la campagne de `CRM-037`.*
 
@@ -2163,6 +2264,8 @@ JSX.
 
 ### INC-131 — le gabarit du contrôle d'échéance suit la locale du NAVIGATEUR, jamais celle du produit
 
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 **Arbitrée le 2026-11-25 (décision 992)** : garder le champ de date natif du navigateur ; écarté : un composant de date maison.
 
 **Constaté le 2026-08-16**, en regardant `docs/captures/CRM-040/entete-card-edition-xl-1440.jpg`
@@ -2216,6 +2319,8 @@ session. Aucun des deux n'est imputable à la tranche livrée — l'en-tête de 
 
 ### INC-132 — `verify-cards.sh` attend quatorze cards, et le seed en pose quinze
 
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 **Mesuré le 2026-08-16**, sur la base fraîchement seedée par `supabase/seed/apply-seed.sh` :
 
 ```
@@ -2245,6 +2350,8 @@ dû. Arbitrage attendu : porter le compteur à quinze, ou nommer la quinzième c
 **CLOSE le 2026-11-25 — tri des fiches INC-123 à INC-209 (session `p2enjoy-crm-dd`, par lecture du code, des commits et des décisions ; aucune pile, aucun code touché).** `scripts/verify-cards.sh` (lignes 532-537) ne fige plus « 14/1/1/14 » : l'assertion est RETOURNÉE (INC-191, **décision 497**, 2026-08-21) et chacun des quatre nombres mesure ce qu'il prétend mesurer ; l'unicité des adresses, seul invariant de produit, s'écrit en comparaison de deux comptes, sans littéral.
 
 ### INC-133 — `npm run e2e:api` échoue DANS `verify-cards.sh` et passe seul, deux fois de suite
+
+**OUVERTE (état établi le 2026-11-28)** — harnais : `npm run e2e:api` rouge dans `verify-cards.sh`, vert seul ; porteuse : session harnais (dd). Prochaine étape : rejouer — probablement caduque depuis INC-368 (`verify-cards.sh` ne rejoue plus que les specs de son unité).
 
 **Mesuré le 2026-08-16**, dans l'ordre :
 
@@ -2278,6 +2385,8 @@ tranche autorisée. Arbitrage attendu.
 ## Consigné le 2026-08-16 — un constat observé sur une capture de `CRM-037`
 
 ### INC-134 — « Requis pour passer à Signature » s'affiche sur une affaire DÉJÀ à l'étape Signature
+
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 **Observé le 2026-08-16** sur `docs/captures/CRM-037/parcours-saisie-session-reelle-1440.jpg`,
 produite par le parcours enchaîné sur session réelle, avec le jeton de l'administratrice.
@@ -2317,6 +2426,8 @@ changement qui livre le nouveau, avec leur motif.
 ## Consigné le 2026-08-16 — un constat de preuve, étranger à `CRM-037`
 
 ### INC-135 — la preuve S3 de `mail-sync` juge l'HISTORIQUE COMPLET du conteneur, et un seul avertissement transitoire la condamne jusqu'à recréation
+
+**CLOSE le 2026-10-12.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 **Mesuré le 2026-08-16**, pile debout et seedée, pendant la campagne de fin de session.
 `npm run e2e:mail` rend **41 passés, 1 en échec** :
@@ -2385,6 +2496,8 @@ des deux preuves a réellement quelque chose à dire.
 
 ### INC-136 — le dépôt d'un objet par l'API Storage rend `InvalidAccessKeyId` sur un cluster fraîchement créé
 
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 **Mesuré le 2026-08-16**, pile montée depuis zéro dans un conteneur neuf, seed appliqué.
 `npm run e2e:api` rend **666 passés, 1 en échec**, et l'échec est le dépôt de la pièce jointe saine
 de `e2e/api/inbox.spec.ts` §18.5 :
@@ -2417,6 +2530,8 @@ preuve qui doit poser son préalable. Le responsable tranche.
 ## Consigné le 2026-08-17 — un motif de spécification que la mesure contredit, `CRM-081` tranche 2 b
 
 ### INC-137 — le §16.12.2 écarte `now()` en affirmant qu'il n'est pas évalué ; Postgres l'évalue pourtant
+
+**CLOSE.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 **Mesuré le 2026-08-17**, pile montée et seedée, avec la clé de service.
 
@@ -2471,6 +2586,8 @@ constate la mesure sans affirmer le motif contesté. **CLOSE.**
 
 ### INC-140 — Un changement de clé Vault rend le seed impossible, et fait échouer sept preuves pour un motif trompeur — **CLOSE**
 
+**CLOSE le 2026-08-14.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 **Nature :** défaut d'exploitation du seed ; symptôme observable très loin de sa cause.
 **Relevé le :** 2026-08-14, en rejouant les preuves de `CRM-081` après un redémarrage de la pile.
 
@@ -2516,6 +2633,8 @@ existe. Vérifié de bout en bout — seed rejoué sur une base sans aucun secre
 (`folders: 2`, aucune erreur).
 
 ### INC-141 — `verify-colonnes-protegees.sh` compte QUINZE cards seedées ; le seed en porte quarante et une
+
+**OUVERTE (état établi le 2026-11-28)** — harnais : compteurs dérivés posés (INC-125 et INC-141, `docs/BACKLOG.md` `[~]`) ; reste le rejeu complet de `verify-colonnes-protegees.sh` sur base fraîche, sous verrou. Porteuse : session harnais (dd).
 
 **Mesuré le 2026-08-17**, `scripts/verify-colonnes-protegees.sh` : **50 contrôles, 8 en échec**.
 Ce harnais n'avait pas été rejoué depuis deux sessions, faute de budget ; il l'est ici, et son
@@ -2589,6 +2708,8 @@ card apparaît (47 contre 46). **Reste** : le rejeu complet du harnais sur la pi
 livraison.
 
 ### INC-139 — `verify-board.sh` complet : trois contrôles de plus rendent rouge, tous préexistants
+
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 **Mesuré le 2026-08-17**, `scripts/verify-board.sh` **complet** — et non `--rapide`, seul mode que
 INC-138 avait exercé : **56 contrôles, 4 en échec**.
@@ -2672,6 +2793,8 @@ appartiennent à `CRM-041` et restent dus.
 
 ### INC-138 — `verify-board.sh` exige que les channels ne soient lus qu'à UN endroit ; ils le sont à quatre
 
+**CLOSE le 2026-08-29.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 **Mesuré le 2026-08-17**, `scripts/verify-board.sh --rapide` : **31 contrôles, 1 en échec**.
 
 ```
@@ -2725,6 +2848,8 @@ la preuve. Mesuré : `verify-board --rapide` **43 contrôles, aucune anomalie**.
 
 ### INC-163 — deux suites pgTAP comptent un seed qui a grandi depuis qu'elles ont été écrites
 
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 **Nature :** même famille qu'INC-162, sur une autre surface. Deux fichiers de `supabase/tests/`
 figent un **compte de lignes du seed** ; le seed a été enrichi après leur écriture, et les compteurs
 n'ont pas été révisés dans le même changement. Les suites rougissent donc sur une **dérive de
@@ -2771,6 +2896,8 @@ passage serait corriger un défaut étranger à l'unité autorisée (`CLAUDE.md`
 
 ### INC-164 — l'annexe A du manuel fige deux comptes d'un seed qui a grandi depuis qu'elle a été écrite
 
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 **Nature :** troisième porteur de la famille d'INC-162 et d'INC-163, sur une **troisième** surface.
 `docs/manual.md` annexe A énumère des comptes du jeu de démonstration ; deux d'entre eux ont été
 figés avant l'enrichissement du seed, et n'ont pas été révisés dans le même changement.
@@ -2809,6 +2936,8 @@ un défaut étranger à l'unité autorisée (`CLAUDE.md` §5, `docs/CloudWorker.
 **CLOSE le 2026-11-25 — tri des fiches INC-123 à INC-209 (session `p2enjoy-crm-dd`, par lecture du code, des commits et des décisions ; aucune pile, aucun code touché).** L'annexe A n'existe plus : `CRM-117` T3.0 (`docs/SPEC-manual.md` §10 bis, 2026-10-27) a RETIRÉ les contrôles qui comparaient l'annexe à la base, et `scripts/verify-manual.sh` ne lit plus la base (lignes 43-46).
 
 ### INC-165 — la tranche 2 c de `CRM-081` a livré trois objets de base SANS régénérer le contrat de types
+
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 **Arbitrée le 2026-11-25 (décision 992)** : oui : un contrôle avant le push refuse une migration modifiée sans database.types.ts modifié dans le même commit, sauf marqueur « sans effet de types » dans la migration ; écarté : rien imposer.
 
@@ -2858,6 +2987,8 @@ vert après : 27 vérifications, aucune anomalie). Sur les 40 derniers commits �
 devront porter le marqueur.
 
 ### INC-166 — `administration-workflows.spec.ts` expire dans sa purge de champs, et c'est PRÉEXISTANT
+
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 **Nature :** anomalie de **harnais**, étrangère à `CRM-081` tranche 2 e, et établie comme telle par
 une **ligne de base** au sens du §2.4 de `docs/CloudWorker.md` plutôt que supposée.
@@ -2938,6 +3069,8 @@ de `purgerChamps` comme la seule réponse tenable. L'arbitrage reste dû, et le 
 ## Consigné le 2026-08-24 — une intermittence de campagne, étrangère à `CRM-062` tranche 1
 
 ### INC-205 — le classement automatique d'`ingestion.spec.ts` rend un verdict intermittent en campagne
+
+**CLOSE le 2026-10-12.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 **Statut : ouvert.** Constaté pendant la campagne de fin de session de `CRM-062` tranche 1.
 **Étranger à l'unité, et le rejeu a été EXÉCUTÉ, non supposé.**
@@ -3029,6 +3162,8 @@ l'ordonnancement de `e2e/mail/` reviendrait à solder une autre unité (`CLAUDE.
 
 ### INC-167 — le stockage objet refuse la clé d'accès, et trois preuves de pièces jointes en meurent
 
+**CLOSE le 2026-11-25** — même cause qu'INC-136 : INC-197 close (décision 497) ; les trois preuves de pièces jointes vertes aux campagnes suivantes (tri de la session dd).
+
 **Statut : ouvert.** Constaté pendant la campagne de fin de session de `CRM-081` tranche 2 f.
 **Préexistant et étranger à l'unité, ligne de base EXÉCUTÉE.**
 
@@ -3081,6 +3216,8 @@ comportement est laissé **inchangé**, et l'arbitrage revient au responsable.
 
 ### INC-169 — un lien d'objectif détruit pour de bon ne se distingue pas d'un bloc jamais lié
 
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 **Nature :** point de spécification **impossible à tenir tel qu'il est écrit**, relevé en livrant la
 tranche 1 de `CRM-083` et laissé **inchangé** conformément au `CLAUDE.md` §5.
 
@@ -3117,6 +3254,8 @@ migration ne change. Le comportement reste écrit dans `webapp/src/lib/objectifs
 ## Consigné le 2026-08-19 — une contradiction entre deux documents, relevée par `CRM-083` tranche 2a
 
 ### INC-171 — `goals.block.resize` est une clé morte, et `i18n.test.ts` est rouge
+
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 **Nature :** défaut **préexistant à cette session**, relevé en rejouant les preuves après un rebase
 et laissé **inchangé** conformément au `CLAUDE.md` §5 — il appartient à un changement livré par une
@@ -3157,6 +3296,8 @@ d'autre.
 **CLOSE le 2026-11-25 — tri des fiches INC-123 à INC-209 (session `p2enjoy-crm-dd`, par lecture du code, des commits et des décisions ; aucune pile, aucun code touché).** La clé `goals.block.resize` n'existe plus dans `webapp/src/i18n/fr.ts` : retirée par la tranche 2a (`9192caa4`).
 
 ### INC-172 — `dossiers.spec.ts` échoue APRÈS une campagne d'interface complète, et passe seule
+
+**CLOSE le 2026-10-12.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 **Nature :** constat **étranger à l'unité** de la session (`CRM-083` tranche 2b-2c), consigné sans
 correction (`CLAUDE.md` §5, `docs/CloudWorker.md` §3.1). Aucune ligne du changement ne touche la
@@ -3370,6 +3511,8 @@ comme un coût acceptable de l'indépendance des écrans, et l'entrée est close
 
 ### INC-177 — `npm run test:sql` et `npm run e2e:ui` partagent UNE base, et les lancer ensemble rend un verdict qui ne dit rien
 
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 **Ce qui est mesuré.** Décision 476. `npm run test:sql` a été lancé **pendant** que
 `npm run e2e:ui` tournait, sur la même pile de développement. Verdict rendu :
 
@@ -3450,6 +3593,8 @@ vert après : 33 contrôles, aucune anomalie, dont deux commandes gardées de fr
 
 ### INC-178 — trois classes citées par des composants n'existent pas dans le CSS produit, et leur effet est perdu en silence
 
+**CLOSE le 2026-11-25** — le contrôle `classes-css.mjs` rejoué sur un build neuf (521 classes) : aucune classe manquante (Lot A, `docs/BACKLOG.md`) ; il s'exécute au `prebuild` (INC-177).
+
 *Relevé pendant `CRM-086` tranche 3, décision 476. Étranger à cette unité : aucun des cinq fichiers
 en cause n'est touché par le changement de la session.*
 
@@ -3517,6 +3662,8 @@ survécu à plusieurs livraisons.
 
 ### INC-179 — `commentaires-gestes.spec.ts` échoue par intermittence sur la relecture d'un commentaire modifié
 
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 *Relevé pendant `CRM-086` tranche 4, décision 477. Étranger à cette unité : ce scénario porte sur le
 panneau de commentaires (`CRM-043`), qu'aucun fichier de la session ne touche.*
 
@@ -3559,6 +3706,8 @@ qu'il devienne reproductible.
 
 ### INC-180 — la barre d'onglets écrit « Aucun channel » sur toutes les routes transverses
 
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 *Relevé pendant `CRM-086` tranche 5, décision 478. Étranger à cette unité : le défaut est celui de
 la coquille commune (`CRM-007`, `CRM-021`) et existe depuis longtemps sur `/contacts`, `/objectifs`,
 `/inbox`, `/ma-journee` et `/reglages`. La livraison de `/couts` l'expose une sixième fois, elle ne
@@ -3590,6 +3739,8 @@ si l'état vide reste rendu partout pour que la coquille garde la même hauteur 
 **CLOSE le 2026-11-25 — tri des fiches INC-123 à INC-209 (session `p2enjoy-crm-dd`, par lecture du code, des commits et des décisions ; aucune pile, aucun code touché).** Corrigée par `CRM-131` (`fbbb0a6f`) : voir INC-157.
 
 ### INC-181 — `npm run e2e:mail` lancé DERRIÈRE `npm run e2e:ui` rend deux échecs qui disparaissent seuls
+
+**CLOSE le 2026-10-12.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 *Relevé pendant `CRM-086` tranche 5, décision 478. Étranger à cette unité : les deux scénarios
 portent sur l'ingestion et le backfill de la messagerie (`CRM-052`, `CRM-055`), qu'aucun fichier de
@@ -3683,6 +3834,8 @@ Rien n'a été corrigé (§3.1).
 
 ### INC-179 (complément) — un échec de `commentaires-gestes.spec.ts` laisse sa fixture, et se rend alors DÉTERMINISTE
 
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 *Relevé pendant `CRM-086` tranche 6a. Étranger à cette unité : ce scénario porte sur le panneau de
 commentaires (`CRM-043`), qu'aucun fichier de la session ne touche.*
 
@@ -3746,6 +3899,8 @@ c'est ce qui a permis de livrer un comportement nommé plutôt qu'un comportemen
 
 ### INC-184 — `scripts/lib/classes-css.mjs` lit toute chaîne littérale d'un `className`, comparaisons comprises
 
+**CLOSE le 2026-11-25** — Lot A (INC-314, INC-334) : `scripts/lib/classes-css.test.ts` 4/8 rouges avant, 8/8 verts après ; gabarits interpolés et comparaisons lus correctement.
+
 **Ce qui est mesuré, et comment.** La table de saisie du §5.31 rend le fond d'une ligne selon son
 état. Écrit de la façon la plus directe :
 
@@ -3790,6 +3945,8 @@ le texte, exactement le chemin qu'`i18n.test.ts` a dû prendre pour la même rai
 ## Consigné le 2026-08-20 — une restauration ANNONCÉE mais impossible, étrangère à `CRM-060`
 
 ### INC-185 — `e2e/ui/inbox.spec.ts` affirme retirer un `card_event` que personne ne peut retirer
+
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 **Ce que le fichier écrit**, dans le `finally` de son scénario de classement :
 
@@ -3845,6 +4002,8 @@ relecture — `grep` des formulations « événement de timeline » dans `e2e/` 
 
 ### INC-186 — `scripts/verify-scripts.sh` : « la reconstruction sans CA n'emprunte pas sa branche inactive »
 
+**CLOSE le 2026-11-28** — `scripts/verify-scripts.sh` rejoué entier sous verrou : 124 vérifications, aucune anomalie, dont « build sans cache et sans CA : branche inactive, npm ci réussi ».
+
 **Ce qui est mesuré, et des DEUX côtés d'un `git stash`.** La session de `CRM-080` tranche 1 a
 rejoué `scripts/verify-scripts.sh` après avoir ajouté trois variables au gabarit. Le harnais rend
 **103 vérifications, 2 anomalies** : la première était la sienne — les trois variables orphelines
@@ -3879,6 +4038,8 @@ consigné pour que la session qui touchera `CRM-002` ou `CRM-015` le trouve.
 ## Consigné le 2026-08-20 — une régression étrangère à `CRM-080`, laissée par la session précédente
 
 ### INC-187 — le quatrième message du seed rend TROIS scénarios d'interface rouges, et `CRM-060` §8.8.10 avait promis de les réviser
+
+**CLOSE le 2026-08-20.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 **Ce qui est mesuré, le 2026-08-20, campagne complète de la session `CRM-080` tranche 1.**
 `npm run e2e:ui` rend **546 passés, 3 échecs**. Les trois sont dans `CRM-081` :
@@ -3977,6 +4138,8 @@ dira si `npm run e2e:ui` est désormais entièrement verte. Ces trois lignes-ci 
 
 ### INC-188 — « les deux gestes se mènent au clavier seul » dépasse le budget de 30 s, et PASSE à 90 s
 
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 **Ce qui est mesuré, le 2026-08-20, campagne complète de la session `CRM-080` tranche 2.**
 `npm run e2e:ui` rend **548 passés, 1 échec** :
 
@@ -4047,6 +4210,8 @@ tranche, et le corriger sous une autre unité reviendrait à en solder une secon
 ---
 
 ### INC-189 — « Alt et flèche REDIMENSIONNENT » échoue par INTERMITTENCE en campagne, et passe seul
+
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 > **L'ENTRÉE S'ÉLARGIT LE 2026-08-25 — CE N'EST PAS UN TEST, C'EST UNE FAMILLE, et la mesure du
 > jour le montre** (décision 511). Le titre nomme `Objectifs.test.tsx` parce que c'est le test qui
@@ -4135,6 +4300,8 @@ ces variables pour les tests (reproduit rouge, puis 15/15 et 3281 variables pos�
 
 ### INC-190 — la série complète des `scripts/verify-*.sh` tient dans UNE session en `--rapide`, et cinq entrées du backlog l'affirmaient impossible
 
+**CLOSE le 2026-08-29** — décision 553 : la série des `verify-*.sh` n'est la Definition of Done d'aucune unité ; la mesure (77 harnais, 48 en `--rapide`) est consignée.
+
 **Ce qui a été mesuré.** Le dépôt porte **soixante** harnais `scripts/verify-*.sh` ; **trente-sept**
 d'entre eux acceptent une option `--rapide` qui saute la section « suites, tests unitaires et
 build » — c'est-à-dire `npm run test:sql`, `npm run test:unit`, `npm run typecheck`, `npm run
@@ -4197,6 +4364,8 @@ qu'un comportement juste une fois sur deux est pire qu'un comportement uniformé
 et **29** ne le portent pas.
 
 ### INC-191 — sept harnais figent une absence qu'une unité ultérieure a comblée, et sont rouges de leur propre succès
+
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 **Ce qui a été mesuré.** Rejoué en `--rapide` sur le seed complet, sept harnais sont rouges pour un
 motif qui n'accuse pas le produit : ils **comptent une absence** — un compteur figé à un état
@@ -4267,6 +4436,8 @@ en écriture à `authenticated`.
 
 ### INC-192 — `scripts/verify-corbeille.sh` cherche `@spec CRM-077` dans les TROIS premières lignes de `webapp/src/app/RouteCard.tsx`, qui en cumule dix
 
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 **Mesuré.** Le contrôle `verify-corbeille` §1 emploie `head -3 "$fichier" | grep -q '@spec CRM-077'`.
 La fiche `webapp/src/app/RouteCard.tsx` accueille désormais **dix commentaires `@spec`** — les
 en-têtes `CRM-037`, `CRM-040`, `CRM-060`, `CRM-085`, `CRM-043`, `CRM-077`, `CRM-041`, `CRM-081`,
@@ -4304,6 +4475,8 @@ reviendrait à solder vingt-cinq unités sous une seule. L'entrée reste **ouver
 ## Consigné le 2026-08-20 — une colonne révoquée qui ressort par le corps d'un refus
 
 ### INC-193 — le `details` d'un refus de contrainte rend la ligne ENTIÈRE, `secret_id` compris
+
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 **Mesuré le 2026-08-20**, sur la pile de développement, avec le jeton réel de la lectrice
 (`viewer@p2enjoy.test`) obtenu par la véritable route de connexion, en écrivant la spécification de
@@ -4364,6 +4537,8 @@ issues, aucune tranchée ici :
 
 ### INC-194 — `ReglagesComptesMail` perd le focus quand son formulaire se referme depuis la commande du bas
 
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 **Où.** `webapp/src/app/ReglagesComptesMail.tsx` (`CRM-088`), le retour du focus après
 « Annuler » ou après un enregistrement réussi.
 
@@ -4411,6 +4586,8 @@ référence, l'origine retient laquelle des deux a ouvert, et le nœud est relu 
 
 ### INC-195 — `scripts/verify-copie-workflow.sh` laissait `move_card` amputée du lot G
 
+**CLOSE le 2026-08-21.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 **Ouverte ET close le 2026-08-21 (décision 497), parce qu'elle vit dans un fichier de la session
 qui l'a trouvée** — même geste que la décision 447 pour INC-153 et que la décision 448 pour
 INC-154, dont ceci est la **quatrième occurrence**.
@@ -4439,6 +4616,8 @@ lancé derrière.
 
 ### INC-196 — `scripts/verify-move-card.sh` déposait un commentaire à chaque exécution
 
+**CLOSE le 2026-08-21.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 **Ouverte ET close le 2026-08-21 (décision 497)**, dans le fichier de l'unité de la session.
 
 **Ce qui a été mesuré.** La ligne l du contrat d'API appelle `move_card` avec le motif
@@ -4461,6 +4640,8 @@ résidu de cette famille se dénonce lui-même à l'exécution suivante.
 **Statut : close.**
 
 ### INC-197 — deux harnais appelaient `docker compose up` nu, et cassaient MinIO pour la suite de la série
+
+**CLOSE le 2026-08-21.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 **Ouverte ET close le 2026-08-21 (décision 497).**
 
@@ -4486,6 +4667,8 @@ jour, pour qu'un futur raccourci se heurte à l'explication plutôt qu'à un sil
 **Statut : close.**
 
 ### INC-198 — `verify-change-channel-workflow.sh` laisse `card_events` SANS `workflow_changed`, et la migration 20 ne sait pas se rejouer seule
+
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 **Ouverte le 2026-08-21 (décision 499).**
 
@@ -4534,6 +4717,8 @@ rangeait sous « ordre de série » sans en nommer la cause.
 
 ### INC-199 — `verify-transition-required-fields.sh` rejoue la migration 19 et ramène `move_card` avant le lot G
 
+**CLOSE le 2026-08-21** — décision 499 : `verify-transition-required-fields.sh` restaure par le runner complet (`docs/BACKLOG.md`, « HARNAIS REPRIS LE 2026-08-21 »).
+
 **Ouverte le 2026-08-21 (décision 499).**
 
 **Ce qui a été mesuré**, ce harnais lancé sur une base restaurée par le `migrations-runner` :
@@ -4553,6 +4738,8 @@ longueur et de la conservation du motif pour tout ce qui s'exécute ensuite.
 **Statut : ouverte** — correction dans la même session, sous `CRM-018`.
 
 ### INC-200 — `verify-channels.sh` REND À `authenticated` l'`UPDATE` de table sur `public.channels`, que la corbeille avait révoqué
+
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 **Ouverte le 2026-08-21 (décision 499).** Défaut d'AUTORISATION, et le plus grave des trois.
 
@@ -4592,6 +4779,8 @@ décision 495 a vus atteindre le plafond de 20 min.
 
 ### INC-201 — la preuve n° 14 de `verify-auth.sh` figeait une absence que `CRM-022` a comblée
 
+**CLOSE le 2026-08-21.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 **Ouverte ET close le 2026-08-21 (décision 499).** Onzième occurrence du mécanisme de la
 décision 51, et famille exacte d'INC-191.
 
@@ -4621,6 +4810,8 @@ la rendrait rouge, là où l'ancienne rédaction ne pouvait plus rien dire du pr
 
 ### INC-202 — `verify-mail-sync.sh` était rouge d'un `pytest` absent de l'hôte, pas d'un défaut
 
+**CLOSE le 2026-08-21.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 **Ouverte ET close le 2026-08-21 (décision 499).** Consignée pour qu'une session suivante ne relise
 pas ce rouge comme une régression.
 
@@ -4637,6 +4828,8 @@ Aucun fichier du dépôt n'est modifié à ce titre.
 **Statut : close.**
 
 ### INC-203 — quatre tests unitaires figent une date rendue dans le fuseau de l'HÔTE
+
+**CLOSE le 2026-08-25** — décision 508 : l'échéance des tests est construite en heure locale, `TZ=Pacific/Auckland` vert (4 échecs avant) ; le produit était juste.
 
 **Ouverte le 2026-08-24 (décision 503).** Consignée par la session `CRM-061` tranche 2, en écrivant
 `scripts/verify-ma-journee.sh`. **Étrangère à cette unité**, et la ligne de base est établie par
@@ -4692,6 +4885,8 @@ dégradation D9 pour détectée alors qu'elle ne l'aurait pas été.
 **Statut : ouverte.** Relève de `CRM-081` et de `CRM-044`.
 
 ### INC-204 — deux classes de plus n'existent pas dans le CSS produit, sur d'autres écrans qu'INC-130
+
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 **Ouverte le 2026-08-24 (décision 503).** Mesurée par `scripts/verify-ma-journee.sh` en campagne
 complète, dont le contrôle de classes balaie **tout** `webapp/src`. **Étrangère à `CRM-061`** : le
@@ -4761,6 +4956,8 @@ fichiers relèvent donc de `CRM-040` (`EnTeteCard.tsx`), `CRM-081` (`Sommeil.tsx
 
 ### INC-206 — `docs/SPEC-relances.md` renvoyait à un « chapitre 30 » que le manuel ne peut pas avoir
 
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 **Constat.** L'en-tête de `docs/SPEC-relances.md` et son §7.3 écrivaient, depuis la tranche 1 :
 « Manuel : `docs/manual.md` chapitre 30 ». La référence est reprise telle quelle par
 `docs/BACKLOG.md` (ligne de découpage de `CRM-062`) et par deux entrées de `docs/JOURNAL.md`.
@@ -4786,6 +4983,8 @@ ferait perdre le fait que la référence a vécu fausse pendant deux tranches.
 **CLOSE le 2026-11-25 — tri des fiches INC-123 à INC-209 (session `p2enjoy-crm-dd`, par lecture du code, des commits et des décisions ; aucune pile, aucun code touché).** Close : voir l'index « Retirées » (ligne `INC-206`) — la référence au « chapitre 30 » est corrigée dans `docs/SPEC-relances.md`.
 
 ### INC-207 — la relance de la tranche 2 est écrite en base et se lit « Événement »
+
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 **Constat, relevé par lecture du produit le 2026-08-24**, en spécifiant la surface :
 
@@ -4820,6 +5019,8 @@ ne dispense pas de demander ce que les écrans **déjà livrés** feront de la d
 **CLOSE le 2026-11-25 — tri des fiches INC-123 à INC-209 (session `p2enjoy-crm-dd`, par lecture du code, des commits et des décisions ; aucune pile, aucun code touché).** Close par livraison (`c48b64a7`, `CRM-062` tranche 3b) : la relance n'est plus un « Événement » anonyme dans le fil ; nom, rangement et traduction du type `stalled` posés, départ d'un message nommé (`afe31159`).
 
 ### INC-208 — les SIX routes transverses écrivent « Aucun channel » là où aucun track n'est ouvert
+
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 **Constat, MESURÉ le 2026-08-24** sur la pile debout et seedée, session de l'administratrice, en
 attendant `networkidle` avant chaque comptage :
@@ -4859,6 +5060,8 @@ d'une route de track, ou dire autre chose ?
 **CLOSE le 2026-11-25 — tri des fiches INC-123 à INC-209 (session `p2enjoy-crm-dd`, par lecture du code, des commits et des décisions ; aucune pile, aucun code touché).** Corrigée par `CRM-131` (`fbbb0a6f`) : voir INC-157.
 
 ### INC-209 — deux preuves d'interface accumulent leurs propres écritures et ne sont pas rejouables
+
+**CLOSE le 2026-08-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 **Constat, MESURÉ le 2026-08-24** en rejouant la campagne d'interface deux fois dans la même
 session, sans qu'une ligne du dépôt n'ait bougé entre les deux :
@@ -4955,6 +5158,8 @@ delete from public.tracks         where id::text not like '5eed%';
 
 ### INC-210 — la migration 44 n'a pas la seconde garde d'INC-144, et `stalled` la rend bloquante
 
+**CLOSE le 2026-08-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 **MESURÉ le 2026-08-25**, pile debout et seedée, en rejouant la série complète des
 `scripts/verify-*.sh`. `scripts/verify-change-channel-workflow.sh` rend
 `23 contrôles, 2 en échec` — « pgTAP reste rouge après restauration », « l'API ciblée reste rouge
@@ -5000,6 +5205,8 @@ faire. Aucune donnée n'est touchée, aucune contrainte n'est relâchée.
 
 ### INC-211 — `verify-move-card.sh` rouge en série, vert seul, sur la restauration de sa première dégradation
 
+**OUVERTE (état établi le 2026-11-28)** — harnais : `verify-move-card.sh` rouge en série, vert seul, cause non établie ; porteuse : session harnais (dd), `CRM-034`. Prochaine étape : rejouer en série ; peut être caduque depuis INC-252 (restauration par le runner complet).
+
 **MESURÉ le 2026-08-25**, série complète des soixante-quatre harnais, seed reposé avant chacun. En
 série, `scripts/verify-move-card.sh` rend `57 contrôles, 1 anomalie(s)` :
 
@@ -5039,6 +5246,8 @@ plus d'une chose dans ce fichier. Comportement **laissé inchangé** : la correc
 ---
 
 ### INC-212 — `verify-mail-infra.sh` laisse un message non classé, et un scénario d'interface n'a plus d'état vide
+
+**CLOSE le 2026-08-25** — décision 508 : le harnais reprend son message des deux côtés ; `verify-mail-infra.sh` 91 contrôles deux fois de suite, `sommeil-fil.spec.ts` 6 passés.
 
 **MESURÉ le 2026-08-25**, après la campagne complète. `npm run e2e:ui` rend **589 passés, 1 échec** :
 
@@ -5116,6 +5325,8 @@ aucune anomalie** deux exécutions de suite, la boîte et la base ne portant plu
 
 ### INC-213 — `verify-droits-fins.sh` rejoue la migration 10 seule et ampute la lecture transitive d'un track
 
+**CLOSE le 2026-08-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 **Ouverte et CORRIGÉE le 2026-08-25**, par le rejeu complet de la série des `scripts/verify-*.sh`.
 **Sixième occurrence de la famille d'INC-142**, après INC-153, INC-154, INC-195, INC-199 et INC-200 :
 un harnais réapplique la migration de son unité **seule**, là où le §3.5 de
@@ -5189,6 +5400,8 @@ pas `conseil-ia`.
 
 ### INC-214 — `docs/manual.md` ne porte AUCUN chapitre sur les objectifs, alors que l'écran est livré
 
+**CLOSE le 2026-10-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 **Ouverte le 2026-08-25 par `CRM-083` tranche 2 g, comportement inchangé** — constat **étranger à
 l'unité** de la session, consigné sans être corrigé au passage (`CLAUDE.md` §5, `docs/CloudWorker.md`
 §3.1).
@@ -5238,6 +5451,8 @@ des libellés réels de `fr.ts`, des politiques de la base et des scénarios de 
 gagne sa ligne, et la ligne 29 ne cite plus les objectifs. `scripts/verify-manual.sh` : **254** contrôles sans anomalie.
 
 ### INC-215 — `signature_html` est une colonne morte, et son nom annonce un type que le produit n'expédie pas
+
+**CLOSE le 2026-08-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 **Ouverte le 2026-08-25 par `CRM-063` tranche 1, comportement inchangé** — constat **étranger à la
 tranche** de la session, consigné sans être corrigé au passage (`CLAUDE.md` §18,
@@ -5298,6 +5513,8 @@ déjà tranché la question du type pour tout le reste du produit.
 
 ### INC-216 — un horodatage rendu dans un email est en UTC, faute de fuseau dans le schéma
 
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 **Arbitrée le 2026-11-25 (décision 992)** : le fuseau d'un e-mail sortant est celui de l'ESPACE (une colonne de fuseau par espace, Europe/Paris par défaut, réglable par l'administrateur) ; écartés : celui de l'expéditeur ; UTC documenté. Connecteur MCP — question 1 : non ; question 2 : sans objet.
 
 **Ouverte le 2026-08-25 par `CRM-063` tranche 2a, comportement ASSUMÉ et figé par une assertion** —
@@ -5344,6 +5561,8 @@ le journal d'audit, **le manuel corrigé** (§14.4 disait « UTC »). Preuves : 
 (`docs/PROD_MIGRATIONS.md` §2.83) ; changement de comportement voulu à annoncer — les heures des e-mails rendus passent d'UTC à Paris.
 
 ### INC-217 — la preuve du job de relance exige un passage que `pg_cron` ne produit qu'à 03 h 23
+
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 **Ouverte le 2026-08-25 par `CRM-063` tranche 2a, comportement inchangé** — constat **étranger à la
 sous-tranche** de la session, consigné sans être corrigé au passage (`CLAUDE.md` §18,
@@ -5435,6 +5654,8 @@ en 60 s ». Le harnais passe de 89 à **92 contrôles, aucune anomalie** ; `npm 
 
 ### INC-218 — le harnais de la tranche 1 lit la liste des variables dans TOUS les tableaux de la spécification
 
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 **Ouverte le 2026-08-25 par `CRM-063` sous-tranche 2b, comportement inchangé** — constat **étranger à
 la sous-tranche** de la session, consigné sans être corrigé au passage (`CLAUDE.md` §18,
 `docs/CloudWorker.md` §3.1).
@@ -5505,6 +5726,8 @@ ligne de base.
 
 ### INC-219 — `backfill.spec.ts` §« un premier contact ne descend jamais l'historique » échoue dans la série complète, jamais isolé
 
+**CLOSE le 2026-11-28.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 **Ouverte le 2026-08-25 par `CRM-063` sous-tranche 4a, comportement inchangé** — constat **étranger
 à la sous-tranche** de la session, consigné sans être corrigé au passage (`CLAUDE.md` §18,
 `docs/CloudWorker.md` §3.1).
@@ -5571,6 +5794,8 @@ aucun `retry` n'est posé — ce sont précisément les contournements que `CLAU
 
 ### INC-209 — CLOSE le 2026-08-25 : les deux preuves sont rejouables, et c'est MESURÉ des deux côtés
 
+**CLOSE le 2026-08-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 Sur demande explicite du responsable, les deux cas de cette entrée sont corrigés — décision 508.
 
 **PREMIER CAS, `e2e/ui/commentaires-gestes.spec.ts`.** Les deux voies que l'entrée nommait ne
@@ -5608,6 +5833,8 @@ conséquence, rend **8 passés**.
 ---
 
 ### INC-220 — `mail_sent` n'existait que dans la base, et deux preuves s'étaient approprié son absence
+
+**CLOSE le 2026-08-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 **Trouvée le 2026-08-25 par `CRM-060` tranche 5**, et par un mécanisme qui vaut d'être écrit :
 l'assertion de couverture du vocabulaire — celle qu'INC-207 avait fait naître — a exigé de compter
@@ -5656,6 +5883,8 @@ donc il ne cessera jamais d'être inconnu.
 
 
 ### INC-223 — CLOSE le 2026-08-26, ET ELLE N'AURAIT JAMAIS DÛ ÊTRE OUVERTE : les deux `401` étaient une RÉGRESSION de la session qui les a consignés
+
+**CLOSE le 2026-08-26.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 **Consignée puis CLOSE le 2026-08-26** par la session `CRM-063` sous-tranche 4c. Elle est conservée
 parce que **la faute de méthode qu'elle contient vaut plus que le défaut qu'elle décrivait**.
@@ -5706,6 +5935,8 @@ la main.
 
 
 ### INC-224 — `administration-workflows.spec.ts` §7 bis.11 dépasse les 30 s du délai de test, et la ligne de base est établie SUR L'ARBRE PRÉ-SESSION
+
+**CLOSE le 2026-11-28.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 **Consignée le 2026-08-26** par la session `CRM-063` sous-tranche 4c, rencontrée en rejouant la
 campagne d'interface.
@@ -5792,6 +6023,8 @@ responsable le demande.
 
 ### INC-227 — `armement-sequence.spec.ts` §224 dépasse les 30 s dans la série, et passe seul en 2 s
 
+**CLOSE le 2026-11-28.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 **Consignée le 2026-08-26** par la session `CRM-064` sous-tranche 3b, rencontrée en rejouant la
 campagne d'interface après correction. **Même famille qu'INC-219, INC-224 et INC-225.**
 
@@ -5833,6 +6066,8 @@ accumulation d'état entre scénarios —, chaque session continuera d'en consig
 
 ### INC-225 — deux scénarios de `commentaires-gestes.spec.ts` échouent dans la SÉRIE et jamais isolés
 
+**CLOSE le 2026-11-28.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 **Consignée le 2026-08-26** par la session `CRM-063` sous-tranche 4c. **Même famille qu'INC-219**,
 sur un autre fichier.
 
@@ -5871,6 +6106,8 @@ condition mesurée**, qui échoue si elle ne vient jamais.
 ## Consignée le 2026-08-27 — la recherche de la vue liste ignore la moitié des accents
 
 ### INC-233 — à 390 px, le titre de route d'un écran au nom long est illisible, et le §5.12 n'est pas appliqué
+
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 **Consignée le 2026-08-27** par la session planifiée `CloudWorker`, unité `CRM-065` sous-tranche 2b,
 trouvée **en regardant les captures d'autres unités** réécrites par la campagne d'interface
@@ -5916,6 +6153,8 @@ d'ailleurs le contexte d'espace de travail comme premier sacrifié, ce qui est *
 **Clôture constatée le 2026-11-25** (tri des fiches 211 à 362 par la session 30, à la demande de la session de livraison). Le défaut ne se reproduit plus : le nom de la session passe en `sr-only` sous `md` (`webapp/src/app/Header.tsx`, INC-332) ; la capture `docs/captures/CRM-030/catalogue-liste-sm-390.jpg`, observée ce jour, montre le titre « Catalogue de nœuds » lisible à 390 px.
 
 ### INC-232 — un avertissement WebSocket fait rougir `demarrage.spec.ts` dans la série, jamais isolé
+
+**CLOSE le 2026-11-28.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 **Consignée le 2026-08-27** par la session planifiée `CloudWorker`, unité `CRM-065` sous-tranche 2b,
 rencontrée en rejouant la campagne d'interface complète derrière le changement d'en-tête. **Même
@@ -5968,6 +6207,8 @@ elle-même**, par une unité qui en ait le mandat.
 **Close le 2026-11-28 (décision 1015, session 7a).** Non reproduite au rejeu fichier par fichier du 2026-11-26 (`demarrage.spec.ts` 11/11), puis **absente de la campagne complète de la révision `c9f4f073`** (session de livraison, base recréée : ui 1391/1394, dont les trois rouges — `couts-budget`, `couts-track`, `etat-messagerie` — étrangers à cette fiche et verts au rejeu seul ; api 1439/1442 ; mail 57/57). La cause décrite tenait à la charge d'une campagne complète, que cette campagne a exercée sans la revoir. **Si elle reparaît**, la trace rejoint la fiche mère INC-310 sans rouvrir celle-ci. **Statut : close.**
 
 ### INC-231 — trois classes de deux écrans livrés ne sont PAS engendrées par le CSS produit
+
+**CLOSE le 2026-09-24** — cinq classes remplacées (`bg-hover`, `leading-normal`, valeurs arbitraires assumées) ; `classes-css.mjs` rend « aucune classe manquante », captures renouvelées (`docs/BACKLOG.md`, INC-231 `[x]`).
 
 *Consignée le 2026-08-27 par la session planifiée `CloudWorker`, unité `CRM-065` sous-tranche 2b.
 **Étrangère à l'unité de la session**, et laissée inchangée (`CLAUDE.md` §1, `docs/CloudWorker.md`
@@ -6031,6 +6272,8 @@ que le contrôle ne voit pas sont consignés en INC-251.
 
 ### INC-234 — une réécriture de `cards` remet les statistiques à zéro, et le scénario `count=planned` tombe
 
+**CLOSE le 2026-11-28** — le scénario `count=planned` n'existe plus sous la forme décrite : `e2e/api/liste-cards.spec.ts` mesure que `count=planned` est faux et justifie `count=exact`, sans dépendre des statistiques de `cards`.
+
 **Consignée le 2026-08-27 par la session qui a livré l'arbitrage d'INC-230** (migration 69,
 décision 532 §2). Le défaut n'est pas dans le produit : il est dans une **preuve**, et sa cause est
 un effet de bord mesuré de toute migration qui réécrit une table.
@@ -6067,6 +6310,8 @@ les données. **Relève de `CRM-042`**, avec le reste du travail d'INC-230.
 ## Consigné le 2026-08-28 — un raccourci clavier qui ne prend pas dans la série complète, et prend seul
 
 ### INC-235 — `inbox.spec.ts` §« LA PALETTE Y MÈNE RÉELLEMENT » échoue dans la campagne d'interface complète, jamais isolé
+
+**CLOSE le 2026-11-28.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 **Ouverte le 2026-08-28 par `CRM-055` tranche 2, comportement inchangé** — constat **étranger à la
 tranche** de la session, consigné sans être corrigé au passage (`CLAUDE.md` §18,
@@ -6160,6 +6405,8 @@ pgTAP, un contrat d'API et des harnais. Comportement inchangé.
 
 ### INC-236 — `administration-workflows.spec.ts` § « les deux gestes se mènent au clavier seul » expire, en série COMME isolé
 
+**CLOSE le 2026-11-28.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 **Consignée le 2026-08-28** par la session `CRM-082` (décision 542), constat **étranger à son
 changement** et laissé **inchangé** conformément au `CLAUDE.md` §13.
 
@@ -6226,6 +6473,8 @@ faut purger ce champ avant de réappliquer le seed.
 
 ### INC-237 — les captures du palier `sm-390` sont prises sur une page DÉCALÉE, et aucune assertion ne le voit
 
+**CLOSE le 2026-11-26.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 **Nature :** défaut de PREUVE — non du produit —, **préexistant** à la tranche 3 de `CRM-083`,
 relevé en observant une capture (`CLAUDE.md` §16) et laissé **inchangé**, sa correction touchant le
 harnais de captures de tout le dépôt.
@@ -6285,6 +6534,8 @@ correction s'y applique, unité par unité, ou dans `e2e/ui/captures.ts`.
 
 ### INC-238 — `card_costs.created_at` est acceptée telle quelle par PostgREST, y compris pour un appelant ordinaire
 
+**CLOSE le 2026-10-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 **MESURÉ le 2026-08-29, mesure M6 de la session `CRM-084` tranche 4**, avec le **jeton réel** de
 `admin@p2enjoy.test` — donc sans la clé de service, qui aurait rendu le constat sans portée :
 
@@ -6329,6 +6580,8 @@ ancienneté (le même partout) ; `updated_at` suit. Mesuré sur la pile, avec le
 non fermés : `created_at` des réels et `cards.created_at` à l'insertion, qu'aucun signal ne lit (§4.4.7).
 
 ### INC-239 — la série des 77 harnais, rejouée d'affilée, laisse la base dans un état que `./runDev.sh` NE RÉPARE PAS
+
+**CLOSE le 2026-08-29.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 **Ouverte le 2026-08-29 par la session qui a rejoué la série entière** — décision 553. Comportement
 inchangé : l'entrée mesure, elle ne corrige pas.
@@ -6445,6 +6698,8 @@ manuelle de déploiement n'est due.
 
 ### INC-240 — `0021` et `0035` référencent encore `card_comments.mentions`, colonne que `0063` a SUPPRIMÉE
 
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 **Ouverte le 2026-08-29 par la session qui a rejoué la série entière** — décision 553. Comportement
 **inchangé** : le défaut appartient à `CRM-064`, il est consigné et mesuré, pas corrigé au passage
 (`docs/CloudWorker.md` §3.1).
@@ -6539,6 +6794,8 @@ de déploiement n'est due ; `docs/PROD_MIGRATIONS.md` le dit dans ces termes.
 
 ### INC-243 — l'empreinte de `verify-authz.sh` compare `proacl` DANS SON ORDRE, et rougit sur une permutation
 
+**CLOSE le 2026-08-29.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 **Ouverte ET close le 2026-08-29 par la session de la décision 556** — révisée par la décision 557.
 Elle appartient à `CRM-064`, comme le contrôle qu'elle vise : c'est le contrôle ajouté la veille par
 la décision 554, et l'intermittence que cette décision avait **nommée plutôt qu'expliquée**, faute
@@ -6582,6 +6839,8 @@ dépendance à un ordre d'insertion qui n'a aucune signification en SQL.
 
 ### INC-242 — `verify-commentaires.sh` exige 98 assertions d'une suite qui en rend 99, toutes vertes
 
+**CLOSE le 2026-08-29** — `verify-commentaires` porté à 99 et sa restauration passée par le runner complet (79 contrôles, aucune anomalie) (`docs/BACKLOG.md`, INC-242 `[x]`).
+
 **Ouverte le 2026-08-29 par la session qui a mis en œuvre INC-240** — décision 556. Comportement
 **inchangé** : le contrôle appartient à `CRM-043`, il est consigné et mesuré, pas corrigé au passage
 (`docs/CloudWorker.md` §3.1).
@@ -6622,6 +6881,8 @@ suite `0061` rougissait ensuite. La restauration passe désormais par le runner 
 suite pgTAP globale : 79 contrôles, aucune anomalie.
 
 ### INC-241 — `verify-board.sh` exige UNE seule lecture des channels, là où son propre §5.4 en admet plusieurs
+
+**CLOSE le 2026-08-29.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 **Ouverte le 2026-08-29 par la session qui a rejoué la série entière** — décision 553. Comportement
 **inchangé** : le contrôle appartient à `CRM-041`, il est consigné et mesuré, pas corrigé au passage.
@@ -6699,6 +6960,8 @@ l'arborescence rendue intacte le rend conforme. Verdict après correction :
 
 ### INC-245 — la table du chunk 5 donne `CRM-060` pour `[~]`, son propre titre de section la donne `[x]`
 
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 **Mesuré le 2026-08-30**, en ouvrant `CRM-066` : `docs/BACKLOG.md` porte deux états contradictoires
 pour la **même** unité, dans le **même** fichier.
 
@@ -6735,6 +6998,8 @@ et c'est aussi ce que la décision 560 a fait du recensement des routes.
 
 
 ### INC-247 — `administration-workflows.ts` porte DEUX octets NUL, ce qui en fait un fichier BINAIRE pour git et pour `grep`
+
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 **Ouverte le 2026-08-30 par `CRM-066` tranche 3 b, comportement inchangé** — constat **étranger à la
 tranche** de la session, consigné sans être corrigé au passage (`CLAUDE.md` §18,
@@ -6780,6 +7045,8 @@ ne touche ce fichier.
 nommait pas), la valeur d'exécution inchangée (les 2 917 tests de `webapp/src/lib` verts). **Le garde-fou demandé par la fiche existe** : `sources-sans-octet-nul.test.ts` refuse tout NUL dans les sources suivies — rouge avant (les deux fichiers nommés), vert après ; `docs/SPEC-test-harness.md` §3.12.
 
 ### INC-246 — la campagne d'interface INTERNE du harnais rend des échecs que la campagne directe ne rend pas, et la CIBLE se déplace
+
+**OUVERTE (état établi le 2026-11-28)** — harnais : la campagne d'interface interne du harnais rend des échecs que la directe ne rend pas ; mise en œuvre due à `CRM-008`. Porteuse : session harnais (dd). Prochaine étape : nommer UNE condition qui diffère (base seedée à froid ou `vite preview` réutilisé).
 
 **Ouverte le 2026-08-30 par `CRM-066` tranche 3 a, comportement inchangé** — constat **étranger à la
 tranche** de la session, consigné sans être corrigé au passage (`CLAUDE.md` §18,
@@ -6843,6 +7110,8 @@ preuve. Deux sessions consécutives ont déjà consigné ce même verdict sans p
 
 ### INC-248 — le seed ancre les échéances de « Ma journée » sur le jour UTC, l'écran les range par jour LOCAL : deux preuves rougissent chaque nuit
 
+**CLOSE le 2026-09-24** — décision 595 : le seed translate depuis le début du jour local ; `verify-ma-journee.sh` section 2 bis rouge sur l'ancien seed, vert après.
+
 *Constatée le 2026-09-24 à 00:43 CEST (22:43 UTC le 23), pendant la campagne d'interface de `CRM-092`
 T5. Étrangère à `CRM-092` : aucun fichier de « Ma journée », du seed ou de ses preuves n'est touché
 par cette tranche.*
@@ -6873,6 +7142,8 @@ contrôles du §13.5 et `verify-ma-journee.sh` comptent en jours locaux ; la sec
 reproduit le défaut sous un fuseau éloigné (ancien seed : 2 sections) et prouve la correction (3).
 
 ### INC-249 — l'admission sollicite bien la garde du dernier administrateur : une attente non administratrice dans un espace VIDE rend `service_indisponible`
+
+**CLOSE le 2026-09-24** — décision 593 : migration `0078`, suite pgTAP `0072` (16 assertions), motif `attente_administrateur`, preuves d'API et d'interface.
 
 *Mesurée le 2026-09-24 en portant `scripts/verify-migrations.sh` sur le SSO (`CRM-092` T4).*
 
@@ -6906,6 +7177,8 @@ motif `attente_administrateur` dans l'échangeur et la webapp, preuves d'API et 
 compte jetable. Mesures au journal, décision 593.
 
 ### INC-250 — `verify-droits-fins.sh` attend que le rejeu isolé de `0010` ne fasse dériver QUE `pol:tracks_lecture_membre` ; `0063` a depuis redéfini deux de ses fonctions
+
+**CLOSE le 2026-09-24** — décision 592 : le §2 de `verify-droits-fins.sh` rejoue la chaîne `0010` → `0034` → `0063` ; mesuré vert à l'octet près.
 
 *Mesurée le 2026-09-24 en rejouant `scripts/verify-droits-fins.sh` pour `CRM-092` T4 (1383 s, 38 contrôles,
 2 en échec).*
@@ -6942,6 +7215,8 @@ près ». Le seul rouge du harnais est étranger et consigné en INC-252.
 
 ### INC-251 — trois écarts de jetons que le contrôle des classes ne voit pas : une classe dans une constante, une variable CSS inexistante, une case de 16 px
 
+**CLOSE le 2026-09-24** — `text-text-1` → `text-text`, `accent-brand`, case de 24 px ; `classes-css.mjs` lit les constantes `CLASSES_*` et les variables CSS, deux dégradations de `verify-webapp.sh` le prouvent.
+
 *Constatée le 2026-09-24 en corrigeant INC-231 (décision 594). Comportement **inchangé** : ces écarts
 dépassent les cinq classes arbitrées, et deux d'entre eux changent l'apparence d'écrans livrés.*
 
@@ -6975,6 +7250,8 @@ de `verify-webapp.sh` le prouvent. Captures des deux écrans renouvelées et rel
 
 ### INC-253 — la case « Afficher les affaires en sommeil » mesure 16 px, contre 24 px au §5.7 bis
 
+**CLOSE le 2026-09-26.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 *Relevée le 2026-09-24 en corrigeant INC-251. Comportement **inchangé** : hors de l'arbitrage de la
 décision 596, qui visait la case des préférences.* `webapp/src/components/ui/Sommeil.tsx`, ligne 156 :
 `size-4 accent-brand`. Le §5.3 quinquies du design system renvoie au §5.7 bis, qui fixe toute case à
@@ -6990,6 +7267,8 @@ verts ensuite (24 × 24, ligne de 40 px) ; capture `docs/captures/CRM-081/filtre
 relue. **En production le 2026-09-26**, révision `e81d01a4`.
 
 ### INC-252 — `verify-copie-workflow.sh` et `verify-move-card.sh` restaurent en rejouant `0035` à la main : la base reste avec l'ancienne `app.card_comments_avant_maj()`
+
+**CLOSE le 2026-09-24** — décision 596 : `verify-move-card` 59 contrôles et `verify-copie-workflow` 30 contrôles, restaurés par le runner complet.
 
 *Mesurée le 2026-09-24 en rejouant `scripts/verify-droits-fins.sh` pour INC-250 (2579 s, 46 contrôles,
 1 en échec). Comportement **inchangé** : les deux harnais appartiennent à `CRM-032` et `CRM-041`.*
@@ -7026,6 +7305,8 @@ assertions.
 
 ### INC-254 — après la création d'un track, la barre latérale dit encore « Aucun track » tant qu'on reste dans les réglages
 
+**CLOSE le 2026-09-28.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 *Relevée le 2026-09-28 en regardant les captures de la preuve E2E de `CRM-094` (`CLAUDE.md` §16),
 `docs/captures/CRM-094/editeur-vide-panneau-ouvert-1440.jpg` et `editeur-relu-apres-geste-1440.jpg`.
 Comportement **inchangé** : étranger à `CRM-094`, qui ne touche ni l'arborescence ni la barre latérale.*
@@ -7059,6 +7340,8 @@ coquille (« barre latérale : track visible »), et passe avec.
 
 ### INC-255 — sur le canevas d'objectifs, ce qu'on écrit sur un bloc posé pendant la visite ne s'affiche pas
 
+**CLOSE le 2026-09-29.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 *Relevée par le responsable en production le 2026-09-28 (« la sélection ne persiste pas »), reproduite
 en développement par `e2e/ui/premier-lancement.spec.ts`. Unité concernée : `CRM-083`.* Le lien EST
 écrit — relu en base de production —, mais le sélecteur revient à « Aucun channel ». `CanevasObjectifs`
@@ -7075,6 +7358,8 @@ direction corrigée d'une flèche tracée, vue rouge sous mutation de la seule c
 
 ### INC-256 — le guide et le board promettent de créer une affaire, et aucun écran ne le permet
 
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 *Relevée par le responsable en production le 2026-09-28.* Aucun module de la webapp n'écrit dans `cards`.
 Le manuel l'écrivait (« ce qui manque est l'écran de création »), mais le guide propose l'étape « Créer
 une première affaire » (`docs/SPEC-onboarding.md` §3, §10.1), le design system promet une action « créez
@@ -7085,6 +7370,8 @@ seul, puis ouvrir la fiche. Suivi : unité `CRM-095`.
 **Clôture constatée le 2026-11-25** (tri des fiches 211 à 362 par la session 30, à la demande de la session de livraison). Livrée par `CRM-095` `[x]` (décision 609) : « Nouvelle affaire » au-dessus des colonnes du board.
 
 ### INC-257 — la preuve « aucune card archivée n'est vieillie par le seed » échoue dès que la base de développement a plus de 24 heures
+
+**CLOSE le 2026-10-21** — arbitrage du 2026-09-29 mis en œuvre : B5 exige `entered_step_at = created_at` sur la card archivée ; mutation rouge puis verte.
 
 *Relevée le 2026-09-29 par `scripts/verify-harness.sh`, pendant la vérification de `CRM-095` T1 ; sans
 rapport avec cette unité. Unités concernées : `CRM-046` tranche 3 (le contrat), `CRM-041` (la preuve).*
@@ -7114,6 +7401,8 @@ remise à sa date de création, B5 repasse.
 
 ### INC-258 — deux états vides disent encore « par l'API » alors que l'écran qui fait le geste est livré
 
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 *Relevée le 2026-09-29 en préparant `CRM-095` T2, à la lecture de `webapp/src/i18n/fr.ts`.* Sur le chemin
 même du premier lancement, deux textes décrivent un produit disparu :
 
@@ -7139,6 +7428,8 @@ l'écran. Spécification : `docs/SPEC-cards.md` §18.4 bis, `docs/DESIGN_SYSTEM.
 
 ### INC-259 — deux autres textes décrivent un produit disparu : le carnet « que le produit ne livre pas », le motif « pas encore conservé »
 
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 *Relevée le 2026-09-29 en regardant les captures du parcours de premier lancement (`CRM-095`).* Même nature
 qu'INC-258, sur deux chemins quotidiens :
 
@@ -7158,6 +7449,8 @@ qu'INC-258, sur deux chemins quotidiens :
 
 ### INC-260 — la palette de recherche de l'en-tête reste ouverte quand le clavier la quitte par `Tab`
 
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 *Relevée le 2026-09-29 en regardant la capture du parcours au clavier seul (`CRM-095`).* Traverser l'en-tête
 au clavier donne le focus au champ de recherche, qui ouvre son panneau ; le `Tab` suivant quitte le champ,
 et le panneau **reste ouvert**, par-dessus la barre d'onglets, jusqu'à `Échap` ou un clic hors de lui
@@ -7171,6 +7464,8 @@ traversée de l'en-tête laisse un panneau ouvert sur l'écran qu'il atteint. Ho
 **Clôture constatée le 2026-11-25** (tri des fiches 211 à 362 par la session 30, à la demande de la session de livraison). Livrée par `CRM-095` T2 ter (décision 612) : `PaletteRecherche.tsx` ferme le panneau quand le focus le quitte (`onBlur`, `Tab`).
 
 ### INC-261 — « track non consenti » attend un état vide qu'une base neuve ne produit pas
+
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 *Relevée le 2026-09-29 par la campagne `verify-webapp.sh` de `CRM-095`, sur la base reconstruite par la
 décision 610 ; sans rapport avec cette unité — **mesuré** : le scénario échoue aussi sur la révision
@@ -7191,6 +7486,8 @@ la route d'une card ne confronte pas les slugs de l'adresse — reste ouverte, c
 **Clôture constatée le 2026-11-25** (tri des fiches 211 à 362 par la session 30, à la demande de la session de livraison). Livrée (décision 613) : `e2e/ui/formulaire.spec.ts` attend la fiche rendue et la barre vide (`@verifies INC-261`).
 
 ### INC-262 — poser un bloc d'objectif : la fiche reste sur l'ancien bloc, le repère part d'un point fixe, le nouveau bloc peut passer derrière un autre
+
+**CLOSE le 2026-09-30.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 *Relevée par le responsable le 2026-09-30 (« à la création d'un bloc, le formulaire en bas modifie encore le
 dernier bloc sélectionné ; le bloc apparaît vide, il faut le sélectionner pour l'éditer ; il saute à des
@@ -7221,6 +7518,8 @@ scénarios `e2e/ui/objectifs.spec.ts` « poser un bloc sans chercher où il est 
 chevauchement ; au point fixe, la souris et le clavier.
 
 ### INC-263 — « la card servie » attend un fil vide qu'une base neuve ne produit pas
+
+**CLOSE le 2026-09-30.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 *Relevée le 2026-09-30 pendant la campagne d'INC-262, comportement inchangé.* Sur la base reconstruite
 (`./resetMe.sh`, décision 610), `e2e/ui/commentaires.spec.ts` « la card servie, la requête du fil part vers la
@@ -7257,6 +7556,8 @@ une affaire sans commentaire (mutation de `PanneauTimeline.tsx`, restaurée).
 
 ### INC-264 — aucun registre des migrations : la production rejoue les 81 fichiers à chaque fenêtre, contre les prémisses de la décision 20
 
+**CLOSE le 2026-10-01.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 *Relevée par le responsable le 2026-09-30 (« ne pas tenir de registre des migrations me paraît plutôt
 stupide »), comportement inchangé.* Le `migrations-runner` (`supabase/docker/migrations-runner/
 apply-migrations.sh`) ne tient aucune table de suivi : il rejoue l'intégralité de
@@ -7290,6 +7591,8 @@ restauraient la base par le runner vident d'abord le registre de développement 
 
 ### INC-265 — `verify-scripts.sh` compare le gabarit et Compose par `comm` sur des listes que `comm` dit mal triées
 
+**CLOSE le 2026-10-03.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 > **CORRIGÉE le 2026-10-03 (décision 619).** Tri et comparaison sous `LC_ALL=C` ; un avertissement de `comm` est
 > désormais une anomalie du harnais. Cause MESURÉE : sous `en_US.UTF-8`, `sort -c` accepte la liste que `comm`
 > refuse — les deux outils ne départagent pas pareil `APP_DOMAIN` et `APPLY_MIGRATIONS`.
@@ -7305,6 +7608,8 @@ tort. Correction probable : `LC_ALL=C` sur le tri et la comparaison. **Non corri
 soumis au responsable.
 
 ### INC-266 — le renommage du dossier IMAP d'un track est refusé par intermittence, et S3 en reste rouge jusqu'à la recréation de `mail-sync`
+
+**CLOSE le 2026-10-03.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 > **CORRIGÉE le 2026-10-03 (décision 619).** Cause : la veille et la route `/poll` de `mail-sync` relevaient le même
 > compte en même temps ; la seconde renommait un dossier déjà renommé. Un verrou par compte les sérialise
@@ -7329,6 +7634,8 @@ cause du renommage d'un dossier absent (ordre entre création et renommage).
 
 ### INC-267 — le « message le plus récent » d'un fil du seed dépend d'une course de remise
 
+**CLOSE le 2026-10-03.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 > **CORRIGÉE le 2026-10-03 (décision 619).** Le seed envoie l'original seul, attend qu'il soit relevé en base, puis
 > sa réponse ; l'ordre est vérifié à chaque passage (`docs/SPEC-seed.md` §2.19).
 
@@ -7347,6 +7654,8 @@ l'original avant d'envoyer sa réponse —, faute de quoi le contrat « des donn
 (`CLAUDE.md` §8) n'est pas tenu.
 
 ### INC-268 — un espace de travail qui porte un workflow ne peut pas être supprimé
+
+**CLOSE le 2026-10-03.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 > **CORRIGÉE le 2026-10-03 (décision 619), et c'était INC-039 retrouvée** — constatée en août, contournée (retirer les
 > étapes d'abord), jamais corrigée. Migration `0085` : huit clés `NO ACTION DEFERRABLE INITIALLY IMMEDIATE`, et un
@@ -7393,6 +7702,8 @@ arrivée.
 
 ### INC-270 — restaurer une version refuse de remapper des affaires vers une étape qu'elle rétablit
 
+**CLOSE le 2026-10-03.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 > **CORRIGÉE le 2026-10-03, dans `CRM-097` T3 (décision 620), avant la livraison de la migration `0086`.** Le cœur de
 > la restauration pose désormais les étapes rétablies AVANT de déplacer les affaires ; l'unicité d'un nœud par
 > workflow (`workflow_steps_workflow_id_node_id_key`) devient ajournable, ajournée par le seul cœur et revérifiée
@@ -7414,6 +7725,8 @@ réclamer le NŒUD d'une étape retirée, et l'unicité `(workflow_id, node_id)`
 garde cette garantie — revérifiée au milieu du cœur, avant toute autre écriture — au lieu de l'abandonner.
 
 ### INC-271 — la veille de `mail-sync` court contre le bloc final de « renommer un TRACK », et S3 entend son avertissement
+
+**CLOSE le 2026-10-12** — décision 624 : les scénarios mail ne partagent plus d'état avec la veille de `mail-sync` (`docs/BACKLOG.md`, INC-271 `[x]`).
 
 > **ARBITRÉE le 2026-10-12 par le responsable (décision 624)** : « les tests ne doivent pas entrer en collision mais être
 > idempotents tout en vérifiant l'exactitude de la fonctionnalité testée. » Aucune issue rétrogradant un avertissement
@@ -7460,6 +7773,8 @@ et S3, qui exige le silence de toute la campagne, en paie le prix. L'issue (2) �
 
 ### INC-272 — la limite d'envoi par expéditeur de Stalwart borne le nombre de campagnes `e2e:mail` par heure
 
+**CLOSE le 2026-10-12** — décision 625 : limite d'envoi par expéditeur de Stalwart relevée pour le seul développement (`docs/BACKLOG.md`, INC-272 `[x]`).
+
 > **ARBITRÉE le 2026-10-12 par le responsable (décision 625)** : issue (1), « Relever la limite en dev » — la limite
 > d'envoi par expéditeur est relevée dans la configuration de Stalwart du SEUL développement, écart volontaire
 > documenté ; staging et production ne sont pas concernés. Correctif séparé, après la clôture d'INC-271,
@@ -7491,6 +7806,8 @@ dépasse l'arbitrage d'INC-271. **Issues possibles** : (1) régler la limite d'e
 
 ### INC-273 — Stalwart bannit `mail-sync` et `roundcube` après les échecs d'authentification que les preuves provoquent exprès
 
+**CLOSE le 2026-10-12** — décision 626 : `stalwart/provision.sh` déclare le sous-réseau de la pile `server.allowed-ip`, lu, écrit et relu (`docs/BACKLOG.md`, INC-273 `[x]`).
+
 > **ARBITRÉE le 2026-10-12 par le responsable (décision 626)** : « Exempter le réseau dev » — le provisionnement déclare
 > le sous-réseau Docker de la pile de développement comme jamais bannissable (`server.allowed-ip`), lu à l'exécution,
 > écrit et relu par l'API ; le bannissement reste actif pour toute autre origine. `docs/BACKLOG.md` « Correctif arbitré
@@ -7517,6 +7834,8 @@ garde-fou par défaut du serveur que les preuves rencontrent par construction.
 
 ### INC-274 — un `.env` existant garde l'ancienne VALEUR d'une variable dont le contrat a changé, et rien ne le dit
 
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 *Relevée le 2026-10-20 pendant la campagne d'API de `CRM-101` T4 ; ouverte, à arbitrer.*
 
 **Le constat, mesuré.** Cinq scénarios de `e2e/api/liste-cards.spec.ts` (la recherche plein texte de la vue liste)
@@ -7537,6 +7856,8 @@ et documenter la relecture de `.env.example` à chaque mise à jour du dépôt.
 destruction. **Preuve** : trois contrôles ajoutés à `verify-scripts.sh` — rouge sans la garde (le `.env` périmé était accepté, code 0), vert avec ; le harnais entier rejoué : 118 vérifications, aucune anomalie. `docs/SPEC-test-harness.md` §3.15.
 
 ### INC-275 — le scénario Temps réel §13.9 de `commentaires.spec.ts` peut conclure sur un canari tardif
+
+**OUVERTE (état établi le 2026-11-28)** — preuve : le scénario Temps réel §13.9 de `e2e/api/commentaires.spec.ts` peut conclure sur un canari tardif ; correction proposée dans la fiche (attendre l'événement de preuve lui-même). Porteuse : session harnais (dd). À arbitrer avant le code.
 
 *Relevée le 2026-10-20 pendant la campagne d'API de `CRM-102` T1 ; ouverte, à arbitrer. Unité concernée : `CRM-043`
 (`e2e/api/commentaires.spec.ts:435`).*
@@ -7559,6 +7880,8 @@ unité.
 scénario prouverait la même chose, sans dépendre de l'ordre d'arrivée d'un canari.
 
 ### INC-276 — le contrat de déploiement annonce une proposition de `CRM_SUPERADMINS_INITIAUX` que `proposer.sh` ne fait pas
+
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 *Relevée le 2026-10-20 en écrivant `proposer.sh --connecteur-mcp` (`CRM-102` T3) ; ouverte, à trancher avec `CRM-101` T5.*
 
@@ -7583,6 +7906,8 @@ geste est fait ; reste à choisir la forme du contrat pour une prochaine cellule
 2026-10-21 ; la même forme vaut pour une prochaine cellule. L'issue 1 — une option `--superadmin` — n'est pas retenue : un mode de plus à maintenir pour une saisie unique par cellule. Document seul : aucun script, aucun test.
 
 ### INC-277 — en production, `verifier.sh` reste rouge sur un redémarrage de PostgREST antérieur à la livraison, et Kong frôle sa limite de mémoire
+
+**EN ATTENTE DU RESPONSABLE (état établi le 2026-11-28)** — production : `verifier.sh` rouge sur `realtime` (INC-277, 1 redémarrage consécutif à la recréation) et la mémoire de Kong à constater ; décision 992 exécutée le 2026-11-25, constat à la prochaine fenêtre — en attente du responsable.
 
 **Exécutée le 2026-11-25 (décision 992)** : `rest` recréé dans la fenêtre de la décision 993, compteur de redémarrages à 0, sain. Le contrôle reste rouge sur `realtime` (1 redémarrage, consécutif à la recréation) : à constater à la prochaine fenêtre ; Kong non mesuré ici.
 
@@ -7616,6 +7941,8 @@ depuis le 2026-10-21. L'arbitrage reste ouvert.
 
 ### INC-278 — la preuve « Ma journée » du contrat du seed suppose un seed appliqué le jour même
 
+**EN ATTENTE DU RESPONSABLE (état établi le 2026-11-28)** — preuve : « Ma journée » du contrat du seed suppose un seed appliqué le jour même ; ouverte le 2026-10-21 « à arbitrer » ; trois issues dans la fiche (rejouer la section d'échéances, accepter un seed d'un autre jour, documenter le prérequis) — en attente du responsable.
+
 > **OUVERTE le 2026-10-21**, à arbitrer par le responsable ; aucun comportement n'est changé.
 
 *Mesuré au harnais du 2026-10-12* : `e2e/api/ma-journee.spec.ts` « les trois sections de l'administratrice sont
@@ -7631,6 +7958,8 @@ et le dit, en vérifiant alors que la section « Aujourd'hui » se peuple au pro
 qu'une campagne suppose un seed du jour, et que le harnais le vérifie en prérequis, avec un message explicite.
 
 ### INC-282 — une cellule de temps reprise pendant son envoi renvoyait l'ancienne valeur, et retirait la ligne qu'elle venait de créer
+
+**CLOSE le 2026-10-23.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 > **CORRIGÉE le 2026-10-23** (`CRM-098` T2, révélée après la montée npm ; code commun à `CRM-106`).
 
@@ -7650,6 +7979,8 @@ rouge sous la mutation qui retire son correctif ; `e2e/ui/saisie-temps.spec.ts` 
 
 ### INC-284 — sous `lg`, la commande de recherche à icône ouvre la palette sans donner le focus au champ
 
+**CLOSE le 2026-11-26.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 *Mesuré le 2026-10-23 par `e2e/ui/fil-ariane.spec.ts` (`CRM-110`), à 900 px.* Après un clic sur `ouvrir-recherche`, le
 champ `champ-recherche` n'a pas le focus, et `Échap`, que le champ écoute, ne referme pas la palette : le fil d'Ariane
 reste masqué. **Cause probable, lue et non corrigée** : `ouvrir()` (`webapp/src/app/PaletteRecherche.tsx`) appelle
@@ -7665,6 +7996,8 @@ arbitrer par le responsable.
 **Mise à jour du 2026-11-26 (tri du lot des intermittents d'interface, session 7a)** — **CORRIGÉE.** Rouge avant : `e2e/ui/fil-ariane.spec.ts`, « la recherche ouverte sous `lg` fait céder le fil, Échap le rend », sans le clic de contournement que le scénario faisait sur le champ — `toBeFocused` reçoit `inactive`. La cause est celle de la fiche, confirmée : `ouvrir()` donnait le focus dans le tour de l'ouverture. `PaletteRecherche.tsx` pose maintenant le focus dans un effet, une fois le champ affiché ; `docs/SPEC-recherche.md` §14.3 dit la ligne de la commande à icône. Vert après : `fil-ariane.spec.ts` 42/42 en `--repeat-each=3`, `recherche`, `recherche-champs-communs`, `pastilles-cachees` et `seed-champs-communs` 42/42, `inbox.spec.ts` 10/10 ; tests unitaires de la palette 6/6. **Statut : close.**
 
 ### INC-285 — `verify-armement-sequences.sh` attend encore `ON DELETE RESTRICT` sur deux clés que la migration 85 a rendues ajournables
+
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 *Relevé le 2026-10-23 par la session `CRM-070`/`CRM-109`, en vérifiant que le job de purge de `CRM-109` ne partage la
 minute d'aucun autre.* **Constat.** `scripts/verify-armement-sequences.sh` rend deux anomalies :
@@ -7685,6 +8018,8 @@ que par le seul type de la clé.
 
 
 ### INC-286 — la langue des noms : la règle écrite dit « anglais », les objets récents sont en français
+
+**EN ATTENTE DU RESPONSABLE (état établi le 2026-11-28)** — la langue des noms : lot 1 (connecteur MCP) arbitré le 2026-11-25 (décision 992), spécifié le 2026-11-26 (décision 1004), pris en charge par la session 30 (`docs/BACKLOG.md`, Lot E) ; les lots 2 à 10 attendent chacun une décision du responsable.
 
 **Arbitrée le 2026-11-25 (décision 992)** : lancer le lot 1 du plan maintenant (le connecteur MCP : tables mcp_*, familles, colonnes) ; les autres lots plus tard ; écarté : tout différer.
 
@@ -7749,6 +8084,8 @@ lot n'est commencé** ; chacun attend une décision du responsable.
 
 ### INC-287 — la grille de temps perd parfois la navigation par flèches juste après une saisie (`CRM-106`)
 
+**CLOSE le 2026-11-26.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 *Relevé le 2026-10-24 par la session `CRM-114`, pendant la campagne complète du harnais.* **Constat.**
 `e2e/ui/temps-fiche-affaire.spec.ts`, « au clavier seul : Entrée passe au jour suivant… », échoue **une fois sur trois**
 (mesuré par `--repeat-each 3`, sur la même pile, sans changement de code) : après deux saisies validées par Entrée, deux
@@ -7766,6 +8103,8 @@ E2E comme preuve.
 
 ### INC-288 — les politiques de lecture des tables filles d'une affaire évaluent les droits à chaque ligne
 
+**OUVERTE (état établi le 2026-11-28)** — performance (RLS) : les politiques de lecture évaluent `app.can_read_channel` à chaque ligne ; arbitrage rendu (décision 667) : appliqué à `cards`, `card_placements`, `card_field_values` seulement ; douze autres tables inchangées, en attente d'une unité. Pas de porteuse ; déclenchée quand le volume réel de production le rend visible.
+
 *Relevé le 2026-10-24 par la session des rattachements multiples, en mesurant `CRM-111` T1 (`docs/SPEC-rattachements.md`
 §2 bis.3).* **Constat, mesuré sur une base jetable.** La politique livrée de `cards` appelle `app.can_read_channel` à
 chaque ligne : environ 0,25 ms par ligne, soit 542 ms pour un board de 2 027 affaires et 5,1 s pour 20 027. Douze tables
@@ -7779,6 +8118,8 @@ inchangé** pour les douze autres tables, en attente d'une unité. **Hypothèse 
 production, qui décide du moment où le coût deviendra visible.
 
 ### INC-289 — le répertoire de migrations ne se rejoue plus en entier sur une base peuplée
+
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 *Relevé le 2026-10-24 par la session des rattachements multiples, en mettant au point la migration `0102` de `CRM-111`
 T2 sur une base jetable.* **Règle écrite.** `docs/DAT.md` §3.2 et §3.2 bis : « Toute migration du dépôt reste
@@ -7812,6 +8153,8 @@ neuve, et chaque fichier se rejoue sur l'état qu'il vient de produire. `docs/DA
 **Clôture constatée le 2026-11-25** (tri des fiches 211 à 362 par la session 30, à la demande de la session de livraison). Arbitrée (décision 675) et livrée : `CRM-111` T1 bis `[x]` — un harnais qui dégrade la structure restaure par reconstruction à neuf (`reconstruire_base_dev`).
 
 ### INC-290 — les images MinIO de la pile ne se tirent plus de `quay.io` : `./runDev.sh` échoue sur un poste neuf
+
+**EN ATTENTE DU RESPONSABLE (état établi le 2026-11-28)** — images MinIO : corrigée pour le développement (images de Chainguard) ; pour la cellule Spark, image dérivée livrée (INC-329, décision 794, `[P]`) — en attente du constat du responsable à la prochaine livraison de la cellule.
 
 *Relevé le 2026-10-24 par la session planifiée de `CRM-113`, au démarrage de la pile sur un hôte au cache d'images vide.*
 **Règle écrite.** `docker-compose.dev.yml` et `docker-compose.spark.yml` tirent `quay.io/minio/minio:RELEASE.2025-04-22T22-12-26Z`
@@ -7867,6 +8210,8 @@ Une seule image pour `minio` et `minio-createbucket`, en `user: "0:0"`, sans ges
 
 ### INC-291 — `./runDev.sh` s'arrête sous Compose 5 : `bake` exige un droit pour lire le paquet CA monté en secret
 
+**CLOSE le 2026-10-24.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 *Relevé le 2026-10-24 par la même session.* **Constat, mesuré** sous Docker Compose `v5.6.1` et buildx `v0.38.1` : la
 construction des images `webapp`, `mail-sync` et `mcp` passe désormais par `bake`, qui refuse de lire
 `/root/.ccr/ca-bundle.crt` (le secret de construction de la décision 356) : « additional privileges requested: pass
@@ -7884,6 +8229,8 @@ privileges requested » (`rc=1`) ; avec elle, l'image est construite (`rc=0`) ; 
 l'environnement appelant, monte la pile (`rc=0`). **Statut : close.**
 
 ### INC-292 — une réponse `204` de la fonction `session` devient parfois un `503` de Kong : une erreur de console fait rougir un scénario étranger
+
+**CLOSE le 2026-11-28** — la partie `204` est corrigée (décision 686 : aucune fonction ne rend `204`) ; le résidu — une réponse `200` perdue par le runtime — est la cause d'INC-311, dont le diagnostic est rendu (décision 1017) et le filet livré (INC-311 a).
 
 *Relevé le 2026-10-24 par la session planifiée de `CRM-113`, en rejouant `e2e/ui/assistant-ia.spec.ts`.* **Constat,
 mesuré dans les journaux** : la fonction `session` journalise `edge_request_completed` avec le statut `204`, puis le
@@ -7939,6 +8286,8 @@ ouverte (réduite).**
 
 ### INC-293 — à 1152 px, le titre long d'une affaire mesure 105 px, sous le seuil de 120 px de sa preuve
 
+**CLOSE le 2026-10-24.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 *Relevé le 2026-10-24 par la session planifiée de `CRM-113`, dans sa campagne de fin de session.* **Constat** :
 `e2e/ui/fil-ariane.spec.ts:242`, palier `lg-1152`, « le titre long tient, la page ne défile pas », échoue sur
 `largeur du titre : expected >= 120, received 105.359375`, en campagne comme rejoué seul. Les paliers `xl-1440`,
@@ -7957,6 +8306,8 @@ connectée passe en `sr-only` : l'avatar reste, le nom reste annoncé, et l'adre
 correction, à 105,36 px. **Statut : close** (`CRM-110` T5).
 
 ### INC-294 — deux harnais rendent des anomalies préexistantes, mesurées des deux côtés d'un `git stash`
+
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 *Relevé le 2026-10-24 par la session interactive, en prouvant la décision 681 (MinIO depuis Chainguard).* Aucune ne
 touche MinIO : chacune est **mesurée à l'identique sans le changement** (`git stash`), donc préexistante.
@@ -7977,6 +8328,8 @@ exempter `CRM_MCP_ORIGINE_PUBLIQUE` et documente les trois variables au gabarit 
 
 ### INC-295 — un test unitaire de focus de l'éditeur de workflows rougit sous la charge d'un harnais, vert seul
 
+**CLOSE le 2026-10-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 *Relevé le 2026-10-24 par la session planifiée de `CRM-111` T1 bis, étranger à l'unité (aucun fichier de `webapp/` n'est
 touché).* **Mesure.** `scripts/verify-tracks.sh --rapide`, étape 5 : `npm run test:unit` rouge sur **un** test,
 `webapp/src/app/AdministrationWorkflows.nouveau-channel.test.tsx:214` (« le formulaire ouvert par l'adresse, remonté par
@@ -7988,6 +8341,8 @@ est celui du test, pas du produit ; il relève de l'unité qui l'a écrit (`CRM-
 immédiate par l'attente du focus (`waitFor`) comme ses voisines. Comportement laissé inchangé ici. **Close le 2026-10-25 (décision 704)** : le test attend le focus par `waitFor` ; cinq passages sur cinq.
 
 ### INC-296 — `verify-commentaires.sh` cherche le `@spec CRM-043` de `PanneauTimeline.tsx` dans ses trois premières lignes, qui n'en portent plus
+
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 *Relevé le 2026-10-24 par la session planifiée de `CRM-111` T1 bis, étranger à l'unité.* **Mesure.**
 `scripts/verify-commentaires.sh --rapide` : 54 contrôles, **1 en échec** — « PanneauTimeline.tsx ne cite pas son unité
@@ -8001,6 +8356,8 @@ de traçabilité, plutôt qu'un nombre fixe de lignes ; correction imputée à `
 
 ### INC-297 — `verify-session-sso.sh` fige 134 tests unitaires de `supabase/functions/session`, qui en porte 141
 
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 *Relevé le 2026-10-24 par la session planifiée de `CRM-111` T1 bis, étranger à l'unité.* **Mesure.** Étapes 8 et 10 de
 `scripts/verify-session-sso.sh` : « tests unitaires en échec ou compte différent de 134 : Tests 141 passed (141) ». Les
 141 sont **verts** ; c'est le compteur `UNITES_SESSION=134` qui date d'avant `9f83599` (`CRM-114` T3), lequel a ajouté
@@ -8013,6 +8370,8 @@ Comportement laissé inchangé ici.
 **Preuve** : `scripts/verify-decomptes.sh`, 6 contrôles — un test ajouté fait passer 141 à 142 des deux côtés ; l'énumération qui échoue échoue ; **rouge sans** la garde du `--list` dans la configuration Playwright, vert avec. Le harnais complet n'a pas été rejoué : il reconstruit la base, et la session de livraison le joue à sa campagne. `docs/SPEC-test-harness.md` §3.14.
 
 ### INC-298 — `reconstruire_base_dev` : le seed échoue une fois sur douze reconstructions enchaînées, et son message est jeté
+
+**OUVERTE (état établi le 2026-11-28)** — harnais : le seed jeté par `reconstruire_base_dev` — sortie à garder et à citer ; en partie traitée par INC-366 ; reprise par le lot G (INC-298 dans `docs/SPEC-test-harness.md` §3.20 f). Porteuse : session harnais (dd), Lot G.
 
 *Relevé le 2026-10-25 par la session planifiée d'INC-292 (décision 686), en rejouant `scripts/verify-session-sso.sh`.*
 **Constat** : la section 4 du harnais restaure chaque dégradation par `reconstruire_base_dev` (`scripts/lib/reconstruction.sh`,
@@ -8043,6 +8402,8 @@ périmée, recréer Kong avec les services qu'elle recrée, ou réduire le cache
 
 ### INC-299 — PostgREST coupe parfois une connexion que Kong réutilise : `502` dans la console, sur des écrans sans rapport
 
+**EN ATTENTE DU RESPONSABLE (état établi le 2026-11-28)** — infrastructure : correctif livré (Kong ferme une connexion amont inactive à 3 s, `docs/DAT.md` §3.5 bis, `[P]`) ; l'arbitrage du 2026-10-25 (décision 701, option A) demande de mesurer en isolation sur une pile non partagée pour établir si PostgREST ferme sous charge — en attente du constat du responsable en production.
+
 *Relevé le 2026-10-25 par la session planifiée d'INC-292 (décision 686), dans sa campagne d'interface de fin de session.*
 **Constat** : trois des six échecs (`corbeille.spec.ts:564`, `liste-cards.spec.ts:470`, `recherche.spec.ts:195`) portent
 `502 (Bad Gateway)` dans la console. Kong journalise alors `recv() failed (104: Connection reset by peer)` ou `upstream
@@ -8066,6 +8427,8 @@ avec une autre session pendant la mesure. **Reste ouverte.**
 
 ### INC-300 — `connexion.spec.ts:345` lit le fondu des gestes de modération à mi-transition sous la charge d'une campagne
 
+**CLOSE le 2026-11-28.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 *Relevé le 2026-10-25 par la session planifiée de `CRM-013` (décision 687), dans sa campagne d'interface de fin de session.*
 **Constat** : « l'exploitante du realm entre sans attente… » attend `opacity: 1` sur `actions-moderation` d'un commentaire
 et lit `0.112361` puis `0` pendant 5 s (`toHaveCSS`, `connexion.spec.ts:360`). Rejoué seul : vert, puis **3/3** verts avec
@@ -8081,6 +8444,8 @@ le commentaire de la preuve cite pour `commentaires-gestes.spec.ts`). **Comporte
 
 ### INC-301 — le fil d'activité nomme une étape par son nœud, et ignore la surcharge que le board affiche
 
+**CLOSE le 2026-10-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 *Relevé le 2026-10-25 par la session planifiée de `CRM-037` (décision 690), en corrigeant le même défaut sur la fiche.*
 **Constat** : `lireEtapesWorkflow` (`webapp/src/lib/timeline.ts`) lit `workflow_steps` sans `label_override`, si bien qu'un
 « Étape franchie » vers l'étape `…065` du seed dirait « Réalisation » là où le board et, depuis la décision 690, la fiche
@@ -8095,6 +8460,8 @@ puis verts ; la preuve du fil se fait sur une affaire d'essai née puis supprim�
 (« Signature → Réalisation »). Livraison de la webapp due (`docs/PROD_MIGRATIONS.md` §2.20, geste 5).
 
 ### INC-302 — `verify-workflows.sh` restaure en réappliquant sa seule migration et laisse une clé étrangère non différable, qui fait rougir `0008_copie_workflow`
+
+**CLOSE le 2026-10-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 *Relevé le 2026-10-25 par la session planifiée de `CRM-111` T1 bis, étranger à la tranche (le harnais n'est pas l'un des
 seize qu'elle réécrit).* **Mesure.** Suite `supabase/tests/0008_copie_workflow.test.sql` **verte**, puis
@@ -8115,6 +8482,8 @@ section 8 avant de reconstruire — reconstruite d'abord, la mesure passait quel
 
 ### INC-303 — `verify-harness.sh` attend 3944 assertions pgTAP, la série en rend 3974 depuis la migration `0104`
 
+**CLOSE le 2026-10-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 *Relevé le 2026-10-25 par la session planifiée de `CRM-084` (décision 692), en rejouant `scripts/verify-harness.sh
 --rapide` après avoir révisé son compteur d'interface.* **Constat** : « npm run test:sql vert mais 94 fichiers / 3974
 assertions au lieu de 94 / 3944 ». Les trente assertions de `supabase/tests/0094` (`CRM-013`, décision 687) n'ont pas
@@ -8124,6 +8493,8 @@ pgTAP elle-même est verte. Étranger à `CRM-084`, qui ne touche aucune suite S
 les révisions précédentes. **Statut : CLOSE le 2026-10-25** (décision 699) : compteur porté à 3974, motif écrit en place.
 
 ### INC-304 — Douze harnais rejouent une migration isolée sur une base à jour sans reconstruire, et nul ne mesure ce qu'ils laissent
+
+**CLOSE le 2026-11-01** — `CRM-111` T1 ter : la garde d'empreinte est posée dans les dix harnais et dans `verify-droits-fins.sh`, trois résidus corrigés.
 
 *Relevé le 2026-10-25 par la session planifiée de `CRM-111` T1 bis ouverte à 03:11:42 UTC (décision 694), en rejouant
 `verify-droits-fins.sh`.* **Constat** : INC-302 (`verify-workflows.sh`) n'est pas un cas isolé dans sa forme — un
@@ -8157,6 +8528,8 @@ bloc de fonction visé.*
 
 ### INC-305 — `corbeille.spec.ts:609` (le geste au clavier seul) perd le focus une fois sur trois, en fichier complet seulement
 
+**CLOSE le 2026-11-28.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 *Relevé le 2026-10-25 par la session planifiée de `CRM-001` tranche INC-299 (décision 700), étranger à elle.*
 **Mesuré** : `toBeFocused()` échoue sur le scénario « le geste se fait AU CLAVIER SEUL, de la commande au bloc de
 succès ». Fichier complet : rouge 2 fois sur 3 avec le changement de la tranche, **rouge 1 fois sur 3 sur sa ligne de
@@ -8172,6 +8545,8 @@ une temporisation. **Statut : ouverte.**
 **Close le 2026-11-28 (décision 1015, session 7a).** Non reproduite au rejeu fichier par fichier du 2026-11-26 (`corbeille.spec.ts` 81/81 en ×3), puis **absente de la campagne complète de la révision `c9f4f073`** (session de livraison, base recréée : ui 1391/1394, dont les trois rouges — `couts-budget`, `couts-track`, `etat-messagerie` — étrangers à cette fiche et verts au rejeu seul ; api 1439/1442 ; mail 57/57). La cause décrite tenait à la charge d'une campagne complète, que cette campagne a exercée sans la revoir. **Si elle reparaît**, la trace rejoint la fiche mère INC-310 sans rouvrir celle-ci. **Statut : close.**
 
 ### INC-306 — `verify-mail-infra.sh` §6 : deux contrôles du journal de `stalwart-init` rendent un faux verdict
+
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 *Relevé le 2026-10-25 par la session interactive de `CRM-115` T2, en rejouant le harnais après la conversion de ses
 appelants.* **Constat 1, déterministe** : « le provisionnement a écrit et relu les réglages… » cherche
@@ -8191,6 +8566,8 @@ les trois contrôles du journal d'initialisation rejoués dix fois de suite sur 
 
 ### INC-307 — `verify-mcp.sh` construit l'image `crm-mcp:dev` sans le paquet CA, et échoue derrière le proxy TLS
 
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 *Relevé le même jour, même session.* **Constat** : la section des unitaires lance
 `docker build -q --target dev -t crm-mcp:dev mcp`, sortie jetée. Sans le secret `pip_ca`, que `runDev.sh` fournit à la
 construction des images de la pile, `pip install` échoue derrière le proxy interposé ; l'image manque, et les
@@ -8205,6 +8582,8 @@ manquée. **Statut : ouverte.**
 
 ### INC-308 — Après un recyclage de la VM, le premier `./runDev.sh` échoue sur une pile revenue à moitié
 
+**CLOSE le 2026-11-28** — cause supprimée par la décision 1011 (INC-375) : en développement aucun service ne redémarre de lui-même, donc plus de pile « revenue à moitié » après un recyclage de la machine.
+
 *Relevé le même jour, même session, VM recyclée deux fois (09:58 et 10:21 UTC), système de fichiers conservé.*
 **Constat** : au redémarrage du démon, les conteneurs à politique de redémarrage repartent seuls, mais pas `db`
 (politique `no`, sortie 255). `storage` boucle alors sur `getaddrinfo ENOTFOUND db` ; `./runDev.sh` relance `db`,
@@ -8217,6 +8596,8 @@ enchaînés échouent (`functions`, puis `storage`, « is unhealthy ») ; le tro
 services sains.
 
 ### INC-309 — série complète des `verify-*.sh` du 2026-10-25 : vingt anomalies étrangères à `CRM-111` T1 bis, classées
+
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 *Relevé le 2026-10-25 par la session planifiée de `CRM-111` T1 bis, en exécutant la série complète des 84 harnais
 (`--rapide` quand ils l'acceptent), seuls sur la pile.* **Bilan** : 62 verts, 22 rouges. Aucun rouge n'est imputable
@@ -8265,6 +8646,8 @@ motif en place et rejouée :
 
 ### INC-310 — Seize scénarios d'interface rougissent sous la charge d'une campagne complète, et passent seuls des deux côtés de `CRM-115` T2
 
+**EN ATTENTE DU RESPONSABLE (état établi le 2026-11-28)** — intermittents d'interface : neuf fiches closes sur la campagne de `c9f4f073` (décision 1015), trois corrigées ; reste la cause de transport d'INC-311 — en attente de la livraison d'INC-311 a et de l'accord du responsable pour le signalement en amont.
+
 *Relevé le 2026-10-25 par la session de `CRM-115` T2, sur les trois campagnes d'interface complètes du jour qui suivent la
 tranche (dans `verify-harness.sh`, dans `verify-webapp.sh`, puis la campagne de fin : 918, 926 et 927 passés ; 5, 5 et
 6 échecs, **jamais les mêmes**).* Les seize scénarios : `administration-workflows.spec.ts:2199`, `board.spec.ts:549` et
@@ -8283,6 +8666,8 @@ asserte (focus, transition, réponse), jamais par une temporisation. **Statut : 
 **Mise à jour du 2026-11-26 (tri du lot des intermittents d'interface, session 7a)** — **Mère du lot, rejouée par ses fiches.** Ce que le rejeu fichier par fichier ferme ou écarte : INC-284, INC-287 et INC-237 corrigées (voir leurs fiches) ; INC-219, INC-224, INC-225, INC-227, INC-232, INC-235, INC-236, INC-300 et INC-305 **non reproduites** (leur cause est la charge de la campagne complète). **Cause nouvelle mesurée** : des 503 de transport sur `session/prolonger` (INC-311), deux en quelques centaines de scénarios, qui font rougir n'importe quel scénario que traverse la prolongation de session. **Mise à jour du 2026-11-28** : neuf des treize fiches sont closes sur la campagne complète de `c9f4f073` (décision 1015) ; INC-284, INC-287 et INC-237 sont corrigées. Reste la cause de transport d'INC-311, en diagnostic. **Statut : ouverte** jusqu'à l'arbitrage d'INC-311.
 
 ### INC-311 — L'ouverture d'une session échoue par intermittence (`service_indisponible`), et la cause n'est pas journalisée
+
+**EN ATTENTE DU RESPONSABLE (état établi le 2026-11-28)** — transport Kong → fonctions : diagnostic rendu (décision 1017), filet livré en développement (INC-311 a, `e897e5b3`), règle de triage écrite (`docs/SPEC-test-harness.md` §3.22) ; reste la livraison et le signalement en amont, qui attend l'accord du responsable.
 
 *Relevé le 2026-10-26 par la session de `CRM-072`, sur le signalement de la session de `CRM-111`.* **Constat**, dans les
 journaux de Kong et de la fonction `session` :
@@ -8328,6 +8713,8 @@ reproduire. Sans ce code, toute correction serait une conjecture (`CLAUDE.md` §
 
 ### INC-312 — Juste après une reconstruction, le seed meurt sur l'envoi de démonstration : le worker trouve le stockage injoignable
 
+**OUVERTE (état établi le 2026-11-28)** — harnais/seed : le seed meurt sur l'envoi de démonstration juste après une reconstruction (stockage encore injoignable) ; correction écrite (attente du stockage, scénario déterministe rouge avant / vert après) dans le Lot G. Porteuse : session harnais (dd), Lot G (`docs/SPEC-test-harness.md` §3.20).
+
 *Relevé le 2026-10-26 par la session de `CRM-111` (T2.3.3), en rejouant les harnais qui reconstruisent la base.*
 **Constat** : `reconstruire_base_dev` a échoué **trois fois de suite** sur la même ligne de `supabase/seed/apply-seed.sh`
 (section de l'envoi de démonstration, `CRM-058`) — « le worker n'a pas soumis l'envoi de démonstration :
@@ -8355,6 +8742,8 @@ reprogrammation, borné ; dans les deux cas, journaliser le code PostgREST dans 
 
 ### INC-313 — le disque « Gris » du choix de couleur des objectifs emploie `--color-border`, invisible sur une surface blanche
 
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 *Relevé le 2026-10-26 par `CRM-116`, à la relecture intégrale de `docs/DESIGN_SYSTEM.md`.* Le choix de couleur de la fiche
 d'un bloc d'objectif (§5.29, `webapp/src/app/Objectifs.tsx`, table `LISERES`) dessine le disque de `neutral` en
 `bg-border`. Le §5.2 bis a mesuré ce jeton **invisible** sur la surface blanche d'une carte, et a fixé pour un liseré
@@ -8373,6 +8762,8 @@ de board. À arbitrer par le responsable.
 
 ### INC-314 — le contrôle des classes ignore les gabarits interpolés : une classe absente du CSS y passe inaperçue
 
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 *Mesuré le 2026-10-26 par `CRM-116`.* La pastille de l'onglet d'un channel portait `mr-1.5` dans un gabarit interpolé
 (`` `mr-1.5 size-2 … ${classesPastille(…)}` ``). L'échelle d'espacement est close (`docs/DESIGN_SYSTEM.md` §3, §5.29,
 INC-158) : la classe n'était **pas engendrée**, et la pastille se collait au nom. `node scripts/lib/classes-css.mjs`
@@ -8388,6 +8779,8 @@ responsable.
 **Corrigée le 2026-11-25** (lot A du tri, session 30). `scripts/lib/classes-css.mjs` lit l'expression `className` jusqu'à son accolade appariée et chaque morceau littéral d'un gabarit, chaînes des interpolations comprises ; `scripts/lib/classes-css.test.ts`. Il a révélé trois classes jamais engendrées (`pl-5`, `mt-0.5`, `w-32`), remplacées par `pl-6`, `mt-[2px]` et `w-[128px]`. Vitest `scripts/lib/classes-css.test.ts` 4/8 rouges avant (gabarits à interpolation, comparaisons), 8/8 verts après ; le contrôle rejoué sur un build neuf (521 classes) : aucune classe manquante ; E2E `deplacement-track` et `reglages-sequences-relance` 18/18 ; unitaires 6382/6382 ; typecheck propre ; captures observées (`CRM-162/deplacement-refus-1440`, `CRM-063/sequences-fiche-1440`). Contrat §2.82.
 
 ### INC-315 — « Le rattachement donne son responsable comme expéditeur par défaut » : aucune forme n'est arrêtée
+
+**CLOSE le 2026-11-02.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 *Relevé le 2026-10-26 par la session de `CRM-111` (T2.3.5), en remplaçant la signature d'`armer_sequence_relance`.*
 **Règle écrite** : `docs/SPEC-rattachements.md` §7 et la décision 657 (arbitrage 2) — une cadence s'inscrit à un
@@ -8406,6 +8799,8 @@ INC-335 T2 (`identiteArmementAPreselectionner`, `webapp/src/lib/envoi.test.ts`, 
 verts dans les campagnes de `CRM-111` T7 et T8) ; constatée le 2026-11-03.
 
 ### INC-316 — La purge de la corbeille rencontre un budget « indestructible » partagé avec un autre track
+
+**CLOSE le 2026-10-26.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 *Relevé le 2026-10-26 par la session de `CRM-077` (dixième tranche), en prouvant `app.purge_trash()` sur une base réelle.*
 **Règle écrite** : `docs/SPEC-corbeille.md` §8.3 — un track resté plus de 30 jours en corbeille est effacé avec ce qu'il
@@ -8431,6 +8826,8 @@ réaffecter chaque dépense à un budget ouvert de la même devise ; le point (d
 
 ### INC-317 — « Le bucket des pièces jointes n'est pas listable » : une preuve que `CRM-057` a rendue fausse
 
+**CLOSE le 2026-10-26.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 *Relevé le 2026-10-26 par la session de `CRM-077`, après des campagnes où `e2e/api/ingestion.spec.ts:91` restait rouge et
 était chaque fois noté « antérieur ».* **Règle écrite** : `docs/SPEC-mail-subsystem.md` §15.5 (`CRM-054`) — « Le bucket
 est PRIVÉ, et aucune politique ne l'ouvre à `authenticated` », et la preuve qui l'affirme : ni l'anonyme ni
@@ -8447,6 +8844,8 @@ résolue.**
 
 
 ### INC-318 — Onze migrations portent leur propre `commit`, qui ferme la transaction du runner avant l'inscription au registre
+
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 *Relevé le 2026-10-26 par `CRM-117` (décision 751), en appliquant une migration en développement.* **Constat** : le
 runner applique chaque fichier **et** son inscription au registre dans une seule transaction (`psql
@@ -8470,6 +8869,8 @@ un `commit;` de premier niveau, avec une liste d'exceptions pour les onze déjà
 
 ### INC-319 — `test_integration_oauth.py` dépend de l'ordre : joué après la messagerie, il voit encore ses outils
 
+**CLOSE le 2026-10-31.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 *Constaté le 2026-10-27 par `CRM-119` T3, en jouant l'intégration du connecteur dans l'ordre alphabétique des fichiers.*
 `tests/test_integration_messagerie.py` puis `tests/test_integration_oauth.py` : `test_un_droit_suffit_pour_entrer_dans_la_matrice_et_la_rls`
 échoue, la liste des outils de Farida portant en trop `crm_card_mail_list`, `crm_mail_get` et `crm_mail_send`. Reproduit
@@ -8490,6 +8891,8 @@ alphabétique, 76/76.
 
 ### INC-320 — `plateforme-mcp.spec.ts` lit le refus du seed sur la première page du journal, qu'une campagne d'intégration remplit
 
+**OUVERTE (état établi le 2026-11-28)** — preuve : `e2e/ui/plateforme-mcp.spec.ts` lit le refus du seed sur la première page du journal, qu'une campagne d'intégration remplit ; le produit se conduit comme spécifié. Porteuse : session harnais (dd), `CRM-103`. Prochaine étape : filtrer par compte (`p_sub`) ou lire le journal propre à la fiche de Driss.
+
 *Constaté le 2026-10-27 par `CRM-118` T2.b, en rejouant `e2e/ui/plateforme-mcp.spec.ts` après plusieurs campagnes
 `scripts/verify-mcp.sh` et intégrations du connecteur sur la même pile.* Le scénario « le journal des appels filtré par
 issue » attend une ligne `crm_profitability_report` / Driss Lemoine parmi les appels « Refusé par le CRM ». Il échoue :
@@ -8503,6 +8906,8 @@ filtrer aussi par compte (le filtre existe dans la RPC, `p_sub`) ou lire le jour
 reseeder avant la preuve.
 
 ### INC-321 — Le digest quotidien est ingéré par la synchronisation de la boîte de son destinataire
+
+**CLOSE le 2026-10-31.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 *Constaté le 2026-10-31 par la campagne de clôture de `CRM-071`.* Le digest de Driss (`CRM-069` T4, abonné par le seed,
 `docs/SPEC-seed.md` §31) est mis en file par la tâche horaire, envoyé par l'identité système (`systeme@crm.p2enjoy.test`)
@@ -8526,6 +8931,8 @@ unitaires `mail-sync` 265, E2E `e2e/mail/digest.spec.ts` vert, `recherche.spec.t
 
 ### INC-322 — Deux preuves d'API archivent le workflow par défaut du seed, que la garde de `CRM-118` T1.b refuse d'archiver
 
+**CLOSE le 2026-10-31.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 *Constaté le 2026-10-31 par la campagne de clôture de `CRM-071`.* `e2e/api/copie-workflow.spec.ts:416` (ligne h) et
 `e2e/api/restauration-version-workflow.spec.ts:765` (ligne q) archivent « Cycle commercial standard »
 (`5eed…0051`) par un `PATCH archived_at` du jeton administrateur, et attendent `204`. La base rend `400` : ce workflow est
@@ -8547,6 +8954,8 @@ objet.
 
 
 ### INC-323 — Le journal d'audit affiche l'import de contacts sans geste ni détail
+
+**CLOSE le 2026-10-31.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 *Constaté le 2026-10-31 par `CRM-117` T4.4, en photographiant le journal sur la base fraîchement reconstruite.* L'import
 de contacts que le seed joue (Driss Lemoine, `audit_log` : famille `import`, action `imported`, entité `contact`, détail
@@ -8573,6 +8982,8 @@ preuve neuve sur l'import du seed, capture observée. L'image du chapitre 22 du 
 
 ### INC-324 — La preuve OAuth du connecteur dépend de l'ordre des fichiers de la suite d'intégration
 
+**CLOSE le 2026-10-31.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 *Doublon d'INC-319, reconnu le 2026-10-31 en relisant la file : le défaut y était consigné depuis le 2026-10-27, avec la même
 cause et la même issue. Les deux entrées disent la même correction ; INC-319 en est la référence.*
 
@@ -8591,6 +9002,8 @@ avant d'être affirmée. Connecteur MCP : la preuve est la sienne ; aucun outil 
 
 ### INC-325 — La visionneuse de `CRM-074` : « fenêtre modale » dans la spécification, « aucune modale » au design system
 
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 *Constaté le 2026-10-31 par `CRM-074` T3, à la relecture intégrale de `docs/DESIGN_SYSTEM.md` avant le code.*
 `docs/SPEC-pieces-jointes.md` §5.2, validée par la décision 789, décrivait « une fenêtre modale large » ; le design system
 refuse toute modale dans le produit (§5.10, §5.13, §5.23, §5.43, §5.46 et suivants). **Arbitré par le responsable** le même
@@ -8601,6 +9014,8 @@ Connecteur MCP : sans objet.
 
 
 ### INC-326 — Une pièce reçue garde `mail_attachments.card_id` nul quand son message est classé par la règle 1
+
+**EN ATTENTE DU RESPONSABLE (état établi le 2026-11-28)** — mail : migration `0142` (le classement automatique écrit `mail_attachments.card_id`), pgTAP `0132` rouge puis 7/7, `ingestion.spec.ts` ; tranche `[P]` — en attente du constat du responsable en production.
 
 *Constaté le 2026-10-31 par `CRM-074` T3, sur le seed.* Le courrier « Dossier de consultation — monitoring Vertuo », classé
 dans son affaire par la règle 1 à la relève, porte `mail_messages.card_id` renseigné ; ses cinq pièces gardent
@@ -8629,6 +9044,8 @@ réellement relevée sur un courrier classé par la règle 1 porte son affaire),
 
 ### INC-327 — `scripts/manuel/publier.sh --spark` ne s'exécute pas dans la cellule : il exige `jq` et ne fusionne pas les fichiers injectés
 
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 *Constaté le 2026-11-01, à la fenêtre de la décision 792 (`CRM-117` T6).* Joué dans la cellule après la livraison, le
 script refuse avant toute écriture : « jq est introuvable ». La cellule n'a ni Node ni `jq`, et ses scripts n'emploient
 que `sh`, `python3` et `openssl` (`docs/SPEC-deploiement-spark.md`, contrainte S5). Derrière ce refus, un second défaut :
@@ -8650,6 +9067,8 @@ attendu passe de 514 à 518** : `CRM-074` T3 a ajouté quatre images au chapitre
 
 ### INC-328 — La dégradation « SITE_URL retirée du connecteur » de `verify-spark.sh` ne retirait plus rien au connecteur
 
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 *Constaté le 2026-11-01, en rejouant `scripts/verify-spark.sh` pour INC-327.* Le contrôle retirait la **première**
 ligne `SITE_URL: ${SITE_URL}` de `docker-compose.yml`. Depuis `CRM-069` T4 (`ea8872c5`), `mail-sync` reçoit aussi
 `SITE_URL`, et son bloc précède celui de `mcp`. La dégradation amputait donc `mail-sync`, laissait le connecteur intact,
@@ -8660,6 +9079,8 @@ objet.
 **Clôture constatée le 2026-11-25** (tri des fiches 211 à 362 par la session 30, à la demande de la session de livraison). Corrigé le 2026-11-01, comme la fiche le dit ; `scripts/verify-spark.sh` rendu 141 vérifications, aucune anomalie, le 2026-11-25.
 
 ### INC-329 — L'image MinIO de Chainguard ne s'extrait pas dans la cellule : un fichier à l'UID 65532, hors de la plage du démon rootless
+
+**EN ATTENTE DU RESPONSABLE (état établi le 2026-11-28)** — cellule : image MinIO dérivée (décision 794), construite et prouvée en développement, `[P]` — en attente du constat du responsable à la prochaine livraison de la cellule.
 
 *Constaté le 2026-11-01, en appliquant le §2.18 du contrat de déploiement (décision 793).* `./runProd.sh --spark` échoue au
 tirage de `cgr.dev/chainguard/minio@sha256:7329…` : « failed to Lchown …/home/nonroot for UID 65532, GID 65532: invalid
@@ -8687,6 +9108,8 @@ configuration de la source ; `minio` et `mc` répondent ; le serveur démarre en
 deux fois ; la livraison simulée compare aussi cette image à celle de la cellule.
 
 ### INC-330 — Le manifeste des images du manuel recopie le secret de signature d'un webhook de développement
+
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 **Arbitrée le 2026-11-25 (décision 992)** : faux positif : le responsable ferme lui-même les deux alertes GitHub ; aucune réécriture de l'historique ; le manifeste ne recopie plus le secret ; écarté : réécrire l'historique.
 
@@ -8723,6 +9146,8 @@ Connecteur MCP : sans objet.
 **Arbitrée (décision 992), côté dépôt close le 2026-11-25** (tri de la session 30) : le manifeste des images ne porte plus aucune valeur `whsec_…` (`docs/manuel/images/manifeste.json`, 0 occurrence) et le contrôle 5 de `scripts/verify-manual.sh` le garde. **Reste, et c'est un geste du responsable seul** : fermer les deux alertes du secret scanning de GitHub en « faux positif » ; l'historique n'est pas réécrit.
 
 ### INC-331 — Trois scénarios d'interface supposent un état de base que le rejeu du seed et les campagnes déplacent
+
+**CLOSE le 2026-11-28** — les trois scénarios (`journal-audit`, `webhooks`, `commentaires-gestes`) ont rendu vert à la campagne complète de `c9f4f073` (décision 1015) ; la correction de preuve de `publierDepuisLEcran` attend l'état par sondage.
 
 *Constaté le 2026-11-01 par la campagne d'interface complète de `CRM-122` T2 (1033/1037), puis en rejouant seuls les
 quatre échecs : trois échouent encore, le quatrième (`activites.spec.ts:283`, palier `sm-390`) passe.* La base de
@@ -8762,6 +9187,8 @@ scénarios les effacent). La trace de l'échec a été écrasée depuis. **Corre
 
 ### INC-332 — À 390 px, l'icône « Aide » faisait passer la cloche et l'identité sur une deuxième ligne de commandes
 
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 *Constaté le 2026-11-01 en observant la campagne de renouvellement de `CRM-122` T3 (`docs/captures/CRM-100/nouveau-channel-
 editeur-bandeau-sm-390.jpg`, et 39 captures à 390 px décalées de 44 px).* Sous 1024 px, la décision 641 pose **une seule
 ligne de commandes** (le tiroir, la recherche, la cloche, l'identité), puis le fil en dessous. `CRM-117` a ajouté
@@ -8778,6 +9205,8 @@ correction, vert après ; `fil-ariane`, `identites` et `connexion` 32/32 ; captu
 **Clôture constatée le 2026-11-25** (tri des fiches 211 à 362 par la session 30, à la demande de la session de livraison). En place : `webapp/src/app/Header.tsx` rend le nom de la session en `sr-only` sous `md` ; le palier 390 de `e2e/ui/fil-ariane.spec.ts` l'exige.
 
 ### INC-333 — Dans Firefox, le mois du rapport de temps ne se choisit pas
+
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 *Signalé par le responsable le 2026-11-01 : « impossible de choisir le mois du rapport de temps du personnel ».*
 Le rapport mensuel de l'écran « Temps » (`docs/SPEC-temps.md` §7.3) et le bloc « Coût du personnel » de l'écran de
@@ -8802,6 +9231,8 @@ lointain ne s'atteindrait, et le rechargement le perdait. Les spécifications so
 
 ### INC-334 — Le contrôle des classes prend une chaîne de comparaison pour une classe
 
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 *Constaté le 2026-11-01 pendant INC-333, sans lien avec lui.* `scripts/lib/classes-css.mjs` lit les chaînes d'une
 expression `className`. Dans `webapp/src/app/ReglagesWebhooks.tsx`, `className={message.role === 'alert' ? … : …}`
 lui fait lire `alert` comme une classe, qu'il déclare « absente du CSS produit ». Rejoué sur l'arbre de `HEAD`
@@ -8813,6 +9244,8 @@ l'attribut.
 **Corrigée le 2026-11-25** (lot A du tri, session 30). Une chaîne que `===`, `!==`, `==` ou `!=` touche est un opérande, jamais une classe ; l'opérande de gauche est couvert (`INC-184`). Même lot, mêmes preuves. Contrat §2.82.
 
 ### INC-335 — L'identité « par défaut » n'est lue par aucun envoi, et l'identité de service se mêle à celles de la personne
+
+**CLOSE le 2026-11-02** — corrigée en développement (T1 à T3, migration `0149`) et livrée avec le lot de la décision 812 ; close au constat en production (décision 817).
 
 *Signalé par le responsable le 2026-11-01 : il a pu mettre « par défaut » une adresse système et aussi une adresse
 personnelle, et « quelque chose ne tourne pas rond ».* Mesuré sur le code et sur la base de développement :
@@ -8836,6 +9269,8 @@ développement le 2026-11-02** (T1 à T3, migration `0149`) ; close au constat e
 décision 817).
 
 ### INC-336 — Des captures versionnées ne montrent plus leur sujet, ou saisissent un état transitoire
+
+**CLOSE le 2026-11-02.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 *Constaté le 2026-11-01 en observant le premier renouvellement de `CRM-122` T3 (les 202 captures changées à 390 et 900 px,
 observées une à une).* Les scénarios capturent la fenêtre sans amener le sujet dans le cadre. Depuis, la fiche d'une
@@ -8892,6 +9327,8 @@ désormais leur sujet ou l'état qu'elles nomment. La question du fil non collan
 
 ### INC-337 — À 390 et 900 px, plusieurs pages se capturent décalées vers la gauche, leur texte coupé au bord
 
+**CLOSE le 2026-11-03.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 *Constaté le 2026-11-01 par la même observation, identique dans les versions committées, donc antérieur.* Sur la fiche
 d'un contact (« onction », « irecteur achats »), l'inbox, le catalogue de nœuds, les modèles d'emails, la corbeille et le
 tableau des coûts, le contenu commence quelques pixels hors de la fenêtre. La même page n'est pas coupée dans une autre
@@ -8926,6 +9363,8 @@ sur « Détacher », au bout de la ligne (`docs/DESIGN_SYSTEM.md` §12.6) : ce n
 
 ### INC-338 — La cible 3/6 de `CRM-013` attend `api_tokens.token_hash` de `CRM-073`, qui a livré des webhooks sans jeton d'API
 
+**OUVERTE (état établi le 2026-11-28)** — harnais : la cible 3/6 est abandonnée avec les jetons d'API (arbitrage du responsable) ; `0015_colonnes_protegees.test.sql` et `verify-colonnes-protegees.sh` révisés, restent à rejouer sur la pile — pgTAP rejoué vert aux campagnes, reste le rejeu entier du harnais (INC-370, INC-371). Porteuse : session harnais (dd).
+
 *Constaté le 2026-11-01 en relisant les entrées ouvertes de `CRM-013`.* La garde des colonnes protégées compte six cibles.
 La cible 3/6 est figée par `supabase/tests/0015_colonnes_protegees.test.sql` (`hasnt_table('public', 'api_tokens', …
 attend CRM-073)`) et par `scripts/verify-colonnes-protegees.sh`. Or `CRM-073` est devenue « Webhooks sortants signés »,
@@ -8945,6 +9384,8 @@ API en faveur du MCP ? ») : les jetons d'API sont abandonnés, et la cible 3/6 
 d'`api_tokens` est le témoin de la décision. Les deux restent à rejouer sur la pile.
 
 ### INC-339 — Les sous-harnais de `verify-droits-fins.sh` rendent des rouges antérieurs, que la sortie jetée cachait
+
+**OUVERTE (état établi le 2026-11-28)** — harnais : sous-harnais de `verify-droits-fins.sh` — Lot G, point (3) fait le 2026-11-28 ; restent (1) et (2), (4) (INC-374, en attente de décision), (5) et INC-376. Porteuse : session harnais (dd), Lot G.
 
 *Relevé le 2026-11-01 par la session de `CRM-111` T1 ter.4, à la première course où `verify-droits-fins.sh` garde la
 sortie de ses onze sous-harnais.* **Constats**, tous antérieurs à T1 ter et étrangers à lui :
@@ -9025,6 +9466,8 @@ favorable le 2026-11-04** (décision 835) : close.
 
 ### INC-342 — cinq preuves dépendent de l'état accumulé de la base de développement partagée
 
+**OUVERTE (état établi le 2026-11-28)** — preuves : les cinq preuves de la fiche sont vertes ; restent hors des cinq `connecteur-organisations.spec.ts:70` (ordre des preuves de connecteur) et « Ma journée » après minuit, relevés le 2026-11-04. Porteuse : session harnais (dd). Prochaine étape : rendre ces deux preuves indépendantes de l'ordre et de l'heure.
+
 *Relevé le 2026-11-03 par la session de `CRM-111` T8 (campagnes E2E complètes avant et après le seed du §36).* Ces
 preuves comptent ou positionnent des lignes que les campagnes successives accumulent sans les retirer, et ne sont vertes
 que sur une base fraîchement reconstruite :
@@ -9074,6 +9517,8 @@ de connecteur (`connecteur-organisations.spec.ts:70`) et « Ma journée » aprè
 
 ### INC-343 — la veille de `mail-sync` écrit `panne` et `account_id`, que le formateur du journal écarte
 
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 *Relevé le 2026-11-03 pendant la livraison des migrations 150 à 160 ; ouverte : comportement inchangé.*
 
 **Le constat.** `mail-sync/src/mail_sync/veille.py` journalise un échec de relève par
@@ -9094,6 +9539,8 @@ reconstruire l'image `mail-sync`.
 **Clôture constatée le 2026-11-25** (tri des fiches 211 à 362 par la session 30, à la demande de la session de livraison). Corrigée : `account_id` et `panne` figurent dans `SAFE_FIELDS` (`mail-sync/src/mail_sync/structured_logging.py`), avec `mail-sync/tests/test_veille_echecs.py`. L'image `mail-sync` part avec la prochaine livraison qui la reconstruit.
 
 ### INC-344 — `compare_workflow_versions` ignore les champs communs exigés : « différentes », et rien de listé
+
+**CLOSE le 2026-11-03.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 *Relevé le 2026-11-03 par la session 3a en préparant `CRM-112` T2.c.2 ; livré en production avec la migration 157 le même
 jour (décision 827) ; corrigée par la migration `0161` (pgTAP `0150`), **livrée le 2026-11-03 (décision 828) : close** —
@@ -9118,6 +9565,9 @@ to_node_id, common_field_key)` pour la copie ; la liste fermée de la webapp et 
 
 
 ### INC-345 — six harnais de la messagerie et le README supposent un pytest de l'hôte ; une dégradation s'y dit « vue » sans test
+
+**CLOSE le 2026-11-10.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 **Arbitrée le 2026-11-06 (décision 867)** : une unité dédiée, `CRM-132`, rend les six harnais probants sur tout poste.
 **Close le 2026-11-10 avec `CRM-132`** (session 152dd27d, p2enjoy-crm-d9) : les six harnais passent par `scripts/lib/pytest-mail-sync.sh` ;
 une dégradation n'est « vue » que sur le code 1 de pytest, et « NON PROUVÉE » sinon. Preuves : les six harnais rejoués verts, et une
@@ -9146,6 +9596,8 @@ la voie documentée plutôt que le `.venv`.
 
 ### INC-346 — l'accueil d'un espace qui a des channels dit qu'aucun channel n'est disponible
 
+**CLOSE le 2026-11-06.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 *Relevé le 2026-11-05 par la session 152dd27d (p2enjoy-crm-ac) en observant les captures de `CRM-112` T6
 (`docs/captures/CRM-112/recherche-par-champ-xl-1440.jpg`) ; cause localisée par la session de livraison (p2enjoy-crm-54).
 **Ouverte** : la correction est une décision du responsable, et le comportement reste inchangé.*
@@ -9170,6 +9622,9 @@ comble ; ici rien ne manque, et le texte ne mène nulle part. `CLAUDE.md` §18 :
 qui ouvre le premier board lisible ; ou garder l'état vide pour un espace réellement sans channel, et un autre texte sinon.
 
 ### INC-347 — `scripts/verify-scripts.sh` rougit de deux dérives depuis le 2026-10-26 : élévations hors liste et port hors gabarit
+
+**CLOSE le 2026-11-10.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 **Arbitrée le 2026-11-06 (décision 865)** : 0107 et 0127 nommées dans la liste close ; toute nouvelle politique de Storage
 s'écrit sous `postgres` ; le motif corrigé au DAT et au harnais.
 **Close le 2026-11-10** (session 152dd27d, p2enjoy-crm-d9, suite d'INC-347) : `MARQUEURS_ATTENDUS` nomme 0018, 0029, 0074,
@@ -9222,6 +9677,9 @@ et dans le commentaire du harnais, la nouvelle en-tête ne pouvant pas toucher 0
 migrations sous `postgres` (empreintes figées, déjà appliquées en production).
 
 ### INC-348 — hors d'un track, la barre d'onglets dit « Aucun channel » à qui en lit
+
+**CLOSE le 2026-11-07.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 **Arbitrée le 2026-11-06 (décision 866)** : texte neutre quand des channels lisibles existent ; correction portée par `CRM-131`.
 
 *Relevé le 2026-11-06 par la session 4891a451 (p2enjoy-crm-2f) en observant les captures de `CRM-129`
@@ -9375,6 +9833,8 @@ mêmes filtres que l'étape « channel ». L'affichage ne change pour personne.
 
 ### INC-351 — `folder_style` est accepté et stocké, mais aucun code ne le lit
 
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 **Ouverte**, 2026-11-10, session d5b44a2d, en spécifiant `CRM-136`.
 **Le constat.** `mail_inbound_accounts.folder_style` (`folder` | `label`, `0022`) est écrit par
 `upsert_mail_inbound_account`, recopié au journal d'audit (`0115`), et **lu par aucun code** de `mail-sync` ni de la webapp
@@ -9391,6 +9851,9 @@ réglage serait une commande sans effet (`docs/DESIGN_SYSTEM.md` §5.10).
 
 
 ### INC-352 — en production, le board d'un channel chargé tombe en délai dépassé ; sa vue liste s'ouvre
+
+**CLOSE le 2026-11-10.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 **Ouverte le 2026-11-10.** Cause mesurée : non, à faire (décision 886 : en développement, puis en production en lecture
 seule) ; aucune correction décidée. Le channel compte moins de 100 affaires actives (responsable).
 **Mesurée le 2026-11-10 en lecture seule** (session de livraison) : 53 rattachements ; jointure aux affaires 210 ms
@@ -9463,6 +9926,9 @@ channel « Partenariats marques », **53** rattachements actifs). **Le diagnosti
   plongements.
 
 ### INC-353 — l'empreinte du workflow par défaut change à chaque seed : `0037` ne peut pas la figer
+
+**CLOSE le 2026-11-10.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 **Ouverte le 2026-11-10.** Arbitrée le même jour (décision 895) : un identifiant stable pour `siret`, créé sous la clé de
 service ; correction portée par `CRM-112`, tranche INC-353. **Close le 2026-11-10** : le seed crée `siret` sous
 `5eed0000-0000-4000-8000-00000000cf01` ; l'empreinte du workflow par défaut, mesurée égale sur deux bases recréées
@@ -9489,6 +9955,9 @@ dépendent ») ; la décision 51 (un garde-fou se révise sur une valeur mesuré
 un `./resetMe.sh` de la pile partagée, dont la fenêtre appartient à la session de livraison.
 
 ### INC-354 — `reserver_envois` échoue en entier dès qu'une identité a dépassé son quota au moment d'envoyer
+
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 **Ouverte le 2026-11-10.** *Relevée par la session d5b44a2d (p2enjoy-crm-c2), en écrivant la preuve pgTAP de `CRM-144` T1.*
 
 **Le constat, mesuré en développement.** Un envoi `queued` et échu, dont l'identité a dépassé son `daily_quota`, fait
@@ -9535,6 +10004,9 @@ lot, en avance de `CRM-144` (session de livraison). L'incohérence reste ouverte
 **Clôture constatée le 2026-11-25** (tri des fiches 211 à 362 par la session 30, à la demande de la session de livraison). Livrée le 2026-11-11 (`docs/PROD_MIGRATIONS.md` §2.39) : la migration `0176` qualifie la mise à jour du quota (`attempts = o.attempts + 1`).
 
 ### INC-355 — `scripts/verify-mail-inbox.sh` attend une seule politique sur `storage.objects`, la base en porte cinq
+
+**CLOSE le 2026-11-28.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 **Ouverte le 2026-11-11.** *Relevée par la session d5b44a2d (p2enjoy-crm-c2), en rejouant le harnais pour `CRM-140` T3.*
 
 **Le constat, mesuré en développement.** Le contrôle « storage.objects porte EXACTEMENT une politique » échoue : la base
@@ -9553,6 +10025,9 @@ responsable sur l'unité qui la porte.
 **Plan du 2026-11-26 — Lot G, `p2enjoy-crm-dd`.** Les cinq politiques et leur bucket, lus dans les migrations : `mail_attachments_objets_lecture` (`mail-attachments`, 0029), `mail_outbound_attachments_depot`, `_lecture`, `_retrait` (`mail-outbound-attachments`, 0107), `manual_select` (`manual`, 0127). Le contrôle **nomme les cinq** et exige de **chacune** qu'elle cite son bucket dans son prédicat (`qual` ou `with_check`) : une sixième politique, ou une politique sans bucket, le fait échouer ; la garde de §18.5 reste entière. **Preuve** : le contrôle rouge sur une politique large ajoutée à la main (dégradation depuis la base, §3.7), vert sur la base. **CLOSE le 2026-11-28** : `scripts/verify-mail-inbox.sh` nomme les cinq politiques et exige de chacune son bucket ; rejoué sous verrou (`dd-355`) — l'**ancien** harnais ROUGE sur ce seul contrôle (48 contrôles, 1 en échec), le **nouveau** **49 contrôles, aucune anomalie**, dont deux dégradations depuis la base (une politique large, une politique sans bucket : toutes deux nommées, transaction annulée) ; la base garde ses cinq politiques.
 
 ### INC-356 — en production, `crm_card_list` et `crm_card_mine` tombaient en délai dépassé
+
+**CLOSE le 2026-11-17.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 **Ouverte et close le 2026-11-17, sur la mesure.** *Relevée par la session de livraison (bb) dans le journal MCP de
 production, en lecture seule ; consignée par la session 152dd27d (p2enjoy-crm-45), décision 933.*
 
@@ -9565,6 +10040,9 @@ production, en lecture seule ; consignée par la session 152dd27d (p2enjoy-crm-4
 comme le board. **Close** par la mesure : aucun code.
 
 ### INC-357 — `crm_card_move` journalise « erreur » quand l'assistant nomme une étape inconnue
+
+**EN ATTENTE DU RESPONSABLE (état établi le 2026-11-28)** — connecteur : `crm_card_move` journalise `refus_crm` pour une étape inconnue ; corrigée en développement le 2026-11-17 (`CRM-150` T1, rouge avant), livrée ; à fermer au constat du responsable en production (contrat §2.50).
+
 **Ouverte le 2026-11-17.** *Relevée par la session de livraison (bb) dans le journal MCP de production ; reproduite par la
 session 152dd27d (p2enjoy-crm-45), décision 933.*
 
@@ -9581,6 +10059,9 @@ l'affaire rend `erreur` ; tous les refus de la base rendent `refus_crm`.
 constat en production (contrat §2.50).
 
 ### INC-358 — le seed s'arrête au §45 sur une base remise à zéro : il lit une affaire que le §36 ne crée que plus loin
+
+**CLOSE le 2026-11-17** — le bloc §45 du seed est déplacé après le §36 ; `resetMe` échoue avant, réussit après ; rejeu convergent.
+
 **Ouverte le 2026-11-17.** *Relevée par la session d5b44a2d (p2enjoy-crm-f8) au `resetMe` demandé par la session de
 livraison (bb) ; correction confiée par elle.*
 
@@ -9597,6 +10078,9 @@ avant le §25 ; il reste avant le §46, qui doit trouver tous les mails (`docs/S
 `resetMe` qui échoue avant et réussit après, puis un rejeu convergent. Seed seul : rien en production. **Close.**
 
 ### INC-359 — le rejeu du seed s'arrête : la garde des non-classés non lus compte l'invitation HTML du §44
+
+**CLOSE le 2026-11-17** — la garde compte les deux messages qu'elle remet non lus ; `resetMe` vert puis deux rejeux verts, rouges avant.
+
 **Ouverte le 2026-11-17.** *Relevée par la session d5b44a2d (p2enjoy-crm-f8) en prouvant INC-358 ; correction arbitrée par
 la session de livraison (bb).*
 
@@ -9615,6 +10099,9 @@ l'ordre des sections, et ne relâche rien. Prouvée par un `resetMe` vert puis d
 rien en production. **Close.**
 
 ### INC-360 — SPEC-seed dit les boîtes du seed « pending », la relève réelle les rend `ok` depuis la 0170
+
+**CLOSE le 2026-11-18.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 **Ouverte le 2026-11-17, fermée le 2026-11-18.** *Relevée par la session d5b44a2d (p2enjoy-crm-f8) en rejouant le
 chapitre 11 du manuel sur une base remise à zéro (contrôle §11.4 de `scripts/verify-manual.sh` : « Non testée » citée sans
 image). Confiée à la même session par la session de livraison (bb).*
@@ -9647,6 +10134,8 @@ Done de `CRM-052`) n'est pas réécrit, car il date l'état d'alors.
 
 ### INC-361 — le résumé quotidien ne compte que les mentions d'une affaire ; celles d'une organisation lui échappent
 
+**EN ATTENTE DU RESPONSABLE (état établi le 2026-11-28)** — résumé quotidien : le résumé cite les mentions non lues du fil d'une organisation (arbitré le 2026-11-25, décision 992) ; Lot F livré, migration `0206` en production le 2026-11-26 — en attente du constat du responsable.
+
 **Arbitrée le 2026-11-25 (décision 992)** : oui : le résumé quotidien cite aussi les mentions non lues du fil d'une organisation, avec un lien vers sa fiche (une tranche de CRM-153) ; écarté : documenter seulement. Connecteur MCP — question 1 : non ; question 2 : sans objet.
 **Ouverte le 2026-11-18.** *Relevée par la session 4891a451 (p2enjoy-crm-ed) en écrivant la migration `0188` (`CRM-153`
 T1).*
@@ -9664,6 +10153,8 @@ organisation, avec un lien vers sa fiche ? Si oui, une tranche de `CRM-153`, ou 
 résumé et ses preuves.
 
 ### INC-362 — la cellule « Nom » de la liste devait porter deux lignes ; à 17 %, trois catégories en font jusqu'à quatre
+
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 **Arbitrée le 2026-11-25 (décision 992)** : garder le repli de la colonne « Nom » ; écarté : l'élargir (la décision 940 reste).
 **Ouverte le 2026-11-18.** *Relevée par la session 4891a451 (p2enjoy-crm-ed) en regardant les captures de `CRM-153` T4
@@ -9685,6 +10176,9 @@ de la décision 940 ?
 **Clôture constatée le 2026-11-25** (tri de la session 30). Arbitrée (décision 992) : le repli de la colonne « Nom » est gardé, la rangée grandit ; la décision 940 reste. Aucune correction n'est due, l'écart reste nommé au `docs/DESIGN_SYSTEM.md` §5.107.
 
 ### INC-363 — `CRM-160` nomme `cards.owner_id`, une colonne retirée par `CRM-111`
+
+**CLOSE le 2026-11-20.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 **Ouverte et close le 2026-11-20.** *Relevée par la session d5b44a2d (p2enjoy-crm-6e) en lisant le schéma avant la
 spécification de `CRM-160`.*
 
@@ -9696,6 +10190,9 @@ spécification de `CRM-160`.*
 rattachements non archivés**. `docs/SPEC-mail-subsystem.md` §27.7.2 l'écrit, et l'unité est corrigée.
 
 ### INC-364 — le secret du simulateur des pastilles n'est posé qu'au §46 du seed : avant lui, la passe vise le serveur réel
+
+**CLOSE le 2026-11-21.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 **Ouverte et close le 2026-11-21.** *Relevée par la session de livraison (p2enjoy-crm-d5) pendant la campagne du lot `CRM-161` T1 et
 T2 et `CRM-162` ; confiée à la session d5b44a2d (p2enjoy-crm-6e).*
 
@@ -9729,6 +10226,9 @@ en 20 h). Le responsable fait entrer ce correctif dans le même lot ; la session
 `simulee:true`, en quelques dizaines de millisecondes ; aucune `simulee:false`. La clé de `.env` n'a pas été touchée.
 
 ### INC-365 — le bloc « Relance automatique » affirme « aucune relance armée » avant d'avoir lu l'inscription
+
+**CLOSE le 2026-11-24.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 **Ouverte le 2026-11-24.** *Relevée par la session 4891a451 (p2enjoy-crm-7a) en corrigeant la preuve
 `e2e/ui/armement-sequence.spec.ts` « un second armement… est refusé », rouge à la campagne du lot `CRM-164` ; consignée
 à la demande de la session de livraison (p2enjoy-crm-11), sans être codée dans `CRM-161`.*
@@ -9757,6 +10257,8 @@ offert seulement après la lecture), ce qui précise §5.42 — ou garder l'affi
 **Corrigée le 2026-11-24** (session 30) : `BlocSequenceCard` rend un squelette (`SkeletonListe`, trois lignes) tant que l'une des trois lectures est en cours, et ni l'état ni le geste ; une lecture en échec termine le chargement. Vitest `BlocSequenceCard.test.tsx` 5/6 rouges avant (aucun squelette), 6/6 verts après ; E2E `armement-sequence` rouge avant sur l'ancien composant (le squelette introuvable), 9/9 verts après, dont le squelette (lecture retenue) et le parcours au clavier seul ; manuel 14-16 7/7 ; unitaires 6297/6297 ; typecheck propre ; captures observées. Livrée avec la webapp (`docs/PROD_MIGRATIONS.md` §2.78).
 
 ### INC-366 — une reconstruction dont le seed échoue laisse une base migrée mais VIDE, sans le dire ni retenter ; et `verify-rendu-modeles-emails.sh` en déclenche une à chaque passage
+
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 *Relevé le 2026-11-25 par la session `p2enjoy-crm-dd`, en rejouant la régression de `INC-216` T1 ; suite des mesures de `CRM-111` T1 ter (INC-304).*
 **Mesuré** : la base de dev est restée VIDE (0 espace, 0 profil, schéma migré jusqu'à la `0204`) pendant plus de dix minutes, sans reconstruction ni seed en cours
@@ -9789,6 +10291,8 @@ et avec le verrou de campagne libre, pour toutes les sessions. La trace est dans
 
 ### INC-367 — `verify-scripts.sh` est resté bloqué 13 h 24 dans une construction d'image, avec le verrou de campagne : aucun harnais n'a de borne de temps
 
+**CLOSE le 2026-11-25.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 *Relevé le 2026-11-25 par la session de livraison (`p2enjoy-crm-11`) ; lié à INC-186. Repris par la session `p2enjoy-crm-dd` à sa demande.*
 **Mesuré** (journal de campagne de la session de livraison) : `scripts/verify-scripts.sh` est resté **48 245 s** dans un `docker compose … build --no-cache webapp` — la construction AVEC CA, qui suit « build sans cache et sans CA : branche inactive, npm ci réussi » —, sans rendre ni échouer. Il tenait le verrou de campagne (INC-177) : **toutes les sessions ont été gelées** pendant ce temps ; la session de livraison l'a tué (code 143). **Cause du blocage : non établie** (un `npm ci` sur le réseau, ou `docker-buildx`, sans délai) ; la correction n'en dépend pas : un harnais qui peut attendre sans fin est le défaut.
 **Deux défauts, deux corrections** :
@@ -9800,6 +10304,8 @@ et avec le verrou de campagne libre, pour toutes les sessions. La trace est dans
 
 ### INC-368 — `verify-cards.sh` et `verify-colonnes-protegees.sh` rejouent à leur fin les suites ENTIÈRES (`e2e:api`, `e2e:ui`) : 63 et 27 minutes pour une unité qui n'en prouve qu'une poignée
 
+**CLOSE le 2026-11-26.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 *Relevé le 2026-11-25 par la session de livraison (`p2enjoy-crm-11`), campagne du lot 411cfe37 ; instruit par `p2enjoy-crm-dd`. Suite d'INC-246.*
 **Mesuré** (journaux de campagne) : `verify-cards.sh` 63 min et `verify-colonnes-protegees.sh` 27 min, `verify-harness.sh` 78 min ; les trois relancent EN INTERNE `npm run e2e:api` (et `e2e:ui` pour `verify-cards.sh`) sur une base que la campagne a déjà accumulée — d'où des rouges que la base fraîche ne rend pas (INC-246, la cible qui se déplace). Les sections propres de `verify-cards.sh` et de `verify-colonnes-protegees.sh` prouvent l'unité par leurs propres appels d'API ; la suite entière en fin de course est une preuve de non-régression générale, que la campagne principale rejoue déjà une fois.
 **Décision (session de livraison, 2026-11-25).** (a) `verify-harness.sh` n'est PAS borné : il a pour objet la suite entière (ses comptes exacts de scénarios) ; il se joue seul, sur base fraîche, hors de la campagne principale. (b) `verify-cards.sh` et `verify-colonnes-protegees.sh` ne rejouent plus par défaut que les **specs de leur unité**, énumérées en tête de fichier ; les suites entières restent disponibles par `--suites-completes`. La section « Suites » garde `test:sql`, `test:unit`, `typecheck`, `types:check` et `build` (rapides).
@@ -9807,22 +10313,30 @@ et avec le verrou de campagne libre, pour toutes les sessions. La trace est dans
 
 ### INC-369 — `verify-board.sh` rend un rouge « le harnais a laissé le produit dégradé » sans rien en montrer : impossible de distinguer une vraie dégradation d'une modification concurrente de l'arbre
 
+**CLOSE le 2026-11-26.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 *Relevé le 2026-11-26 par la session de livraison (`p2enjoy-crm-11`), campagne du lot 411cfe37 ; instruit par `p2enjoy-crm-dd`.*
 **Mesuré** : sur 73 contrôles, un seul échoue — le rejeu final de `npm run test:unit` (« rouge APRÈS restauration »). Les quatre contrôles « rendu tel qu'à l'entrée » (`board.ts`, `Board.tsx`, `RouteTrack.tsx`, `channels.ts`) sont verts, et `npm run test:unit` rejoué ensuite dans l'arbre : 280 fichiers, 6467 tests, VERT. **Le défaut** : le journal du rejeu final est écrit dans `$TRAVAIL`, supprimé à la sortie, et le harnais n'en affiche rien — un rouge dû à une autre session qui modifie `webapp/src` pendant la campagne (le rejeu lit tout l'arbre), ou à un test sous délai par charge, ne se distingue pas d'une vraie dégradation. **Cause du rouge : non établie** (hypothèse : modification concurrente ; non reproduite).
 **Correction** : sur rouge du rejeu final, le harnais affiche les lignes d'échec, le bilan vitest, la fin du journal et le nombre de fichiers modifiés sous `webapp/src`. **Preuve** : `verify-board.sh` rejoué entier sous verrou (verdict consigné) ; la branche d'échec jouée sur un journal factice. **CLOSE le 2026-11-26** : harnais rejoué entier sous verrou (`dd-board`) — 73 contrôles, aucune anomalie, le rouge n'est PAS reproduit (cause non établie, hypothèse d'une modification concurrente de l'arbre) ; la branche d'échec affiche désormais lignes FAIL, bilan vitest, fin du journal et fichiers modifiés sous `webapp/src`. **Seconde occurrence (2026-11-26, rejeu de `verify-colonnes-protegees.sh`, section Suites)** : `npm run test:unit` rouge pendant le rejeu, vert l'instant d'après à l'arbre courant (281 fichiers, 6472 tests ; 280 avant) — un fichier de test a été ajouté par une autre session en cours de passage ; même mécanisme que la campagne de livraison, cause consignée, non reproduite.
 
 ### INC-370 — `verify-colonnes-protegees.sh` : « après restauration, l'écriture rend encore 401 » après la seconde reconstruction de la section 4
 
+**CLOSE le 2026-11-26.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 *Relevé le 2026-11-26 par la session `p2enjoy-crm-dd`, en rejouant INC-368 sous verrou `dd-368`.*
 **Mesuré** : section 4, après `rejouer_14` (reconstruction du répertoire) la seconde fois, `patch_adresse "$T_ADMIN"` attend 403 et reçoit **401** ; le contrôle précédent (la même écriture après la première reconstruction) rend bien 200/204, et la section 5 emploie un jeton redemandé (`T_ADMIN_INC238`) — ce qui explique qu'elle, elle passe. **Reproduit le 2026-11-26 (second passage, corps consigné)** : `{"code":"PGRST303","message":"JWT expired"}`. **Cause établie** : le jeton INTERNE d'un script vaut **300 s au plus** (`scripts/lib/sso.sh`, `sso_jeton_interne`, CRM-092 : « un script qui dure plus longtemps redemande un jeton ») ; le harnais l'obtient en section 3 et le réutilise après deux reconstructions de plusieurs minutes. La première réutilisation passait parce qu'elle tombait sous 300 s. Ce n'est ni une course ni un défaut du produit : le produit refuse un jeton expiré, comme il le doit. **Correction** : `rejouer_14` redemande les trois jetons après chaque reconstruction ; l'échec affiche désormais le corps de la réponse. **Risque voisin, non mesuré** : tout harnais qui garde un jeton obtenu au début d'un long parcours (les 19 harnais qui appellent `sso_jeton_interne`). **Preuve** : `verify-colonnes-protegees.sh` rejoué entier sous verrou `dd-370b` : **60 contrôles, aucune anomalie** (le 401 avait été reproduit par `dd-370`). **CLOSE le 2026-11-26.**
 
 ### INC-371 — un harnais qui garde un jeton interne (300 s) par-dessus une opération longue s'expose au « JWT expired » : recensement des 19 harnais
+
+**CLOSE le 2026-11-26.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 *Demandé le 2026-11-26 par la session de livraison (`p2enjoy-crm-11`), suite d'INC-370 ; instruit par `p2enjoy-crm-dd`.*
 **Rappel** : le jeton interne d'un script vaut 300 s au plus (`scripts/lib/sso.sh`, CRM-092). **Recensement** (analyse statique : jetons gardés au niveau haut du harnais, opération longue — reconstruction de la base, `e2e`, build, `test:sql` — entre l'obtention et le dernier emploi) sur les **19** harnais qui appellent `sso_jeton_interne` : **`verify-colonnes-protegees.sh`** (corrigé par INC-370), **`verify-workflows.sh`** (jetons ligne 509, reconstruction ligne 684, `T_BIZDEV` réemployé ligne 693 : **exposé, non encore échoué à notre connaissance parce que la mesure n'a pas été faite**) ; les 17 autres n'ont aucune opération longue entre l'obtention et l'emploi. **Limite** : l'analyse ne voit pas une longue suite de petites requêtes ; elle ne mesure pas les durées. **Deuxième limite, relevée le 2026-11-26 (`INC-339` point 3)** : une fonction qui reconstruit, définie avant l'obtention des jetons et appelée après, échappait au contrôle (`verify-copie-workflow.sh`) ; **levée le 2026-11-28 par le Lot G** (le contrôle suit les fonctions qui reconstruisent ; quatre harnais corrigés).
 **Correction** : (a) `verify-workflows.sh` redemande ses jetons après sa reconstruction ; (b) un **contrôle de sources** (`webapp/src/lib/jetons-harnais.test.ts`) refuse tout harnais où un jeton gardé est réemployé après une opération longue sans avoir été redemandé — il aurait attrapé INC-370 ; (c) pas de refonte des 17 autres, sans nécessité mesurée. **Spécification** : `docs/SPEC-test-harness.md` §3.18. **Preuve** : le contrôle de sources rouge avant la correction de `verify-workflows.sh` (il le nomme), vert après ; `verify-workflows.sh` rejoué entier sous verrou. Connecteur MCP : sans objet. **CLOSE le 2026-11-26** : `verify-workflows.sh` rejoué sous verrou `dd-371` (62 min) — sections 1 à 8 vertes sauf un comptage périmé étranger (INC-373), dont « restauration constatée » et « et le refus est de nouveau opposé au business developer » : la section où `T_BIZDEV` était réemployé après la reconstruction rend bien 403, jeton redemandé. **Rejeu arrêté pendant la section 9** (`e2e:ui` entier, ~60 min) pour libérer le verrou à 7a et 30 : ses échecs (`test:unit`, `types:check`, `e2e:api`) sont de l'état de l'arbre au moment du passage, pas d'INC-371 — voir INC-373.
 
 ### INC-372 — la garde `prebuild` d'INC-177 casse tout build hors du poste : `node:24-alpine` n'a pas bash, la livraison s'interrompt
+
+**CLOSE le 2026-11-26.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
 
 *Relevé le 2026-11-26 par la session de livraison (`p2enjoy-crm-11`) : `scripts/spark/livrer.sh --revision 67eb7d6e` échoue au build de la webapp dans la cellule ; production intacte (e550be2d) ; instruit par `p2enjoy-crm-dd`.*
 **Mesuré** (reproduit) : `docker run --rm -v "$PWD":/src:ro -w /src node:24-alpine sh -c 'npm run prebuild'` → « `env: can't execute 'bash': No such file or directory` », code 127. Le script `prebuild` de `package.json` appelle `scripts/lib/campagne.sh garde-build`, dont le shebang est `#!/usr/bin/env bash` ; `livrer.sh` (l.212-213) construit dans `node:24-alpine`, sans bash. **Introduit par** `166c88f5` (INC-177, seconde forme du piège : un build qui écrase le `webapp/dist` servi). **Pourquoi aucun harnais ne l'a vu** : `verify-campagne.sh` prouve la garde sur le poste, avec bash ; aucun ne joue `npm run build` dans l'image de livraison.
@@ -9831,12 +10345,16 @@ et avec le verrou de campagne libre, pour toutes les sessions. La trace est dans
 
 ### INC-373 — `verify-workflows.sh` : un comptage de triggers périmé, et une section « Suites » qui rejoue les suites entières (62 min sous verrou)
 
+**CLOSE le 2026-11-26.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 *Relevé le 2026-11-26 par `p2enjoy-crm-dd`, en rejouant INC-371 ; borner les suites demandé par la session de livraison (`p2enjoy-crm-11`), sur le modèle d'INC-368.*
 **Mesuré** : (a) section 6, « triggers du catalogue : 4, attendu 3 » — `workflow_nodes_catalog_audit` existe (journal d'audit) : le comptage ne dit plus rien de la garde d'archivage qu'il cite ; la ligne suivante, qui NOMME la garde, passe. (b) section 9 : `npm run e2e:api` et `npm run e2e:ui` entiers, plus de 60 minutes sous le verrou de campagne, pendant que 7a et 30 attendent ; les trois échecs vus (`test:unit`, `types:check`, `e2e:api`) viennent de l'arbre d'une autre session au moment du passage (un `docker build` sans borne dans MON message d'échec d'INC-372 — corrigé ; la migration `0207` de 30 appliquée avant la régénération des types), non de l'unité.
 **Troisième écart, mesuré au rejeu `dd-373`** : section 3, « workflows globaux : 2, attendu 1 » — le seed porte DEUX workflows globaux (« Cycle commercial standard », par défaut, et « Cycle commercial — checklists », `…c6801`, non par défaut : `docs/SPEC-seed.md` §28.1) ; le comptage datait d'avant la seconde. **Décision** : (a) le contrôle nomme les quatre triggers au lieu de les compter, et nomme les deux workflows globaux du seed (identifiants `5eed0000-…`, à l'abri des résidus) ; (b) `verify-workflows.sh` ne rejoue que les specs de son unité — API : `e2e/api/workflows.spec.ts` ; interface : `e2e/ui/administration-workflows.spec.ts` — et `--suites-completes` rétablit les suites entières (`docs/SPEC-test-harness.md` §3.17). `test:unit` et `types:check` restent entiers : rapides, mais ils lisent l'arbre de tout le monde (limite, non traitée ici).
 **Preuve** : le contrôle de sources `specs-unite.test.ts` étendu à ce harnais ; `verify-workflows.sh` rejoué entier sous verrou (`dd-373b`) : **53 contrôles, 1 en échec** — `npm run typecheck`, étranger : `webapp/src/lib/database.types.ts` modifié et non committé par la session qui livre la `0207`, contre `database.types.test-d.ts` (ligne 1383) pas encore mis à jour. Tous les contrôles de l'unité sont verts : deux workflows globaux nommés, quatre triggers nommés, restauration et refus après reconstruction, specs de l'unité en API et en interface. **CLOSE le 2026-11-26** pour ce qui relève d'INC-373 ; le rouge `typecheck` est celui de l'arbre d'une autre session.
 
 ### INC-374 — la décision 1009 (7) ne peut pas faire converger le rejeu de la `0106`, de la `0125` et de la `0132` par une migration nouvelle
+
+**EN ATTENTE DU RESPONSABLE (état établi le 2026-11-28)** — harnais/migrations : la décision 1009 (7) ne peut pas faire converger le rejeu de `0106`, `0125` et `0132` par une migration nouvelle ; trois options (A, B, C) dans la fiche — arbitrage du responsable demandé par dd, `INC-339` (4) l'attend.
 
 *Relevée le 2026-11-26 par `p2enjoy-crm-dd` (Lot G), en préparant la spécification de la migration nouvelle d'`INC-339` (4) que la décision 1009 demande. **Aucun code, aucune migration écrite** : la contradiction est consignée et l'arbitrage demandé (`CLAUDE.md` §5, « Traçabilité »).*
 **Ce que la décision demande** : « une migration nouvelle pose ce qui manque à la `0106`, la `0125` et la `0132`, pour que le rejeu converge de nouveau — non l'exemption nommée ».
@@ -9853,12 +10371,16 @@ et avec le verrou de campagne libre, pour toutes les sessions. La trace est dans
 
 ### INC-375 — en développement, la pile se relance d'elle-même au démarrage de la machine, sans sa base, et tourne deux jours dégradée (décision 1011)
 
+**CLOSE le 2026-11-28.** *Marque uniformisée le 2026-11-28 ; la clôture et sa preuve sont consignées plus bas.*
+
 *Relevée le 2026-11-28 par la session de livraison (`p2enjoy-crm-c2`), consigne du responsable ; instruite par `p2enjoy-crm-dd`.*
 **Mesuré** (par la session de livraison, et relu le 2026-11-28 sur la configuration résolue) : au démarrage de la machine (2026-11-26 vers 14:25), Docker a relancé les services de développement qui portent `restart: unless-stopped` — **17 des 21 services** de `docker compose -f docker-compose.yml -f docker-compose.dev.yml config` — alors que `db` est à `restart: "no"`. La pile est revenue **sans base** : `realtime` et `storage` en boucle de redémarrage, `rest` malsain, pendant deux jours. Les quatre services à `"no"` sont `db`, `migrations-runner`, `minio-createbucket` et `stalwart-init`.
 **Décision du responsable** (décision 1011) : **en développement, aucun service ne redémarre de lui-même** ; la pile ne se lève que par `./runDev.sh`. **La production ne change pas** (`docker-compose.prod.yml`, la cellule Spark `docker-compose.spark.yml`) : une reprise après panne d'hôte y reste voulue.
 **Correction** : `docker-compose.dev.yml` pose `restart: "no"` pour **chacun** des 21 services ; `README.md` et `docs/DAT.md` §13 disent qu'**après un redémarrage de la machine, on relance `./runDev.sh`**. **Spécification** : `docs/SPEC-test-harness.md` §3.21. **Preuve** : `scripts/verify-restart.sh`, sans pile — la configuration de développement **résolue** ne porte, pour aucun service, une politique autre que `"no"` ; celles de la production et de la cellule Spark sont **égales à leur carte de référence** ; le contrôle est rouge avant la correction (17 services fautifs) et verte après, et il l'est aussi sur une surcouche mutée (un service oublié). Connecteur MCP : sans objet. **CLOSE le 2026-11-28** : `scripts/verify-restart.sh` — rouge avant (17 services de développement sur 21 à `unless-stopped`, nommés), **7 contrôles, aucune anomalie** après, dans l'arbre ; la production (9 services) et la cellule Spark (12) égales à leur carte ; deux surcouches mutées nommées fautives ; `docker compose config` valide avec le vrai `.env`. **Reste** : la surcouche ne prend effet qu'à la prochaine recréation de la pile (`./runDev.sh`), non rejouée ici (le verrou est celui de la session de livraison).
 
 ### INC-376 — `verify-droits-fins.sh --rapide` ne borne pas ses sous-harnais : `verify-tracks.sh` joue `npm run e2e:ui` EN ENTIER sous le verrou (52 min)
+
+**OUVERTE (état établi le 2026-11-28)** — harnais : `verify-droits-fins.sh --rapide` ne borne pas ses sous-harnais (`verify-tracks.sh` joue `npm run e2e:ui` en entier sous le verrou, 52 min) ; décision : les borner aux specs de leur unité (`--suites-completes` pour l'entier) ; code à faire avec sa spécification (`docs/SPEC-test-harness.md` §3.17). Porteuse : session harnais (dd).
 
 *Relevée le 2026-11-28 par la session de livraison (`p2enjoy-crm-c2`) ; instruite par `p2enjoy-crm-dd`. Suite d'`INC-368` / `INC-373`.*
 **Mesuré** : le rejeu de `verify-droits-fins.sh --rapide` tenait le verrou depuis 52 minutes, pendant qu'une autre session l'attendait depuis plus de deux heures : `--rapide` n'est pas une borne — `verify-droits-fins.sh` appelle ses onze sous-harnais, dont `verify-tracks.sh --rapide`, qui rejoue `npm run e2e:ui` entier. **Décision** (session de livraison) : borner les sous-harnais de `verify-droits-fins.sh` aux specs de leur unité, sur le modèle d'`INC-368` et `INC-373` (`--suites-completes` pour l'entier). **Code : à faire**, avec sa spécification (`docs/SPEC-test-harness.md` §3.17) ; la liste exacte des sous-harnais et de leurs specs se lit dans le script avant d'écrire. **Ouverte.**
