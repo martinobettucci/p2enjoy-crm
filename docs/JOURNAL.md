@@ -42849,3 +42849,7 @@ contrat de déploiement).
 développement résolue (`docker compose … config`) ne porte aucune politique de redémarrage, et que celle de la production est
 inchangée ; README et DAT (§13, commandes de lancement) disent qu'après un redémarrage de la machine, on relance `./runDev.sh`.
 Connecteur MCP : sans objet (outillage de développement).
+
+### décision 1012 — décision 1011 : la fiche, la spécification et la preuve avant le code (`INC-375`)
+
+*2026-11-28, session `p2enjoy-crm-dd`, sur la demande de la session de livraison ; documents seuls (gel de livraison).* **Mesuré** sur la configuration résolue : développement — 21 services, 17 à `unless-stopped` et quatre à `"no"` (`db`, `migrations-runner`, `minio-createbucket`, `stalwart-init`) ; production — neuf services, huit à `always` et `migrations-runner` à `no` ; cellule Spark — douze services, neuf à `always` et trois à `no`. **Décidé** : la surcouche de développement pose `"no"` pour **chaque** service (une liste complète, car un service sans politique prend celle du fichier de base) ; la preuve est un harnais **sans pile** qui lit `docker compose config` et compare la production et la cellule Spark à des cartes de référence nommées ; README et DAT §13 portent la consigne de relance. **Rejeté** : retirer `restart` du fichier de base (la production en dépend) ; un `restart: "no"` global par variable d'environnement (Compose n'en offre pas) ; vérifier le fichier par `grep` (le contrôle porte sur la configuration **résolue**, la seule qui dit ce que Docker fera).

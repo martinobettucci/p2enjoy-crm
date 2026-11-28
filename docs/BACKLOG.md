@@ -21200,3 +21200,10 @@ le simulateur ; seed ; captures observées ; manuel ; contrat. La campagne compl
   *Prise en charge : session interactive 4891a451 (p2enjoy-crm-7a) depuis 2026-11-26 07:14 UTC — état avant : [ ] ; confiée par la session de livraison (11)*
 
 - [ ] **INC-374 — la décision 1009 (7), « une migration nouvelle pose ce qui manque à la `0106`, la `0125` et la `0132` », ne peut pas faire converger leur rejeu** : arbitrage du responsable demandé (fiche `INC-374`) ; aucun code avant.
+
+## Correctif — INC-375 (2026-11-28, décision 1011, consigne du responsable)
+
+*La pile de développement ne redémarre plus d'elle-même au démarrage de la machine. Spécification : `docs/SPEC-test-harness.md` §3.21 ; fiche INC-375. Connecteur MCP : sans objet.*
+*Prise en charge : p2enjoy-crm-dd (session interactive 152dd27d) depuis 2026-11-28 18:55 UTC — état avant : [ ] ; documents d'abord (gel de livraison), le code dès l'annonce de sa fin, **avant** le Lot G.*
+
+- [ ] **INC-375 — `docker-compose.dev.yml` pose `restart: "no"` pour chacun des 21 services ; `scripts/verify-restart.sh` le prouve sur la configuration résolue ; README et DAT §13** : rouge avant (17 services fautifs), vert après et sur une surcouche mutée.
