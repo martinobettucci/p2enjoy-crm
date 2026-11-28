@@ -42832,3 +42832,20 @@ se spécifie comme une migration nouvelle (numéro pris à la synchronisation), 
 
 *2026-11-26, session `p2enjoy-crm-dd`, après la décision 1009 de la session de livraison ; documents seuls (gel de livraison).*
 **`CRM-130`** : `docs/SPEC-couloirs.md` §13 devient « Réponses du responsable » ; les réponses entrent dans le corps (§3 « froide », §7.4 l'import refusé, §8 les droits) ; le backlog passe « code débloqué ». **`INC-339` (4)** : en préparant la migration nouvelle, la session a relu le harnais — il joue la copie de chaque fichier **immédiatement après lui** ; la `0106` échoue sur son propre texte (`create function` sans `or replace`) et le contrôle des deux gardes **lit les fichiers** de la `0125` et de la `0132`. **Une migration écrite après eux ne peut ni s'intercaler ni les modifier** : consigné en `INC-374` avec trois voies, la recommandation d'origine (l'exemption nommée, liste fermée) maintenue ; aucune migration n'est écrite avant la réponse. **Rejeté** : écrire la migration « pour faire bien » — elle laisserait les trois rouges et prétendrait le contraire.
+
+### décision 1011 — la pile de développement ne redémarre pas d'elle-même au démarrage de la machine
+
+*2026-11-28, consigne du responsable (« la pile de développement ne doit pas se relancer au démarrage »), consignée par la
+session de livraison (4522fa9c, p2enjoy-crm-c2, ex-11 et ex-0a).*
+**Le constat** : la machine a redémarré le 2026-11-26 vers 14:25. Les services de développement portent `restart:
+unless-stopped` (`docker-compose.yml`, que `docker-compose.dev.yml` ne surcharge pas, sauf un service à `"no"`) : au démarrage
+de Docker, la pile est revenue seule, sans sa base (`db` est à `restart: no`, sortie à 0) ; elle a tourné deux jours dégradée —
+`realtime` et `storage` redémarrant en boucle, `rest` malsain.
+**La décision** : en développement, **aucun service ne redémarre de lui-même** — `restart: "no"` pour chacun, posé par la
+surcouche de développement ; la pile ne se lève que par `./runDev.sh` (ou ses équivalents documentés). La production garde sa
+politique (`docker-compose.prod.yml` et la cellule Spark ne changent pas : une reprise après panne d'hôte y reste voulue,
+contrat de déploiement).
+**Conséquences** : une fiche et sa spécification (session `dd`), avant le code ; un contrôle qui prouve que la configuration de
+développement résolue (`docker compose … config`) ne porte aucune politique de redémarrage, et que celle de la production est
+inchangée ; README et DAT (§13, commandes de lancement) disent qu'après un redémarrage de la machine, on relance `./runDev.sh`.
+Connecteur MCP : sans objet (outillage de développement).
