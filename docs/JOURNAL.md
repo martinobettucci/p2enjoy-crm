@@ -42891,3 +42891,7 @@ au-dessus d'`a063dbec`, où les preuves ont été jouées) : `pg_dump` `avant-02
 migration 207 (registre à 204), webapp bâtie dans la cellule (`index-D061TzYZ.js`), `functions` recréée (saine), manuel publié
 (609 fichiers) ; `ia/etat` sans session rend 401 ; `verifier.sh --revision` 35/36 (`realtime`, INC-277). Contrat §2.87 et §8,
 changelog, backlog à jour ; le constat d'usage du responsable reste à faire.
+
+### décision 1016 — Lot G : INC-355 close
+
+*2026-11-28, session `p2enjoy-crm-dd`.* **Vérifié** sous verrou : l'ancien harnais rouge (le compte « exactement une politique »), le nouveau vert (49 contrôles) ; politique large et politique sans bucket ajoutées dans une transaction annulée, chacune nommée ; la base garde ses cinq politiques.

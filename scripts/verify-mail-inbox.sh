@@ -164,20 +164,55 @@ else
         un message qu'il n'a pas le droit de lire, puis le lire"
 fi
 
-if [ "$(psql_db -c "select count(*) from pg_policies where schemaname='storage'
-	and tablename='objects'")" = 1 ]; then
-	ok "storage.objects porte EXACTEMENT une politique"
+# INC-355 (docs/SPEC-test-harness.md §3.20) : les politiques de `storage.objects` sont NOMMÉES, et chacune cite SON bucket. Le compte « exactement une » datait de
+# `CRM-057` ; `CRM-058` (trois politiques des pièces d'un envoi) et `CRM-117` (le manuel) en ont ajouté sans le réviser. Ce que la garde veut empêcher reste juste —
+# une politique trop large ouvrirait tout le stockage (docs/SPEC-mail-subsystem.md §18.5) : une sixième politique, ou une politique sans bucket, la fait échouer.
+POLITIQUES_STOCKAGE='mail_attachments_objets_lecture=mail-attachments
+mail_outbound_attachments_depot=mail-outbound-attachments
+mail_outbound_attachments_lecture=mail-outbound-attachments
+mail_outbound_attachments_retrait=mail-outbound-attachments
+manual_select=manual'
+SQL_POLITIQUES_STOCKAGE="select policyname || '|' || coalesce(qual, '') || ' ' || coalesce(with_check, '') from pg_policies
+	where schemaname='storage' and tablename='objects' order by policyname;"
+# Lit « nom|prédicats » sur l'entrée standard ; imprime les défauts, et rien quand tout est conforme.
+defauts_politiques_stockage() {
+	local nom predicat bucket vus=' '
+	while IFS='|' read -r nom predicat || [ -n "$nom" ]; do
+		[ -n "$nom" ] || continue
+		vus="$vus$nom "
+		bucket=$(printf '%s\n' "$POLITIQUES_STOCKAGE" | sed -n "s/^$nom=//p")
+		if [ -z "$bucket" ]; then
+			echo "politique non prévue : $nom"
+		else
+			case "$predicat" in
+				*"bucket_id = '$bucket'"*) ;;
+				*) echo "$nom n'est pas bornée à son bucket « $bucket »" ;;
+			esac
+		fi
+	done
+	while IFS='=' read -r nom bucket; do
+		case "$vus" in *" $nom "*) ;; *) echo "politique absente : $nom" ;; esac
+	done <<< "$POLITIQUES_STOCKAGE"
+}
+defauts=$(psql_db -c "$SQL_POLITIQUES_STOCKAGE" | defauts_politiques_stockage)
+if [ -z "$defauts" ]; then
+	ok "storage.objects porte EXACTEMENT les cinq politiques nommées, chacune bornée à son bucket"
 else
-	fail "storage.objects porte un nombre inattendu de politiques : ouvrir large ouvrirait tout
-        le stockage"
+	fail "storage.objects : une politique trop large ouvrirait tout le stockage"
+	printf '%s\n' "$defauts" | sed 's/^/        /'
 fi
 
-if psql_db -c "select qual from pg_policies where schemaname='storage' and tablename='objects'" \
-	| grep -q "mail-attachments"; then
-	ok "et elle est bornée au bucket des pièces jointes"
-else
-	fail "la politique de stockage n'est pas bornée au bucket"
-fi
+# NON-COMPLAISANCE (§3.7, dégradation depuis la base, dans une transaction annulée) : une politique large, puis une politique sans bucket, doivent être NOMMÉES.
+for cas in "zz_large:for select to authenticated using (true)" "zz_sans_bucket:for select to authenticated using (owner = (select auth.uid()))"; do
+	nom_mute="${cas%%:*}"
+	vu=$(printf 'begin;\ncreate policy %s on storage.objects %s;\n%s\nrollback;\n' "$nom_mute" "${cas#*:}" "$SQL_POLITIQUES_STOCKAGE" \
+		| psql_db -f - 2>/dev/null | defauts_politiques_stockage || true)
+	if printf '%s' "$vu" | grep -q "$nom_mute"; then
+		ok "politique ajoutée à la main (« $nom_mute ») : le contrôle la nomme"
+	else
+		fail "politique ajoutée à la main (« $nom_mute ») : le contrôle ne la voit pas — il ne prouverait rien"
+	fi
+done
 
 if psql_db -c "select qual from pg_policies where schemaname='public'
 	and tablename='mail_attachments'" | grep -q 'peut_voir_message'; then
