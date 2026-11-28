@@ -42869,3 +42869,20 @@ Connecteur MCP : sans objet (outillage de développement).
 ### décision 1014 — `./runDev.sh` échoué sur une pile dégradée : un cas voisin d'`INC-298`, atténué par `INC-375`, non traité
 
 *2026-11-28, session `p2enjoy-crm-dd`, sur le constat de la session de livraison ; lecture de son journal, aucune pile employée.* **Établi** par le journal (`/var/tmp/p2enjoy-crm-livraison/rundev.log`) : `db` revenue saine, `storage` encore `unhealthy` de la panne, `docker compose up --wait` échoue sur-le-champ (« dependency failed to start: container … is unhealthy »). **Pas la famille d'`INC-298` / `INC-312`** (catch-all de Kong après une reconstruction ; délai de reprise du worker contre l'attente du seed). **Décision** : consigné dans la fiche d'`INC-298`, sans code : `INC-375` retire le scénario du redémarrage de la machine ; le cas d'une pile partiellement levée n'est pas mesuré. **Rejeté** : écrire une parade (relancer la base, attendre, redémarrer les dépendants) pour une occurrence qui n'a plus lieu par le chemin qui l'a produite.
+
+### décision 1015 — livrer le lot CRM-166 (l'assistant IA de l'inbox) à la révision `d8f476f7` (migration 0207, recréer `functions`)
+
+*2026-11-28, session 4522fa9c (p2enjoy-crm-c2, ex-11 et ex-0a, session de livraison), sous l'objectif du responsable : livrer
+chaque lot stable sans demander (un `pg_dump` est gardé avant).*
+**Le lot** : `CRM-166` T1 à T3 (migration 0207, la voie `_ia-inbox` de `functions`, l'écran, le manuel §12.2) ; les correctifs
+d'interface d'INC-284, INC-287, INC-237 (décision 1005) ; l'outillage d'INC-142 c, INC-371, INC-373, INC-375 (la pile de
+développement ne redémarre plus d'elle-même, décision 1011) ; verrou `9e0473ed` sur `c9f4f073`.
+**La campagne** : complète à `c9f4f073` le 2026-11-26 sur base recréée, avant le redémarrage de la machine — types, unitaires,
+mail 57/57, manuel 172/172, mcp, pgTAP, board, scripts, rendu des modèles verts ; ui 1391/1394 et api 1439/1442. **Rejeu seul
+le 2026-11-28 sur base remise à zéro** : `couts-budget`, `couts-track`, `etat-messagerie` (22/22) et `demarrage` verts —
+intermittences ; `move-card.spec.ts:257` ROUGE reproductible, défaut de preuve d'INC-142 c (la remise se heurtait au trigger
+`card_checklist_items_refuse_delete`), corrigé par dd (`1c4968f4`, décision 1013) puis vert. **À la révision livrée `d8f476f7`** :
+types verts, unitaires 285 fichiers / 6564 tests, `move-card` et API manuel 9/9 ; manuel committé construit sans écart, garde
+170 contrôles sans anomalie ; captures 181 changées, 1 ajoutée, observées (le panneau de l'assistant à 1440 et 390 px),
+committées `a063dbec`. **Aucun défaut du produit.** Les neuf fiches d'intermittents non reproduites de la décision 1005
+(INC-219, 224, 225, 227, 232, 235, 236, 300, 305) n'ont pas reparu dans cette campagne : elles se closent (7a).
