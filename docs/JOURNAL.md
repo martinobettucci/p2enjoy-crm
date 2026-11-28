@@ -42913,3 +42913,7 @@ changelog, backlog à jour ; le constat d'usage du responsable reste à faire.
 ### décision 1020 — Lot G : la sortie du seed n'est plus jetée (`INC-298`, §3.20 (f))
 
 *2026-11-28, session `p2enjoy-crm-dd`.* **Observé** : un seed rejoué par `verify-copie-workflow.sh` a échoué une fois, intermittent ; sa sortie était jetée, comme dans huit harnais. **Décidé** : garder la sortie dans un fichier et la citer ; un contrôle de sources refuse `apply-seed.sh >/dev/null 2>&1 || fail`. **Rejeté** : relancer le seed jusqu'à ce qu'il passe (masquerait la cause).
+
+### décision 1021 — Lot G : `INC-339` (2), les listes du catalogue et des channels sont nommées
+
+*2026-11-28, session `p2enjoy-crm-dd`.* `verify-catalogue.sh` nomme ses quatre déclencheurs ; `verify-channels.sh` nomme les neuf channels du workspace du seed et lit l'administratrice dans ce workspace seulement — le reste, que sa lecture REST rend, est un second espace habité (§55), non une dérive. **Règle** : `docs/SPEC-test-harness.md` §3.20 (a).
