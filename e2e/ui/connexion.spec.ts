@@ -17,6 +17,8 @@
 // l'annulation substitue la redirection que Keycloak rend quand la personne refuse — ce realm n'a pas
 // d'écran de consentement où refuser — ; la capture du retour RETARDE l'ouverture, sans en changer la
 // réponse, le temps de photographier l'état de chargement.
+// @verifies INC-311 a (docs/BACKLOG.md), docs/SPEC-session-sso.md §8.4 bis, §13 ; docs/JOURNAL.md décisions 1017 et 1018 — un `503` vide forcé
+//           UNE fois à la restauration ne met pas fin à la session : la prolongation est reprise
 // @verifies docs/JOURNAL.md décision 686 (INC-292) — l'absence et la fermeture de session sans `204` ; docs/SPEC-edge-functions.md §2 bis
 
 import { autoriserErreursConsole, connecterAvecLeLabs, ERREUR_RESSOURCE_HTTP, expect, test, type Page } from './fixtures'
@@ -116,6 +118,34 @@ test.describe('Parcours de connexion', () => {
 		await onglet.goto(ROUTE_BOARD)
 		await expect(onglet.getByRole('button', { name: 'Se déconnecter' })).toBeVisible()
 		await onglet.close()
+	})
+
+	// INC-311 a : le vrai `503` du runtime est trop rare (3,3 × 10⁻⁴ par appel) pour une preuve déterministe ; la route Playwright
+	// rend, UNE fois, la réponse vide que le serveur de base du runtime rend, et laisse passer toutes les suivantes.
+	test('un 503 vide à la restauration ne met pas fin à la session : la prolongation est reprise une fois (INC-311)', async ({ page }) => {
+		await connecterAvecLeLabs(page, ADMIN)
+		await page.goto(ROUTE_BOARD)
+		const statuts: number[] = []
+		let forcees = 0
+		await page.route('**/functions/v1/session/prolonger', async (route) => {
+			if (forcees === 0) {
+				forcees += 1
+				await route.fulfill({ status: 503, body: '' })
+				return
+			}
+			await route.continue()
+		})
+		page.on('response', (reponse) => {
+			if (reponse.url().endsWith('/functions/v1/session/prolonger')) statuts.push(reponse.status())
+		})
+		await page.reload()
+		await expect(page.getByRole('button', { name: 'Se déconnecter' })).toBeVisible()
+		await expect(page.getByTestId('identite-session')).toContainText('Camille Aubert')
+		await expect(page).not.toHaveURL(/connexion/)
+		// Deux prolongations : la première rendue en `503`, la reprise acceptée.
+		expect(statuts.slice(0, 2)).toEqual([503, 200])
+		// Le navigateur a journalisé le premier essai, que la reprise n'efface pas : il est consommé par son nom.
+		autoriserErreursConsole(page, [ERREUR_RESSOURCE_HTTP[503]])
 	})
 
 	test('le rafraîchissement, franchi par l’horloge, prolonge la session sans perte', async ({ page }) => {

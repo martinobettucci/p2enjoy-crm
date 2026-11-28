@@ -4,6 +4,8 @@
 // @spec docs/JOURNAL.md décisions 586 (client serveur : le cookie de la poignée est de même origine),
 //       587 (aucune session : jamais une erreur), 686 (INC-292 : `200` et `{ "session": "absente" | "fermee" }`,
 //       l'ancien `204` encore accepté)
+// @spec INC-311 a (docs/BACKLOG.md), docs/SPEC-session-sso.md §8.4 bis, docs/JOURNAL.md décisions 1017 et 1018 — la prolongation
+//       reprise UNE fois sur une perte de transport, jamais sur un refus de la fonction
 // @spec CLAUDE.md §10 (aucune autorisation décidée dans le navigateur), §11 (aucun stockage)
 // @spec CRM-092 (docs/BACKLOG.md), docs/SPEC-session-sso.md §5.5, §9.2 — INC-249, décision 593 :
 //       l'attente `attente_administrateur` (espace sans administrateur encore)
@@ -141,12 +143,20 @@ export function creerEchangeur({ cleAnonyme, requete = fetch }: { readonly cleAn
 			...(corps === undefined ? {} : { body: JSON.stringify(corps) }),
 		})
 
-	const geste = async (nom: 'ouvrir' | 'prolonger', corps?: Readonly<Record<string, string>>): Promise<IssueGeste> => {
+	/**
+	 * Un essai. `perte` dit que la réponse N'EST PAS venue de la fonction : l'appel a échoué avant toute réponse, ou le
+	 * serveur de base du runtime a rendu `502`, `503` ou `504` au corps vide (INC-311, docs/SPEC-session-sso.md §8.4 bis).
+	 * Un refus de la fonction porte toujours `erreur` : elle a répondu, il n'est pas une perte.
+	 */
+	const essai = async (
+		nom: 'ouvrir' | 'prolonger',
+		corps?: Readonly<Record<string, string>>,
+	): Promise<{ readonly issue: IssueGeste; readonly perte: boolean }> => {
 		let reponse: Response
 		try {
 			reponse = await appeler(nom, corps)
 		} catch {
-			return { ok: false, nature: 'reseau' }
+			return { issue: { ok: false, nature: 'reseau' }, perte: true }
 		}
 		let document: unknown = null
 		try {
@@ -155,13 +165,22 @@ export function creerEchangeur({ cleAnonyme, requete = fetch }: { readonly cleAn
 			document = null
 		}
 		if (nom === 'prolonger' && (reponse.status === 204 || (reponse.status === 200 && issueDe(document) === 'absente'))) {
-			return { ok: false, nature: 'session_absente' }
+			return { issue: { ok: false, nature: 'session_absente' }, perte: false }
 		}
 		if (reponse.status === 200) {
 			const session = lireSession(document)
-			return session === null ? { ok: false, nature: 'sso_echec' } : { ok: true, session }
+			return { issue: session === null ? { ok: false, nature: 'sso_echec' } : { ok: true, session }, perte: false }
 		}
-		return classerRefus(nom, reponse.status, document)
+		const perte = [502, 503, 504].includes(reponse.status) && typeof objet(document)?.erreur !== 'string'
+		return { issue: classerRefus(nom, reponse.status, document), perte }
+	}
+
+	const geste = async (nom: 'ouvrir' | 'prolonger', corps?: Readonly<Record<string, string>>): Promise<IssueGeste> => {
+		const premier = await essai(nom, corps)
+		// INC-311 : la prolongation, et elle seule — idempotente —, est reprise UNE fois, aussitôt, sur une perte de transport.
+		// `ouvrir` ne l'est jamais : son code d'autorisation est à usage unique.
+		if (nom === 'prolonger' && premier.perte) return (await essai(nom, corps)).issue
+		return premier.issue
 	}
 
 	return {

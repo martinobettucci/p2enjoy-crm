@@ -21213,8 +21213,7 @@ le simulateur ; seed ; captures observées ; manuel ; contrat. La campagne compl
 
 *Un `503` vide du runtime des fonctions (course à la suppression du worker, 3,3 × 10⁻⁴ par appel, décision 1017) met fin à la session à la restauration au chargement. Spécification : `docs/SPEC-session-sso.md` §8.4 bis ; règle de triage : `docs/SPEC-test-harness.md` §3.22 ; fiche INC-311. Connecteur MCP : sans objet (le connecteur n'appelle pas la fonction `session`).*
 
-- [@] **INC-311 a — reprise unique et idempotente de `session/prolonger`** (`webapp/src/lib/session.ts`) ; test unitaire, E2E qui force un `503` unique par route Playwright ; `scripts/mesurer-perte-session.sh` (boucle de reproduction, à la main) ; règle de triage de campagne.
-  *Prise en charge : session interactive 4891a451 (p2enjoy-crm-06, ex-7a) depuis 2026-11-28 20:59 UTC — état avant : [ ] ; confiée par la session de livraison (c2)*
+- [x] **INC-311 a — reprise unique et idempotente de `session/prolonger`** (`webapp/src/lib/session.ts`, `docs/SPEC-session-sso.md` §8.4 bis) : unitaire 40/40 (4 rouges avant) ; E2E `connexion.spec.ts` rouge sans la correction (la session prend fin), vert 3/3 avec, fichier entier 18/18 ; `scripts/mesurer-perte-session.sh` (joué : 400 appels, 0 échec, conteneur retiré), contrôlé par `verify-scripts.sh` 124 vérifications sans anomalie ; règle de triage `docs/SPEC-test-harness.md` §3.22. La garde de console reste rouge pour le premier essai, par construction (voir la spécification).
 
 ## Correctif — INC-376 (2026-11-28, demandé par la session de livraison)
 

@@ -52,6 +52,7 @@ DELAI_BUILD=${VERIFY_BUILD_DELAI:-1200}
 # inactive et active, tombaient avant le moindre `npm ci`. Même export que `./runDev.sh` ; une valeur posée est respectée.
 export BUILDX_BAKE_ENTITLEMENTS_FS="${BUILDX_BAKE_ENTITLEMENTS_FS:-0}"
 
+# @spec INC-311 a (docs/BACKLOG.md), docs/SPEC-test-harness.md §3.22 — `scripts/mesurer-perte-session.sh` exécutable, syntaxe valide, usage refusé
 # @spec CRM-001, CRM-002 (docs/BACKLOG.md) — le verdict du harnais ne parle que du dépôt
 # @spec docs/JOURNAL.md, décision 442 ; docs/CloudWorker.md §2.1
 #
@@ -849,7 +850,7 @@ fi
 echo
 echo "6. Scripts"
 
-for script in runDev.sh runProd.sh resetMe.sh scripts/verify-stack.sh scripts/verify-scripts.sh scripts/lib/env.sh; do
+for script in runDev.sh runProd.sh resetMe.sh scripts/verify-stack.sh scripts/verify-scripts.sh scripts/lib/env.sh scripts/mesurer-perte-session.sh; do
 	if [ -x "$script" ]; then
 		ok "$script exécutable"
 	else
@@ -859,6 +860,18 @@ for script in runDev.sh runProd.sh resetMe.sh scripts/verify-stack.sh scripts/ve
 		ok "$script : syntaxe valide"
 	else
 		fail "$script : erreur de syntaxe"
+	fi
+done
+
+# INC-311 a (docs/SPEC-test-harness.md §3.22) : la boucle de reproduction refuse un usage invalide AVANT tout conteneur — code 2,
+# sans démarrer docker (les arguments sont contrôlés en premier).
+for argument in "--appels 0" "--fils x" "--policy inconnue" "--option-inconnue"; do
+	# shellcheck disable=SC2086
+	if scripts/mesurer-perte-session.sh $argument >/dev/null 2>&1; then
+		fail "mesurer-perte-session.sh accepte « $argument »"
+	else
+		code=$?
+		if [ "$code" = 2 ]; then ok "mesurer-perte-session.sh refuse « $argument » (code 2)"; else fail "mesurer-perte-session.sh « $argument » : code $code, attendu 2"; fi
 	fi
 done
 

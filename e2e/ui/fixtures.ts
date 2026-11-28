@@ -4,6 +4,7 @@
 //           `connecterAvecLeLabs`, seule porte d'entrée des specs d'interface
 // @verifies CRM-140 (docs/BACKLOG.md) — tranche T3 : `consommerTraceCadreIsole`, le seul message que l'instrumentation de
 //           Playwright fait journaliser par un cadre sans `allow-scripts` (docs/SPEC-mail-subsystem.md §30.3, §30.11)
+// @verifies INC-311 a (docs/BACKLOG.md), docs/SPEC-session-sso.md §8.4 bis — `ERREUR_RESSOURCE_HTTP[503]`, l'erreur du premier essai forcé
 // @verifies CRM-161 (docs/BACKLOG.md) — la connexion n'est rendue qu'une fois la page d'arrivée au repos (docs/SPEC-espace-courant.md §2)
 // @verifies CRM-001 tranche INC-299, docs/DAT.md §3.5 bis (décision 700) — `estUnCompte`, la forme d'un compte vue du navigateur
 
@@ -42,6 +43,9 @@ export const ERREUR_RESSOURCE_HTTP = {
 	// présente comme le refus métier qu'il est (docs/SPEC-workflow-engine.md §7 bis.4).
 	409: 'console.error: Failed to load resource: the server responded with a status of 409 (Conflict)',
 	416: 'console.error: Failed to load resource: the server responded with a status of 416 (Range Not Satisfiable)',
+	// `503` AJOUTÉ PAR `INC-311 a` : le navigateur journalise le premier essai d'une prolongation de session que le scénario force à
+	// échouer (docs/SPEC-session-sso.md §8.4 bis) ; la reprise n'efface pas cette ligne, le scénario la consomme par son nom.
+	503: 'console.error: Failed to load resource: the server responded with a status of 503 (Service Unavailable)',
 	// `429` AJOUTÉ PAR `CRM-127` T4 : la fonction `mail-connection-test` rend `429 too_soon` à un second test dans les
 	// 30 secondes (docs/SPEC-mail-subsystem.md §23.3), que l'écran présente comme un refus et non comme une panne.
 	429: 'console.error: Failed to load resource: the server responded with a status of 429 (Too Many Requests)',

@@ -3,6 +3,8 @@
 //           succès), §5.5 (refus), §8.2 (ce module), §9.2 (dictionnaire de l'écran) ; décisions 586, 587
 // @verifies CRM-092 (docs/BACKLOG.md), docs/SPEC-session-sso.md §5.5, §9.2 — INC-249, décision 593 :
 //           l'attente `attente_administrateur` (espace sans administrateur encore)
+// @verifies INC-311 a (docs/BACKLOG.md), docs/SPEC-session-sso.md §8.4 bis, décisions 1017 et 1018 — la prolongation reprise UNE fois sur une
+//           perte de transport, jamais sur un refus de la fonction, jamais pour `ouvrir` ni `fermer`
 // @verifies docs/JOURNAL.md décision 686 (INC-292) — aucune réponse `204` ; docs/SPEC-edge-functions.md §2 bis
 
 import { describe, expect, it, vi } from 'vitest'
@@ -147,5 +149,79 @@ describe('creerEchangeur', () => {
 		})
 		const panne = vi.fn(async () => Promise.reject(new TypeError('Failed to fetch')))
 		expect(await creerEchangeur({ cleAnonyme: 'k', requete: panne }).fermer()).toEqual({ ok: false, nature: 'reseau' })
+	})
+})
+
+describe('INC-311 a — la prolongation est reprise une fois sur une perte de transport (docs/SPEC-session-sso.md §8.4 bis)', () => {
+	/** Un `fetch` qui rend, dans l'ordre, les réponses données (ou rejette), et compte ses appels. */
+	function sequence(...issues: ReadonlyArray<() => Promise<Response>>) {
+		const appels = vi.fn(async (_url: RequestInfo | URL, _init?: RequestInit) => {
+			const suivante = issues[Math.min(appels.mock.calls.length - 1, issues.length - 1)]
+			if (suivante === undefined) throw new Error('aucune issue prévue')
+			return suivante()
+		})
+		return appels
+	}
+	const vide503 = () => Promise.resolve(new Response(null, { status: 503 }))
+	const succes = () => Promise.resolve(new Response(JSON.stringify(SUCCES), { status: 200 }))
+	const json = (statut: number, corps: unknown) => () => Promise.resolve(new Response(JSON.stringify(corps), { status: statut }))
+	const panne = () => Promise.reject(new TypeError('Failed to fetch'))
+
+	it('un 503 vide puis un 200 rendent la session, en DEUX appels', async () => {
+		const requete = sequence(vide503, succes)
+		expect((await creerEchangeur({ cleAnonyme: 'k', requete }).prolonger()).ok).toBe(true)
+		expect(requete).toHaveBeenCalledTimes(2)
+	})
+
+	it('un 503 vide deux fois rend « réseau », en DEUX appels exactement — une seule reprise', async () => {
+		const requete = sequence(vide503, vide503, vide503)
+		expect(await creerEchangeur({ cleAnonyme: 'k', requete }).prolonger()).toEqual({ ok: false, nature: 'reseau' })
+		expect(requete).toHaveBeenCalledTimes(2)
+	})
+
+	it('502 et 504 au corps vide sont repris de même', async () => {
+		for (const statut of [502, 504]) {
+			const requete = sequence(() => Promise.resolve(new Response(null, { status: statut })), succes)
+			expect((await creerEchangeur({ cleAnonyme: 'k', requete }).prolonger()).ok).toBe(true)
+			expect(requete).toHaveBeenCalledTimes(2)
+		}
+	})
+
+	it('une exception réseau puis un 200 rendent la session', async () => {
+		const requete = sequence(panne, succes)
+		expect((await creerEchangeur({ cleAnonyme: 'k', requete }).prolonger()).ok).toBe(true)
+		expect(requete).toHaveBeenCalledTimes(2)
+	})
+
+	it('un refus de la fonction (503 portant `erreur`) n’est PAS repris : la fonction a répondu', async () => {
+		const requete = sequence(json(503, { erreur: 'service_indisponible' }), succes)
+		expect(await creerEchangeur({ cleAnonyme: 'k', requete }).prolonger()).toEqual({ ok: false, nature: 'reseau' })
+		expect(requete).toHaveBeenCalledTimes(1)
+	})
+
+	it('`session_expiree` et `jeton_refuse` ne sont pas repris', async () => {
+		for (const erreur of ['session_expiree', 'jeton_refuse']) {
+			const requete = sequence(json(401, { erreur }), succes)
+			expect((await creerEchangeur({ cleAnonyme: 'k', requete }).prolonger()).ok).toBe(false)
+			expect(requete).toHaveBeenCalledTimes(1)
+		}
+	})
+
+	it('un 200 « absente » n’est pas repris', async () => {
+		const requete = sequence(json(200, { session: 'absente' }), succes)
+		expect(await creerEchangeur({ cleAnonyme: 'k', requete }).prolonger()).toEqual({ ok: false, nature: 'session_absente' })
+		expect(requete).toHaveBeenCalledTimes(1)
+	})
+
+	it('`ouvrir` n’est jamais repris : le code d’autorisation est à usage unique', async () => {
+		const requete = sequence(vide503, succes)
+		expect(await creerEchangeur({ cleAnonyme: 'k', requete }).ouvrir('c', 'v', 'https://crm.tld/auth/retour')).toEqual({ ok: false, nature: 'reseau' })
+		expect(requete).toHaveBeenCalledTimes(1)
+	})
+
+	it('`fermer` n’est jamais repris', async () => {
+		const requete = sequence(vide503, json(200, { session: 'fermee' }))
+		expect(await creerEchangeur({ cleAnonyme: 'k', requete }).fermer()).toEqual({ ok: false, nature: 'reseau' })
+		expect(requete).toHaveBeenCalledTimes(1)
 	})
 })
