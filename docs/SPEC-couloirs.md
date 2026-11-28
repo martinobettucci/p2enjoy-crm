@@ -262,7 +262,7 @@ lot 1 (le connecteur en anglais) touche les mêmes fichiers ; la tranche T5 s'é
 
 ## 10. Le seed, le manuel et le design system
 
-- **Seed** (`CLAUDE.md` §8 ; une nouvelle section de `docs/SPEC-seed.md`) : le jeu démontre chaque nature et chaque geste **dans un channel que les preuves existantes du board n'emploient pas**
+- **Seed** (`CLAUDE.md` §8 ; **écrit : `docs/SPEC-seed.md` §59**, 2026-11-28) : le jeu démontre chaque nature et chaque geste **dans un channel que les preuves existantes du board n'emploient pas**
   (le board de `grands-comptes` sert `scripts/verify-board.sh` et plusieurs E2E : des couloirs y changeraient leurs captures et leurs comptages) — un couloir par règle (étape), un manuel (deux
   affaires), un couloir de track importé dans un second channel du même track, un couloir replié, et au moins une affaire hors couloir. Créés **par les fonctions du §5.2**, comme l'application les emploie.
 - **Manuel** (`docs/manual.md`, `docs/SPEC-manual.md`) : une section du chapitre du board — qu'est un couloir, par règle ou par sélection, importer, replier, l'exclusivité, ce qu'un couloir ne fait pas ;

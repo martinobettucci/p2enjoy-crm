@@ -3491,3 +3491,49 @@ l'espace. Une persona de plus ajouterait un membre à toutes les listes que le j
   mentionne Driss, lit le mail reçu dans la boîte de développement, puis **retire** le commentaire et la notification ; le pgTAP
   `0191` fait de même dans une transaction annulée. Le digest du jeu (§31) reste celui des mentions d'affaire.
 - **Ce que cela change ailleurs** : rien — ni la cloche de Driss, ni le fil d'Imprimerie Duval.
+
+## 59. Les couloirs du board — `CRM-130` T4 (`docs/SPEC-couloirs.md` §10 ; décisions 1007 et 1009)
+
+*Écrit le 2026-11-28, avant le code de T4 (la migration T1 d'abord, le seed ensuite).*
+
+### 59.1 Ce que le jeu porte
+
+**Un channel de démonstration à soi**, comme « Checklists » (§28.1) : « Couloirs » (`…0c7041`, slug `couloirs`), dans le track `studio-web`, sur le workflow par défaut (`…051`, sept étapes). Les channels
+existants servent des preuves de board — comptages, captures, fenêtre « fermée en écriture à Driss » de `maintenance` — que des couloirs déplaceraient ; **aucun couloir n'est posé ailleurs**.
+Il porte **dix affaires**, nées par `public.creer_affaire` et avancées par `public.move_card` **sous le jeton de Driss** (jamais écrites à la main), aux titres stables :
+
+| Affaire | Étape | Étiquette | Couloir qui la retient |
+|---|---|---|---|
+| « Couloirs — Cerfrance, cadrage » | Prospection | — | **hors couloir** |
+| « Couloirs — Lycée Vauban, atelier » | Prospection | Prioritaire | « Prioritaires » (règle) |
+| « Couloirs — Atelier jeunesse » | Prospection | — | « À traiter cette semaine » (manuel) |
+| « Couloirs — Mairie de Rennes, données » | Relance | — | **hors couloir** |
+| « Couloirs — Nordis, assistant » | Relance | Prioritaire | « À traiter cette semaine » (manuel) — **le manuel prime** sur « Prioritaires », qui la retiendrait aussi |
+| « Couloirs — Dossier sans couloir » | Relance | — | **hors couloir** |
+| « Couloirs — MGEN Loire, portail » | Négociation | Partenaire | « Négociations » (règle) |
+| « Couloirs — Ville de Lyon, intranet » | Négociation | — | « Négociations » (règle) |
+| « Couloirs — Sogexia, partenariat » | Négociation | Partenaire | « Négociations » (règle) |
+| « Couloirs — Orange Cyberdefense, audit » | Réalisation en cours | — | **hors couloir** |
+
+**Quatre couloirs**, dans cet ordre, chacun démontrant une chose : (1) « À traiter cette semaine » — **manuel**, portée channel, deux affaires (Atelier jeunesse, Nordis) ; (2) « Négociations » — **règle**
+`{"step_id": <Négociation>}`, portée channel, trois affaires ; (3) « Prioritaires » — **règle** `{"label_id": <Prioritaire>}`, **portée track** (`studio-web`), **importé** dans « Couloirs », une affaire (Nordis est
+retenue par le manuel, qui prime) ; (4) « Silencieuses depuis 30 jours » — **règle** `{"inactive_for_days": 30}`, portée channel, **replié** (état partagé), **vide** : le jeu ne peut pas forger
+un événement d'affaire (les événements sont écrits par les déclencheurs : le script du seed le constate, « tous écrits par les triggers — le seed ne peut PAS en forger un »), et ses affaires sont neuves — c'est l'**état vide** du couloir. **Hors couloir : quatre affaires**, en haut du board. Total : 2 + 3 + 1 + 0 + 4 = 10.
+
+### 59.2 Le vrai chemin
+
+Les couloirs de portée channel et de portée track, leur règle et l'import s'écrivent par les **fonctions de `docs/SPEC-couloirs.md` §5.2 sous le jeton de l'administratrice** ; les affectations du couloir manuel (`lane_place`)
+et l'état replié (`lane_set_collapsed`) **sous celui de Driss**, qui écrit les affaires du channel (§8). Les étiquettes sont celles du §30 (« Prioritaire », « Partenaire »), posées par `POST /card_labels` de Driss.
+Rien n'est inséré dans `lanes`, `channel_lanes` ni `lane_members` à la main.
+
+### 59.3 Convergence
+
+**Par présence.** Un couloir est retrouvé par son nom dans sa portée ; un lien d'import, par le couple channel-couloir ; une affectation, par le couple couloir-rattachement ; l'état replié se pose s'il diffère. Une affaire est
+retrouvée par son titre dans le channel (§28.3) et n'est ni recréée ni redéplacée.
+
+### 59.4 Ce que les preuves en attendent
+
+- Le jeu se **constate** : dix affaires actives, quatre couloirs liés au channel dans cet ordre, la répartition 2 / 3 / 1 / 0 / 4 rendue par `board_lane_assignment`, le quatrième couloir replié.
+- Les E2E de T2 et T3 **n'emploient que ce channel** pour le board à couloirs ; les gestes qui écrivent (créer, importer, refuser un conflit d'import, replier) travaillent sur un channel **jetable**, retiré à la fin.
+- La règle d'inactivité se prouve sur une affaire jetable dont l'ancienneté est vieillie par `psql` (rôle de réplication, comme `docs/SPEC-test-harness.md` §3.20), puis retirée.
+- **Ce que le jeu ajoute aux comptes figés** : un channel de plus (le dixième) et dix affaires de plus dans `studio-web` ; les harnais qui **comptent** les channels sont révisés dans la même tranche (ils **nomment** leurs listes, `docs/SPEC-test-harness.md` §3.20).
