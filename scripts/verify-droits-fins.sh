@@ -212,7 +212,16 @@ restaurer_etat_courant() {
 	# RÉVISÉ PAR `CRM-111` T1 bis (décision 682, INC-289) : rejouer le répertoire sur la base peuplée ne
 	# restaure plus — c'est rouge depuis `0099`. La base de développement et ses dérivés sont RECONSTRUITS
 	# (`scripts/lib/reconstruction.sh`, docs/SPEC-test-harness.md §3.6), puis seedés.
-	reconstruire_base_dev
+	# INC-339 (3), INC-371 (docs/SPEC-test-harness.md §3.18, §3.20) : le jeton interne d'un script vaut 300 s au plus ; une reconstruction dure plus longtemps. Les jetons déjà
+	# obtenus sont REDEMANDÉS ici, sans quoi l'écriture suivante rend 401 « JWT expired » au lieu du 403 attendu.
+	local statut=0
+	reconstruire_base_dev || statut=$?
+	if [ -n "${T_ADMIN:-}" ]; then
+		T_ADMIN=$(jeton_de "$MAIL_ADMIN")
+		T_BIZDEV=$(jeton_de "$MAIL_BIZDEV")
+		T_VIEWER=$(jeton_de "$MAIL_VIEWER")
+	fi
+	return "$statut"
 }
 
 # Rend le NOM des éléments d'empreinte qui diffèrent entre deux relevés. Comparer deux sommes

@@ -21007,7 +21007,7 @@ corriger sans arbitrage l'est par lots cohérents, preuve rouge avant et verte a
   - [x] **`INC-355`** — le contrôle compte les politiques de `storage.objects` **par bucket** et nomme les cinq ;
   - [ ] **`INC-312`** — le seed attend sa ligne `sent` au-delà du premier délai de reprise du worker (60 s) et cite la dernière erreur de l'envoi à l'échec ;
   - [ ] **`INC-298`** — cause identifiée (la même signature qu'`INC-366`), atténuée par `INC-366` a ; clore par une preuve de reconstructions enchaînées sous verrou ;
-  - [ ] **`INC-339`** — sous-points : comptes révisés (1, 2), jeton après restauration de `verify-copie-workflow.sh` (3) et **le contrôle `jetons-harnais.test.ts` étendu** aux fonctions qui reconstruisent, `verify-migrations.sh` (4 : **la décision 1009 point 7 n'est pas réalisable telle qu'écrite, fiche `INC-374`, arbitrage demandé**), `verify-stack.sh` (5, à diagnostiquer au rejeu).
+  - [~] **`INC-339`** — **(3) fait le 2026-11-28 (contrôle des jetons étendu, quatre harnais corrigés, rejeux verts sauf `droits-fins` non rejoué : `INC-376`)** ; sous-points : comptes révisés (1, 2), jeton après restauration de `verify-copie-workflow.sh` (3) et **le contrôle `jetons-harnais.test.ts` étendu** aux fonctions qui reconstruisent, `verify-migrations.sh` (4 : **la décision 1009 point 7 n'est pas réalisable telle qu'écrite, fiche `INC-374`, arbitrage demandé**), `verify-stack.sh` (5, à diagnostiquer au rejeu).
 
 ### CRM-166 — Un assistant IA dans l'inbox : il propose un plan d'actions sur les mails sélectionnés, que l'on accepte ou refuse mail par mail `[P]`
 
@@ -21216,3 +21216,8 @@ le simulateur ; seed ; captures observées ; manuel ; contrat. La campagne compl
 - [@] **INC-311 a — reprise unique et idempotente de `session/prolonger`** (`webapp/src/lib/session.ts`) ; test unitaire, E2E qui force un `503` unique par route Playwright ; `scripts/mesurer-perte-session.sh` (boucle de reproduction, à la main) ; règle de triage de campagne.
   *Prise en charge : session interactive 4891a451 (p2enjoy-crm-06, ex-7a) depuis 2026-11-28 20:59 UTC — état avant : [ ] ; confiée par la session de livraison (c2)*
 
+## Correctif — INC-376 (2026-11-28, demandé par la session de livraison)
+
+*`verify-droits-fins.sh --rapide` ne borne pas ses sous-harnais (52 min sous verrou). Fiche `INC-376`, sur le modèle d'`INC-368` / `INC-373`. Connecteur MCP : sans objet.*
+
+- [ ] **INC-376 — borner les sous-harnais de `verify-droits-fins.sh` aux specs de leur unité** (`--suites-completes` pour l'entier) ; preuve : contrôle de sources étendu, harnais rejoué sous verrou, durée consignée.
