@@ -21186,7 +21186,7 @@ le simulateur ; seed ; captures observées ; manuel ; contrat. La campagne compl
 *Chaque fiche est rejouée sous verrou de campagne, en série ; ce qui ne reproduit plus est clos avec sa preuve et sa cause probable ; ce qui reproduit est corrigé à la cause (test rouge avant, jamais l'assertion) ; ce qui exige un arbitrage est remonté à la session de livraison. Fiches : `docs/INCONSISTENCY_REPORT.md`. Connecteur MCP : sans objet.*
 
 - [x] **INC-284, INC-287, INC-237 corrigées** (décision 1005) : rouge avant, vert après ; `fil-ariane` 42/42, recherche 42/42, `temps-fiche-affaire` 12/12, `captures-palier` 3/3.
-- [~] **INC-219, INC-224, INC-225, INC-227, INC-232, INC-235, INC-236, INC-300, INC-305, INC-310 : non reproduites au rejeu fichier par fichier** ; elles se closent sur une campagne complète verte de la session de livraison. **INC-311** (503 de transport sur `session/prolonger`, deux occurrences mesurées) remontée pour arbitrage : infrastructure, spécification d'abord.
+- [x] **INC-219, INC-224, INC-225, INC-227, INC-232, INC-235, INC-236, INC-300, INC-305 closes** le 2026-11-28 (décision 1015) : absentes de la campagne complète de `c9f4f073`. **INC-310** (fiche mère) reste ouverte jusqu'à l'arbitrage d'**INC-311** (503 de transport sur `session/prolonger`), en diagnostic.
 
 ## Correctif — INC-373 (2026-11-26, demandé par la session de livraison)
 

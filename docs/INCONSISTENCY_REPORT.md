@@ -5567,6 +5567,8 @@ aucun `retry` n'est posé — ce sont précisément les contournements que `CLAU
 
 **Mise à jour du 2026-11-26 (tri du lot des intermittents d'interface, session 7a)** — rejoué sous verrou de campagne, en série, sur la pile courante : `e2e/mail/backfill.spec.ts` 1/1 passé. **Non reproduit.** La cause décrite à la fiche tient à la charge d'une campagne complète, que ce rejeu fichier par fichier n'exerce pas ; la fiche **reste ouverte** jusqu'à ce que la prochaine campagne complète de la session de livraison la rende verte (alors close sur cette preuve), ou rouge (alors la trace est celle de la fiche mère INC-310).
 
+**Close le 2026-11-28 (décision 1015, session 7a).** Non reproduite au rejeu fichier par fichier du 2026-11-26 (`backfill.spec.ts` 1/1), puis **absente de la campagne complète de la révision `c9f4f073`** (session de livraison, base recréée : ui 1391/1394, dont les trois rouges — `couts-budget`, `couts-track`, `etat-messagerie` — étrangers à cette fiche et verts au rejeu seul ; api 1439/1442 ; mail 57/57). La cause décrite tenait à la charge d'une campagne complète, que cette campagne a exercée sans la revoir. **Si elle reparaît**, la trace rejoint la fiche mère INC-310 sans rouvrir celle-ci. **Statut : close.**
+
 ### INC-209 — CLOSE le 2026-08-25 : les deux preuves sont rejouables, et c'est MESURÉ des deux côtés
 
 Sur demande explicite du responsable, les deux cas de cette entrée sont corrigés — décision 508.
@@ -5786,6 +5788,8 @@ responsable le demande.
 
 **Mise à jour du 2026-11-26 (tri du lot des intermittents d'interface, session 7a)** — rejoué sous verrou de campagne, en série, sur la pile courante : `administration-workflows.spec.ts` 71/71 passés, dont §7 bis.11. **Non reproduit.** La cause décrite à la fiche tient à la charge d'une campagne complète, que ce rejeu fichier par fichier n'exerce pas ; la fiche **reste ouverte** jusqu'à ce que la prochaine campagne complète de la session de livraison la rende verte (alors close sur cette preuve), ou rouge (alors la trace est celle de la fiche mère INC-310).
 
+**Close le 2026-11-28 (décision 1015, session 7a).** Non reproduite au rejeu fichier par fichier du 2026-11-26 (`administration-workflows.spec.ts` 71/71), puis **absente de la campagne complète de la révision `c9f4f073`** (session de livraison, base recréée : ui 1391/1394, dont les trois rouges — `couts-budget`, `couts-track`, `etat-messagerie` — étrangers à cette fiche et verts au rejeu seul ; api 1439/1442 ; mail 57/57). La cause décrite tenait à la charge d'une campagne complète, que cette campagne a exercée sans la revoir. **Si elle reparaît**, la trace rejoint la fiche mère INC-310 sans rouvrir celle-ci. **Statut : close.**
+
 ### INC-227 — `armement-sequence.spec.ts` §224 dépasse les 30 s dans la série, et passe seul en 2 s
 
 **Consignée le 2026-08-26** par la session `CRM-064` sous-tranche 3b, rencontrée en rejouant la
@@ -5825,6 +5829,8 @@ accumulation d'état entre scénarios —, chaque session continuera d'en consig
 
 **Mise à jour du 2026-11-26 (tri du lot des intermittents d'interface, session 7a)** — rejoué sous verrou de campagne, en série, sur la pile courante : `armement-sequence.spec.ts` 9/9 passés. **Non reproduit.** La cause décrite à la fiche tient à la charge d'une campagne complète, que ce rejeu fichier par fichier n'exerce pas ; la fiche **reste ouverte** jusqu'à ce que la prochaine campagne complète de la session de livraison la rende verte (alors close sur cette preuve), ou rouge (alors la trace est celle de la fiche mère INC-310).
 
+**Close le 2026-11-28 (décision 1015, session 7a).** Non reproduite au rejeu fichier par fichier du 2026-11-26 (`armement-sequence.spec.ts` 9/9), puis **absente de la campagne complète de la révision `c9f4f073`** (session de livraison, base recréée : ui 1391/1394, dont les trois rouges — `couts-budget`, `couts-track`, `etat-messagerie` — étrangers à cette fiche et verts au rejeu seul ; api 1439/1442 ; mail 57/57). La cause décrite tenait à la charge d'une campagne complète, que cette campagne a exercée sans la revoir. **Si elle reparaît**, la trace rejoint la fiche mère INC-310 sans rouvrir celle-ci. **Statut : close.**
+
 ### INC-225 — deux scénarios de `commentaires-gestes.spec.ts` échouent dans la SÉRIE et jamais isolés
 
 **Consignée le 2026-08-26** par la session `CRM-063` sous-tranche 4c. **Même famille qu'INC-219**,
@@ -5859,6 +5865,8 @@ condition mesurée**, qui échoue si elle ne vient jamais.
 ---
 
 **Mise à jour du 2026-11-26 (tri du lot des intermittents d'interface, session 7a)** — rejoué sous verrou de campagne, en série, sur la pile courante : `commentaires-gestes.spec.ts` 8/8 passés. **Non reproduit.** La cause décrite à la fiche tient à la charge d'une campagne complète, que ce rejeu fichier par fichier n'exerce pas ; la fiche **reste ouverte** jusqu'à ce que la prochaine campagne complète de la session de livraison la rende verte (alors close sur cette preuve), ou rouge (alors la trace est celle de la fiche mère INC-310).
+
+**Close le 2026-11-28 (décision 1015, session 7a).** Non reproduite au rejeu fichier par fichier du 2026-11-26 (`commentaires-gestes.spec.ts` 8/8), puis **absente de la campagne complète de la révision `c9f4f073`** (session de livraison, base recréée : ui 1391/1394, dont les trois rouges — `couts-budget`, `couts-track`, `etat-messagerie` — étrangers à cette fiche et verts au rejeu seul ; api 1439/1442 ; mail 57/57). La cause décrite tenait à la charge d'une campagne complète, que cette campagne a exercée sans la revoir. **Si elle reparaît**, la trace rejoint la fiche mère INC-310 sans rouvrir celle-ci. **Statut : close.**
 
 ## Consignée le 2026-08-27 — la recherche de la vue liste ignore la moitié des accents
 
@@ -5956,6 +5964,8 @@ successives ont rencontrée sans qu'aucune n'en soit la cause. Elle mérite d'ê
 elle-même**, par une unité qui en ait le mandat.
 
 **Mise à jour du 2026-11-26 (tri du lot des intermittents d'interface, session 7a)** — rejoué sous verrou de campagne, en série, sur la pile courante : `demarrage.spec.ts` 11/11 passés. **Non reproduit.** La cause décrite à la fiche tient à la charge d'une campagne complète, que ce rejeu fichier par fichier n'exerce pas ; la fiche **reste ouverte** jusqu'à ce que la prochaine campagne complète de la session de livraison la rende verte (alors close sur cette preuve), ou rouge (alors la trace est celle de la fiche mère INC-310).
+
+**Close le 2026-11-28 (décision 1015, session 7a).** Non reproduite au rejeu fichier par fichier du 2026-11-26 (`demarrage.spec.ts` 11/11), puis **absente de la campagne complète de la révision `c9f4f073`** (session de livraison, base recréée : ui 1391/1394, dont les trois rouges — `couts-budget`, `couts-track`, `etat-messagerie` — étrangers à cette fiche et verts au rejeu seul ; api 1439/1442 ; mail 57/57). La cause décrite tenait à la charge d'une campagne complète, que cette campagne a exercée sans la revoir. **Si elle reparaît**, la trace rejoint la fiche mère INC-310 sans rouvrir celle-ci. **Statut : close.**
 
 ### INC-231 — trois classes de deux écrans livrés ne sont PAS engendrées par le CSS produit
 
@@ -6146,6 +6156,8 @@ pgTAP, un contrat d'API et des harnais. Comportement inchangé.
 
 **Mise à jour du 2026-11-26 (tri du lot des intermittents d'interface, session 7a)** — rejoué sous verrou de campagne, en série, sur la pile courante : `inbox.spec.ts` 10/10 passés, puis 10/10 à nouveau. **Non reproduit.** La cause décrite à la fiche tient à la charge d'une campagne complète, que ce rejeu fichier par fichier n'exerce pas ; la fiche **reste ouverte** jusqu'à ce que la prochaine campagne complète de la session de livraison la rende verte (alors close sur cette preuve), ou rouge (alors la trace est celle de la fiche mère INC-310).
 
+**Close le 2026-11-28 (décision 1015, session 7a).** Non reproduite au rejeu fichier par fichier du 2026-11-26 (`inbox.spec.ts` 10/10 deux fois), puis **absente de la campagne complète de la révision `c9f4f073`** (session de livraison, base recréée : ui 1391/1394, dont les trois rouges — `couts-budget`, `couts-track`, `etat-messagerie` — étrangers à cette fiche et verts au rejeu seul ; api 1439/1442 ; mail 57/57). La cause décrite tenait à la charge d'une campagne complète, que cette campagne a exercée sans la revoir. **Si elle reparaît**, la trace rejoint la fiche mère INC-310 sans rouvrir celle-ci. **Statut : close.**
+
 ### INC-236 — `administration-workflows.spec.ts` § « les deux gestes se mènent au clavier seul » expire, en série COMME isolé
 
 **Consignée le 2026-08-28** par la session `CRM-082` (décision 542), constat **étranger à son
@@ -6209,6 +6221,8 @@ faut purger ce champ avant de réappliquer le seed.
 **Statut :** ouvert. Comportement inchangé, aucun test désactivé, aucune temporisation ajoutée.
 
 **Mise à jour du 2026-11-26 (tri du lot des intermittents d'interface, session 7a)** — rejoué sous verrou de campagne, en série, sur la pile courante : `administration-workflows.spec.ts` 71/71 passés, dont le scénario du clavier seul. **Non reproduit.** La cause décrite à la fiche tient à la charge d'une campagne complète, que ce rejeu fichier par fichier n'exerce pas ; la fiche **reste ouverte** jusqu'à ce que la prochaine campagne complète de la session de livraison la rende verte (alors close sur cette preuve), ou rouge (alors la trace est celle de la fiche mère INC-310).
+
+**Close le 2026-11-28 (décision 1015, session 7a).** Non reproduite au rejeu fichier par fichier du 2026-11-26 (`administration-workflows.spec.ts` 71/71), puis **absente de la campagne complète de la révision `c9f4f073`** (session de livraison, base recréée : ui 1391/1394, dont les trois rouges — `couts-budget`, `couts-track`, `etat-messagerie` — étrangers à cette fiche et verts au rejeu seul ; api 1439/1442 ; mail 57/57). La cause décrite tenait à la charge d'une campagne complète, que cette campagne a exercée sans la revoir. **Si elle reparaît**, la trace rejoint la fiche mère INC-310 sans rouvrir celle-ci. **Statut : close.**
 
 ### INC-237 — les captures du palier `sm-390` sont prises sur une page DÉCALÉE, et aucune assertion ne le voit
 
@@ -8062,6 +8076,8 @@ le commentaire de la preuve cite pour `commentaires-gestes.spec.ts`). **Comporte
 
 **Mise à jour du 2026-11-26 (tri du lot des intermittents d'interface, session 7a)** — rejoué sous verrou de campagne, en série, sur la pile courante : `connexion.spec.ts` 17/17 passés, puis 51/51 en `--repeat-each=3`. **Non reproduit.** La cause décrite à la fiche tient à la charge d'une campagne complète, que ce rejeu fichier par fichier n'exerce pas ; la fiche **reste ouverte** jusqu'à ce que la prochaine campagne complète de la session de livraison la rende verte (alors close sur cette preuve), ou rouge (alors la trace est celle de la fiche mère INC-310).
 
+**Close le 2026-11-28 (décision 1015, session 7a).** Non reproduite au rejeu fichier par fichier du 2026-11-26 (`connexion.spec.ts` 17/17 puis 51/51 en ×3), puis **absente de la campagne complète de la révision `c9f4f073`** (session de livraison, base recréée : ui 1391/1394, dont les trois rouges — `couts-budget`, `couts-track`, `etat-messagerie` — étrangers à cette fiche et verts au rejeu seul ; api 1439/1442 ; mail 57/57). La cause décrite tenait à la charge d'une campagne complète, que cette campagne a exercée sans la revoir. **Si elle reparaît**, la trace rejoint la fiche mère INC-310 sans rouvrir celle-ci. **Statut : close.**
+
 ### INC-301 — le fil d'activité nomme une étape par son nœud, et ignore la surcharge que le board affiche
 
 *Relevé le 2026-10-25 par la session planifiée de `CRM-037` (décision 690), en corrigeant le même défaut sur la fiche.*
@@ -8151,6 +8167,8 @@ focalisé au moment de l'échec (trace Playwright) et fait attendre la preuve su
 une temporisation. **Statut : ouverte.**
 
 **Mise à jour du 2026-11-26 (tri du lot des intermittents d'interface, session 7a)** — rejoué sous verrou de campagne, en série, sur la pile courante : `corbeille.spec.ts` 26/27 passés (l'échec, `corbeille.spec.ts:173`, est un 503 de transport — voir INC-311), puis 81/81 en `--repeat-each=3`. **Non reproduit.** La cause décrite à la fiche tient à la charge d'une campagne complète, que ce rejeu fichier par fichier n'exerce pas ; la fiche **reste ouverte** jusqu'à ce que la prochaine campagne complète de la session de livraison la rende verte (alors close sur cette preuve), ou rouge (alors la trace est celle de la fiche mère INC-310).
+
+**Close le 2026-11-28 (décision 1015, session 7a).** Non reproduite au rejeu fichier par fichier du 2026-11-26 (`corbeille.spec.ts` 81/81 en ×3), puis **absente de la campagne complète de la révision `c9f4f073`** (session de livraison, base recréée : ui 1391/1394, dont les trois rouges — `couts-budget`, `couts-track`, `etat-messagerie` — étrangers à cette fiche et verts au rejeu seul ; api 1439/1442 ; mail 57/57). La cause décrite tenait à la charge d'une campagne complète, que cette campagne a exercée sans la revoir. **Si elle reparaît**, la trace rejoint la fiche mère INC-310 sans rouvrir celle-ci. **Statut : close.**
 
 ### INC-306 — `verify-mail-infra.sh` §6 : deux contrôles du journal de `stalwart-init` rendent un faux verdict
 
@@ -8261,7 +8279,7 @@ instabilités sous la charge d'une campagne de près d'une heure, préexistantes
 fois sous charge est traité par son unité comme INC-295 et INC-305 l'ont été — attendre l'état que le scénario
 asserte (focus, transition, réponse), jamais par une temporisation. **Statut : ouverte.**
 
-**Mise à jour du 2026-11-26 (tri du lot des intermittents d'interface, session 7a)** — **Mère du lot, rejouée par ses fiches.** Ce que le rejeu fichier par fichier ferme ou écarte : INC-284, INC-287 et INC-237 corrigées (voir leurs fiches) ; INC-219, INC-224, INC-225, INC-227, INC-232, INC-235, INC-236, INC-300 et INC-305 **non reproduites** (leur cause est la charge de la campagne complète). **Cause nouvelle mesurée** : des 503 de transport sur `session/prolonger` (INC-311), deux en quelques centaines de scénarios, qui font rougir n'importe quel scénario que traverse la prolongation de session. **Statut : ouverte**, jusqu'à la campagne complète de la session de livraison et l'arbitrage d'INC-311.
+**Mise à jour du 2026-11-26 (tri du lot des intermittents d'interface, session 7a)** — **Mère du lot, rejouée par ses fiches.** Ce que le rejeu fichier par fichier ferme ou écarte : INC-284, INC-287 et INC-237 corrigées (voir leurs fiches) ; INC-219, INC-224, INC-225, INC-227, INC-232, INC-235, INC-236, INC-300 et INC-305 **non reproduites** (leur cause est la charge de la campagne complète). **Cause nouvelle mesurée** : des 503 de transport sur `session/prolonger` (INC-311), deux en quelques centaines de scénarios, qui font rougir n'importe quel scénario que traverse la prolongation de session. **Mise à jour du 2026-11-28** : neuf des treize fiches sont closes sur la campagne complète de `c9f4f073` (décision 1015) ; INC-284, INC-287 et INC-237 sont corrigées. Reste la cause de transport d'INC-311, en diagnostic. **Statut : ouverte** jusqu'à l'arbitrage d'INC-311.
 
 ### INC-311 — L'ouverture d'une session échoue par intermittence (`service_indisponible`), et la cause n'est pas journalisée
 
