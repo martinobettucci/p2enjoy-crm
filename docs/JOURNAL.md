@@ -42917,3 +42917,7 @@ changelog, backlog à jour ; le constat d'usage du responsable reste à faire.
 ### décision 1021 — Lot G : `INC-339` (2), les listes du catalogue et des channels sont nommées
 
 *2026-11-28, session `p2enjoy-crm-dd`.* `verify-catalogue.sh` nomme ses quatre déclencheurs ; `verify-channels.sh` nomme les neuf channels du workspace du seed et lit l'administratrice dans ce workspace seulement — le reste, que sa lecture REST rend, est un second espace habité (§55), non une dérive. **Règle** : `docs/SPEC-test-harness.md` §3.20 (a).
+
+### décision 1022 — Lot G : `INC-141` et `INC-338` closes, `INC-125` demandée, une occurrence d'`INC-298` lisible
+
+*2026-11-28, session `p2enjoy-crm-dd`.* **Closes sur preuve** : `verify-colonnes-protegees.sh` rejoué entier sous verrou (`dd-370b`, 60 contrôles, aucune anomalie) couvre les sections qu'`INC-141` et `INC-338` attendaient. **`INC-125`** : le rejeu de `verify-harness.sh` n'est pas borné et se joue seul sur base fraîche — demandé à la session de livraison. **`INC-298`** : le rejeu de `verify-channels.sh` a montré, **grâce à la sortie du seed gardée et citée** (§3.20 f), un `404` HTML de Studio sur `/rest/v1/*` pendant plus de 31 s après une reconstruction, malgré l'attente d'`INC-366` ; la base est restée vide. **Rejeté** : conclure que Kong garde une adresse périmée (ses TTL DNS sont de 5 s) ; corriger sans mesure. **Aveu** : mon pilote de rejeux a enchaîné trois harnais sur cette base vide avant que je ne m'en aperçoive ; les verdicts de `coherence-workflow` et au-delà sont du bruit.

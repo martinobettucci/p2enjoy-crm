@@ -21058,7 +21058,7 @@ le simulateur ; seed ; captures observées ; manuel ; contrat. La campagne compl
 *Les compteurs de harnais se dérivent. Spécification : décision 995 ; `docs/SPEC-test-harness.md` §7.2. Connecteur MCP : sans objet
 (outillage de développement).*
 
-- [~] **INC-125 et INC-141 — des compteurs dérivés, plus de littéraux.** `scripts/verify-harness.sh` : fichiers comptés sur le
+- [~] **INC-125 et INC-141 — des compteurs dérivés, plus de littéraux.** (*2026-11-28 : `INC-141` CLOSE — `verify-colonnes-protegees.sh` rejoué entier, 60 contrôles ; `INC-338` close avec lui ; `INC-125` reste : le rejeu de `verify-harness.sh`, seul, demandé à la session de livraison.*) `scripts/verify-harness.sh` : fichiers comptés sur le
       disque, assertions = somme des `plan(N)` déclarés, scénarios = `--list`. `scripts/verify-colonnes-protegees.sh` : la
       section 6 compare à l'instantané d'ouverture. **Prouvé** : section 6 simulée (3 ECHEC avant, 3 OK après) ; `npm run test:sql`
       « 177 fichiers, 5732 assertions » égal aux valeurs dérivées. **Reste** : le rejeu complet de `verify-harness.sh` et de
