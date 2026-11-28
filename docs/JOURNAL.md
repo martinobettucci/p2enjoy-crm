@@ -42937,3 +42937,7 @@ changelog, backlog à jour ; le constat d'usage du responsable reste à faire.
 ### décision 1026 — Lot G : la sortie du seed est gardée et citée ; `INC-339` (2) rejoué
 
 *2026-11-28, session `p2enjoy-crm-dd`.* **Poussé** : sept harnais gardent la sortie du seed rejoué et la citent ; `verify-catalogue.sh` et `verify-channels.sh` nomment leurs listes et lisent dans le workspace du seed (l'administratrice administre aussi « Studio Lumen »). **Rejoué** : les deux sont verts (codes 0). **Non rejoué** : `verify-workflows.sh`, `-coherence-workflow`, `-copie-workflow`, `-cards`, `-droits-fins` avec le code de la sortie du seed — le pilote a été arrêté à la demande de la session qui applique la `0208` ; le contrôle de sources et le fragment éprouvé tiennent la forme. **Aveu** : l'arrêt a laissé la base à demi seedée (reseedée avant de la rendre).
+
+### décision 1027 — `INC-376` : un seul sous-harnais de `verify-droits-fins.sh` joue une suite entière
+
+*2026-11-28, session `p2enjoy-crm-dd`.* **Mesuré dans les sources** : `verify-tracks.sh --rapide` saute ses suites en section 5 mais sa dégradation du contraste exécute ensuite `npm run e2e:ui` entier (≈ 50 min), pour constater un échec que la seule `e2e/ui/tracks.spec.ts` produit. **Décidé** : borner ce harnais sur le modèle d'`INC-368` / `INC-373` et limiter la dégradation à la spec de l'unité. **Rejeté** : retirer la dégradation (elle prouve que la mesure du contraste n'est pas déclarative).

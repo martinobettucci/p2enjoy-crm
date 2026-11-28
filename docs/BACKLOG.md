@@ -21220,7 +21220,7 @@ le simulateur ; seed ; captures observées ; manuel ; contrat. La campagne compl
 
 *`verify-droits-fins.sh --rapide` ne borne pas ses sous-harnais (52 min sous verrou). Fiche `INC-376`, sur le modèle d'`INC-368` / `INC-373`. Connecteur MCP : sans objet.*
 
-- [ ] *(Relevé du 2026-11-28 : VIVANTE — porteuse : session harnais (dd) ; code à faire avec sa spécification (`docs/SPEC-test-harness.md` §3.17))* **INC-376 — borner les sous-harnais de `verify-droits-fins.sh` aux specs de leur unité** (`--suites-completes` pour l'entier) ; preuve : contrôle de sources étendu, harnais rejoué sous verrou, durée consignée.
+- [ ] *(Relevé du 2026-11-28 : VIVANTE — porteuse : session harnais (dd) ; code à faire avec sa spécification (`docs/SPEC-test-harness.md` §3.17))* **INC-376 — borner `verify-tracks.sh`, seul sous-harnais de `verify-droits-fins.sh` à jouer une suite entière** (sa dégradation du contraste ne joue que `e2e/ui/tracks.spec.ts` ; `--suites-completes` pour l'entier) ; preuve : contrôle de sources étendu, harnais rejoué sous verrou, durée consignée.
 
 ## Tri — l'état réel du journal des incohérences, puis le groupe produit/interface (demandé par la session de livraison, 2026-11-28)
 
