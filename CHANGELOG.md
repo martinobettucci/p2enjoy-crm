@@ -15,7 +15,7 @@ d'exécuter le code attendu.
 
 - **INC-339 (3), le contrôle des jetons suit les fonctions qui reconstruisent** : `verify-cards.sh`, `verify-channels.sh`, `verify-copie-workflow.sh` et `verify-droits-fins.sh` redemandent leurs jetons (300 s) après une reconstruction. Outillage de preuve : rien ne change dans le produit livré.
 - **INC-355, `verify-mail-inbox.sh` nomme les politiques de `storage.objects`** : les cinq, chacune bornée à son bucket, au lieu d'en compter une ; deux dégradations depuis la base prouvent qu'il mord. Outillage de preuve : rien ne change dans le produit livré.
-_Rien à publier pour le moment._
+- **INC-275, le témoin du temps réel de `commentaires.spec.ts` attend l'événement de preuve lui-même** : un canari tardif ne conclut plus la preuve (rouge avant par injection d'un canari tardif, 3 sur 3 ; vert après, 3 sur 3). Preuve seule, produit inchangé.
 
 ## [Publié]
 
