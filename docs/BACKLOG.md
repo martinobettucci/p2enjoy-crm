@@ -18792,9 +18792,9 @@ sur un compte sans channel lisible (l'état vide) ; captures aux quatre paliers 
 
 ## Demande du 2026-11-06 — des couloirs (swim lanes) sur le board d'un channel (décision 860)
 
-### CRM-130 — Les couloirs du board d'un channel : par règle ou par sélection, repliables, exclusifs par channel `[@]`
+### CRM-130 — Les couloirs du board d'un channel : par règle ou par sélection, repliables, exclusifs par channel `[ ]`
 
-*Prise en charge : p2enjoy-crm-dd (session interactive 152dd27d) depuis 2026-11-26 07:54 UTC — état avant : [ ] ; la spécification d'abord, aucun code avant elle.*
+*Prise de p2enjoy-crm-dd (152dd27d) libérée le 2026-11-28 à la demande de la session de livraison, pour la confier à la session d'interface : **état réel [ ]** — la **spécification est faite** (`docs/SPEC-couloirs.md`, `docs/SPEC-seed.md` §59 ; décisions 1007 et 1010), les six réponses du responsable sont reçues (décision 1009), **le code est débloqué** ; **aucun code n'existe**, ni dans l'arbre ni ailleurs, aucun test. Le jeu de démonstration (§59) ajoute un channel et dix affaires aux comptes figés des harnais : les listes sont nommées (`docs/SPEC-test-harness.md` §3.20) — à réviser dans la tranche T4.*
 *Prise libérée le 2026-11-26 par d5b44a2d (p2enjoy-crm-30), à la demande de la session de livraison : état réel [ ] — décisions 860 à 864 seules (comportement, départage, stockage, import) ; aucune spécification complète, aucun code, aucun test.*
 
 **Origine** : brainstorm du responsable, 2026-11-06 (décision 860).
