@@ -21204,6 +21204,6 @@ le simulateur ; seed ; captures observées ; manuel ; contrat. La campagne compl
 ## Correctif — INC-375 (2026-11-28, décision 1011, consigne du responsable)
 
 *La pile de développement ne redémarre plus d'elle-même au démarrage de la machine. Spécification : `docs/SPEC-test-harness.md` §3.21 ; fiche INC-375. Connecteur MCP : sans objet.*
-*Prise en charge : p2enjoy-crm-dd (session interactive 152dd27d) depuis 2026-11-28 18:55 UTC — état avant : [ ] ; documents d'abord (gel de livraison), le code dès l'annonce de sa fin, **avant** le Lot G.*
+*Prise en charge : p2enjoy-crm-dd (session interactive 152dd27d) depuis 2026-11-28 18:54 UTC — état avant : [ ] ; documents d'abord (gel de livraison), le code avec l'accord de la session de livraison, **avant** le Lot G.*
 
-- [ ] **INC-375 — `docker-compose.dev.yml` pose `restart: "no"` pour chacun des 21 services ; `scripts/verify-restart.sh` le prouve sur la configuration résolue ; README et DAT §13** : rouge avant (17 services fautifs), vert après et sur une surcouche mutée.
+- [x] **INC-375 — `docker-compose.dev.yml` pose `restart: "no"` pour chacun des 21 services ; `scripts/verify-restart.sh` le prouve sur la configuration résolue ; README et DAT §13** : rouge avant (17 services fautifs), vert après et sur une surcouche mutée.

@@ -21,6 +21,9 @@ services:
 
   # Base recréable à volonté en développement : pas de redémarrage automatique, et accès SQL
   # direct depuis l'hôte pour pgTAP et l'outillage de migration (CRM-003, CRM-008).
+  # INC-375 (docs/SPEC-test-harness.md §3.21, décision 1011) : EN DÉVELOPPEMENT, AUCUN SERVICE NE REDÉMARRE DE LUI-MÊME — `restart: "no"` pour
+  # CHACUN, y compris ceux que cette surcouche ne modifie pas par ailleurs. Un service sans politique ici prendrait `unless-stopped` du fichier de
+  # base : au redémarrage de la machine la pile reviendrait sans sa base. La pile ne se lève que par ./runDev.sh. `scripts/verify-restart.sh` le prouve.
   db:
     restart: "no"
     ports:
@@ -33,6 +36,7 @@ services:
   # fichiers Compose, et cette dépendance-ci n'avait qu'à être omise ici pour disparaître pour de
   # bon, ce qu'un simple retrait dans `docker-compose.yml` seul ne pouvait pas faire.
   storage:
+    restart: "no"
     depends_on:
       db:
         condition: service_healthy
@@ -48,6 +52,7 @@ services:
       AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD}
 
   kong:
+    restart: "no"
     ports: !override
       - ${DEV_BIND_ADDRESS:-127.0.0.1}:${KONG_HTTP_PORT}:8000/tcp
 
@@ -57,7 +62,7 @@ services:
   # passerelle ne connaît donc aucun service de développement.
   studio:
     image: supabase/studio:2026.07.07-sha-a6a04f2
-    restart: unless-stopped
+    restart: "no"
     depends_on:
       db:
         condition: service_healthy
@@ -100,7 +105,7 @@ services:
   # Passerelle d'introspection du schéma, consommée uniquement par Studio.
   meta:
     image: supabase/postgres-meta:v0.96.6
-    restart: unless-stopped
+    restart: "no"
     depends_on:
       db:
         condition: service_healthy
@@ -126,7 +131,7 @@ services:
   minio:
     image: cgr.dev/chainguard/minio@sha256:73297936408b731668ca0e835ac9add1a35cb6026a125c2f0cd476d9ef48222c
     user: "0:0"
-    restart: unless-stopped
+    restart: "no"
     ports:
       - ${DEV_BIND_ADDRESS:-127.0.0.1}:${MINIO_API_PORT}:9000
       - ${DEV_BIND_ADDRESS:-127.0.0.1}:${MINIO_CONSOLE_PORT}:9001
@@ -156,7 +161,7 @@ services:
   # realm est une donnée de démonstration versionnée, pas un état à conserver.
   keycloak:
     image: quay.io/keycloak/keycloak:26.7.3
-    restart: unless-stopped
+    restart: "no"
     command: ["start-dev", "--import-realm"]
     mem_limit: 1g
     environment:
@@ -228,7 +233,7 @@ services:
       dockerfile: webapp/Dockerfile
       secrets:
         - npm_ca
-    restart: unless-stopped
+    restart: "no"
     depends_on:
       kong:
         condition: service_healthy
@@ -275,7 +280,7 @@ services:
   # d'administration est tiré au hasard et imprimé dans les journaux.
   stalwart:
     image: stalwartlabs/stalwart:v0.13.4
-    restart: unless-stopped
+    restart: "no"
     ports:
       - ${DEV_BIND_ADDRESS:-127.0.0.1}:${STALWART_SMTP_PORT}:25
       - ${DEV_BIND_ADDRESS:-127.0.0.1}:${STALWART_SUBMISSION_PORT}:587
@@ -335,7 +340,7 @@ services:
   # supplémentaire n'est ajouté à PostgreSQL pour un outil de développement.
   roundcube:
     image: roundcube/roundcubemail:1.6.11-apache
-    restart: unless-stopped
+    restart: "no"
     depends_on:
       stalwart-init:
         condition: service_completed_successfully
@@ -367,7 +372,7 @@ services:
   # réseau fermé.
   clamav:
     image: clamav/clamav:1.4.3
-    restart: unless-stopped
+    restart: "no"
     ports:
       - ${DEV_BIND_ADDRESS:-127.0.0.1}:${CLAMAV_PORT}:3310
     healthcheck:
@@ -384,7 +389,7 @@ services:
   # seul `functions` le joint, par le réseau de la pile. Image déjà employée par `mail-sync`.
   ollama-simule:
     image: python:3.13.13-slim-bookworm
-    restart: unless-stopped
+    restart: "no"
     command: ["python", "-u", "/simulateur/serveur.py"]
     volumes:
       - ./supabase/docker/ollama-simule:/simulateur:ro,z
@@ -400,7 +405,7 @@ services:
   # publie aucun port : les preuves le lisent par `docker exec`.
   webhook-sink:
     image: python:3.13.13-slim-bookworm
-    restart: unless-stopped
+    restart: "no"
     command: ["python", "-u", "/recepteur/serveur.py"]
     volumes:
       - ./supabase/docker/webhook-sink:/recepteur:ro,z
@@ -417,6 +422,7 @@ services:
   # @spec CRM-101 (docs/BACKLOG.md), docs/SPEC-plateforme.md §8 — en développement, la liste d'amorçage vaut par
   # défaut le compte de démonstration « Sabine Plateforme » du realm local ; un `.env` qui la renseigne l'emporte.
   functions:
+    restart: "no"
     environment:
       IA_SIMULATEUR_HOST: http://ollama-simule:11434
       CRM_SUPERADMINS_INITIAUX: ${CRM_SUPERADMINS_INITIAUX:-plateforme@${MAIL_DEV_PERSONAL_DOMAIN}}
@@ -438,6 +444,7 @@ services:
   # débits sont relevés : toute une campagne de preuves vient d'une seule adresse. Le mandataire lit la découverte
   # OIDC à son démarrage : il attend Keycloak sain.
   mcp:
+    restart: "no"
     profiles: !reset []
     depends_on:
       keycloak:
@@ -449,6 +456,18 @@ services:
       CRM_MCP_ENREGISTREMENTS_HEURE: ${CRM_MCP_ENREGISTREMENTS_HEURE:-1000}
     ports:
       - 127.0.0.1:${MCP_DEV_PORT}:8080
+
+  mail-sync:
+    restart: "no"
+
+  migrations-runner:
+    restart: "no"
+
+  realtime:
+    restart: "no"
+
+  rest:
+    restart: "no"
 
 secrets:
   # `/dev/null` est une source vide acceptée par Compose et BuildKit. Le `Dockerfile` teste la

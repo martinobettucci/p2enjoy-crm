@@ -1654,6 +1654,8 @@ désigne `P2ENJOY_ENV_FILE`.
 L'arrêt propre passe par `./runDev.sh --stop` et `./runProd.sh --stop`, qui conservent les
 volumes. Seul `resetMe.sh` détruit des données, et uniquement en profil `dev`.
 
+**Politique de redémarrage (`INC-375`, décision 1011).** En développement, **aucun service ne redémarre de lui-même** : `docker-compose.dev.yml` pose `restart: "no"` pour **chacun** des services (un service sans politique prendrait `unless-stopped` du fichier de base). La pile ne se lève que par `./runDev.sh` : **après un redémarrage de la machine, relancer `./runDev.sh`**. Constat d'origine : au redémarrage du 2026-11-26, Docker a relancé 17 services sur 21, mais pas `db` (`restart: "no"`) — la pile a tourné deux jours sans base. La production (`docker-compose.prod.yml`) et la cellule Spark (`docker-compose.spark.yml`) **gardent** leur politique `always` : une reprise après panne d'hôte y est voulue. `scripts/verify-restart.sh` prouve les trois sur `docker compose … config` (sans pile), cartes de référence de la production et de Spark comprises.
+
 **Désigner un conteneur — par son service, jamais par un nom** (`CRM-115` T2, décisions 702 et 703,
 `docs/SPEC-pile-par-session.md` §6). En développement, aucun conteneur n'est nommé à la main : Compose les dérive du
 projet (`p2enjoy-crm-db-1`…), ce qui permettra à plusieurs piles de coexister sur un démon. Un script le désigne par

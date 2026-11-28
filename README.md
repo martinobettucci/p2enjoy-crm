@@ -277,6 +277,8 @@ fichier jetable sans toucher à la configuration du poste.
 
 L'arrêt propre passe par `./runDev.sh --stop` et `./runProd.sh --stop`.
 
+**En développement, aucun service ne redémarre de lui-même** (décision 1011, `INC-375`) : la surcouche `docker-compose.dev.yml` pose `restart: "no"` pour chacun. **Après un redémarrage de la machine, relancer `./runDev.sh`** — sans quoi une partie des services reviendrait seule, sans sa base. La production et la cellule Spark gardent leur reprise après panne d'hôte. `scripts/verify-restart.sh` le prouve sur la configuration résolue, sans pile.
+
 **Les scripts sont la façade canonique, et `npm` ne les double jamais** (INC-008, close le
 2026-08-13). Le `package.json` livré par `CRM-006` porte les commandes qui appartiennent réellement
 à la chaîne Node — types, build, tests — et rien d'autre. `npm run stop`, `npm run dev` au sens de
