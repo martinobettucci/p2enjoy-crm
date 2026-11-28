@@ -490,6 +490,28 @@ la valeur du contrat, avant Docker (`runDev.sh`) et avant toute destruction (`re
 
 *Écrite le 2026-11-28, avant le code.* **La règle.** La configuration **résolue** de développement (`docker compose --env-file <env> -f docker-compose.yml -f docker-compose.dev.yml config --format json`) donne `restart: "no"` à **chaque** service, y compris un service ajouté plus tard : un service sans politique explicite prendrait celle du fichier de base (`unless-stopped`). La production (`docker-compose.yml` + `docker-compose.prod.yml`) et la cellule Spark (+ `docker-compose.spark.yml`) gardent leur politique, **fixée par une carte de référence** dans le harnais (production : `caddy`, `db`, `functions`, `kong`, `mail-sync`, `realtime`, `rest`, `storage` à `always`, `migrations-runner` à `no` ; cellule Spark : les mêmes plus `clamav` et `minio` à `always`, `minio-createbucket` à `no`) : un changement de politique de production est un geste délibéré qui met la carte à jour, jamais un effet de bord. **Preuve** : `scripts/verify-restart.sh`, **sans pile** (la configuration se résout sans démarrer rien) ; rouge sur la configuration d'avant, vert après, et rouge sur une surcouche de développement mutée (un service sans `restart`). **Doc** : `README.md` et `docs/DAT.md` §13 — après un redémarrage de la machine, relancer `./runDev.sh`. Connecteur MCP : sans objet.
 
+### 3.22 Un `503` de la session dans une campagne est INC-311 : règle de triage — décision 1018
+
+*Écrite le 2026-11-28, avant le code.* **La signature exacte** (décision 1017). Un scénario d'interface rougit sur
+`console.error: Failed to load resource: the server responded with a status of 503 (Service Unavailable)`, **et** les
+journaux, à la même seconde, portent les deux lignes :
+- Kong : `POST /functions/v1/session/<geste> HTTP/1.1" 503 0` (le geste est `prolonger`, plus rarement `ouvrir`) ;
+- fonctions : `connection aborted (uri: "/session/<geste>")`, précédée d'un `edge_request_completed` `"status":200` du même geste.
+
+**Le triage.** Relever les deux lignes horodatées (`docker logs <projet>-kong-1`, `docker logs <projet>-functions-1`) ; rejouer le
+scénario **seul** ; s'il passe, **noter l'occurrence** (scénario, heure, les deux lignes) dans la décision de la campagne et
+la fiche INC-311 — ce n'est ni une régression ni un défaut du scénario. **Aucune assertion n'est assouplie, aucune erreur
+n'est filtrée** (`docs/CloudWorker.md` §3.1). **Si la signature manque** — autre URL, autre statut, `connection aborted`
+absent ou non précédé d'un `200` —, ce n'est **pas** INC-311 : le rouge est traité comme un échec ordinaire (`CLAUDE.md` §18).
+
+**Le taux attendu** est d'environ **un scénario par campagne complète** (3,3 × 10⁻⁴ par appel, au moins une prolongation par
+scénario). **Plus de trois occurrences dans une même campagne** appellent une nouvelle mesure, avec
+`scripts/mesurer-perte-session.sh`.
+
+**La boucle de reproduction** `scripts/mesurer-perte-session.sh` se lance **à la main**, **jamais en campagne ni sur la pile** :
+elle démarre des conteneurs jetables du runtime des fonctions, sur des ports de l'hôte, hors du réseau de la pile, et les retire
+(`docs/INCONSISTENCY_REPORT.md` INC-311, décision 1017). Elle charge la machine : sous le verrou de campagne.
+
 ## 4. Projets Playwright
 
 ### 4.1 Une seule configuration

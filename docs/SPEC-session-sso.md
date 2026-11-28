@@ -550,6 +550,42 @@ selon le §5.5 vers le dictionnaire du §9.2. Ne rend rien, ne stocke rien.
   webapp pose donc le jeton sur Realtime (`realtime.setAuth`) et l'**attend** avant de déclarer la
   session ouverte, puis à chaque renouvellement.
 
+### 8.4 bis Une perte de transport à la prolongation est reprise une fois — INC-311 (décision 1018)
+
+*Écrite le 2026-11-28, avant le code.* **Constat** (décision 1017, `docs/INCONSISTENCY_REPORT.md` INC-311) : le runtime des
+fonctions perd par intermittence — environ 3,3 × 10⁻⁴ par appel — la réponse d'un worker qui a pourtant fini : `503` vide
+(`x-served-by: base/server`) et `connection aborted` dans le journal du runtime. À la restauration au chargement, un tel
+échec rend la nature `reseau` et **met fin à une session valide** avec le message réseau (§8.4).
+
+**Règle.** `prolonger`, et lui seul, est **repris une fois, aussitôt**, quand le premier essai est une **perte de
+transport** :
+1. l'appel échoue avant toute réponse (exception réseau) ; ou
+2. la réponse a le statut `502`, `503` ou `504` **et** son corps n'est pas un document JSON portant une clé `erreur`.
+
+Un refus de la fonction porte toujours `erreur` (§5.5 : `service_indisponible`, `sso_injoignable`, `jeton_refuse`,
+`session_expiree`, les attentes) : la fonction a répondu, **le refus n'est jamais repris**. `ouvrir` n'est **jamais repris**
+(le code d'autorisation est à usage unique) ; `fermer` non plus (il n'est pas un geste de restauration). La reprise est une
+**nouvelle requête**, donc un nouveau worker ; elle ne porte **aucune temporisation**. Si elle échoue aussi, l'issue est
+`reseau`, comme avant : la reprise périodique du §8.4 (panne réseau réessayée jusqu'à l'échéance) est inchangée.
+
+**Pourquoi c'est sûr.** `prolonger` est idempotent : il relit la poignée, rejoue l'admission et remplace le jeton de
+rafraîchissement (§5.3, point 5), et le journal du runtime atteste que la fonction a fini (`edge_request_completed`, `200`)
+avant que la réponse soit perdue — la seconde exécution trouve le jeton déjà renouvelé en base et le renouvelle à son tour.
+La poignée du cookie n'est pas régénérée (§5.6).
+
+**Ce que la reprise ne fait pas.** Le navigateur journalise `Failed to load resource: … 503` pour le **premier** essai, quelle
+que soit la reprise : la garde « aucune erreur de console » des preuves d'interface rougit encore, et la reprise ne la masque
+pas — la règle de triage est au `docs/SPEC-test-harness.md` §3.22. Elle protège la **personne**, non la campagne.
+
+**Connecteur MCP** : sans objet — le connecteur n'appelle pas la fonction `session`.
+
+**Preuves.** Unitaire (`webapp/src/lib/session.test.ts`) : un `503` vide puis `200` rend la session, en **deux** appels ; un
+`503` vide deux fois rend `reseau`, en **deux** appels exactement ; une exception réseau puis `200` rend la session ; un
+`503` portant `erreur: service_indisponible` n'est **pas** repris (un appel) ; `401` `session_expiree` non plus ; `ouvrir`
+sur un `503` vide n'est pas repris (un appel). E2E (`e2e/ui/connexion.spec.ts`) : une route Playwright rend **un seul**
+`503` vide à la restauration — la personne reste connectée, deux requêtes `prolonger` ont été émises, et la seule erreur de
+console est ce `503`, consommée par son nom.
+
 ### 8.5 Déconnexion
 
 « Se déconnecter » appelle **fermer** (§5.3), oublie le jeton en mémoire, remet Realtime à l'anonyme
@@ -771,6 +807,7 @@ plus que le nouveau nom, sans période où les deux vaudraient.
 | pgTAP | `sessions_sso` : aucune politique, aucun privilège pour `anon` et `authenticated`, empreinte unique, cascade depuis `profiles` ; les quatre fonctions de session réservées à `service_role`, admission appliquée à l'ouverture et au renouvellement, suppression d'une session non admise ; `workspace_invitations` : contraintes, clé, trois politiques et privilèges ; `ouvrir_session_sso` : attente consommée en appartenance au bon rôle, profil créé une fois, profil existant non réécrit, appartenance existante non rétrogradée, aucune trace sans attente, rejeu stable, `EXECUTE` refusé à `anon` et `authenticated` ; `profiles` sans clé vers `auth.users` |
 | T8 (décision 597) | pgTAP `0073_admin_du_domaine.test.sql` (29) : revendication lue au seul booléen `true` ; membre et administrateur de tout espace sans ligne, lecture des espaces et écriture réservée à l'administrateur acceptées, refusées sans elle ; droits fins d'un channel ; un tiers jugé sur ses appartenances ; admission du porteur et profil créé ; contrats. Unitaire : présence d'`admin` rapportée quels que soient l'ordre et les autres rôles, `admin` sans `verified` refusé, revendication et drapeau à l'ouverture comme à la prolongation. API (`session.spec.ts`) : l'exploitante admise sans attente, administratrice sans appartenance, la lectrice refusée ; un compte jetable dont `admin` est retiré perd l'accès à la prolongation suivante. E2E : l'exploitante reçoit le geste de modération d'un propos d'autrui, capture. Harnais : `verify-session-sso` rougit si la revendication est ignorée, accordée sans le rôle, appliquée à un tiers, ou posée par l'échangeur sans le rôle |
 | T9 (décision 601) | Unitaire : sans session, chaque adresse de l'application mène à `/connexion` avec l'adresse demandée — chemin et paramètres — comme retour ; `/connexion` et l'URL de retour restent rendues ; pendant la restauration, l'écran de chargement seul. E2E : une adresse profonde ouverte sans session mène à `/connexion` sans rien montrer de la coquille, puis la connexion ramène à cette adresse ; les huit specs portées, vertes. Production : la même adresse ouverte sans session mène à `/connexion` |
+| INC-311 a (décision 1018) | Unitaire : la prolongation reprise **une fois** sur une perte de transport, jamais sur un refus de la fonction, jamais pour `ouvrir` ni `fermer` (§8.4 bis). E2E : un `503` vide forcé à la restauration, la personne reste connectée, deux `prolonger`, l'erreur de console consommée par son nom |
 | INC-249 (décision 593) | pgTAP `0072_admission_patiente.test.sql` : attente non administratrice dans un espace vide laissée **en suspens**, `en_suspens` compté, aucun profil ni appartenance créés ; attente `admin` consommée dans le même espace vide ; l'attente en suspens consommée à une ouverture suivante, une fois l'administrateur entré ; une personne admise ailleurs entre malgré une attente en suspens. API (`session.spec.ts`) : compte jetable attendu comme lecteur dans un espace vide → `403 attente_administrateur` avec l'adresse, attente intacte, **jamais `502`** ; puis admis après l'administrateur. Unitaire : dictionnaire du §5.5 et message du §9.2. E2E : la surface d'attente et son message, avec un compte jetable. Visuel : capture de cette attente |
 | Base neuve | T1 : un cluster jetable **sans GoTrue**, `0074` appliquée deux fois : `auth.uid()` rend le `sub` de `request.jwt.claims` (K11 levée), propriétaire inchangé. T6 : la pile entière recréée sans GoTrue par `./resetMe.sh`, seed et preuves d'API rejoués — une lecture RLS réelle aboutit ; `0077` rejouée est sans effet ; aucun conteneur `auth`, `auth-templates` ni `inbucket` |
 | pgTAP, T6 | `0071_retrait_gotrue.test.sql` : aucun trigger utilisateur sur `auth.users`, `app.handle_new_user()` absente, un profil naît sans ligne `auth.users`. Les assertions de `0001` et `0023` qui éprouvaient le trigger sont **retirées avec leur objet**, et nommées au journal avec ce qui les remplace |
