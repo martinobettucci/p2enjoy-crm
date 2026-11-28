@@ -387,7 +387,16 @@ lot 1 (le connecteur en anglais) est livrée au dépôt (`db0862f0`) ; la tranch
   (le board de `grands-comptes` sert `scripts/verify-board.sh` et plusieurs E2E : des couloirs y changeraient leurs captures et leurs comptages) — un couloir par règle (étape), un manuel (deux
   affaires), un couloir de track importé dans un second channel du même track, un couloir replié, et au moins une affaire hors couloir. Créés **par les fonctions du §5.2**, comme l'application les emploie.
 - **Manuel** (`docs/manual.md`, `docs/SPEC-manual.md`) : une section du chapitre du board — qu'est un couloir, par règle ou par sélection, importer, replier, l'exclusivité, ce qu'un couloir ne fait pas ;
-  captures renouvelées aux quatre paliers.
+  captures renouvelées aux quatre paliers. **Précisé le 2026-11-29 (décision 1034), pour T4.** Le chapitre est le **9, « L'affaire… »**, qui porte déjà « Le tableau kanban d'un channel » (§9.10) : une **section nouvelle
+  immédiatement après**, « Les couloirs d'un tableau » (identifiant `les-couloirs-d-un-tableau`) ; les sections suivantes du chapitre (« La vue liste d'un channel »…) se renumèrent, et `npm run manuel:liens` recalcule les renvois
+  (`docs/SPEC-manual.md` §10 bis). Elle écrit, **à partir du comportement réel** et des captures de `docs/captures/CRM-130/` : (1) *ce qu'est un couloir* et **ce qu'il ne change pas** (la carte, ses droits, la vue liste) ;
+  (2) *lire un tableau à couloirs* — la bande « Hors couloir », la rangée d'en-têtes unique, le nombre d'affaires, l'icône de nature, le lien d'un couloir importé ; (3) *plier et déplier* — pour tout le monde si vous écrivez les
+  affaires du channel, pour vous seul sinon ; (4) *créer un couloir par règle*, avec l'aperçu, les critères, la règle vide refusée, « Sans activité depuis… jours » ; (5) *créer un couloir par sélection*, les cases sous les cartes, la barre,
+  l'**exclusivité** dite avant le geste ; (6) *importer un couloir* du track ou de l'espace, le conflit et son motif ; (7) *ordonner, modifier, retirer, supprimer* — et la confirmation qui nomme le nombre de channels ;
+  (8) *qui peut quoi* (§8, en une table lisible, sans nom de fonction) ; (9) **la règle de départage** en trois phrases (le manuel prime, puis l'ordre, sinon hors couloir). **Une ligne de plus dans la table du §12 de `docs/SPEC-manual.md`**
+  (`CRM-130` → chapitre 9, section `les-couloirs-d-un-tableau`), **dans le même changement que la section** — jamais avant, la preuve du §16 exigeant que l'identifiant existe. **Le chapitre 33** (« Ce que l'assistant sait
+  faire ») reçoit, avec la tranche T5, une puce « Couloirs » : *consulter* les couloirs d'un channel et prévisualiser une règle ; *ajouter* un couloir ou en importer un ; *modifier* ; *supprimer* ou retirer d'un channel
+  — sans repli (§9), et sans valeur de fonction ni de colonne. Aucune adresse interne, aucune clé, aucune valeur réelle (`CLAUDE.md` §7).
 - **Design system** (`docs/DESIGN_SYSTEM.md`, section nouvelle, écrite avec la tranche T2) : la bande, son en-tête, l'état replié, « Hors couloir », la barre du mode sélection, les icônes, les jetons
   (aucune couleur nouvelle : couleurs de la charte, jamais seules à porter l'information), les textes `lanes.*` centralisés (`docs/DAT.md` §23), un texte long pour l'essai de débordement.
 
