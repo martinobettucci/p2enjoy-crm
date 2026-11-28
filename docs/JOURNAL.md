@@ -42909,3 +42909,7 @@ changelog, backlog à jour ; le constat d'usage du responsable reste à faire.
 ### décision 1019 — Lot G : les jetons (INC-339 (3)) et la fiche INC-376
 
 *2026-11-28, session `p2enjoy-crm-dd`.* **Fait** : le contrôle des jetons suit les fonctions qui reconstruisent (rouge avant sur quatre harnais, vert après) ; leurs fonctions de restauration redemandent les jetons. **Mesuré au rejeu** : le 401 de `verify-copie-workflow.sh` ne revient pas ; `verify-cards.sh` 44 contrôles verts ; `verify-channels.sh` ne garde que ses comptes périmés. **Arrêté** : `verify-droits-fins.sh --rapide` (52 min sous verrou, ses sous-harnais jouent `e2e:ui` entier) — rendu à la session qui attendait ; `INC-376`. **Observé, non traité ici** : un seed rejoué par `verify-copie-workflow.sh` a échoué une fois, intermittent (le même seed rejoué ensuite passe), et **sa sortie est jetée** (`>/dev/null 2>&1`) par huit harnais — le défaut d'origine d'`INC-298`.
+
+### décision 1020 — Lot G : la sortie du seed n'est plus jetée (`INC-298`, §3.20 (f))
+
+*2026-11-28, session `p2enjoy-crm-dd`.* **Observé** : un seed rejoué par `verify-copie-workflow.sh` a échoué une fois, intermittent ; sa sortie était jetée, comme dans huit harnais. **Décidé** : garder la sortie dans un fichier et la citer ; un contrôle de sources refuse `apply-seed.sh >/dev/null 2>&1 || fail`. **Rejeté** : relancer le seed jusqu'à ce qu'il passe (masquerait la cause).
