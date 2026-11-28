@@ -236,6 +236,14 @@ type _tables = Expect<
     // `filters` est un `Json` libre, que `app.saved_view_filters_valid` borne à six clés ; une vue publiée ne redevient pas
     // privée (`22023 saved_view_cannot_be_unpublished`).
     | 'saved_views'
+    // `0209` de `CRM-130` TRANCHE T1 ajoute `lanes`, `channel_lanes` et `lane_members` — les couloirs du board d'un channel
+    // (docs/SPEC-couloirs.md §4). CE QUI ÉCHAPPE AU GÉNÉRATEUR : `Insert` et `Update` sont exposés alors que la base les refuse à
+    // `authenticated` (aucun privilège d'écriture : les fonctions de couloir sont l'unique chemin) ; `lanes.rule` est un `Json` libre que
+    // `app.lane_rule_valid` borne à six clés ; l'exclusivité d'un rattachement dans un seul couloir manuel d'un channel est tenue par un
+    // déclencheur.
+    | 'lanes'
+    | 'channel_lanes'
+    | 'lane_members'
     | 'card_comment_mentions'
     | 'card_comments'
     // `0088` de `CRM-099` TRANCHE T1 ajoute `card_cost_actuals` — les réels d'une ligne de coût, dont la base tient la
@@ -1386,6 +1394,23 @@ type _lesQuatreVingtsFonctions = Expect<
   Equal<
     keyof Database['public']['Functions'],
     | 'inbox_assistant_threads'
+    // `0209` de `CRM-130` TRANCHE T1 ajoute treize fonctions de couloir : `board_lanes`, `board_lane_assignment`, `lane_rule_preview` et
+    // `lane_import_candidates` (lectures sous la RLS), `lane_create`, `lane_update`, `lane_delete`, `lane_import`, `lane_unlink`,
+    // `lane_reorder`, `lane_set_collapsed`, `lane_place` et `lane_unplace` (écritures). CE QUI ÉCHAPPE AU GÉNÉRATEUR : les refus
+    // `42501`, `22023` (`invalid_rule`, `lane_import_conflict`, `not_manual`…), `23505` (`lane_name_taken`) et les `404`.
+    | 'board_lanes'
+    | 'board_lane_assignment'
+    | 'lane_rule_preview'
+    | 'lane_import_candidates'
+    | 'lane_create'
+    | 'lane_update'
+    | 'lane_delete'
+    | 'lane_import'
+    | 'lane_unlink'
+    | 'lane_reorder'
+    | 'lane_set_collapsed'
+    | 'lane_place'
+    | 'lane_unplace'
     | 'inbox_assistant_messages'
     | 'inbox_assistant_context'
     | 'workspace_set_timezone'
