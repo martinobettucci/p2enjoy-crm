@@ -1,6 +1,6 @@
 # Contrat de déploiement — P2Enjoy CRM
 
-*Session de livraison : session interactive 4522fa9c (p2enjoy-crm-c2, ex-11 et ex-0a, poste du responsable) depuis 2026-11-25 — rôle durable (décision 830) ; aucun lot en cours : le lot `CRM-166` (migration 0207, `functions` recréée) a été livré le 2026-11-28 à la révision `a297907d`, décision 1015.*
+*Session de livraison : session interactive 4522fa9c (p2enjoy-crm-c2, ex-11 et ex-0a, poste du responsable) depuis 2026-11-25 — rôle durable (décision 830) ; lot arrêté à `db0862f0` depuis 2026-11-29 : les migrations 0208 (`INC-286` lot 1, le connecteur MCP en anglais) et 0209 (`CRM-130` T1, les couloirs en base), l'image `mcp`, la webapp (dont `INC-311` a, la reprise de `session/prolonger`) et le manuel. Le lot précédent (`a297907d`) a été livré le 2026-11-28, décision 1015.*
 
 Ce document décrit **ce qu'un humain doit appliquer** pour déployer ou mettre à jour la
 production. Il ne dérive jamais de l'état réel du projet : toute modification du schéma, des
