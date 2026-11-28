@@ -3534,6 +3534,6 @@ retrouvée par son titre dans le channel (§28.3) et n'est ni recréée ni redé
 ### 59.4 Ce que les preuves en attendent
 
 - Le jeu se **constate** : dix affaires actives, quatre couloirs liés au channel dans cet ordre, la répartition 2 / 3 / 1 / 0 / 4 rendue par `board_lane_assignment`, le quatrième couloir replié.
-- Les E2E de T2 et T3 **n'emploient que ce channel** pour le board à couloirs ; les gestes qui écrivent (créer, importer, refuser un conflit d'import, replier) travaillent sur un channel **jetable**, retiré à la fin.
+- **À partir de T4**, les E2E du board à couloirs **n'emploient que ce channel** (ceux de T2 et T3, écrits avant lui, travaillent sur `maintenance` sous des noms préfixés retirés après chaque test et sous le verrou de campagne : `docs/SPEC-couloirs.md` §6.4 et §7.6 ; T4 les y reporte) ; les gestes qui écrivent (créer, importer, refuser un conflit d'import, replier) travaillent sur un channel **jetable**, retiré à la fin.
 - La règle d'inactivité se prouve sur une affaire jetable dont l'ancienneté est vieillie par `psql` (rôle de réplication, comme `docs/SPEC-test-harness.md` §3.20), puis retirée.
 - **Ce que le jeu ajoute aux comptes figés** : un channel de plus (le dixième) et dix affaires de plus dans `studio-web` ; les harnais qui **comptent** les channels sont révisés dans la même tranche (ils **nomment** leurs listes, `docs/SPEC-test-harness.md` §3.20).
