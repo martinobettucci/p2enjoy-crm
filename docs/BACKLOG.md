@@ -21228,3 +21228,10 @@ le simulateur ; seed ; captures observées ; manuel ; contrat. La campagne compl
 - [x] **Partie 1 — l'état réel du journal des incohérences** (2026-11-28) : 241 fiches relues par les sources, **214 closes**, **27 ouvertes** (1 produit/interface, 13 harnais/outillage vers dd, 13 en attente du responsable) ; ligne `**CLOSE le …**`, `**OUVERTE …**` ou `**EN ATTENTE DU RESPONSABLE …**` en tête du corps de chaque fiche ; index au début de `docs/INCONSISTENCY_REPORT.md`. Relevé fait par lecture, sans rejouer la pile.
 - [ ] **Partie 2 — le groupe produit/interface** : une seule fiche vivante, INC-288 (RLS, sans déclencheur) ; les candidats annoncés (INC-233, 253 à 262, 293, 323, 325, 332, 333, 365) sont tous **déjà closes**. À arbitrer par la session de livraison.
 
+## Tri — les fiches harnais de type E2E et d'ordre de suite : INC-133, INC-211, INC-246, INC-275, INC-320, INC-342 (partagées par la session de livraison, 2026-11-28)
+
+*Reproduire sous verrou court, rouge avant, cause, sans rien assouplir ; ce qui ne reproduit pas se clôt sur la prochaine campagne verte. Fiches : `docs/INCONSISTENCY_REPORT.md`. Connecteur MCP : sans objet (outillage de preuve).*
+
+- [@] **INC-133, INC-211, INC-246, INC-275, INC-320, INC-342**.
+  *Prise en charge : session interactive 4891a451 (p2enjoy-crm-06, ex-7a) depuis 2026-11-28 22:00 UTC — état avant : [ ] ; confiée par la session de livraison (c2)*
+
