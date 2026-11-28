@@ -3021,13 +3021,13 @@ mention de divergence visible dans l'interface.
       2161 assertions vertes à 3 fichiers en échec. Son propre bilan ne peut donc pas servir
       d'indice. Base réparée par rejeu de `0035`, aucun fichier du dépôt modifié, arbitrage toujours
       demandé.
-- [ ] **LE GESTE D'INTERFACE RESTE DÛ, ET C'EST LE DERNIER MANQUE DE L'UNITÉ.** Le §4.1 promet que
+- [x] *(Relevé du 2026-11-28 : soldée — le geste d'interface qui appelle la comparaison est livré par la quatrième tranche de l'unité (`docs/SPEC-workflow-engine.md` §4 quater) ; unité CLOSE le 2026-08-16)* **LE GESTE D'INTERFACE RESTE DÛ, ET C'EST LE DERNIER MANQUE DE L'UNITÉ.** Le §4.1 promet que
       l'interface « propose de comparer ». La fonction est livrée et prouvée ; aucun écran ne
       l'appelle. La mention du §4 bis demeure **sans commande**, comme le §4 bis.6 l'exige tant que
       le geste n'existe pas. Ce qui reste à construire : un bouton « comparer » dans l'éditeur de
       workflows, à côté de la mention, et la surface qui rend les cinq collections — plus ses
       preuves de composant, d'interface et ses captures.
-- [ ] *(historique, conservé pour dire pourquoi cette preuve a manqué si longtemps)* **Aucun écran,
+- [x] *(Relevé du 2026-11-28 : soldée — INC-021 est close depuis le 2026-08-07 (`CRM-009`) ; la divergence est visible dans l'interface depuis les tranches 3 et 4 de l'unité)* *(historique, conservé pour dire pourquoi cette preuve a manqué si longtemps)* **Aucun écran,
       aucune mention de divergence affichée, aucune capture.** La Definition of Done
       exige que la divergence soit « visible dans l'interface ». Elle suppose un écran
       d'administration authentifié, et la webapp reste un appelant **anonyme** faute d'écran de
@@ -3035,7 +3035,7 @@ mention de divergence visible dans l'interface.
       `CRM-009`**. Ce qui est livré est la **donnée** qui
       porterait cette phrase, prouvée par l'API. **Cette preuve est bloquée par un arbitrage, pas
       par un défaut de l'unité.**
-- [ ] **Copie complète et divergence exacte à prouver avec `CRM-018`.** Les champs, règles et
+- [x] *(Relevé du 2026-11-28 : soldée avec l'unité `[x]` (CLOSE le 2026-08-16) ; `CRM-018` est `[x]`, la copie complète est prouvée par pgTAP et par l'E2E de l'unité)* **Copie complète et divergence exacte à prouver avec `CRM-018`.** Les champs, règles et
       exigences sont remappés sans identifiant partagé ; ajout, modification et suppression source
       allument le signal de divergence. Ce point rouvre les preuves de `CRM-032` jusqu'au parcours
       froid de `CRM-018`.
@@ -4649,7 +4649,7 @@ vérifié ; captures aux quatre paliers ; vidéo `.webm` du glisser-déposer.
       seconde implémentation, complète et indépendante, a été **abandonnée en entier** — conduite
       déjà retenue pour `CRM-014`. Elle a servi de relecture adverse : l'écart au §7.5 ci-dessus et
       l'échappatoire de navigateur ci-dessous sont les deux seules choses qui en ont été conservées.
-- [~] **Les preuves d'interface ont exigé un navigateur fourni par l'environnement** (décision 181).
+- [x] *(Relevé du 2026-11-28 : OBSOLÈTE — décision 181, environnement d'exécution d'août : les campagnes courantes tournent sur le Chromium épinglé par Playwright ; ce n'est pas un reste de l'unité)* **Les preuves d'interface ont exigé un navigateur fourni par l'environnement** (décision 181).
       Playwright 1.62.1 épingle une révision de Chromium que l'image d'exécution ne fournit pas, et
       **tous** les scénarios `ui` du dépôt — pas seulement ceux de cette unité — échouaient au
       lancement. `e2e/playwright.config.ts` accepte désormais `PLAYWRIGHT_CHROMIUM_PATH` ; les
@@ -4678,7 +4678,7 @@ vérifié ; captures aux quatre paliers ; vidéo `.webm` du glisser-déposer.
       l'exclusion des cards rangées et son menu, avec sept étapes, dix transitions dont quatre à
       motif, deux étapes sans sortie et **quatre cards actives sur trois étapes**. Le harnais
       courant fixe ces volumes et sa contre-épreuve.
-- [ ] **LE CUMUL DE MONTANT DÉPEND D'UNE DÉCLARATION QUE DEUX FICHIERS CONTREDISENT — INC-067.**
+- [x] *(Relevé du 2026-11-28 : soldée — INC-067 est close (registre, « Retirées », décisions 292 à 299) : le cumul de `board.ts` convertit le montant)* **LE CUMUL DE MONTANT DÉPEND D'UNE DÉCLARATION QUE DEUX FICHIERS CONTREDISENT — INC-067.**
       MESURÉ : PostgREST rend `cards.amount` en **nombre** JSON, le type engendré le déclare ainsi,
       et `e2e/api/cards.spec.ts` — livré par `CRM-040` — le déclare en **chaîne**. Le cumul de
       `webapp/src/lib/board.ts` additionne sans convertir : si la représentation basculait, il
@@ -6038,7 +6038,7 @@ démontrable depuis le seed.
       `pytest mail-sync/tests` **242 tests**.
 - [x] `docs/SPEC-seed.md` §9.10 et §9.11, `CHANGELOG.md`, `docs/JOURNAL.md` mis à jour dans le même
       changement que le code et les preuves.
-- [~] **`scripts/verify-liste.sh` rend 72 contrôles, 1 en échec**, et l'échec est **étranger** :
+- [x] *(Relevé du 2026-11-28 : soldée — INC-130 est close (`text-text-1` remplacée, INC-251) ; le harnais `verify-liste.sh` n'est plus la Definition of Done d'aucune unité (décision 553))* **`scripts/verify-liste.sh` rend 72 contrôles, 1 en échec**, et l'échec est **étranger** :
       `text-text-1`, **INC-130**, livrable de `CRM-076`, mesuré identique par les deux exécutions
       précédentes. Aucun fichier de `webapp/` n'est touché par cette tranche.
 - [x] **~~Les captures `liste-donnees-longues-{1440,390}` de `CRM-042` proviennent TOUJOURS de
@@ -7262,7 +7262,7 @@ quota et refus testés.
       Ce qui retient encore `CRM-058` en `[~]` est donc uniquement les deux absences figées
       ci-dessus, portées par `CRM-059` et par des choix nommés.
 
-#### Tranche 2 — copie cachée et pièces jointes à l'envoi `[~]`
+#### Tranche 2 — copie cachée et pièces jointes à l'envoi `[P]` *(Relevé du 2026-11-28 : toutes les cases de la tranche sont faites, livrée le 2026-11-01 par la fenêtre 106 à 141 (décision 792, révision `6e7d6266`) ; reste le constat du responsable — `[P]`)*
 
 *Spécification : `docs/SPEC-mail-subsystem.md` §19 bis, `docs/DESIGN_SYSTEM.md` §5.4 sexies — proposées le 2026-10-26,
 **validées telles quelles par le responsable** le même jour (décision 720). Connecteur MCP : la copie cachée seule, `bcc` dans `crm_mail_send`, famille
@@ -8431,7 +8431,7 @@ débloquée par la décision 516 mais non écrite — c'est une tranche 6 à sp�
 `[~]` pour cette seule raison. *(**RÉVISÉ PAR LIVRAISON le 2026-08-26** : la tranche 6 est
 spécifiée, livrée et prouvée ; voir ci-dessous.)*
 
-- [~] **Tranche 6 — la suppression d'un contact. SPÉCIFIÉE le 2026-08-26**
+- [x] *(Relevé du 2026-11-28 : soldée — tranche 6 « LIVRÉE ET PROUVÉE le 2026-08-26 » (Definition of Done du §20.10), unité `[x]`)* **Tranche 6 — la suppression d'un contact. SPÉCIFIÉE le 2026-08-26**
       (`docs/SPEC-contacts.md` §20, dix sous-chapitres écrits et committés **avant** la première
       ligne de code), sur les **neuf mesures** du §20.2 prises sur la pile réelle.
       - **Aucune migration, aucune politique, aucun privilège** : `contacts_suppression_bizdev_admin`
@@ -8638,7 +8638,7 @@ produites **et observées** ; console navigateur vierge ; harnais dédié.
             quel, et vérifie désormais LEQUEL des deux vides est rendu.
       - [x] `docs/manual.md` chapitre 3 *quater* et son sommaire, `docs/SPEC-manual.md` §7,
             `docs/SPEC-webapp.md` §5.2, `CHANGELOG.md` dans le même changement.
-- [ ] **TROIS DÉFAUTS TROUVÉS PAR LA PREUVE ET PAR L'ŒIL, ET CORRIGÉS À LEUR CAUSE.**
+- [x] *(Relevé du 2026-11-28 : soldée — les trois défauts sont corrigés à leur cause, unité `[x]` le 2026-08-25)* **TROIS DÉFAUTS TROUVÉS PAR LA PREUVE ET PAR L'ŒIL, ET CORRIGÉS À LEUR CAUSE.**
       - Le titre du second état vide écrit son horizon, et le **paramètre n'y était pas passé** : le
         gabarit `{jours}` atteignait l'écran. Trouvé par la preuve unitaire, invisible ailleurs — ce
         vide n'est atteint que par une portée élargie sans aucune échéance.
@@ -8650,7 +8650,7 @@ produites **et observées** ; console navigateur vierge ; harnais dédié.
         avec `grow` seul, le titre se rangeait tantôt à côté de la date, tantôt en dessous, selon sa
         longueur — quatre lignes voisines n'avaient pas la même forme sans qu'aucune donnée ne le
         justifie.
-- [ ] **UN QUATRIÈME DÉFAUT ÉTAIT DANS LA PREUVE, PAS DANS LE PRODUIT**, et il est nommé : la
+- [x] *(Relevé du 2026-11-28 : soldée — le quatrième défaut était dans la preuve et a été corrigé (palier posé avant la connexion), unité `[x]` le 2026-08-25)* **UN QUATRIÈME DÉFAUT ÉTAIT DANS LA PREUVE, PAS DANS LE PRODUIT**, et il est nommé : la
       capture du palier `md` montrait le tiroir de navigation OUVERT, là où la capture de référence
       de `CRM-060` au même palier le montre fermé. Cause : redimensionner une page **déjà montée**
       fait franchir les ruptures du §7 en cours de session. Le palier est désormais posé **avant** la
@@ -8731,7 +8731,7 @@ produites **et observées** ; console navigateur vierge ; harnais dédié.
         entier a rougi une fois sur `Objectifs.test.tsx`, puis est resté vert aux trois exécutions
         suivantes. C'est exactement l'intermittence que l'entrée du 2026-08-20 décrit, et elle
         relève de `CRM-081`.
-- [ ] **Ce que l'unité ne livrera pas, et les motifs sont écrits au §17.10** : aucune écriture
+- [x] *(Relevé du 2026-11-28 : soldée — exclusions nommées au §17.10, hors périmètre de l'unité ; l'unité est passée `[x]` le 2026-08-25)* **Ce que l'unité ne livrera pas, et les motifs sont écrits au §17.10** : aucune écriture
       (reporter, marquer « fait » — le seul chemin reste l'en-tête de la fiche, §15 bis), aucun
       horizon réglable (périmètre inventé, §12.6), aucune bascule de sommeil (elle annulerait le
       geste à l'endroit où il agit), aucun groupement par track (le rangement de cette vue est le
@@ -9281,7 +9281,7 @@ avant la suivante :
       livrée » à livrée, avec son chapitre), `docs/PROD_MIGRATIONS.md` migration 60 — dont les deux
       conséquences pour l'exploitant sont dites —, `CHANGELOG.md`, et
       `docs/INCONSISTENCY_REPORT.md` où **INC-220** est consignée.
-- [ ] **E2E d'interface** : **aucun**, et l'écart est nommé — cette sous-tranche ne livre aucun
+- [x] *(Relevé du 2026-11-28 : soldée — l'E2E d'interface de l'armement est livré en sous-tranche 4c ; unité `[x]`)* **E2E d'interface** : **aucun**, et l'écart est nommé — cette sous-tranche ne livre aucun
       écran, qui est 4c.
 
 **Sous-tranche 4a livrée, 2026-08-25 — la séquence et ses paliers**
@@ -9327,7 +9327,7 @@ avant la suivante :
       uniques référencées ne pouvaient pas être déposées.
 - [x] **Documentation dans le même changement** : `docs/SCHEMA.md` §7,
       `docs/PROD_MIGRATIONS.md` migration 59, `CHANGELOG.md`.
-- [ ] **E2E d'interface** : **aucun**, et l'écart est nommé — cette sous-tranche ne livre aucun
+- [x] *(Relevé du 2026-11-28 : soldée — l'E2E d'interface du modèle d'email est livré en sous-tranche 4c ; unité `[x]`)* **E2E d'interface** : **aucun**, et l'écart est nommé — cette sous-tranche ne livre aucun
       écran, qui est 4c.
 
 **Première tranche livrée, 2026-08-25 — le modèle d'email** (`docs/SPEC-modeles-emails.md` §2,
@@ -9765,11 +9765,11 @@ avant la suivante :
       `docs/SCHEMA.md` §8 (la table y était annoncée en une ligne, elle y est désormais décrite),
       `docs/PROD_MIGRATIONS.md` migration 64 avec son point de vigilance et son retour arrière,
       `README.md` (ligne du harnais), `CHANGELOG.md` sous `[Non publié]`.
-- [ ] **`docs/manual.md` ne gagne AUCUN chapitre**, et l'écart est nommé : la tranche 2 ne livre
+- [x] *(Relevé du 2026-11-28 : soldée — le chapitre 8 du manuel est livré avec la tranche 3 (`docs/manual.md`))* **`docs/manual.md` ne gagne AUCUN chapitre**, et l'écart est nommé : la tranche 2 ne livre
       **aucune surface**. Un chapitre sur une notification que personne ne peut voir décrirait un
       geste que personne ne peut faire. Il naîtra avec la **tranche 3**.
 
-#### Tranche 3a — la réception `[~]`
+#### Tranche 3a — la réception `[x]` *(Relevé du 2026-11-28 : soldée — la sous-tranche 3a est close (voir la case suivante) ; unité `[x]`)*
 
 - [x] **Spécification écrite et committée AVANT la première ligne de code** —
       `docs/SPEC-notifications.md` §21 à §31, fondés sur **treize mesures** prises le 2026-08-26 sur
@@ -9871,7 +9871,7 @@ avant la suivante :
       scénarios, console vierge), six captures **observées** aux quatre paliers, et harnais dédié
       (43 contrôles, sept dégradations mordantes).
 
-- [~] **CE QUI RETIENT L'UNITÉ EN `[~]`, ET C'EST NOMMÉ PLUTÔT QUE MASQUÉ.** Les tranches **1 et
+- [x] *(Relevé du 2026-11-28 : soldée — tranches 1 à 3b closes ; la tranche 4 est promue `[x]` le 2026-08-29 (décision 553, INC-190 close))* **CE QUI RETIENT L'UNITÉ EN `[~]`, ET C'EST NOMMÉ PLUTÔT QUE MASQUÉ.** Les tranches **1 et
       2 sont closes**, la sous-tranche **3a l'est aussi**, et depuis le 2026-08-27 les **quatre
       tranches sont codées**. **RÉVISÉ le 2026-08-27 en fin de journée : la sous-tranche `3b` est
       CLOSE**, son dernier écart — l'état vide du sélecteur — ayant été soldé par exécution
@@ -9879,7 +9879,7 @@ avant la suivante :
       PREUVE et non de comportement : la série des `verify-*.sh` n'a pas été rejouée en entier.
       `docs/manual.md` porte son chapitre 8, dont le §8.6 sur les préférences, et son §8.7 nomme ce
       qui manque encore.
-- [ ] **La série des `scripts/verify-*.sh` n'a PAS été rejouée derrière ces changements**, et
+- [x] *(Relevé du 2026-11-28 : CADUQUE — la série des `verify-*.sh` n'est la Definition of Done d'aucune unité (décision 553) ; unité `[x]` le 2026-08-29)* **La série des `scripts/verify-*.sh` n'a PAS été rejouée derrière ces changements**, et
       l'écart est nommé (`docs/CloudWorker.md` §4.3, budget) : le dépôt en porte **soixante-treize**
       depuis la tranche 2, et **deux** l'ont été — `verify-mentions.sh` à la tranche 1,
       `verify-notifications.sh` à la tranche 2, ce dernier rejouant `verify-mentions`' propre suite
@@ -10024,7 +10024,7 @@ avant la suivante :
       unité avaient livré leurs scénarios sans reprendre ces compteurs ; le détail tranche par
       tranche est écrit dans le fichier. Garde-fous RÉVISÉS, jamais retirés.
 
-#### Tranche 4 — les préférences `[~]`
+#### Tranche 4 — les préférences `[x]` *(Relevé du 2026-11-28 : promue `[x]` le 2026-08-29 (décision 553, INC-190 close), voir la case qui suit)*
 
 - [x] **Spécification écrite et committée AVANT la première ligne de code** —
       `docs/SPEC-notifications.md` §41 à §49 et `docs/DESIGN_SYSTEM.md` §5.45, fondés sur **treize
@@ -10131,7 +10131,7 @@ avant la suivante :
       `docs/DESIGN_SYSTEM.md` §5.45, `docs/manual.md` §8.6 et §8.7, `docs/SCHEMA.md` §8 — dont la
       ligne des trois canaux, révisée —, `docs/PROD_MIGRATIONS.md` migration 67, `CHANGELOG.md`
       sous `[Non publié]`.
-- [~] **CE QUI RETIENT LA TRANCHE EN `[~]`, ET C'EST NOMMÉ PLUTÔT QUE MASQUÉ** : la série des
+- [x] *(Relevé du 2026-11-28 : promue `[x]` le 2026-08-29 (décision 553, INC-190 close), comme le texte le dit)* **CE QUI RETIENT LA TRANCHE EN `[~]`, ET C'EST NOMMÉ PLUTÔT QUE MASQUÉ** : la série des
       `scripts/verify-*.sh` n'a **pas** été rejouée en entier derrière ces changements — seul
       `verify-preferences-notifications.sh` l'a été (`docs/CloudWorker.md` §4.3, budget). Le dépôt
       en porte plus de soixante-dix, et la série entière ne tient pas dans une session.
@@ -10959,21 +10959,21 @@ alors que l'écran de connexion sert un geste quotidien. Assumer définitivement
 une opération d'exploitation était écarté : un CRM où seul un opérateur peut créer un compte n'est
 pas un produit.
 
-- [ ] Depuis la décision 260, `CRM-070` pourra s'appuyer sur une **fonction edge** (`CRM-016`)
+- [x] *(Relevé du 2026-11-28 : OBSOLÈTE — c'est une précision d'arbitrage historique ; `CRM-070` est `[x]` (table du chunk 5) et l'invitation passe par l'écran Réglages ▸ « Membres » (décision 634))* Depuis la décision 260, `CRM-070` pourra s'appuyer sur une **fonction edge** (`CRM-016`)
       plutôt que sur un appel sortant depuis la base par `pg_net`, chemin plus contournant.
-- [ ] **Exigence immédiate, qui n'est pas facultative et ne dépend pas de cette unité** : tant que
+- [x] *(Relevé du 2026-11-28 : OBSOLÈTE — le parcours est livré (`CRM-070` `[x]`, `CRM-101`) : le manuel décrit l'écran réel (chapitre 10 bis))* **Exigence immédiate, qui n'est pas facultative et ne dépend pas de cette unité** : tant que
       le parcours n'est pas livré, le comportement réel — l'invitation est émise par un
       **opérateur** disposant de la clé de service, hors interface — est **nommé explicitement dans
       `docs/manual.md`**, chapitre 17. Un manuel qui décrit un écran qui n'existe pas est un défaut,
       pas une anticipation.
-- [ ] **Précision du 2026-10-20 (décision 627)** : `CRM-101` livre l'inscription et le retrait d'une attente, et la
+- [x] *(Relevé du 2026-11-28 : soldée — `CRM-101` est livrée ; `CRM-070` garde l'écran de l'administrateur d'espace (`docs/SPEC-membres.md`))* **Précision du 2026-10-20 (décision 627)** : `CRM-101` livre l'inscription et le retrait d'une attente, et la
       gestion des appartenances, au niveau du **superadministrateur de la plateforme** (`docs/SPEC-plateforme.md` §6).
       `CRM-070` garde l'écran d'un **administrateur d'espace** sur ses propres membres et les droits fins ; il pourra
       réutiliser l'écran de `CRM-101` limité à un espace.
-- [ ] **Reste ouvert sciemment** : les trois choix d'architecture ci-dessus sont **reportés, pas
+- [x] *(Relevé du 2026-11-28 : soldée — les choix d'architecture sont pris par la décision 634 ; `CRM-070` est `[x]`)* **Reste ouvert sciemment** : les trois choix d'architecture ci-dessus sont **reportés, pas
       tranchés**. `CRM-070` devra les prendre explicitement, et INC-014 — les politiques RLS des
       tables d'identité — posera la même question pour l'éventuelle table d'invitations.
-- [ ] **Arbitrée le 2026-10-23 (décision 634)** : écran Réglages ▸ « Membres » d'un administrateur d'espace —
+- [x] *(Relevé du 2026-11-28 : soldée — `docs/SPEC-membres.md` est écrite, l'écran Réglages ▸ « Membres » est livré (`CRM-070` `[x]`))* **Arbitrée le 2026-10-23 (décision 634)** : écran Réglages ▸ « Membres » d'un administrateur d'espace —
       membres et rôles, attentes et leur état (en attente, en suspens, jamais connectée), droits fins par track et
       channel ; consultable par tout membre, commandes réservées aux administrateurs (capacité de `CRM-093`) ; **pas de
       connecteur MCP**. Spécification à écrire, `docs/SPEC-membres.md`, après mesure des politiques existantes, puis
@@ -13065,7 +13065,7 @@ E2E et captures aux quatre paliers sans avertissement console.
       désormais deux fois à l'écran — dans sa ligne et comme titre de son groupe d'arêtes —, donc
       une assertion unitaire et une assertion E2E de la première tranche sont resserrées sur la
       liste des étapes. Le motif est écrit dans les deux fichiers.
-- [ ] **INC-104 relevée au passage, non corrigée** : deux phrases de ce document comptent « dix
+- [x] *(Relevé du 2026-11-28 : soldée — INC-104 est close (registre))* **INC-104 relevée au passage, non corrigée** : deux phrases de ce document comptent « dix
       transitions dont quatre à motif » là où le seed en pose **onze dont cinq** depuis la
       décision 259. Elles décrivent la DoD de `CRM-041` et `CRM-046`, unités closes : arbitrage
       demandé plutôt que retouche.
@@ -13106,7 +13106,7 @@ E2E et captures aux quatre paliers sans avertissement console.
 - [x] Documentation : `docs/manual.md` chapitre **5 bis.4**, `docs/DESIGN_SYSTEM.md` §5.15 complété
       de six règles, `CHANGELOG.md` sous `[Non publié]`. `SCENARIOS_UI` porté à **210**.
 - [x] **Aucune migration** : `form_fields` et ses politiques datent de `CRM-035`.
-- [ ] **INC-106 relevée au passage, non corrigée** : `scripts/verify-mail-sync.sh` déclare absents
+- [x] *(Relevé du 2026-11-28 : soldée — INC-106 est close (registre))* **INC-106 relevée au passage, non corrigée** : `scripts/verify-mail-sync.sh` déclare absents
       deux événements présents — `grep -q` ferme le tuyau, `printf` reçoit `SIGPIPE`, et le
       `pipefail` du script en fait un échec. Défaut du harnais de `CRM-051`, arbitrage demandé.
 
@@ -13161,7 +13161,7 @@ E2E et captures aux quatre paliers sans avertissement console.
       complété de cinq règles, `docs/SPEC-form-composer.md` §5 mis à l'état livré, `CHANGELOG.md`
       sous `[Non publié]`. `SCENARIOS_UI` porté à **219**.
 - [x] **Aucune migration** : `form_field_rules` et ses politiques datent de `CRM-035`.
-- [ ] **INC-108 relevée au passage, non corrigée** : trois documents comptent « dix-sept règles » là
+- [x] *(Relevé du 2026-11-28 : soldée — INC-108 est close (registre))* **INC-108 relevée au passage, non corrigée** : trois documents comptent « dix-sept règles » là
       où le seed en pose **quinze** par workflow. Arbitrage demandé.
 
 **Cinquième tranche livrée, 2026-08-15** — les exigences de transition
@@ -13734,7 +13734,7 @@ personnelle** (`docs/SPEC-corbeille.md` §8 ; décisions 707, 734, 735 et 737). 
 - [x] Écran : la règle, la seconde phrase, la colonne « Effacement » (`docs/DESIGN_SYSTEM.md` §5.16) ; manuel
       (chapitre 5 *ter*) ; `docs/SCHEMA.md`, `docs/PROD_MIGRATIONS.md` (le risque de la première nuit), `docs/SPEC-seed.md`
       §10.6, `docs/SPEC-audit.md` §4.6 ; `scripts/verify-corbeille.sh` **44/44**.
-- [ ] **INC-316**, arbitrage du responsable : un track dont un budget porte la dépense d'une affaire d'un autre track
+- [x] *(Relevé du 2026-11-28 : soldée — INC-316 résolue le 2026-10-26 par la onzième tranche de `CRM-077` (migration `0123`, décisions 742 et 743))* **INC-316**, arbitrage du responsable : un track dont un budget porte la dépense d'une affaire d'un autre track
       reste en corbeille au-delà de sa date.
 
 - [x] **Onzième tranche — INC-316 : réaffecter les dépenses avant l'effacement d'un track** (décisions 741 à 743, 744 ;
@@ -13809,7 +13809,7 @@ menée par tranches, chacune livrée, prouvée et poussée avant la suivante.
       n'existe pas. La ligne dit ce que publier fait, ce que publier **ne fait pas** — les affaires
       circulent toujours sur la structure vivante — et que publier reste un geste d'API. **Le
       chapitre rédigé** naîtra avec l'écran de la cinquième tranche.
-- [ ] **Aucun harnais dédié `scripts/verify-versionnement.sh`.** Les preuves de l'unité vivent dans
+- [x] *(Relevé du 2026-11-28 : OBSOLÈTE — la série des `verify-*.sh` n'est la Definition of Done d'aucune unité (décision 553) ; les preuves de l'unité vivent dans ses suites pgTAP et ses specs, l'unité est `[x]` ; aucun harnais dédié n'est dû)* **Aucun harnais dédié `scripts/verify-versionnement.sh`.** Les preuves de l'unité vivent dans
       deux fichiers ; un verdict d'ensemble ne s'écrit utilement qu'une fois les cinq tranches
       livrées, comme `CRM-077` l'a montré.
 
@@ -13859,7 +13859,7 @@ menée par tranches, chacune livrée, prouvée et poussée avant la suivante.
       passe de vingt-huit à vingt-neuf, avec son motif écrit dans le fichier.
 - [x] `docs/SCHEMA.md` §9, `docs/DAT.md` §7, `docs/PROD_MIGRATIONS.md` §3, `CHANGELOG.md`,
       `webapp/src/lib/database.types.ts` (régénéré) mis à jour dans le même changement.
-- [ ] **Aucun harnais dédié `scripts/verify-versionnement.sh`.** Les preuves de l'unité vivent
+- [x] *(Relevé du 2026-11-28 : OBSOLÈTE — la série des `verify-*.sh` n'est la Definition of Done d'aucune unité (décision 553) ; les preuves de l'unité vivent dans ses suites pgTAP et ses specs, l'unité est `[x]` ; aucun harnais dédié n'est dû)* **Aucun harnais dédié `scripts/verify-versionnement.sh`.** Les preuves de l'unité vivent
       désormais dans quatre fichiers ; un verdict d'ensemble ne s'écrit utilement qu'une fois les
       cinq tranches livrées, comme `CRM-077` l'a montré.
 
@@ -13921,7 +13921,7 @@ menée par tranches, chacune livrée, prouvée et poussée avant la suivante.
 - [x] `docs/SCHEMA.md` §9, `docs/DAT.md` §7, `docs/PROD_MIGRATIONS.md` §3, `CHANGELOG.md`,
       `docs/manual.md` ligne 20 bis, `webapp/src/lib/database.types.ts` (régénéré) mis à jour dans
       le même changement.
-- [ ] **Aucun harnais dédié `scripts/verify-versionnement.sh`.** Les preuves de l'unité vivent
+- [x] *(Relevé du 2026-11-28 : OBSOLÈTE — la série des `verify-*.sh` n'est la Definition of Done d'aucune unité (décision 553) ; les preuves de l'unité vivent dans ses suites pgTAP et ses specs, l'unité est `[x]` ; aucun harnais dédié n'est dû)* **Aucun harnais dédié `scripts/verify-versionnement.sh`.** Les preuves de l'unité vivent
       désormais dans six fichiers ; un verdict d'ensemble ne s'écrit utilement qu'une fois les cinq
       tranches livrées, comme `CRM-077` l'a montré.
 
@@ -14000,7 +14000,7 @@ menée par tranches, chacune livrée, prouvée et poussée avant la suivante.
       pgTAP, qui figeait `P0001`, a été **révisée avec son motif dans le fichier** (mécanisme de la
       décision 51, dix-septième occurrence), et le §7 ter.13.6, le §7 ter.13.10 et
       `docs/PROD_MIGRATIONS.md` portent la révision et son point de vérification.
-- [ ] **Aucun harnais dédié `scripts/verify-versionnement.sh`.** Les preuves de l'unité vivent
+- [x] *(Relevé du 2026-11-28 : OBSOLÈTE — la série des `verify-*.sh` n'est la Definition of Done d'aucune unité (décision 553) ; les preuves de l'unité vivent dans ses suites pgTAP et ses specs, l'unité est `[x]` ; aucun harnais dédié n'est dû)* **Aucun harnais dédié `scripts/verify-versionnement.sh`.** Les preuves de l'unité vivent
       désormais dans huit fichiers ; un verdict d'ensemble ne s'écrit utilement qu'une fois les cinq
       tranches livrées, comme `CRM-077` l'a montré.
 
@@ -14044,7 +14044,7 @@ menée par tranches, chacune livrée, prouvée et poussée avant la suivante.
 - [x] `docs/manual.md` **§5 bis.6 et §5 bis.7** : le chapitre rédigé que la première tranche
       annonçait, et la ligne 20 bis du sommaire portée de « sans écran » à **livré**.
       `CHANGELOG.md` et `docs/DESIGN_SYSTEM.md` §5.15 mis à jour dans le même changement.
-- [ ] **Aucun harnais dédié `scripts/verify-versionnement.sh`.** Les preuves de l'unité vivent
+- [x] *(Relevé du 2026-11-28 : OBSOLÈTE — la série des `verify-*.sh` n'est la Definition of Done d'aucune unité (décision 553) ; les preuves de l'unité vivent dans ses suites pgTAP et ses specs, l'unité est `[x]` ; aucun harnais dédié n'est dû)* **Aucun harnais dédié `scripts/verify-versionnement.sh`.** Les preuves de l'unité vivent
       désormais dans dix fichiers ; un verdict d'ensemble s'écrirait maintenant utilement, les cinq
       tranches étant livrées — mais il n'est pas exécutable dans cet environnement, qui n'offre pas
       le couple Node 24 / npm 11+ que tous les harnais exigent (`docs/JOURNAL.md`, 2026-08-15).
@@ -14354,7 +14354,7 @@ gestes ; refus mesurés avec les jetons réels ; captures observées.
 - [x] **`docs/manual.md` porte enfin le sommeil** : un chapitre **4.9 bis** dédié, et les chapitres
       4.8 et 4.9 mis à jour — trois filtres au lieu de deux, quatre états vides au lieu de trois.
       Le sommeil n'était nommé **nulle part** dans le manuel, la tranche 2 a ne l'y ayant pas porté.
-- [ ] **Le §16.12.6 n'est éprouvé en E2E que par sa variante filtrée** : aucun channel du seed ne
+- [x] *(Relevé du 2026-11-28 : écart ASSUMÉ — le cas est couvert en unitaire (compte des masquées) ; l'unité est `[x]`)* **Le §16.12.6 n'est éprouvé en E2E que par sa variante filtrée** : aucun channel du seed ne
       porte **que** des affaires endormies, et atteindre cet état demanderait d'écrire en base depuis
       une preuve — ce que celle-ci ne fait pas. Le cas est couvert en unitaire, par le compte des
       masquées. À trancher : soit le seed pose un tel channel, soit l'écart reste nommé.
@@ -14405,9 +14405,9 @@ gestes ; refus mesurés avec les jetons réels ; captures observées.
 - [x] **`docs/manual.md` suit** : le chapitre 4.9 bis porte le geste du tableau et son écart, le
       4.8 nomme le bouton « Actions » et le menu qui s'ouvre sans transition, le 4.7 bis corrige ce
       qu'il disait du menu.
-- [ ] **Aucun sommeil de fil de messagerie** : l'énoncé nomme « les fils et les cards », et les
+- [x] *(Relevé du 2026-11-28 : soldée — le sommeil d'un fil de messagerie est livré (`mail_thread_snoozes`, migration `0048`))* **Aucun sommeil de fil de messagerie** : l'énoncé nomme « les fils et les cards », et les
       fils n'ont aujourd'hui aucune colonne pour le porter. Tranche 2 c.
-- [~] **`scripts/verify-colonnes-protegees.sh` rejoué le 2026-08-17** : **50 contrôles, 8 en
+- [x] *(Relevé du 2026-11-28 : soldée — INC-140 est close (registre) ; les compteurs figés sont dérivés depuis la décision 995)* **`scripts/verify-colonnes-protegees.sh` rejoué le 2026-08-17** : **50 contrôles, 8 en
       échec**, tous étrangers — trois compteurs figés à quinze cards seedées là où la base en porte
       quarante et une, deux protections de colonne dues à `CRM-013`, et deux suites qui rougissent
       sous la sonde du harnais alors qu'elles sont vertes rejouées seules. Consigné en **INC-140**.
@@ -14415,7 +14415,7 @@ gestes ; refus mesurés avec les jetons réels ; captures observées.
 - [x] **`scripts/verify-board.sh` rejoué le 2026-08-17**, complet : **56 contrôles, 4 en échec**,
       les **mêmes quatre** sur la ligne de base établie au code d'avant la tranche. Préexistants et
       étrangers, consignés en **INC-139**.
-- [ ] **Les compteurs de `scripts/verify-harness.sh` ne sont pas révisés ici** : ils sont mesurés
+- [x] *(Relevé du 2026-11-28 : soldée — les compteurs de `verify-harness.sh` sont dérivés du disque (décision 995, INC-125 et INC-141))* **Les compteurs de `scripts/verify-harness.sh` ne sont pas révisés ici** : ils sont mesurés
       **en retard de bien plus que cette tranche** depuis deux exécutions — dérive antérieure et
       étrangère, que corriger sous cette unité reviendrait à solder une autre (`CLAUDE.md` §13).
 
@@ -14476,7 +14476,7 @@ gestes ; refus mesurés avec les jetons réels ; captures observées.
       **refuse** un `POST` et un `DELETE` directs de l'administratrice — c'est ce qui empêche un
       futur `grant` de rouvrir la porte en silence. **LE SEED SORT INTACT**, vérifié par une
       dernière lecture plutôt que supposé : le fichier réveille tout ce qu'il endort.
-- [~] **Aucune surface, et c'est nommé** (§16.14.7) : ni groupement des messages en fils dans
+- [x] *(Relevé du 2026-11-28 : exclusion NOMMÉE de l'unité (§16.14.7), hors périmètre ; toute reprise serait une unité nouvelle, à demander)* **Aucune surface, et c'est nommé** (§16.14.7) : ni groupement des messages en fils dans
       l'inbox, ni pastille, ni geste, ni filtre. Un fil endormi reste visible partout où il l'était.
       **Aucune trace dans un journal** non plus : `card_events` est le fil d'une **affaire**, et un
       fil de messagerie peut porter des messages classés sur des affaires différentes, ou sur
@@ -14650,7 +14650,7 @@ suivante :
 3. **L'exploitation** — runbook de production, planification, copie hors site, alertes, rotation
    des destinataires `age`.
 
-- [~] **Tranche 1 — la sauvegarde chiffrée. LIVRÉE ET PROUVÉE le 2026-08-20**, Definition of
+- [x] *(Relevé du 2026-11-28 : soldée — « LIVRÉE ET PROUVÉE le 2026-08-20 » ; unité `[x]`)* **Tranche 1 — la sauvegarde chiffrée. LIVRÉE ET PROUVÉE le 2026-08-20**, Definition of
       Done du §7 tenue point par point, sauf la campagne complète du dépôt (dernier point
       ci-dessous) :
       - [x] `scripts/backup.sh` : une archive et une seule par exécution, portant le dump `custom`
@@ -14711,7 +14711,7 @@ suivante :
             harnais, 36 verts et 24 rouges, triés et nommés dans
             `docs/INCONSISTENCY_REPORT.md` §INC-190 et §INC-191. Aucun rouge n'est imputable à la
             tranche 1 de `CRM-080` : les harnais de sauvegarde restent verts.
-- [~] **Tranche 2 — la restauration prouvée. LIVRÉE ET PROUVÉE le 2026-08-20**, spécifiée d'abord, `docs/SPEC-backups.md`
+- [x] *(Relevé du 2026-11-28 : soldée — « LIVRÉE ET PROUVÉE le 2026-08-20 » ; unité `[x]`)* **Tranche 2 — la restauration prouvée. LIVRÉE ET PROUVÉE le 2026-08-20**, spécifiée d'abord, `docs/SPEC-backups.md`
       §10 à §15, écrite avant toute ligne de code (`CLAUDE.md` §5) et fondée sur **huit mesures**
       prises sur une archive **réellement produite** par `scripts/backup.sh` et restaurée dans un
       conteneur jetable. Deux de ces mesures corrigent le cadrage du §9, qui se trompait :
@@ -14781,7 +14781,7 @@ suivante :
             harnais, 36 verts et 24 rouges, tous nommés dans
             `docs/INCONSISTENCY_REPORT.md` §INC-190 et §INC-191. Aucun rouge n'est imputable à la
             tranche 2 : les harnais de sauvegarde et de restauration restent verts.
-- [~] **Tranche 3 — l'exploitation. LIVRÉE ET PROUVÉE le 2026-08-20**, spécifiée d'abord,
+- [x] *(Relevé du 2026-11-28 : soldée — « LIVRÉE ET PROUVÉE le 2026-08-20 » ; unité `[x]`)* **Tranche 3 — l'exploitation. LIVRÉE ET PROUVÉE le 2026-08-20**, spécifiée d'abord,
       `docs/SPEC-backups.md` §16 à §21, écrite avant toute ligne de code (`CLAUDE.md` §5) et fondée
       sur **six mesures** prises sur la pile réelle et sur une archive **réellement produite** par
       `scripts/backup.sh`. Deux d'entre elles commandent toute la conception :
@@ -15511,7 +15511,7 @@ démarrage ; le serveur refuse ces gestes, mais l'interface les propose. Spécif
 faire valider avant tout code : inventaire des gestes offerts par rôle, règle de masquage, et rappel
 que le refus serveur reste la seule règle (`CLAUDE.md` §10).*
 
-- [ ] Spécification : inventaire des écrans et des gestes offerts à `viewer`, règle d'affichage
+- [x] *(Relevé du 2026-11-28 : soldée — `docs/SPEC-droits-interface.md` est écrite, l'unité est `[x]` (contrat §2.17, exécutée le 2026-10-23))* Spécification : inventaire des écrans et des gestes offerts à `viewer`, règle d'affichage
       ~~selon `mon_role_espace`~~ **selon le rôle ET les droits fins, par une fonction de lecture calculée par les
       fonctions de la RLS ; une commande refusée reste montée, désactivée, avec son motif** (décision 628, 2026-10-21),
       états, preuves. Document : `docs/SPEC-droits-interface.md`.
@@ -16876,7 +16876,7 @@ non. Aucune migration, aucune règle d'accès, aucune requête nouvelle.*
       et `CRM-077/corbeille-barre-laterale-1440.jpg` (preuve scriptée du 2026-08-15, sans scénario actuel) : aucun
       scénario ne les produit, aucun document ne les cite ; elles restent comme trace de leur unité à sa date, non
       renouvelables sans écrire une preuve nouvelle hors du périmètre de `CRM-110`.
-- [~] **T4 — livraison** : reconstruction de la webapp en production, constat sur une affaire
+- [P] *(Relevé du 2026-11-28 : livrée le 2026-10-23 (`e9255249`) ; reste le constat du responsable sur une affaire — `[P]`, contrat `docs/PROD_MIGRATIONS.md`)* **T4 — livraison** : reconstruction de la webapp en production, constat sur une affaire
       (`docs/PROD_MIGRATIONS.md`). Aucune migration, aucune fonction, aucune variable.
       *Livrée le 2026-10-23, seconde fenêtre* : révision **`e9255249`** en production, avec la migration 99 de `CRM-109`
       (`2b048ba0`) ; `verifier.sh` 26/27, l'écart étant un compteur de redémarrage antérieur. **Reste avant `[x]`** : le
@@ -17835,7 +17835,7 @@ colonne et de filtre de la vue liste, de variable des modèles d'email, et sont 
             preuve attend tous ses outils (et la seconde, `crm_card_update`). **Vérifiée le 2026-11-05** : la liste complète
             de `verify-mcp.sh` rejouée dans une image à part, rouge avant (1 échec, 84 réussis, la même erreur), verte après
             (85/85) ; puis `scripts/verify-mcp.sh` complet, sans `--rapide`, **112 contrôles, aucune anomalie**.
-- [~] **Livraison en production** avec `CRM-111` ou après elle, sur instruction du responsable. **T1 à T3.a livrées le
+- [P] *(Relevé du 2026-11-28 : toutes les tranches T1 à T9 sont livrées (CHANGELOG) ; reste le constat du responsable — `[P]`)* **Livraison en production** avec `CRM-111` ou après elle, sur instruction du responsable. **T1 à T3.a livrées le
       2026-11-03** avec `CRM-111` (décision 827, révision `e44d04aa`, migrations 152, 155 à 157, 159 et 160, service
       `functions`, webapp ; `docs/PROD_MIGRATIONS.md` §8). Reste le constat du responsable (Réglages ▸ « Champs de
       l'affaire » ouvert à l'administrateur), puis la livraison de T4 à T9.
@@ -20545,7 +20545,7 @@ livraison (décision 830).
   - aucun changement visible : aucune capture nouvelle ;
   - **ce que cette session n'a pas joué** : la campagne complète (décision 830).
   Reste la livraison : `docs/PROD_MIGRATIONS.md` §2.67 — la migration et la webapp **dans la même fenêtre**.
-- [ ] **T2 — L'adresse et le menu des espaces** (`docs/SPEC-espace-courant.md` §15 ; livrée avec T1 en un seul lot) :
+- [x] *(Relevé du 2026-11-28 : livrée avec T1 le 2026-11-21 (décision 977, révision `377ac6e5`))* **T2 — L'adresse et le menu des espaces** (`docs/SPEC-espace-courant.md` §15 ; livrée avec T1 en un seul lot) :
   - [P] **T2.a — l'adresse** : `/:slugEspace/` pour l'inbox, les tracks et channels, les réglages ; les slugs réservés ;
     **Écart constaté par la campagne (décision 976), corrigé et vérifié le même jour** : `Carnet` (sa liste) et `Pilotage`
     (ses lignes, restreintes à l'espace avant toute portée — `dansLEspace`) suivent l'espace courant de l'onglet, comme le §15.2
@@ -20598,7 +20598,7 @@ livraison (décision 830).
     `verify-manual.sh` 168/168). **Ce que cette session n'a pas joué** : la campagne complète (décision 830). Livraison :
     contrat §2.67 et §2.68, un seul lot T1 + T2 : le menu et ses non-lus, la bascule annoncée, le seed §55, le design system, les E2E
     et captures sur un compte de deux espaces, le manuel.
-- [ ] **T3 — Les pages globales.** Espace de provenance et filtre « Espace » ; les écrans qui lisaient le premier espace
+- [x] *(Relevé du 2026-11-28 : T3.a à T3.d livrées du 2026-11-24 au 2026-11-26 (décisions 984, 987, 988, 993, 1003))* **T3 — Les pages globales.** Espace de provenance et filtre « Espace » ; les écrans qui lisaient le premier espace
   passent à tous ; les créations nomment l'espace courant de l'onglet.
   **Détaillée le 2026-11-24** (`docs/SPEC-espace-courant.md` §16) : T3.a le socle (composant « Espace », provenance, adresse,
   les deux relevés) ; T3.b les listes sans backend ; T3.c deux migrations (`organization_list`, `temps_valorise`) et leurs
@@ -20709,7 +20709,7 @@ livraison (décision 830).
   - **Les identités d'expédition du formulaire d'envoi** : `FormulaireEnvoi` lit encore celles de la personne dans tous ses
     espaces — limite nommée par la décision 975 (`docs/SPEC-espace-courant.md` §15.4 bis), sans effet tant qu'une personne
     n'a d'identité que dans un espace.
-- [~] **T4 — Le connecteur.** Audit outil par outil (`docs/SPEC-mcp.md` §9.2), lien préfixé de `crm_mail_prepare`.
+- [P] *(Relevé du 2026-11-28 : livrée le 2026-11-26 (décision 1003, image `mcp`) ; reste le constat du responsable — `[P]`)* **T4 — Le connecteur.** Audit outil par outil (`docs/SPEC-mcp.md` §9.2), lien préfixé de `crm_mail_prepare`.
   *Spécifiée le 2026-11-25 avant le code* (`docs/SPEC-espace-courant.md` §17 ; `docs/SPEC-mcp.md` §9.2 « L'espace courant » ;
   décision 998) : aucun outil, aucune famille, aucune case ; le lien de `crm_mail_prepare` et de `crm_mail_draft_list` devient
   `{SITE_URL}/<slug>/inbox?brouillon=…` (slug lu sous le jeton de la personne, avant `prepare_email`, refus sinon) ; l'audit des
@@ -20721,7 +20721,7 @@ livraison (décision 830).
   service `mcp` reconstruit, sous le jeton de Camille, deux espaces du seed ; la webapp ouvre l'adresse préfixée (E2E `mails-prepares`
   existant, non rejoué : rien n'a changé côté webapp). **Reste** : la livraison de l'image `mcp` (contrat §2.84) et le constat du responsable ;
   la campagne complète `verify-mcp.sh` est celle de la session de livraison.
-- [~] **T5 — Le manuel et la livraison.** Section « Changer d'espace » du manuel, contrat, remise à la session de livraison.
+- [P] *(Relevé du 2026-11-28 : livrée le 2026-11-26 (décision 1003, manuel publié) ; reste le constat du responsable — `[P]`)* **T5 — Le manuel et la livraison.** Section « Changer d'espace » du manuel, contrat, remise à la session de livraison.
   *Spécifiée le 2026-11-25 avant le texte* (`docs/SPEC-espace-courant.md` §18 ; décision 999). **Le manuel est complété en développement
   (2026-11-25, 7a)** : §3.2 bis (la liste des pages qui ont le bouton « Espace » — organisations, rapport de temps et Pilotage
   inclus —, créer dans l'espace nommé, la journée de 7 h tous espaces confondus, une capture du panneau `filtre-des-espaces.jpg`) ;
@@ -20978,7 +20978,7 @@ corriger sans arbitrage l'est par lots cohérents, preuve rouge avant et verte a
 - [P] **Lot A — le contrôle des classes** (`INC-314`, `INC-334`, `scripts/lib/classes-css.mjs`) : lire les morceaux littéraux d'un
   gabarit interpolé ; ne plus prendre une comparaison de ternaire pour une classe. Sans pile.
   *Faite le 2026-11-25* (`INC-184` de dd couvert par ses tests) : Vitest `scripts/lib/classes-css.test.ts` 4/8 rouges avant (gabarits à interpolation, comparaisons), 8/8 verts après ; le contrôle rejoué sur un build neuf (521 classes) : aucune classe manquante ; E2E `deplacement-track` et `reglages-sequences-relance` 18/18 ; unitaires 6382/6382 ; typecheck propre ; captures observées (`CRM-162/deplacement-refus-1440`, `CRM-063/sequences-fiche-1440`). Reste le constat en production (`docs/PROD_MIGRATIONS.md` §2.82).
-- [@] **Lot B — petits harnais et fichiers** (`INC-247` octets NUL de `administration-workflows.ts` ; `INC-306` SIGPIPE du second
+- [x] *(Relevé du 2026-11-28 : INC-247, 306, 297, 274 et 313 sont closes le 2026-11-25 par dd (reprise du lot de la session 30) ; la prise est libérée)* **Lot B — petits harnais et fichiers** (`INC-247` octets NUL de `administration-workflows.ts` ; `INC-306` SIGPIPE du second
   contrôle de `verify-mail-infra.sh` ; `INC-297` compteur de `verify-session-sso.sh` ; `INC-274` valeurs exigées de `.env` ;
   `INC-313` disque « Gris » des objectifs).
   *Prise en charge : session interactive d5b44a2d (p2enjoy-crm-30) depuis 2026-11-25 UTC — état avant : [ ] ; confiée par la session de livraison (11), décision 992 pour les arbitrages*
@@ -21045,7 +21045,7 @@ la voie `_ia-inbox` — CRM-163 —, le simulateur), `docs/SPEC-mail-subsystem.m
 - [x] **T1 — la fonction** : `POST /ia/inbox/plan`, la voie `_ia-inbox` et son routage dans `main`, les trois fonctions de lecture (migration `0207`,
   `database.types.ts` régénéré), le simulateur (`inbox`, `inbox_lent`, `inbox_invalide`) ; unitaires, pgTAP, API (dont la concurrence) ;
   **faite et vérifiée en développement le 2026-11-26** : unitaires `supabase/functions` 420/420 (routeur et voies 25/25), pgTAP `0192` 16/16, API `e2e/api/ia-inbox.spec.ts` 7/7 sur la base à 204 migrations, `functions` et `ollama-simule` recréés, typecheck propre. **Rouge avant rejoué le 2026-11-26** : le routage de `main` redirigé vers le répertoire `ia` (sans la voie `_ia-inbox`), le test de concurrence échoue — `GET /ia/etat` attend la fin du plan, 7,9 s —, puis vert (≈ 1 s) la voie rétablie ; le routeur est restauré et `functions` recréé. Sous-ensemble du périmètre, pas une campagne complète.
-- [ ] **T2 — l'écran** : la lib du plan, la bulle et son panneau dans `RouteInbox`, l'acceptation par les gestes de la page, « Tout accepter » ;
+- [x] *(Relevé du 2026-11-28 : livrée le 2026-11-28 (décision 1015, révision `a297907d`) ; l'unité est `[P]`, reste le constat d'usage du responsable)* **T2 — l'écran** : la lib du plan, la bulle et son panneau dans `RouteInbox`, l'acceptation par les gestes de la page, « Tout accepter » ;
   Vitest, E2E souris et clavier contre le simulateur, captures observées ; **le responsable confirme la lecture ciblée du design system avant le code** ;
 - [x] **T3 — le manuel, le contrat, le seed** : le chapitre de l'inbox, `docs/PROD_MIGRATIONS.md`, le changelog ; l'unité passe `[P]`.
   **Faite le 2026-11-26** : manuel §12.2 (« Demander un plan à l'assistant IA », deux paragraphes et l'image `assistant-ia`, scénario `e2e/manuel/12-inbox.spec.ts`), manuel construit 34 chapitres 0 avertissement, `verify-manual.sh` 170 contrôles sans anomalie ; captures versionnées `docs/captures/CRM-166/` (14, observées) ; contrat §2.87 complet (migration, `functions`, webapp, constats) ; changelog ; API `ia-inbox` 8/8 dont le refus par la base d'une action sur un fil que la personne ne voit pas. Seed : aucun mail ajouté, les fils du jeu suffisent (§36.8).
@@ -21200,7 +21200,7 @@ le simulateur ; seed ; captures observées ; manuel ; contrat. La campagne compl
 
 - [x] **Diagnostic INC-311 / INC-292 rendu** (décision 1017) : le `503` est une course du runtime (v1.74.2, `oneshot`) à 3,3 × 10⁻⁴ par appel ; aucun réglage ni version plus récente ne le supprime ; `per_request` coupe 24,7 % des connexions sous charge. Recommandation : reprise unique côté webapp de `session/prolonger` (filet), pratique de campagne (rejouer seul), signalement en amont ; aucun changement de runtime ni de production. La reprise côté webapp, si le responsable la retient, est une unité à spécifier.
 
-- [ ] **INC-374 — la décision 1009 (7), « une migration nouvelle pose ce qui manque à la `0106`, la `0125` et la `0132` », ne peut pas faire converger leur rejeu** : arbitrage du responsable demandé (fiche `INC-374`) ; aucun code avant.
+- [ ] *(Relevé du 2026-11-28 : VIVANTE — arbitrage du responsable demandé (fiche INC-374), aucun code avant ; porteuse : session de livraison, qui le porte au responsable)* **INC-374 — la décision 1009 (7), « une migration nouvelle pose ce qui manque à la `0106`, la `0125` et la `0132` », ne peut pas faire converger leur rejeu** : arbitrage du responsable demandé (fiche `INC-374`) ; aucun code avant.
 
 ## Correctif — INC-375 (2026-11-28, décision 1011, consigne du responsable)
 
@@ -21219,14 +21219,14 @@ le simulateur ; seed ; captures observées ; manuel ; contrat. La campagne compl
 
 *`verify-droits-fins.sh --rapide` ne borne pas ses sous-harnais (52 min sous verrou). Fiche `INC-376`, sur le modèle d'`INC-368` / `INC-373`. Connecteur MCP : sans objet.*
 
-- [ ] **INC-376 — borner les sous-harnais de `verify-droits-fins.sh` aux specs de leur unité** (`--suites-completes` pour l'entier) ; preuve : contrôle de sources étendu, harnais rejoué sous verrou, durée consignée.
+- [ ] *(Relevé du 2026-11-28 : VIVANTE — porteuse : session harnais (dd) ; code à faire avec sa spécification (`docs/SPEC-test-harness.md` §3.17))* **INC-376 — borner les sous-harnais de `verify-droits-fins.sh` aux specs de leur unité** (`--suites-completes` pour l'entier) ; preuve : contrôle de sources étendu, harnais rejoué sous verrou, durée consignée.
 
 ## Tri — l'état réel du journal des incohérences, puis le groupe produit/interface (demandé par la session de livraison, 2026-11-28)
 
 *Partie 1 (documents seuls) : établir, fiche par fiche, si elle est close (avec la preuve), ouverte (porteuse, prochaine étape) ou en attente du responsable ; uniformiser la marque de clôture (« **CLOSE le … **» en tête du corps) ; rendre la liste des fiches ouvertes en trois groupes — produit/interface, harnais/outillage (vers dd), arbitrage. Partie 2 : le groupe produit/interface, par lots, rouge avant, spécification d'abord quand le comportement change. Fiches : `docs/INCONSISTENCY_REPORT.md`. Connecteur MCP : sans objet pour la partie 1 ; à poser par lot pour la partie 2.*
 
 - [x] **Partie 1 — l'état réel du journal des incohérences** (2026-11-28) : 241 fiches relues par les sources, **214 closes**, **27 ouvertes** (1 produit/interface, 13 harnais/outillage vers dd, 13 en attente du responsable) ; ligne `**CLOSE le …**`, `**OUVERTE …**` ou `**EN ATTENTE DU RESPONSABLE …**` en tête du corps de chaque fiche ; index au début de `docs/INCONSISTENCY_REPORT.md`. Relevé fait par lecture, sans rejouer la pile.
-- [ ] **Partie 2 — le groupe produit/interface** : une seule fiche vivante, INC-288 (RLS, sans déclencheur) ; les candidats annoncés (INC-233, 253 à 262, 293, 323, 325, 332, 333, 365) sont tous **déjà closes**. À arbitrer par la session de livraison.
+- [x] *(Relevé du 2026-11-28 : SANS OBJET — le groupe produit/interface se réduit à INC-288, arbitrée par la décision 667 (aucun déclencheur) ; décision de la session de livraison)* **Partie 2 — le groupe produit/interface** : une seule fiche vivante, INC-288 (RLS, sans déclencheur) ; les candidats annoncés (INC-233, 253 à 262, 293, 323, 325, 332, 333, 365) sont tous **déjà closes**. À arbitrer par la session de livraison.
 
 ## Tri — les fiches harnais de type E2E et d'ordre de suite : INC-133, INC-211, INC-246, INC-275, INC-320, INC-342 (partagées par la session de livraison, 2026-11-28)
 
@@ -21238,6 +21238,10 @@ le simulateur ; seed ; captures observées ; manuel ; contrat. La campagne compl
 
 *Relever chaque case non soldée, d'après le code, le journal et le registre : faite et prouvée (état réel et preuve), vivante (porteuse, prochaine étape), `[P]` (le geste du responsable en production), obsolète (pourquoi, sans suppression) ; rendre la liste des vraiment vivantes — produit, outillage, responsable. Documents seuls ; ni `CRM-130` (dd), ni `INC-286` (30). Connecteur MCP : sans objet.*
 
-- [@] **Relevé de `docs/BACKLOG.md`**.
-  *Prise en charge : session interactive 4891a451 (p2enjoy-crm-06, ex-7a) depuis 2026-11-28 22:25 UTC — état avant : [ ] ; confiée par la session de livraison (c2)*
+- [x] **Relevé de `docs/BACKLOG.md`** (2026-11-28, par lecture du code, du journal, du registre et du contrat ; aucune pile jouée). Avant : 65 cases non soldées hors `[P]` (42 `[ ]`, 16 `[~]`, 3 `[@]`, quatre titres `[~]` ou `[@]`). **51 étaient périmées** et sont passées à leur état réel, chacune portant une note « Relevé du 2026-11-28 » qui dit pourquoi : 37 soldées (avec la preuve de l'unité, du registre ou d'une décision, dont deux écarts assumés et une case caduque), 8 OBSOLÈTES (les cinq « Aucun harnais dédié `verify-versionnement.sh` » de `CRM-078`, décision 553 ; la précision d'arbitrage de `CRM-070` ; le navigateur d'août de `CRM-041`), 1 sans objet (la partie 2 du tri du registre) et 5 passées à `[P]` (livrées, reste le constat). **14 restent vivantes**, toutes à d'autres porteuses que ce relevé. Aucune case n'est supprimée.
+  **Les vraiment vivantes au 2026-11-28 :**
+  - **Produit** : `CRM-130` (couloirs du board : T1 à T5 ; porteuse dd, spécifiée, décision 1009 pour les migrations ; T5 après `INC-286` lot 1) ; `INC-288` (RLS des douze tables, sans déclencheur : décision 667).
+  - **Outillage** (session harnais, dd) : le Lot G — `INC-312`, `INC-298`, `INC-339`, `INC-376` — et `INC-125` (le rejeu de `verify-harness.sh`, seul) ; et `INC-286` lot 1 (le connecteur MCP en anglais, session 30, Lot E).
+  - **Responsable** — *arbitrage* : `INC-374` (la migration nouvelle de la décision 1009 (7)), `INC-150` (alias `npm`), `INC-278` (seed du jour), `INC-286` lots 2 à 10, le signalement en amont d'`INC-311` ; — *constat en production* (`[P]`), **80 unités**, chacune avec son geste au contrat `docs/PROD_MIGRATIONS.md` (§2.x indiqué quand il existe ; sinon au §8, historique) : `CRM-001` (§2.21), `CRM-037` (§2.20), `CRM-044`, `CRM-055`, `CRM-057`, `CRM-058`, `CRM-059`, `CRM-066`, `CRM-069`, `CRM-068`, `CRM-071`, `CRM-072`, `CRM-073`, `CRM-074`, `CRM-077`, `CRM-090` (§2.4), `CRM-097` (§2.9), `CRM-098` (§2.11), `CRM-099` (§2.12), `CRM-100` (§2.10), `CRM-101` (§2.13), `CRM-102` (§2.14), `CRM-103` (§2.14), `CRM-104` (§2.14), `CRM-105` (§2.15), `CRM-106`, `CRM-107`, `CRM-108` (§2.16), `CRM-067`, `CRM-110`, `CRM-113`, `CRM-114`, `CRM-112`, `CRM-115` (§2.22), `CRM-116`, `CRM-117`, `CRM-118`, `CRM-120`, `CRM-121` (§2.24), `CRM-123` (§2.29), `CRM-124` (§2.28), `CRM-125`, `CRM-126` (§2.27), `CRM-127` (§2.30), `CRM-129` (§2.31), `CRM-131` (§2.32), `CRM-133`, `CRM-134` (§2.44), `CRM-135` (§2.33), `CRM-136` (§2.41), `CRM-137` (§2.36), `CRM-138` (§2.45), `CRM-139` (§2.38), `CRM-140` (§2.43), `CRM-141` (§2.46, §2.47, §2.48), `CRM-142` (§2.34), `CRM-143` (§2.35), `CRM-144` (§2.39), `CRM-145` (§2.37), `CRM-146` (§2.40), `CRM-147` (§2.42), `CRM-148` (§2.53), `CRM-149` (§2.49, §2.51, §2.52), `CRM-150` (§2.50), `CRM-151` (§2.54), `CRM-152` (§2.55), `CRM-153` (§2.58), `CRM-154` (§2.56, §2.57), `CRM-155` (§2.61), `CRM-156` (§2.59, §2.60), `CRM-157` (§2.62, §2.64), `CRM-158` (§2.63), `CRM-159` (§2.65), `CRM-160` (§2.66), `CRM-161` (§2.67, §2.68, §2.76), `CRM-162` (§2.69, §2.70, §2.71), `CRM-163` (§2.72), `CRM-164` (§2.73), `CRM-165` (§2.74, §2.75, §2.77), `CRM-166` (§2.87).
+  *Limite* : le relevé ne vérifie pas la production ; une unité `[P]` dont le constat a déjà été rendu sans être consigné reste `[P]` jusqu'à la décision du responsable (seuls `CRM-111`, décision 833, et `CRM-128`, décision 835, ont reçu leur constat favorable).
 
