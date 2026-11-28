@@ -42886,3 +42886,8 @@ types verts, unitaires 285 fichiers / 6564 tests, `move-card` et API manuel 9/9 
 170 contrôles sans anomalie ; captures 181 changées, 1 ajoutée, observées (le panneau de l'assistant à 1440 et 390 px),
 committées `a063dbec`. **Aucun défaut du produit.** Les neuf fiches d'intermittents non reproduites de la décision 1005
 (INC-219, 224, 225, 227, 232, 235, 236, 300, 305) n'ont pas reparu dans cette campagne : elles se closent (7a).
+**Exécutée** le 2026-11-28 au soir à la révision `a297907d` (la décision nomme `d8f476f7` : les deux ne diffèrent que de documents
+au-dessus d'`a063dbec`, où les preuves ont été jouées) : `pg_dump` `avant-0207-20261128T190554Z.dump` (7,8 Mo, 3 636 entrées) ;
+migration 207 (registre à 204), webapp bâtie dans la cellule (`index-D061TzYZ.js`), `functions` recréée (saine), manuel publié
+(609 fichiers) ; `ia/etat` sans session rend 401 ; `verifier.sh --revision` 35/36 (`realtime`, INC-277). Contrat §2.87 et §8,
+changelog, backlog à jour ; le constat d'usage du responsable reste à faire.

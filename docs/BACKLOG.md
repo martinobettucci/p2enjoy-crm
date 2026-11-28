@@ -21010,6 +21010,8 @@ corriger sans arbitrage l'est par lots cohérents, preuve rouge avant et verte a
   - [ ] **`INC-339`** — sous-points : comptes révisés (1, 2), jeton après restauration de `verify-copie-workflow.sh` (3) et **le contrôle `jetons-harnais.test.ts` étendu** aux fonctions qui reconstruisent, `verify-migrations.sh` (4 : **la décision 1009 point 7 n'est pas réalisable telle qu'écrite, fiche `INC-374`, arbitrage demandé**), `verify-stack.sh` (5, à diagnostiquer au rejeu).
 
 ### CRM-166 — Un assistant IA dans l'inbox : il propose un plan d'actions sur les mails sélectionnés, que l'on accepte ou refuse mail par mail `[P]`
+
+**Livrée le 2026-11-28 au soir** (migration 207, `functions` recréée, l'écran, le manuel §12.2 ; décision 1015, révision `a297907d`) ; reste le constat d'usage du responsable (contrat §2.87 geste 5).
 *Prise de d5b44a2d (p2enjoy-crm-30) libérée le 2026-11-26 : T1, T2 et T3 faites et vérifiées en développement (sous-ensembles du périmètre ; la campagne complète est celle de la session de livraison). Reste, pour le responsable en production : le geste du contrat §2.87 (migration `0207`, recréation de `functions`, webapp), puis le constat d'un plan sur le vrai modèle.*
 
 **Origine** : demande du responsable, le 2026-11-25 ; arbitrée le même jour (décision 994).

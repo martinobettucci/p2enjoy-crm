@@ -13,6 +13,16 @@ d'exécuter le code attendu.
 
 ## [Non publié]
 
+_Rien à publier pour le moment._
+
+## [Publié]
+
+### Déployé en production, 2026-11-28 au soir — la migration 207, `functions` recréée, la webapp et le manuel
+
+Cellule Spark `crm`, révision `a297907d` (décision 1015, un `pg_dump -Fc` avant). **Vérifié** : registre à 204 lignes ;
+`index-D061TzYZ.js` servi ; `functions` recréée, saine ; `verifier.sh` 35/36 (`realtime`, un redémarrage antérieur à la fenêtre) ;
+manuel publié (609 fichiers). Le constat d'usage du responsable reste à faire (contrat §2.87).
+
 - **INC-375, la pile de développement ne redémarre plus d'elle-même** au démarrage de la machine (décision 1011) : `docker-compose.dev.yml` pose `restart: "no"` pour chacun des 21 services ; après un redémarrage de la machine, relancer `./runDev.sh`. La production et la cellule Spark ne changent pas. Outillage de développement.
 - **INC-142 c, `move-card.spec.ts` ne laisse plus de point d'étape** sur la card seedée `…0c3` (audit suite par suite avec `mesurer-residus.sh`). Outillage de preuve : rien ne change dans le produit livré.
 - **INC-373, `verify-workflows.sh` ne rejoue que les specs de son unité** (`--suites-completes` rétablit les suites entières) et nomme les triggers et les workflows globaux du seed au lieu de les compter. Outillage de développement : rien ne change dans le produit livré.
@@ -24,8 +34,6 @@ d'exécuter le code attendu.
   fils cochés (ou tout le filtre, 50 au plus), le plan arrive lot après lot (cinq fils par lot, progression, annulation), chaque fil s'accepte ou se refuse (« Accepter le plan », « Refuser le plan »), « Tout accepter » applique ce qui n'a pas de confirmation.
   Chaque action passe par le geste de la page ; supprimer partout et bloquer l'expéditeur gardent leurs confirmations. L'état sans IA est dit. Aucun droit nouveau, aucune variable : le plan emploie le serveur de modèle de l'assistant de conception.
   Le manuel (chapitre 12, « Demander un plan à l'assistant IA ») et ses images suivent. Contrat §2.87.
-
-## [Publié]
 
 ### Déployé en production, 2026-11-26 au matin — les migrations 203, 204 et 206, la webapp, l'image `mcp`, le runner et le manuel
 
