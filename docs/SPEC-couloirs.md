@@ -366,20 +366,20 @@ channel d'un autre track.
 ## 9. Le connecteur MCP — famille existante `structure` (décision 861, point 2)
 
 **Question 1 du `CLAUDE.md` : oui** — le connecteur **voit** les couloirs existants et **aide à les créer** (exemple du responsable : « fais-moi, dans tel track, tel channel, un couloir de toutes
-les affaires froides depuis plus de six mois »). **Question 2 : famille existante `structure`**, actions `consulter`, `ajouter`, `modifier`, `supprimer` ; **aucune migration de la liste fermée**
-(`docs/SPEC-mcp.md` §6.1, §7.1). Les outils s'inscrivent à `docs/SPEC-mcp.md` §9.2 (tranche dédiée, `CRM-104` étant livrée) :
+les affaires froides depuis plus de six mois »). **Question 2 : famille existante `structure`**, actions `read`, `create`, `update`, `delete` (le vocabulaire anglais de `INC-286` lot 1, livré par `db0862f0` ; la décision 861 les nommait en français) ; **aucune migration de la liste fermée**
+(`docs/SPEC-mcp.md` §6.1, §7.1). Les outils s'inscrivent à `docs/SPEC-mcp.md` §9.2 (tranche dédiée, `CRM-104` étant livrée) ; **la liste définitive — ancres, arguments, refus, preuves — est fixée par `docs/SPEC-mcp.md` §9.2 « Les couloirs du board » (2026-11-29, décision 1032)**, dont le tableau ci-dessous est le résumé :
 
 | Outil | Action | Ce qu'il appelle |
 |---|---|---|
-| `crm_lane_list` | `consulter` | `board_lanes`, `board_lane_assignment` — les couloirs d'un channel, leur règle traduite en clair, leurs effectifs |
-| `crm_lane_rule_preview` | `consulter` | `lane_rule_preview` — combien d'affaires une règle retiendrait, avant de créer |
-| `crm_lane_create` | `ajouter` | `lane_create` (règle, ou liste d'affaires pour un manuel) |
-| `crm_lane_import` | `ajouter` | `lane_import` |
-| `crm_lane_update` | `modifier` | `lane_update`, `lane_place`, `lane_unplace`, `lane_reorder` |
-| `crm_lane_delete` | `supprimer`, `destructiveHint` | `lane_delete`, `lane_unlink` |
+| `crm_lane_list` | `read` | `board_lanes`, `board_lane_assignment` — les couloirs d'un channel, leur règle traduite en clair, leurs effectifs |
+| `crm_lane_rule_preview` | `read` | `lane_rule_preview` — combien d'affaires une règle retiendrait, avant de créer |
+| `crm_lane_create` | `create` | `lane_create` (règle, ou liste d'affaires pour un manuel) |
+| `crm_lane_import` | `create` | `lane_import` |
+| `crm_lane_update` | `update` | `lane_update`, `lane_place`, `lane_unplace`, `lane_reorder` |
+| `crm_lane_delete` | `delete`, `destructiveHint` | `lane_delete`, `lane_unlink` |
 
-La **base refuse** ce que la matrice ouvrirait à tort (§8) ; l'outil traduit le refus. Le connecteur **ne replie pas** un couloir (un état d'écran partagé). **Dépendance** : l'unité `INC-286`
-lot 1 (le connecteur en anglais) touche les mêmes fichiers ; la tranche T5 s'écrit **après** son livraison, pour poser les noms définitifs une seule fois.
+La **base refuse** ce que la matrice ouvrirait à tort (§8) ; l'outil traduit le refus. Le connecteur **ne replie pas** un couloir (un état d'écran partagé). **Dépendance levée** : l'unité `INC-286`
+lot 1 (le connecteur en anglais) est livrée au dépôt (`db0862f0`) ; la tranche T5 s'écrit **sur** son vocabulaire (`docs/SPEC-mcp.md` §19), les noms définitifs étant posés une seule fois.
 
 ## 10. Le seed, le manuel et le design system
 
