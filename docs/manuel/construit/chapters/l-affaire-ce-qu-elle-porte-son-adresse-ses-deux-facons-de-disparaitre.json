@@ -6104,6 +6104,719 @@
 		{
 			"type": "heading",
 			"level": 3,
+			"anchor": "les-couloirs-d-un-tableau",
+			"content": [
+				{
+					"type": "text",
+					"text": "9.10 bis Les couloirs d'un tableau"
+				}
+			]
+		},
+		{
+			"type": "paragraph",
+			"content": [
+				{
+					"type": "text",
+					"text": "Un "
+				},
+				{
+					"type": "strong",
+					"content": [
+						{
+							"type": "text",
+							"text": "couloir"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " est une bande horizontale qui traverse les colonnes d'un tableau et y regroupe des affaires : les négociations en cours, celles que vous traitez cette semaine, celles restées sans nouvelle depuis un mois. "
+				},
+				{
+					"type": "strong",
+					"content": [
+						{
+							"type": "text",
+							"text": "Un couloir est purement visuel"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " : il ne change ni l'étape d'une affaire, ni ses droits, ni ce que sa carte montre. Un channel qui ne porte aucun couloir se rend exactement comme dans la "
+				},
+				{
+					"type": "link",
+					"target": {
+						"chapter": "l-affaire-ce-qu-elle-porte-son-adresse-ses-deux-facons-de-disparaitre",
+						"anchor": "le-tableau-kanban-d-un-channel"
+					},
+					"content": [
+						{
+							"type": "text",
+							"text": "section 9.10"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": "."
+				}
+			]
+		},
+		{
+			"type": "paragraph",
+			"content": [
+				{
+					"type": "strong",
+					"content": [
+						{
+							"type": "text",
+							"text": "Lire un tableau à couloirs."
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " Les colonnes restent celles du workflow, avec leur nombre d'affaires et leur montant cumulé, sur "
+				},
+				{
+					"type": "strong",
+					"content": [
+						{
+							"type": "text",
+							"text": "une seule rangée d'en-têtes"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": ". Dessous, chaque couloir est une "
+				},
+				{
+					"type": "strong",
+					"content": [
+						{
+							"type": "text",
+							"text": "bande"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " : dans chaque colonne, elle ne montre que les affaires du couloir qui sont à cette étape. L'en-tête d'une bande porte son nom, le nombre d'affaires qu'elle retient, l'icône de sa nature — un entonnoir pour un couloir "
+				},
+				{
+					"type": "strong",
+					"content": [
+						{
+							"type": "text",
+							"text": "par règle"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": ", une liste à cocher pour un couloir "
+				},
+				{
+					"type": "strong",
+					"content": [
+						{
+							"type": "text",
+							"text": "par sélection"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " — et son bouton de menu. Tout en haut, la bande « Hors couloir » réunit les affaires qu'aucun couloir ne retient ; elle n'existe que s'il y en a, et on ne la replie pas. Les nombres de l'en-tête des colonnes restent ceux de "
+				},
+				{
+					"type": "strong",
+					"content": [
+						{
+							"type": "text",
+							"text": "toute la colonne"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": ", bandes confondues."
+				}
+			]
+		},
+		{
+			"type": "image",
+			"src": "l-affaire-ce-qu-elle-porte-son-adresse-ses-deux-facons-de-disparaitre/tableau-a-couloirs.jpg",
+			"alt": "Le tableau du channel « Couloirs » : la rangée d'en-têtes des colonnes, la bande « Hors couloir », puis deux couloirs, « À traiter cette semaine » et « Négociations »",
+			"width": 1176,
+			"height": 1483
+		},
+		{
+			"type": "paragraph",
+			"content": [
+				{
+					"type": "strong",
+					"content": [
+						{
+							"type": "text",
+							"text": "Deux sortes de couloirs."
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " Un couloir "
+				},
+				{
+					"type": "strong",
+					"content": [
+						{
+							"type": "text",
+							"text": "par règle"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " retient toutes les affaires qui répondent à des critères — une étape, une étiquette, un mot cherché, des champs de l'affaire, ou « Sans activité depuis… jours » — et suit l'affaire quand elle change d'étape ou d'étiquette. Un couloir "
+				},
+				{
+					"type": "strong",
+					"content": [
+						{
+							"type": "text",
+							"text": "par sélection"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " ne garde que les affaires qu'une personne y a rangées à la main : rien ne l'y met ni ne l'en retire d'elle-même."
+				}
+			]
+		},
+		{
+			"type": "paragraph",
+			"content": [
+				{
+					"type": "strong",
+					"content": [
+						{
+							"type": "text",
+							"text": "Quand plusieurs couloirs pourraient retenir une affaire"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": ", un seul l'emporte, et elle n'est jamais dans deux bandes : le couloir "
+				},
+				{
+					"type": "strong",
+					"content": [
+						{
+							"type": "text",
+							"text": "par sélection"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " prime ; à défaut, c'est le premier couloir par règle, dans l'ordre des bandes. Une affaire ne se range que dans "
+				},
+				{
+					"type": "strong",
+					"content": [
+						{
+							"type": "text",
+							"text": "un seul couloir par sélection"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " par channel : la ranger dans un second la retire du premier, et l'écran le dit avant le geste."
+				}
+			]
+		},
+		{
+			"type": "paragraph",
+			"content": [
+				{
+					"type": "strong",
+					"content": [
+						{
+							"type": "text",
+							"text": "Un couloir général."
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " Un couloir peut être défini pour "
+				},
+				{
+					"type": "strong",
+					"content": [
+						{
+							"type": "text",
+							"text": "un channel"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": ", pour "
+				},
+				{
+					"type": "strong",
+					"content": [
+						{
+							"type": "text",
+							"text": "tout le track"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " ou pour "
+				},
+				{
+					"type": "strong",
+					"content": [
+						{
+							"type": "text",
+							"text": "tout l'espace"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " : les channels qui l'"
+				},
+				{
+					"type": "strong",
+					"content": [
+						{
+							"type": "text",
+							"text": "importent"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " le montrent sous les leurs, avec une petite chaîne dans l'en-tête. Le modifier le modifie pour "
+				},
+				{
+					"type": "strong",
+					"content": [
+						{
+							"type": "text",
+							"text": "tous les channels qui l'utilisent"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": ". Le bouton à gauche de l'en-tête "
+				},
+				{
+					"type": "strong",
+					"content": [
+						{
+							"type": "text",
+							"text": "replie"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " la bande, qui ne montre plus que son en-tête : pour qui écrit les affaires du channel, c'est un état "
+				},
+				{
+					"type": "strong",
+					"content": [
+						{
+							"type": "text",
+							"text": "partagé"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " — tout le monde voit la bande repliée —, et c'est celui du couloir « Silencieuses depuis 30 jours » de notre exemple, vide parce qu'aucune affaire n'est restée trente jours sans événement."
+				}
+			]
+		},
+		{
+			"type": "image",
+			"src": "l-affaire-ce-qu-elle-porte-son-adresse-ses-deux-facons-de-disparaitre/couloir-importe-et-couloir-replie.jpg",
+			"alt": "Un couloir général importé, « Prioritaires », avec sa petite chaîne, et un couloir replié, « Silencieuses depuis 30 jours », dont le bouton propose de le déplier",
+			"width": 1176,
+			"height": 364
+		},
+		{
+			"type": "paragraph",
+			"content": [
+				{
+					"type": "strong",
+					"content": [
+						{
+							"type": "text",
+							"text": "Créer un couloir."
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " Dans la barre du tableau, le bouton « Couloirs » ouvre un menu à trois lignes : « Nouveau couloir par règle… », « Nouveau couloir par sélection… » et « Importer un couloir… ». Il se parcourt au clavier (les flèches, "
+				},
+				{
+					"type": "code",
+					"text": "Entrée"
+				},
+				{
+					"type": "text",
+					"text": ", "
+				},
+				{
+					"type": "code",
+					"text": "Échap"
+				},
+				{
+					"type": "text",
+					"text": ")."
+				}
+			]
+		},
+		{
+			"type": "image",
+			"src": "l-affaire-ce-qu-elle-porte-son-adresse-ses-deux-facons-de-disparaitre/menu-couloirs.jpg",
+			"alt": "Le bouton « Couloirs » de la barre du tableau et son menu : un nouveau couloir par règle, un nouveau couloir par sélection, importer un couloir",
+			"width": 321,
+			"height": 206
+		},
+		{
+			"type": "paragraph",
+			"content": [
+				{
+					"type": "emphasis",
+					"content": [
+						{
+							"type": "text",
+							"text": "Par règle."
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " Le formulaire demande un « Nom » et une « Portée » — « Ce channel », « Tout le track » ou « Tout l'espace » (les deux derniers sont réservés aux administrateurs de l'espace) —, puis les critères : l'« Étape », l'étiquette, un mot cherché, les champs de l'affaire, et « Sans activité depuis… jours ». Une règle sans aucun critère est refusée dès l'écran : elle retiendrait toutes les affaires. Avant d'enregistrer, une phrase sous les critères dit "
+				},
+				{
+					"type": "strong",
+					"content": [
+						{
+							"type": "text",
+							"text": "combien d'affaires de ce channel la règle retient"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": ", relue à chaque changement de critère. « Créer le couloir » enregistre ; l'écran annonce le couloir créé et place la bande sous les autres."
+				}
+			]
+		},
+		{
+			"type": "image",
+			"src": "l-affaire-ce-qu-elle-porte-son-adresse-ses-deux-facons-de-disparaitre/formulaire-couloir-par-regle.jpg",
+			"alt": "Le formulaire d'un couloir par règle : le nom, la portée, l'étape « Négociation » et l'aperçu qui annonce trois affaires",
+			"width": 1160,
+			"height": 431
+		},
+		{
+			"type": "paragraph",
+			"content": [
+				{
+					"type": "emphasis",
+					"content": [
+						{
+							"type": "text",
+							"text": "Par sélection."
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " Une case à cocher apparaît sous chaque carte du tableau, et une barre, collée au bas de la fenêtre, dit combien d'affaires sont sélectionnées ; elle porte le champ « Nom » et « Créer le couloir ». Zéro affaire est permis : le couloir est alors créé vide, et la barre le dit. Quand une carte sélectionnée est déjà rangée à la main dans un autre couloir, la barre le dit "
+				},
+				{
+					"type": "strong",
+					"content": [
+						{
+							"type": "text",
+							"text": "avant"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " le geste — « 1 de ces affaires quittera son couloir actuel. » — puisque l'affaire n'ira que dans le nouveau. Pendant la sélection, le glisser-déposer d'étape est suspendu : « Le glisser-déposer d'étape est suspendu pendant la sélection. » "
+				},
+				{
+					"type": "code",
+					"text": "Échap"
+				},
+				{
+					"type": "text",
+					"text": " quitte le mode sans rien enregistrer."
+				}
+			]
+		},
+		{
+			"type": "image",
+			"src": "l-affaire-ce-qu-elle-porte-son-adresse-ses-deux-facons-de-disparaitre/selection-d-affaires.jpg",
+			"alt": "La barre de sélection : deux affaires sélectionnées, l'avertissement sur l'affaire qui quittera son couloir, le nom du couloir à créer",
+			"width": 1160,
+			"height": 147
+		},
+		{
+			"type": "paragraph",
+			"content": [
+				{
+					"type": "strong",
+					"content": [
+						{
+							"type": "text",
+							"text": "Importer un couloir."
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " « Importer un couloir… » ouvre, sous la barre, la liste des couloirs du "
+				},
+				{
+					"type": "strong",
+					"content": [
+						{
+							"type": "text",
+							"text": "track"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " et de "
+				},
+				{
+					"type": "strong",
+					"content": [
+						{
+							"type": "text",
+							"text": "l'espace"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " qui ne sont pas encore dans ce channel : pour chacun, son nom, sa nature (« Par règle » ou par sélection), sa portée (« Du track » ou celle de l'espace), le nombre total de channels qui l'utilisent (jamais un nom) et le bouton « Importer » — un geste par ligne. Le couloir s'ajoute sous ceux du channel. L'import d'un couloir par sélection est refusé si certaines de ses affaires sont déjà rangées dans un autre couloir par sélection de ce channel : l'écran dit combien."
+				}
+			]
+		},
+		{
+			"type": "image",
+			"src": "l-affaire-ce-qu-elle-porte-son-adresse-ses-deux-facons-de-disparaitre/importer-un-couloir.jpg",
+			"alt": "La liste des couloirs à importer : un couloir par règle, du track, déjà utilisé dans un channel, et son bouton Importer",
+			"width": 1160,
+			"height": 206
+		},
+		{
+			"type": "paragraph",
+			"content": [
+				{
+					"type": "strong",
+					"content": [
+						{
+							"type": "text",
+							"text": "Modifier, ordonner, retirer, supprimer."
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " Chaque bande a son bouton « Actions du couloir … ». Selon le couloir, son menu propose : « Modifier… » (le formulaire s'ouvre pré-rempli, « Enregistrer » reste éteint tant que rien ne change), « Monter » et « Descendre » (l'ordre des bandes est celui du channel), « Ajouter des affaires… » et « Sortir des affaires… » pour un couloir par sélection, et, pour supprimer, « Supprimer… » (couloir de ce channel) ou « Retirer de ce channel » — "
+				},
+				{
+					"type": "strong",
+					"content": [
+						{
+							"type": "text",
+							"text": "sans"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " le supprimer ailleurs — et « Supprimer pour tous les channels… » (couloir importé). Une confirmation, sous la barre, nomme le couloir et dit que "
+				},
+				{
+					"type": "strong",
+					"content": [
+						{
+							"type": "text",
+							"text": "les affaires ne sont jamais touchées"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " ; seule la sélection d'un couloir par sélection est perdue avec lui."
+				}
+			]
+		},
+		{
+			"type": "image",
+			"src": "l-affaire-ce-qu-elle-porte-son-adresse-ses-deux-facons-de-disparaitre/menu-d-un-couloir-manuel.jpg",
+			"alt": "Le menu d'actions du couloir par sélection « À traiter cette semaine » : modifier, monter, descendre, ajouter des affaires, sortir des affaires, supprimer",
+			"width": 321,
+			"height": 327
+		},
+		{
+			"type": "image",
+			"src": "l-affaire-ce-qu-elle-porte-son-adresse-ses-deux-facons-de-disparaitre/menu-d-un-couloir-importe.jpg",
+			"alt": "Le menu d'actions du couloir importé « Prioritaires » : modifier, monter, descendre, retirer de ce channel, supprimer pour tous les channels",
+			"width": 321,
+			"height": 287
+		},
+		{
+			"type": "paragraph",
+			"content": [
+				{
+					"type": "strong",
+					"content": [
+						{
+							"type": "text",
+							"text": "Qui peut quoi."
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " Tout membre qui lit le channel lit ses couloirs. Qui "
+				},
+				{
+					"type": "strong",
+					"content": [
+						{
+							"type": "text",
+							"text": "écrit les affaires"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " du channel crée, modifie, ordonne, importe et supprime les couloirs "
+				},
+				{
+					"type": "strong",
+					"content": [
+						{
+							"type": "text",
+							"text": "de ce channel"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": ", range les affaires et replie les bandes pour tous ; seul un "
+				},
+				{
+					"type": "strong",
+					"content": [
+						{
+							"type": "text",
+							"text": "administrateur de l'espace"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " crée, modifie ou supprime un couloir "
+				},
+				{
+					"type": "strong",
+					"content": [
+						{
+							"type": "text",
+							"text": "du track ou de l'espace"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": ". Les lignes qu'on ne peut pas utiliser restent dans le menu, grisées, avec le motif en tête ; la base refuse aussi ce que l'écran n'offre pas. Un lecteur peut "
+				},
+				{
+					"type": "strong",
+					"content": [
+						{
+							"type": "text",
+							"text": "déplier"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " une bande repliée pour sa seule session, sans rien changer pour les autres : un couloir vide dit alors « Aucune affaire dans ce couloir »."
+				}
+			]
+		},
+		{
+			"type": "image",
+			"src": "l-affaire-ce-qu-elle-porte-son-adresse-ses-deux-facons-de-disparaitre/couloir-vide-deplie-pour-la-session.jpg",
+			"alt": "Un couloir vide qu'une lectrice a déplié pour sa session : « Aucune affaire dans ce couloir »",
+			"width": 1176,
+			"height": 119
+		},
+		{
+			"type": "image",
+			"src": "l-affaire-ce-qu-elle-porte-son-adresse-ses-deux-facons-de-disparaitre/menu-couloirs-lecture-seule.jpg",
+			"alt": "Le menu « Couloirs » ouvert par une lectrice : ses trois lignes sont grisées, et le motif en tête dit qu'elle consulte ce channel",
+			"width": 321,
+			"height": 304
+		},
+		{
+			"type": "paragraph",
+			"content": [
+				{
+					"type": "text",
+					"text": "Un assistant relié au CRM par le connecteur ("
+				},
+				{
+					"type": "link",
+					"target": {
+						"chapter": "le-connecteur-mcp-piloter-le-crm-depuis-votre-assistant"
+					},
+					"content": [
+						{
+							"type": "text",
+							"text": "chapitre 33"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": ") lit et écrit les mêmes couloirs, avec les mêmes droits que vous."
+				}
+			]
+		},
+		{
+			"type": "heading",
+			"level": 3,
 			"anchor": "la-vue-liste-d-un-channel",
 			"content": [
 				{
@@ -7110,7 +7823,7 @@
 				},
 				{
 					"type": "text",
-					"text": ", avant « Importer » et son rapport. Les colonnes d'un export de la\nliste sont reconnues d'office : un fichier exporté, retouché dans un tableur, se réimporte tel quel. Les champs sont le\n"
+					"text": ", avant l'import proprement dit et son rapport. Les colonnes d'un export de la\nliste sont reconnues d'office : un fichier exporté, retouché dans un tableur, se réimporte tel quel. Les champs sont le\n"
 				},
 				{
 					"type": "strong",

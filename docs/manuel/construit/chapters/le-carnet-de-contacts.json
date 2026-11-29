@@ -522,13 +522,13 @@
 								"content": [
 									{
 										"type": "text",
-										"text": "« Importer »"
+										"text": "« Importer 2 lignes »"
 									}
 								]
 							},
 							{
 								"type": "text",
-								"text": " écrit alors les lignes valides ; « Annuler » referme le panneau sans rien changer."
+								"text": " (le nombre est celui des lignes valides) écrit alors ces lignes ; « Annuler » referme le panneau sans rien changer."
 							}
 						]
 					}

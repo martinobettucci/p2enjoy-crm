@@ -1942,6 +1942,52 @@ désarchivent ; pour les autres membres, les deux commandes restent visibles mai
 
 ![Le groupe « Archivés (1) » déplié : le panneau des channels archivés et « Désarchiver »](manuel/images/l-affaire-ce-qu-elle-porte-son-adresse-ses-deux-facons-de-disparaitre/channels-archives.jpg)
 
+### 9.10 bis Les couloirs d'un tableau
+
+Un **couloir** est une bande horizontale qui traverse les colonnes d'un tableau et y regroupe des affaires : les négociations en cours, celles que vous traitez cette semaine, celles restées sans nouvelle depuis un mois. **Un couloir est purement visuel** : il ne change ni l'étape d'une affaire, ni ses droits, ni ce que sa carte montre. Un channel qui ne porte aucun couloir se rend exactement comme dans la [section 9.10](#le-tableau-kanban-d-un-channel).
+
+**Lire un tableau à couloirs.** Les colonnes restent celles du workflow, avec leur nombre d'affaires et leur montant cumulé, sur **une seule rangée d'en-têtes**. Dessous, chaque couloir est une **bande** : dans chaque colonne, elle ne montre que les affaires du couloir qui sont à cette étape. L'en-tête d'une bande porte son nom, le nombre d'affaires qu'elle retient, l'icône de sa nature — un entonnoir pour un couloir **par règle**, une liste à cocher pour un couloir **par sélection** — et son bouton de menu. Tout en haut, la bande « Hors couloir » réunit les affaires qu'aucun couloir ne retient ; elle n'existe que s'il y en a, et on ne la replie pas. Les nombres de l'en-tête des colonnes restent ceux de **toute la colonne**, bandes confondues.
+
+![Le tableau du channel « Couloirs » : la rangée d'en-têtes des colonnes, la bande « Hors couloir », puis deux couloirs, « À traiter cette semaine » et « Négociations »](manuel/images/l-affaire-ce-qu-elle-porte-son-adresse-ses-deux-facons-de-disparaitre/tableau-a-couloirs.jpg)
+
+**Deux sortes de couloirs.** Un couloir **par règle** retient toutes les affaires qui répondent à des critères — une étape, une étiquette, un mot cherché, des champs de l'affaire, ou « Sans activité depuis… jours » — et suit l'affaire quand elle change d'étape ou d'étiquette. Un couloir **par sélection** ne garde que les affaires qu'une personne y a rangées à la main : rien ne l'y met ni ne l'en retire d'elle-même.
+
+**Quand plusieurs couloirs pourraient retenir une affaire**, un seul l'emporte, et elle n'est jamais dans deux bandes : le couloir **par sélection** prime ; à défaut, c'est le premier couloir par règle, dans l'ordre des bandes. Une affaire ne se range que dans **un seul couloir par sélection** par channel : la ranger dans un second la retire du premier, et l'écran le dit avant le geste.
+
+**Un couloir général.** Un couloir peut être défini pour **un channel**, pour **tout le track** ou pour **tout l'espace** : les channels qui l'**importent** le montrent sous les leurs, avec une petite chaîne dans l'en-tête. Le modifier le modifie pour **tous les channels qui l'utilisent**. Le bouton à gauche de l'en-tête **replie** la bande, qui ne montre plus que son en-tête : pour qui écrit les affaires du channel, c'est un état **partagé** — tout le monde voit la bande repliée —, et c'est celui du couloir « Silencieuses depuis 30 jours » de notre exemple, vide parce qu'aucune affaire n'est restée trente jours sans événement.
+
+![Un couloir général importé, « Prioritaires », avec sa petite chaîne, et un couloir replié, « Silencieuses depuis 30 jours », dont le bouton propose de le déplier](manuel/images/l-affaire-ce-qu-elle-porte-son-adresse-ses-deux-facons-de-disparaitre/couloir-importe-et-couloir-replie.jpg)
+
+**Créer un couloir.** Dans la barre du tableau, le bouton « Couloirs » ouvre un menu à trois lignes : « Nouveau couloir par règle… », « Nouveau couloir par sélection… » et « Importer un couloir… ». Il se parcourt au clavier (les flèches, `Entrée`, `Échap`).
+
+![Le bouton « Couloirs » de la barre du tableau et son menu : un nouveau couloir par règle, un nouveau couloir par sélection, importer un couloir](manuel/images/l-affaire-ce-qu-elle-porte-son-adresse-ses-deux-facons-de-disparaitre/menu-couloirs.jpg)
+
+*Par règle.* Le formulaire demande un « Nom » et une « Portée » — « Ce channel », « Tout le track » ou « Tout l'espace » (les deux derniers sont réservés aux administrateurs de l'espace) —, puis les critères : l'« Étape », l'étiquette, un mot cherché, les champs de l'affaire, et « Sans activité depuis… jours ». Une règle sans aucun critère est refusée dès l'écran : elle retiendrait toutes les affaires. Avant d'enregistrer, une phrase sous les critères dit **combien d'affaires de ce channel la règle retient**, relue à chaque changement de critère. « Créer le couloir » enregistre ; l'écran annonce le couloir créé et place la bande sous les autres.
+
+![Le formulaire d'un couloir par règle : le nom, la portée, l'étape « Négociation » et l'aperçu qui annonce trois affaires](manuel/images/l-affaire-ce-qu-elle-porte-son-adresse-ses-deux-facons-de-disparaitre/formulaire-couloir-par-regle.jpg)
+
+*Par sélection.* Une case à cocher apparaît sous chaque carte du tableau, et une barre, collée au bas de la fenêtre, dit combien d'affaires sont sélectionnées ; elle porte le champ « Nom » et « Créer le couloir ». Zéro affaire est permis : le couloir est alors créé vide, et la barre le dit. Quand une carte sélectionnée est déjà rangée à la main dans un autre couloir, la barre le dit **avant** le geste — « 1 de ces affaires quittera son couloir actuel. » — puisque l'affaire n'ira que dans le nouveau. Pendant la sélection, le glisser-déposer d'étape est suspendu : « Le glisser-déposer d'étape est suspendu pendant la sélection. » `Échap` quitte le mode sans rien enregistrer.
+
+![La barre de sélection : deux affaires sélectionnées, l'avertissement sur l'affaire qui quittera son couloir, le nom du couloir à créer](manuel/images/l-affaire-ce-qu-elle-porte-son-adresse-ses-deux-facons-de-disparaitre/selection-d-affaires.jpg)
+
+**Importer un couloir.** « Importer un couloir… » ouvre, sous la barre, la liste des couloirs du **track** et de **l'espace** qui ne sont pas encore dans ce channel : pour chacun, son nom, sa nature (« Par règle » ou par sélection), sa portée (« Du track » ou celle de l'espace), le nombre total de channels qui l'utilisent (jamais un nom) et le bouton « Importer » — un geste par ligne. Le couloir s'ajoute sous ceux du channel. L'import d'un couloir par sélection est refusé si certaines de ses affaires sont déjà rangées dans un autre couloir par sélection de ce channel : l'écran dit combien.
+
+![La liste des couloirs à importer : un couloir par règle, du track, déjà utilisé dans un channel, et son bouton Importer](manuel/images/l-affaire-ce-qu-elle-porte-son-adresse-ses-deux-facons-de-disparaitre/importer-un-couloir.jpg)
+
+**Modifier, ordonner, retirer, supprimer.** Chaque bande a son bouton « Actions du couloir … ». Selon le couloir, son menu propose : « Modifier… » (le formulaire s'ouvre pré-rempli, « Enregistrer » reste éteint tant que rien ne change), « Monter » et « Descendre » (l'ordre des bandes est celui du channel), « Ajouter des affaires… » et « Sortir des affaires… » pour un couloir par sélection, et, pour supprimer, « Supprimer… » (couloir de ce channel) ou « Retirer de ce channel » — **sans** le supprimer ailleurs — et « Supprimer pour tous les channels… » (couloir importé). Une confirmation, sous la barre, nomme le couloir et dit que **les affaires ne sont jamais touchées** ; seule la sélection d'un couloir par sélection est perdue avec lui.
+
+![Le menu d'actions du couloir par sélection « À traiter cette semaine » : modifier, monter, descendre, ajouter des affaires, sortir des affaires, supprimer](manuel/images/l-affaire-ce-qu-elle-porte-son-adresse-ses-deux-facons-de-disparaitre/menu-d-un-couloir-manuel.jpg)
+
+![Le menu d'actions du couloir importé « Prioritaires » : modifier, monter, descendre, retirer de ce channel, supprimer pour tous les channels](manuel/images/l-affaire-ce-qu-elle-porte-son-adresse-ses-deux-facons-de-disparaitre/menu-d-un-couloir-importe.jpg)
+
+**Qui peut quoi.** Tout membre qui lit le channel lit ses couloirs. Qui **écrit les affaires** du channel crée, modifie, ordonne, importe et supprime les couloirs **de ce channel**, range les affaires et replie les bandes pour tous ; seul un **administrateur de l'espace** crée, modifie ou supprime un couloir **du track ou de l'espace**. Les lignes qu'on ne peut pas utiliser restent dans le menu, grisées, avec le motif en tête ; la base refuse aussi ce que l'écran n'offre pas. Un lecteur peut **déplier** une bande repliée pour sa seule session, sans rien changer pour les autres : un couloir vide dit alors « Aucune affaire dans ce couloir ».
+
+![Un couloir vide qu'une lectrice a déplié pour sa session : « Aucune affaire dans ce couloir »](manuel/images/l-affaire-ce-qu-elle-porte-son-adresse-ses-deux-facons-de-disparaitre/couloir-vide-deplie-pour-la-session.jpg)
+
+![Le menu « Couloirs » ouvert par une lectrice : ses trois lignes sont grisées, et le motif en tête dit qu'elle consulte ce channel](manuel/images/l-affaire-ce-qu-elle-porte-son-adresse-ses-deux-facons-de-disparaitre/menu-couloirs-lecture-seule.jpg)
+
+Un assistant relié au CRM par le connecteur ([chapitre 33](#le-connecteur-mcp-piloter-le-crm-depuis-votre-assistant)) lit et écrit les mêmes couloirs, avec les mêmes droits que vous.
+
 ### 9.11 La vue liste d'un channel
 
 ![La vue liste d'un channel : sa barre, ses filtres, le compte des affaires et le tableau](manuel/images/l-affaire-ce-qu-elle-porte-son-adresse-ses-deux-facons-de-disparaitre/vue-liste.jpg)
@@ -2076,7 +2122,7 @@ l'espace. Un export porte au plus 5 000 lignes : au-delà, l'écran demande de f
 
 **Importer des affaires.** **« Importer un fichier »**, après « Exporter en CSV », ouvre sous la barre le même panneau en
 trois étapes que celui du carnet ([chapitre 10](#le-carnet-de-contacts)) : le fichier, ses colonnes, puis une
-vérification qui juge chaque ligne **sans rien écrire**, avant « Importer » et son rapport. Les colonnes d'un export de la
+vérification qui juge chaque ligne **sans rien écrire**, avant l'import proprement dit et son rapport. Les colonnes d'un export de la
 liste sont reconnues d'office : un fichier exporté, retouché dans un tableur, se réimporte tel quel. Les champs sont le
 **titre** (obligatoire), l'**étape**, le **responsable**, le **montant**, la **devise**, la **probabilité**, la **prochaine
 action**, l'**échéance** et le **contact** ; l'identifiant, les étiquettes et l'adresse de la fiche sont ignorés.
@@ -2618,7 +2664,7 @@ delà de 5 000 contacts, l'export n'est pas possible d'un seul tenant, et l'écr
    une colonne de nom ou d'organisation pour continuer.
 3. **Vérification.** **« Vérifier »** juge chaque ligne **sans rien écrire** : combien seront créées, combien sont des
    doublons, combien sont refusées — et, pour chacune des lignes écartées, son rang dans le fichier et la raison.
-   **« Importer »** écrit alors les lignes valides ; « Annuler » referme le panneau sans rien changer.
+   **« Importer 2 lignes »** (le nombre est celui des lignes valides) écrit alors ces lignes ; « Annuler » referme le panneau sans rien changer.
 
 ![Le bouton Importer un fichier, après le bouton d'export du carnet](manuel/images/le-carnet-de-contacts/importer-un-fichier.jpg)
 
@@ -7379,8 +7425,8 @@ L'assistant ne voit que les outils que vos droits ouvrent : un outil fermé n'ap
 - **Structure** :
   - *Consulter* : les tracks d'un espace, un track et ses channels, un channel et son nombre d'affaires actives, et un
     **workflow** — ses étapes, les déplacements qu'il déclare, le motif ou les questions qu'ils exigent ; les **couloirs
-    du board** d'un channel, dans l'ordre du board, chacun avec sa règle dite en clair (« étape « Négociation », sans
-    activité depuis 180 jours »), son effectif et la portée où il est défini, avec le nombre d'affaires **hors couloir** ;
+    du board** d'un channel, dans l'ordre du board, chacun avec sa règle dite en clair (par exemple : étape Négociation, sans
+    activité depuis 180 jours), son effectif et la portée où il est défini, avec le nombre d'affaires **hors couloir** ;
     et **l'aperçu d'une règle** — combien d'affaires du channel elle retiendrait —, que l'assistant demande avant de créer
     un couloir ;
   - *Ajouter* : créer un track, ou un channel avec son workflow ; créer un **couloir** — par règle, comme « les affaires

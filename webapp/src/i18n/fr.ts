@@ -5904,7 +5904,7 @@ export const fr = {
 	'platform.mcp.matrice.titre': 'Droits du connecteur dans « {espace} »',
 	'platform.mcp.matrice.famille': 'Famille',
 	'platform.mcp.family.structure': 'Structure',
-	'platform.mcp.family.structure.portee': 'Tracks, channels, lecture des workflows',
+	'platform.mcp.family.structure.portee': 'Tracks, channels, couloirs du board, lecture des workflows',
 	// `CRM-118` : la phrase grandit avec les tranches de la famille (docs/SPEC-mcp.md §9.2 undecies).
 	'platform.mcp.family.workflows': 'Workflows',
 	'platform.mcp.family.workflows.portee': "Créer, modifier et archiver les workflows, leurs étapes, transitions et formulaire, le catalogue de nœuds ; versions, copie, workflow d'un channel. La lecture d'un workflow reste à Structure.",

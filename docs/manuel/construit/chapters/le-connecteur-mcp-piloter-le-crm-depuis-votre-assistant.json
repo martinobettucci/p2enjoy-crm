@@ -2414,7 +2414,7 @@
 										},
 										{
 											"type": "text",
-											"text": " d'un channel, dans l'ordre du board, chacun avec sa règle dite en clair (« étape « Négociation », sans\nactivité depuis 180 jours »), son effectif et la portée où il est défini, avec le nombre d'affaires "
+											"text": " d'un channel, dans l'ordre du board, chacun avec sa règle dite en clair (par exemple : étape Négociation, sans\nactivité depuis 180 jours), son effectif et la portée où il est défini, avec le nombre d'affaires "
 										},
 										{
 											"type": "strong",
