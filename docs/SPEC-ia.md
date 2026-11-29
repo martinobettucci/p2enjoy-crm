@@ -3,6 +3,8 @@
 *Écrite le 2026-10-02, avant le code, sur la demande et les arbitrages du responsable (`docs/JOURNAL.md`,
 décision 617). Chaque tranche précise son contrat d'API et son écran ici, avant son propre code.*
 
+> **Noms en anglais depuis la migration `0213`** (`INC-286` lot 4, §18) : les chapitres 5 à 17 de ce document gardent **l'historique** — les noms **d'avant** (`suggestions_ia`, `portee`, `en_revue`, le format `version: 1`, la route `/ia/etat`…) —, le **§18** dit les correspondances avec les noms d'aujourd'hui. Un nom que le §18 renomme se lit, ailleurs dans ce document, par sa correspondance.
+
 ## 1. Intention et arbitrages
 
 La demande du responsable, le 2026-10-02 : « on va ajouter des fonctionnalités IA à cette application : la
@@ -1288,3 +1290,256 @@ Quatre scénarios s'ajoutent au §11.6, atteints comme les autres par `x-ia-simu
 
 Aucune pièce jointe envoyée ; aucune réponse rédigée ni aucun envoi ; aucune affaire ni aucun contact créés ; aucune écriture de la fonction
 dans la messagerie ; aucune conservation du plan, ni historique de demandes ; aucun fil d'un autre espace ; aucun outil du connecteur MCP.
+
+
+## 18. L'assistant IA en anglais, de bout en bout — `INC-286` lot 4 (décisions 658, 1004, 1050, 1056 et 1076)
+
+*Écrite le 2026-11-29 au soir, **avant la première ligne de code** (`CLAUDE.md` §5), par la session `p2enjoy-crm-06`, sur le modèle des lots 1 à 3 (`docs/SPEC-mcp.md` §19, `docs/SPEC-plateforme.md` §13, `docs/SPEC-temps.md` §12). Unité de backlog : `docs/BACKLOG.md`, « Lot J — `INC-286` lot 4 ». Plan d'origine : `docs/INCONSISTENCY_REPORT.md` `INC-286`, lot 4. Règles de nommage : `docs/DAT.md` §12 bis. **Arbitré par le responsable : « tout »** (décision 1076, après la décision 1050) : l'assistant IA est converti **de bout en bout, sans demi-mesure**, et le français et l'anglais ne coexistent plus dans le domaine à l'issue du lot. Le relevé ci-dessous a été fait au **catalogue** de la base de développement (migrations jusqu'à `0210` ; les `0211` et `0212` des lots 2 et 3 ne touchent aucun objet du domaine, sauf `move_track`, `track_move_preview` et `app.track_move_people`, qu'elles reprennent aussi) **et dans le code** (la fonction `ia`, ses deux voies, la webapp, le simulateur, le seed, les tests, les scripts) ; il **se rejoue** avant la migration et à chaque rebasage (§18.6, la garde de clôture).*
+
+**Pourquoi ce lot est plus large que sa ligne du plan.** Le plan ne nommait que deux tables, neuf colonnes, quelques valeurs et deux fonctions. Le relevé a trouvé **trois contrats français de plus** que le domaine partage avec ses clients et qu'aucune ligne du plan ne portait : le **contrat HTTP de la fonction `ia`**, les **codes d'échec** stockés dans deux tables et renvoyés au navigateur, et le **format JSON de la proposition**. Les laisser, c'était livrer un domaine mélangé ; le responsable l'a refusé. **Ce qui est du domaine** se définit par fermeture : tout objet que le code de l'assistant écrit, lit ou expose, jusqu'à la frontière du domaine voisin (le document canonique de composition d'un workflow, `app.workflow_composition_document`, est **déjà** en anglais et n'est pas touché).
+
+### 18.1 Ce que l'unité fait, et ce qu'elle ne fait pas
+
+**Elle fait.** Elle renomme **tout ce que l'assistant IA stocke ou expose en français** :
+1. **La base** : les deux tables (`suggestions_ia`, `suggestions_ia_revisions`) et leurs dix-sept colonnes françaises, leurs contraintes, index et déclencheurs ; les **quatre fonctions de déclencheur** et les **quatre fonctions d'appui** du domaine (`app.*`, qui portent le nom du domaine : les laisser au lot 8 les ferait renommer deux fois) ; les **cinq politiques RLS** (même raison, lot 9) ; les **deux fonctions publiques** (`accepter_suggestion_ia`, `proposition_du_workflow`) ; `app.pastilles_reveiller` et sa tâche `pg_cron` ; **les valeurs stockées** (portée, statut, origine) ; **les codes stockés** — `derniere_erreur` de la suggestion **et** `last_error` de l'évaluation des pastilles (le même vocabulaire de quatre codes), et les **codes des défauts** de chaque révision ; **les messages d'exception** que lèvent ces fonctions (des codes : règle 5).
+2. **Le format de la proposition, `version: 2`** (§18.2 E) : les clés françaises (`noeuds`, `etapes`, `champs`, `regles`, `exigences`…) passent à l'anglais **en reprenant le vocabulaire du document canonique de composition** quand la notion y existe. Les propositions **déjà stockées sont converties** (clés, `version`, et les chemins et valeurs des défauts), la base valide et accepte `version: 2` seulement, le modèle de langage est sommé de produire `version: 2`.
+3. **La fonction edge `ia`, entière** : son nom et ses deux voies (`_ia-pastilles`, `_ia-inbox`), ses **routes**, les **clés de ses corps de requête et de réponse**, les **événements du flux**, **tous ses codes** (`erreur`, `raison`, `echec`, `issue`), les **noms d'événements de son journal**, le bilan de la passe des pastilles, le **plan de l'assistant de l'inbox** (ses actions, ses durées, ses genres de cible, les clés de sa sortie), la **sortie des pastilles**, l'en-tête de **dispatch**, le **simulateur** du modèle (variable d'environnement, en-tête, service Compose, fixtures).
+4. **La webapp, le seed, les tests, les scripts, les documents**, qui suivent **dans le même changement** (décision 658, règle 10 : directement, sans alias).
+
+**Elle ne fait pas.**
+- **Aucune fonctionnalité nouvelle**, aucun écran changé, aucune règle d'accès modifiée : chaque fonction garde sa garde, son `security definer` ou `invoker`, son `search_path` vide, sa volatilité et ses privilèges, un par un ; chaque politique garde son expression, au nom de la table et des colonnes près.
+- **Les textes que lit l'utilisateur** (l'interface, les messages) et **les consignes en langage naturel adressées au modèle** (`consignes.ts`, `inbox.ts`, `pastilles.ts`) **restent en français** : ce sont du contenu, non des identifiants (`docs/DAT.md` §12 bis, règle 9). **Un nom de clé ou de code cité dans une consigne suit le renommage** : c'est lui qui décrit le format au modèle.
+- **Le code français** (`PanneauSuggestionIa`, `lireSuggestion`, `creerDependances`, les types `EchecGeneration`…) **garde son nom** (règle 9) ; seules changent les **chaînes de contrat** qu'il porte. Les **clés i18n** (`ia.historique.origine.ia`) sont du code : elles ne changent pas, et la table de traduction suit les nouveaux codes.
+- **Les variables `OLLAMA_*`** et `mail_message_labels.source = 'llm'` sont **déjà** en anglais. Le **document canonique** de composition d'un workflow l'est aussi.
+- **Les fonctions d'autres domaines que ce lot reprend** (`move_track`, `app.track_move_people`, `app.appliquer_composition`, `public.publish_workflow_version`) : leurs **noms** ne changent pas (lots 6 et 8) ; seuls leurs **corps** sont **repris** quand ils citent un nom renommé ici (§18.3 point 8). `app.appliquer_composition` consomme le document **canonique**, déjà anglais : elle n'est **pas** reprise.
+
+**Connecteur MCP** (`CLAUDE.md`, « Toute fonctionnalité pose la question du connecteur MCP ») : **les deux questions ne se posent pas** — aucune fonctionnalité nouvelle ni modifiée, aucune famille nouvelle. **Le service `mcp` n'est pas impacté** : relevé, aucun de ses fichiers ne cite un nom du domaine. Les noms d'outils et la matrice sont inchangés.
+
+### 18.2 Les correspondances
+
+**A. Tables et colonnes** (règle 1 : au pluriel, préfixées par l'objet parent ; règle 2 : une notion garde un seul nom — `last_error` est déjà celui de `mail_label_evaluations`) :
+
+| Table | Avant | Après |
+|---|---|---|
+| | `suggestions_ia` | `ai_suggestions` |
+| | `suggestions_ia_revisions` | `ai_suggestion_revisions` |
+| `ai_suggestions` | `portee` | `scope` |
+| | `demande` | `request` |
+| | `statut` | `status` |
+| | `empreinte_initiale` | `initial_fingerprint` (l'empreinte de la composition au départ, §13.4) |
+| | `generation_depuis` | `generating_since` (le verrou de génération, §11.4) |
+| | `derniere_erreur` | `last_error` |
+| | `version_retour_id` | `rollback_version_id` (la version de retour de l'acceptation d'une modification, §13.4) |
+| | `workflow_cree_id` | `created_workflow_id` |
+| | `id`, `workspace_id`, `workflow_id`, `created_by`, `decided_by`, `created_at`, `decided_at` | inchangées |
+| `ai_suggestion_revisions` | `numero` | `number` |
+| | `origine` | `origin` |
+| | `consigne` | `instruction` |
+| | `proposition` | `proposal` |
+| | `defauts` | `defects` |
+| | `modele` | `model` |
+| | `jetons_entree`, `jetons_sortie` | `input_tokens`, `output_tokens` |
+| | `duree_ms` | `duration_ms` |
+| | `id`, `suggestion_id`, `workspace_id`, `created_by`, `created_at` | inchangées |
+
+**Contraintes et index** (renommés par `alter … rename`, **relevés au catalogue** — un nom oublié casserait un `alter` plus tard) : le préfixe `suggestions_ia` → `ai_suggestions` et `suggestions_ia_revisions` → `ai_suggestion_revisions` partout, et la colonne dans le nom suit : `…_portee_check` → `ai_suggestions_scope_check`, `…_statut_check` → `…_status_check`, `…_demande_check` → `…_request_check`, `…_empreinte_check` → `…_initial_fingerprint_check`, `…_erreur_check` → `…_last_error_check`, `…_cible_check` → `…_target_check`, `…_decision_check` inchangé de suffixe, `…_version_retour_id_fkey` → `…_rollback_version_id_fkey`, `…_workflow_cree_id_fkey` → `…_created_workflow_id_fkey` ; `…_revisions_consigne_check` → `…_instruction_check`, `…_defauts_check` → `…_defects_check`, `…_mesures_check` → `…_measures_check`, `…_numero_check` → `…_number_check`, `…_origine_check` → `…_origin_check`, `…_proposition_check` → `…_proposal_check`, `…_suggestion_id_numero_key` → `…_suggestion_id_number_key`. **Les clés étrangères nommées par PostgREST** dans des lectures plongées de la webapp suivent dans le même changement (relevé : §18.4).
+
+**Déclencheurs, fonctions de déclencheur, politiques** (règles 4 et 7 ; **la fonction et son déclencheur portent le même nom**, comme au lot 2) :
+
+| Avant | Après |
+|---|---|
+| `app.suggestions_ia_avant_creation()` (déclencheur du même nom) | `app.ai_suggestions_before_insert()` |
+| `app.suggestions_ia_avant_maj()` (déclencheur du même nom) | `app.ai_suggestions_before_update()` |
+| `app.suggestions_ia_revisions_avant_creation()` (déclencheur du même nom) | `app.ai_suggestion_revisions_before_insert()` |
+| `app.suggestions_ia_revisions_refuser_mutation()` (déclencheur `suggestions_ia_revisions_immuables`) | `app.ai_suggestion_revisions_refuse_update()` (déclencheur du même nom) |
+| `suggestions_ia_creation_admin`, `suggestions_ia_lecture_admin`, `suggestions_ia_maj_admin` | `ai_suggestions_insert_admin`, `ai_suggestions_select_admin`, `ai_suggestions_update_admin` |
+| `suggestions_ia_revisions_creation_admin`, `suggestions_ia_revisions_lecture_admin` | `ai_suggestion_revisions_insert_admin`, `ai_suggestion_revisions_select_admin` |
+
+**Fonctions publiques et d'appui** (règle 3 : un geste `<verbe>_<objet>`, une lecture par ce qu'elle rend) :
+
+| Avant | Après |
+|---|---|
+| `public.accepter_suggestion_ia(p_suggestion)` | `public.accept_ai_suggestion(p_suggestion)` |
+| `public.proposition_du_workflow(p_workflow)` | `public.workflow_proposal(p_workflow)` (la composition vivante, au format d'une proposition, §13.2) |
+| `app.defauts_proposition_ia(…)` | `app.ai_proposal_defects(…)` |
+| `app.proposition_ia_bien_formee(p)` | `app.ai_proposal_is_well_formed(p)` |
+| `app.document_cible_ia(…)` | `app.ai_target_document(…)` |
+| `app.cle_de_libelle_ia(…)` | `app.ai_key_from_label(…)` |
+| `app.pastilles_reveiller()` ; tâche `p2enjoy-pastilles-evaluation` | `app.labels_wake()` ; `p2enjoy-label-evaluation` |
+
+Les paramètres et colonnes de réponse **déjà anglais** (`p_suggestion`, `p_workflow`) sont inchangés ; **ceux qui sont français sont relevés au catalogue à l'écriture de la migration** (point 6 du §18.3) et renommés. Les fonctions **changent de nom** : elles sont **recréées** (`drop function` puis `create function`), mêmes propriétaire, `security definer` ou `invoker`, `search_path` vide, volatilité et **privilèges explicites** (`revoke … from public, anon, authenticated`, puis `grant` à la liste **relevée avant**). La tâche `pg_cron` se renomme par `cron.alter_job` (même planification, même commande, au nom de la fonction près).
+
+**B. Valeurs stockées** (règle 6 : anglais, `snake_case`, un événement au participe passé) :
+
+| Colonne | Avant | Après |
+|---|---|---|
+| `ai_suggestions.scope` | `workflow`, `transitions` | inchangées |
+| | `etapes`, `champs` | `steps`, `fields` |
+| `ai_suggestions.status` | `en_revue`, `acceptee`, `abandonnee` | `in_review`, `accepted`, `abandoned` |
+| `ai_suggestion_revisions.origin` | `ia`, `correction` | `ai`, `correction` |
+| `ai_suggestions.last_error` **et** `mail_label_evaluations.last_error` | `delai_depasse`, `serveur_injoignable`, `cle_refusee`, `reponse_invalide` | `timeout`, `server_unreachable`, `key_rejected`, `invalid_response` |
+
+Les `CHECK` correspondants sont **retirés avant** la conversion et **reposés après**, dans la même transaction (aucun instant sans contrainte). `mail_label_evaluations.last_error_check` est reposée avec les nouveaux codes et `public.record_label_evaluation` est reprise (elle cite les codes).
+
+**C. Les codes** (règle 5 : `<objet>_<état>` ; **un code est un contrat**, le message lu est une traduction de la webapp). *Une même notion garde un seul nom dans toute la pile : la fonction `ia`, la webapp, la base.*
+
+| Famille | Avant | Après |
+|---|---|---|
+| **Raison d'indisponibilité** (`/ia/status`, `reason`) | `cle_absente`, `serveur_injoignable`, `cle_refusee`, `modele_absent` | `key_missing`, `server_unreachable`, `key_rejected`, `model_missing` |
+| **Échec de génération** (`failure`, journal, base) | `delai_depasse`, `serveur_injoignable`, `cle_refusee`, `reponse_invalide` | `timeout`, `server_unreachable`, `key_rejected`, `invalid_response` |
+| **Erreurs HTTP** (`error`) | `methode_refusee`, `dispatch_refuse`, `session_requise`, `demande_invalide`, `assistant_indisponible`, `refuse`, `lecture_impossible`, `workflow_introuvable`, `suggestion_introuvable`, `consigne_invalide`, `suggestion_figee`, `generation_en_cours`, `route_inconnue` | `method_not_allowed`, `dispatch_refused`, `session_required`, `invalid_request`, `assistant_unavailable`, `forbidden`, `read_failed`, `workflow_not_found`, `suggestion_not_found`, `invalid_instruction`, `suggestion_frozen`, `generation_in_progress`, `unknown_route` |
+| **Codes du journal** | `erreur_interne`, `portee_invalide`, `bail_passe_non_rendu` | `internal_error`, `invalid_scope`, `pass_lease_not_returned` |
+| **Messages d'exception** des fonctions du domaine (§12.3, §13.4) | `authentification requise`, `acceptation reservee au geste d'acceptation`, `seule une correction s'ecrit par le client`, `aucune revision`, `generation en cours`, `proposition mal formee`, `proposition non conforme`, `revision immuable`, `suggestion figee`, `suggestion introuvable`, `workflow archive`, `workflow modifie` | `not_authenticated`, `acceptance_reserved`, `correction_only`, `no_revision`, `generation_in_progress`, `proposal_malformed`, `proposal_not_conforming`, `revision_immutable`, `suggestion_frozen`, `suggestion_not_found`, `workflow_archived`, `workflow_modified` (les `errcode` sont inchangés) |
+
+**D. Les défauts d'une révision** (`ai_suggestion_revisions.defects`, un tableau d'objets `{code, path, values}` — `chemin` → `path`, `valeurs` → `values`). **Les clés de `values`** : `cle` → `key`, `de` → `from`, `vers` → `to`, `champ` → `field`, `visibilite` → `visibility`, `nombre` → `count` (`key`, `native`, `common_key`, `common_label` sont déjà anglaises). **Les `path`** citent des chemins dans la proposition (`etapes[0].noeud`) : ils suivent le format `version: 2` (`steps[0].node`). **Les codes** :
+
+| Avant | Après | | Avant | Après |
+|---|---|---|---|---|
+| `nom_absent` | `name_missing` | | `exigence_champ_absent` | `required_field_missing` |
+| `noeud_en_double` | `node_duplicate` | | `exigence_transition_absente` | `required_field_transition_missing` |
+| `noeud_inconnu` | `node_unknown` | | `exigence_en_double` | `required_field_duplicate` |
+| `noeud_inutilise` | `node_unused` | | `exigence_commune_transition_absente` | `required_common_field_transition_missing` |
+| `noeud_archive` | `node_archived` | | `exigence_champ_commun_absent` | `required_common_field_missing` |
+| `noeud_deja_au_catalogue` | `node_already_in_catalog` | | `exigence_commune_en_double` | `required_common_field_duplicate` |
+| `nature_invalide` | `nature_invalid` | | `remappage_requis` | `remapping_required` |
+| `aucune_etape` | `no_step` | | `remappage_origine_inconnue` | `remapping_source_unknown` |
+| `etape_initiale` | `initial_step_count` | | `remappage_cible_absente` | `remapping_target_missing` |
+| `etape_en_double` | `step_duplicate` | | `remappage_en_double` | `remapping_duplicate` |
+| `probabilite_invalide` | `probability_invalid` | | `libelle_absent` | `label_missing` |
+| `step_probability_invalid`, `native_field`, `common_field` | **inchangés** (déjà anglais) | | `cle_invalide` | `key_invalid` |
+| `transition_sans_libelle` | `transition_label_missing` | | `type_inconnu` | `type_unknown` |
+| `transition_etape_absente` | `transition_step_missing` | | `type_non_modifiable` | `type_not_editable` |
+| `transition_en_double` | `transition_duplicate` | | `choix_requis` | `options_required` |
+| `transition_boucle` | `transition_loop` | | `choix_invalide` | `options_invalid` |
+| `regle_champ_absent` | `rule_field_missing` | | `devise_requise` | `currency_required` |
+| `regle_etape_absente` | `rule_step_missing` | | `champ_en_double` | `field_duplicate` |
+| `regle_en_double` | `rule_duplicate` | | `visibilite_invalide` | `visibility_invalid` |
+
+**E. Le format `version: 2` de la proposition.** *Même structure que `version: 1` (§6.1) ; seules les clés françaises changent, et elles **reprennent le vocabulaire du document canonique** quand la notion y existe (`is_initial`, `require_comment`, `options`, `help_text`, `required_fields`, `required_common_fields`, `visibility`, `from`/`to` pour les extrémités d'une transition).*
+
+```
+{
+  "version": 2,
+  "workflow":     { "name": texte },
+  "nodes":        [ { "key", "label", "nature": "open" | "won" | "lost", "probability": 0–100 } ],
+  "steps":        [ { "node": key, "is_initial": booléen, "label"?, "probability"? } ],
+  "transitions":  [ { "from": key, "to": key, "label": texte, "require_comment": booléen } ],
+  "fields":       [ { "key", "label", "type", "options": [texte] | null, "currency": "EUR" | null, "help_text": texte | null } ],
+  "rules":        [ { "field": key, "step": key, "visibility": "hidden" | "visible" | "required" } ],
+  "required_fields":        [ { "from": key, "to": key, "field": key } ],
+  "required_common_fields": [ { "from": key, "to": key, "field": key } ],   // facultative (§6.1, CRM-112 T2.d)
+  "remappings":   [ { "from": key, "to": key } ]                             // facultative (§13.1)
+}
+```
+
+| Avant (`version: 1`) | Après (`version: 2`) |
+|---|---|
+| `workflow.nom` | `workflow.name` |
+| `noeuds` ; `cle`, `libelle`, `probabilite` | `nodes` ; `key`, `label`, `probability` (`nature` : inchangée, déjà anglaise) |
+| `etapes` ; `noeud`, `initiale` | `steps` ; `node`, `is_initial` (`label`, `probability` : inchangées) |
+| `transitions` ; `de`, `vers`, `libelle`, `commentaire_requis` | `transitions` ; `from`, `to`, `label`, `require_comment` |
+| `champs` ; `cle`, `libelle`, `choix`, `devise`, `aide` | `fields` ; `key`, `label`, `options`, `currency`, `help_text` (`type` : inchangée) |
+| `regles` ; `champ`, `etape`, `visibilite` | `rules` ; `field`, `step`, `visibility` |
+| `exigences` | `required_fields` |
+| `exigences_communes` | `required_common_fields` |
+| `remappages` | `remappings` |
+
+**La conversion d'une proposition stockée** est **récursive et exacte** : un objet de `version: 1` devient un objet de `version: 2` **sans perdre une clé ni une valeur** ; une clé **inconnue** d'une proposition ancienne fait **lever** la migration (`inc286_valeur_inconnue`) plutôt que d'être perdue ou laissée. Les `defects` de chaque révision sont convertis **avec elles** (codes, `path`, clés de `values`). **La base valide et accepte `version: 2` seulement** : `app.ai_proposal_is_well_formed` exige `version = 2`, `app.ai_target_document` lit les clés nouvelles, `public.workflow_proposal` écrit `version: 2`. Il n'existe **aucun alias** : une proposition de `version: 1` n'existe plus en base après la migration.
+
+**F. La fonction edge `ia`.** Le **nom de la fonction** (`ia` → `ai`) est celui du préfixe des routes (`/functions/v1/ai/…`), de son répertoire (`supabase/functions/ia` → `supabase/functions/ai`), du routeur principal (`supabase/functions/main/router.ts`), et de ses deux voies (`_ia-pastilles` → `_ai-labels`, `_ia-inbox` → `_ai-inbox`).
+
+| Objet | Avant | Après |
+|---|---|---|
+| **Routes** | `GET /ia/etat` | `GET /ai/status` |
+| | `POST /ia/suggestions`, `POST /ia/suggestions/:id/revue` | `POST /ai/suggestions`, `POST /ai/suggestions/:id/review` |
+| | `POST /ia/pastilles/evaluer` | `POST /ai/labels/evaluate` |
+| | `POST /ia/inbox/plan` | `POST /ai/inbox/plan` |
+| **En-têtes** | `x-pastilles-dispatch` ; `x-ia-simulateur` | `x-labels-dispatch` ; `x-ai-simulator` |
+| **Corps de requête** | `{ workspace_id, portee, workflow_id?, demande }` | `{ workspace_id, scope, workflow_id?, request }` |
+| | `{ consigne }` (revue) | `{ instruction }` |
+| | `{ demande, scope }` (plan de l'inbox) | `{ request, scope }` (`scope` : inchangée) |
+| **Réponse d'état** | `{ disponible, raison?, modele }` | `{ available, reason?, model }` |
+| **Réponse d'erreur** | `{ erreur, raison? }` | `{ error, reason? }` |
+| **Issue d'une génération** | `issue` : `revision`, `echec`, `sans_suite`, `plan` ; `defauts`, `echec`, `plans`, `rejetees`, `ecartes` | `outcome` : `revision`, `failure`, `superseded`, `plan` ; `defects`, `failure`, `plans`, `rejected`, `skipped` |
+| **Bilan de la passe des pastilles** | `{ evalues, echecs, rejetees, raison? }` | `{ evaluated, failures, rejected, reason? }` |
+| **Journal de la fonction** | `fonction`, `evenement`, `raison`, `code`, `simulee`, `route`, `portee`, `fils` | `function`, `event`, `reason`, `code`, `simulated`, `route`, `scope`, `threads` |
+| | événements `generation_lancee`, `generation_echouee`, `generation_ecrite`, `generation_sans_suite`, `passe_pastilles`, `plan_inbox_lance`, `plan_inbox_echoue`, `plan_inbox_ecrit` | `generation_started`, `generation_failed`, `generation_written`, `generation_superseded`, `label_pass`, `inbox_plan_started`, `inbox_plan_failed`, `inbox_plan_written` |
+| **Simulateur** | variable `IA_SIMULATEUR_HOST` ; service Compose `ollama-simule` ; répertoire `supabase/docker/ollama-simule` | `AI_SIMULATOR_HOST` ; `ollama-simulator` ; `supabase/docker/ollama-simulator` |
+
+Le **simulateur** (`serveur.py`) répond au schéma du format `version: 2`, et ses **modes** (la valeur de `x-ai-simulator` : `cle_refusee`, `delai_depasse`, `reponse_invalide`…) prennent les **codes** du tableau C.
+
+**G. Le plan de l'assistant de l'inbox** (sa sortie est du JSON que le modèle produit et que la fonction contrôle, `docs/SPEC-ia.md` §17.4 ; **rien n'en est stocké**, la webapp l'applique) :
+
+| Objet | Avant | Après |
+|---|---|---|
+| **Actions** | `pose_pastille`, `retire_pastille`, `classe`, `declasse`, `sommeil`, `lu`, `non_lu`, `supprime_ici`, `supprime_partout`, `transfere`, `bloque_expediteur` | `set_label`, `remove_label`, `file_to_card`, `unfile_from_card`, `snooze`, `mark_read`, `mark_unread`, `delete_here`, `delete_everywhere`, `forward_to_member`, `block_sender` |
+| **Durées** | `demain`, `semaine_prochaine`, `mois_prochain` | `tomorrow`, `next_week`, `next_month` |
+| **Genres de cible** | `pastille`, `affaire`, `membre`, `duree` | `label`, `card`, `member`, `duration` |
+| **Clés de la sortie du modèle** | `plans[].fil`, `plans[].actions[].action`, `.cible`, `.motif` | `plans[].thread`, `plans[].actions[].action`, `.target`, `.reason` |
+| **Clés du plan rendu à l'écran** | `fil`, `actions[]` : `action`, `cible` (`genre`, `id`, `libelle`), `motif` | `thread`, `actions[]` : `action`, `target` (`kind`, `id`, `label`), `reason` |
+
+*Les noms d'actions sont choisis pour dire le geste de la messagerie qu'ils déclenchent (`docs/SPEC-mail-subsystem.md` §36) ; ils sont lus **au code** à l'écriture, et tout nom que le relevé trouve en français et que cette liste n'a pas est **ajouté à la table avant** d'être renommé, jamais laissé.*
+
+**H. La sortie de l'évaluation des pastilles** : `{ pastilles: [clé] }` → `{ labels: [clé] }` ; le mot « pastille » reste celui de l'interface, `labels` est celui de la base (`mail_labels`).
+
+### 18.3 La migration
+
+Une migration ordinaire, **un seul fichier, une seule transaction, rejouable** — la garde d'ensemble R3 de `docs/SPEC-test-harness.md` §3.24 (décisions 1056 et 1066), comme les `0208` et `0211` : en tête, `select to_regclass('public.suggestions_ia') is not null as a_appliquer \gset`, puis tout le corps entre `\if :a_appliquer` et `\endif` —, au numéro libre **après synchronisation** : **`0213`**, après la `0212` du lot 3 (session 30), **posée dans l'arbre seulement après le push de la `0212`** et **à la fenêtre** (§18.5). Ordre :
+
+1. **Relevé et garde** : compter les lignes des deux tables et de `mail_label_evaluations` ; **lever** (`inc286_valeur_inconnue`, `22023`) si une valeur sort de la liste fermée actuelle (portée, statut, origine, `last_error`), si un code de défaut n'est pas dans le tableau D, si une proposition porte une clé que le tableau E ne connaît pas, ou si `version` n'est pas `1` : une ligne d'un état que la contrainte aurait dû refuser ne se convertit pas en silence.
+2. **Retirer** les `CHECK` de valeurs (portée, statut, origine, `last_error` des **deux** tables, mesures, proposition, défauts) et le déclencheur d'immuabilité des révisions (`alter table … disable trigger` serait insuffisant : le déclencheur est **supprimé**, puis recréé sous son nom nouveau) ; **renommer** les deux tables, les colonnes, les index, les contraintes, les clés étrangères et la séquence éventuelle.
+3. **Convertir** : les valeurs stockées (tableau B), les propositions (`version: 1` → `2`, récursif, tableau E), les `defects` (codes, `path`, clés de `values`, tableaux C et D). **Les révisions sont immuables** (déclencheur `app.suggestions_ia_revisions_refuser_mutation`) : la conversion est la **seule** écriture permise, un renommage de clés **sans changement de sens**, dans la même transaction, déclencheurs absents. **Vérifier** : comptes par statut, par portée et par origine **égaux** à ceux d'avant par la table de correspondance ; **empreinte** des colonnes qui ne changent pas (`id`, `suggestion_id`, `created_at`, mesures) **égale** ; nombre de défauts par révision **égal**.
+4. **Reposer** les `CHECK` avec les valeurs nouvelles et le format `version: 2` (`proposal ? 'version'`, `defects` tableau), puis **recréer** le déclencheur d'immuabilité.
+5. **Remplacer** les fonctions renommées (tableau A : quatre fonctions de déclencheur, quatre fonctions d'appui, deux fonctions publiques, `app.labels_wake`) par `drop function` puis `create function`, mêmes propriétaire, `security`, `search_path`, volatilité et **privilèges un par un**, tels que relevés au catalogue ; **reposer** les déclencheurs sous leurs noms nouveaux ; **renommer** les cinq politiques (`alter policy … rename`) ; **renommer** la tâche `pg_cron` (`cron.alter_job`).
+6. **Relever** au catalogue, à l'écriture, les **paramètres et colonnes de réponse français** de ces fonctions et les renommer avec elles ; **reprendre**, par `create or replace`, `public.record_label_evaluation` (les codes) et, **au corps seul**, `public.move_track`, `public.track_move_preview` et `app.track_move_people` (ils citent les deux tables, et le libellé de source `'suggestions_ia'` d'un refus de déplacement devient `'ai_suggestions'`, la convention du libellé du lot 3) ; la `0211` et la `0212` ayant repris les mêmes fonctions, **la `0213` part de leurs définitions post-`0212`**, relevées au catalogue **au moment de l'écriture**.
+7. **Commentaires** (`comment on`) de tables et de fonctions mis à jour.
+8. **Garde finale — la preuve de clôture, côté base** : la migration **lève** (`inc286_ancien_nom`) si un corps de fonction de `public` ou `app`, une contrainte, une politique, un déclencheur, une colonne ou une **valeur stockée** (`select distinct` des quatre colonnes de valeurs, des `last_error`, des codes de `defects`, des clés de `proposal`) porte encore un ancien nom du domaine. Un corps ajouté entre le relevé et l'application **fait échouer** la migration au lieu de laisser une fonction cassée.
+
+**Retour arrière** : l'inverse, **hors du runner** (`supabase/rollback/0213_assistant_ia_anglais.inverse.sql`), mêmes gestes renversés — tables, colonnes, valeurs, **propositions (`version: 2` → `1`)**, défauts, fonctions, privilèges, tâche — **avec** la fonction `ia`, la webapp et le simulateur de la révision d'avant redéployés.
+
+### 18.4 La fonction `ia`, la webapp, le seed, les tests, les scripts
+
+*Relevé du 2026-11-29 (balayage des noms du §18.2 dans l'arbre) — **à rejouer avant le code**, par le script de garde du §18.6.*
+
+- **Fonction `ia`** (`supabase/functions/ia/`, renommée `ai/` avec ses deux voies et `main/router.ts`) : `handler.ts`, `dependances.ts`, `configuration.ts`, `consignes.ts`, `proposition.ts` (le schéma de sortie du modèle, `version: 2`), `ollama.ts`, `inbox.ts`, `pastilles.ts`, `index.ts` et **leurs tests** (`handler.test.ts`, `proposition.test.ts`, `consignes.test.ts`, `configuration.test.ts`, `inbox.test.ts`, `pastilles.test.ts`, `ollama.test.ts`) ; `supabase/functions/main/router.ts` et son test ; `_ia-inbox`, `_ia-pastilles`.
+- **Simulateur** : `supabase/docker/ollama-simule/serveur.py` (répertoire renommé), `docker-compose.dev.yml` (service, variable, montage), `.env.example` si la variable y figure.
+- **Webapp** : `lib/assistant-ia.ts` (les appels HTTP, le flux, les types des lignes lues, les codes), `lib/differentiel-ia.ts`, `lib/assistant-inbox.ts` et leurs tests ; `app/PanneauSuggestionIa.tsx`, `ApercuPropositionIa.tsx`, `ModificationIa.tsx`, `AssistantInbox.tsx`, `useAssistantInbox.ts`, `RouteInbox.tsx`, `AdministrationWorkflows.tsx` et leurs tests ; la **table de traduction** (`i18n/fr.ts`) pour les codes nouveaux ; `lib/database.types.ts` (régénéré) et `database.types.test-d.ts`.
+- **Seed** : `supabase/seed/apply-seed.sh` (les appels `…/functions/v1/ia/…`, l'en-tête du simulateur, les champs `jq` lus) ; le jeu de `docs/SPEC-seed.md` est inchangé en substance.
+- **pgTAP** : `0016_preuves_refus`, `0077_suggestions_ia`, `0078_accepter_suggestion_ia`, `0080_suggestions_ia_modification`, `0093_generateur_ia_affaire`, `0148_suggestion_ia_garde_champs_communs`, `0149_suggestion_ia_exigences_communes`, `0158_suggestion_ia_champs_communs`, `0163_description_noeuds_etapes` et les suites des pastilles (`record_label_evaluation`) mises à jour ; **un fichier nouveau** pour le lot (§18.6). **Les fichiers gardent leurs noms** (ils sont des tests).
+- **E2E et scripts** : `e2e/api/ia.spec.ts`, `ia-acceptation.spec.ts`, `ia-generateur-affaire.spec.ts`, `ia-modification.spec.ts`, `ia-reel.spec.ts`, `e2e/ui/assistant-ia*.spec.ts`, `ia-generateur*.spec.ts`, `reglages-espace.spec.ts`, `e2e/manuel/18-workflows.spec.ts`, les specs de l'inbox et des pastilles qui appellent la fonction ; `scripts/verify-workflows.sh`, `verify-harness.sh` et les `verify-*.sh` du domaine (assistant, pastilles, inbox).
+- **Documents vivants** réécrits : `docs/SPEC-ia.md` (**les chapitres 5 à 17 gardent l'historique** : une note de tête les renvoie aux noms d'aujourd'hui, §18 ; comme `docs/SPEC-plateforme.md` après le lot 2), `docs/SCHEMA.md` (§9 ter et une section « Migration `0213` »), `docs/DAT.md` (§12 bis, l'assistant), `docs/SPEC-champs-communs.md` et `docs/SPEC-mail-subsystem.md` §36 pour les noms qu'ils citent, `docs/SPEC-seed.md`, `docs/PROD_MIGRATIONS.md`, `CHANGELOG.md`, `README.md` (les variables). **Ne sont pas réécrits** : l'historique (`JOURNAL.md`, entrées de `BACKLOG.md` et de `CHANGELOG.md` déjà publiées).
+- **Le manuel** (chapitre sur l'assistant) ne cite aucun nom de table, de code ni de clé : il est **vérifié, non réécrit** ; ses captures, si l'apparence ne bouge pas, sont rejouées et **observées** identiques.
+- **`CLAUDE.md`** n'est pas modifié par cette unité.
+
+### 18.5 Mise en œuvre sans casser la pile partagée
+
+Mêmes règles que les lots 1 à 3 : **la répétition se fait sur une copie jetable** de la base du développement, jamais sur la base partagée ; **une seule poussée** pour la migration, la fonction `ia`, la webapp, le simulateur, le seed, les tests et les documents, après toutes les preuves de la copie ; **l'application à la base partagée** dans une fenêtre annoncée, sous le verrou de campagne, **après** la livraison de la `0212` et l'accord de la session de livraison. **Ce lot a une particularité** : **la fonction `ia` est lue dans l'arbre par la pile partagée** — renommer son répertoire, ou changer sa sortie, **change tout de suite** ce que répondent les routes. Le travail se fait donc dans une **copie de travail hors de l'arbre** (`/var/tmp`), et le **placement** (répertoire renommé, simulateur, fonction, webapp) se fait **dans la fenêtre**, **juste avant** l'application de la migration, par une fusion à trois voies par fichier, comme au lot 2. **La fonction `ia`, la webapp, le simulateur, le seed et la migration se livrent ensemble**, dans une même fenêtre : l'assistant est indisponible entre l'application de la migration et la remise de la fonction, quelques minutes.
+
+### 18.6 Preuves — et la garde de clôture
+
+- **La garde de clôture** (la leçon de la décision 1076) : un **script de garde** (`scripts/verify-ia-anglais.sh`, **nouveau**) **balaye** le catalogue **et** les fichiers du domaine et **échoue** à la **moindre occurrence d'un ancien nom** : tables, colonnes, contraintes, index, déclencheurs, politiques, fonctions, **corps** de fonction, **valeurs stockées**, clés de propositions, codes ; dans le code, les routes, les clés de corps, les codes, les événements, les actions, les en-têtes, les variables, les chemins. **La liste des noms anciens est celle des tableaux du §18.2, et le script la complète** : un identifiant en `snake_case` **de contrat** qui n'est ni dans une liste blanche **documentée** d'anglais, de mots techniques et de textes, ni dans la table des correspondances, est **signalé**. **Rouge avant** (la garde lit l'ancien état et le dit), **vert après**. Aucune liste écrite à la main ne remplace le balayage.
+- **pgTAP** (fichier nouveau, `@verifies` `INC-286` lot 4) : les tables et colonnes nouvelles ; **aucun ancien nom** (`to_regclass`, `pg_proc`, `information_schema.columns`, corps) ; **chaque `CHECK` refuse une valeur ancienne et accepte la nouvelle** ; la proposition **`version: 1` est refusée** et `version: 2` acceptée ; chaque fonction renommée **répond** (acceptation d'une création, d'une modification, refus), **les privilèges un par un**, les politiques refusent à un non-administrateur **comme avant** (`CLAUDE.md` §10) ; la **tâche `pg_cron`** porte le nom nouveau.
+- **Preuve de la conversion**, sur la **copie jetable** où l'on a posé **avant** la migration des suggestions **de chaque portée, de chaque statut et de chaque origine**, des révisions de `version: 1` portant **chaque clé du format** (dont `exigences_communes` et `remappages`) et **un défaut de chaque code** (tableau D), des `last_error` de **chacun des quatre codes dans les deux tables**, et un `ai_suggestions` figé : les comptes par statut, portée et origine **égalent** ceux d'avant ; **chaque proposition convertie égale, clé à clé, la proposition attendue** ; l'empreinte des colonnes intactes est **égale** ; **la proposition convertie est acceptée** par `accept_ai_suggestion` (le document canonique obtenu **égale** celui que l'ancienne fonction aurait produit de la proposition d'origine, mesuré **avant** la migration) ; l'inverse rend l'état d'avant, **propositions comprises**.
+- **Rejeu** (`INC-374`) : sur la copie jetable, puis sur la base partagée, le fichier **rejoué** ne change rien ; le rejeu doublé par le vrai runner est joué par la **session de livraison**, dans sa campagne complète (décision 830).
+- **Tests de la fonction `ia`** (Deno) : chaque route, chaque code, chaque clé, **aux noms nouveaux** ; **les anciennes routes rendent `unknown_route`/`404`** ; la sortie du modèle de `version: 1` est **rejetée** (`invalid_response`) ; le plan de l'inbox aux **actions nouvelles**, une action ancienne est **rejetée et comptée** ; la sortie des pastilles `{ labels }`.
+- **API** (`e2e/api`) : chaque route par **requête directe**, jetons réels, noms nouveaux ; un non-administrateur est refusé **comme avant** ; les routes et corps anciens → refus.
+- **Vitest** (`assistant-ia.ts`, `assistant-inbox.ts`, les composants) : les lignes lues et le flux aux clés nouvelles ; **aucune clé ancienne dans aucun jeu de test** ; types générés propres.
+- **E2E** souris et clavier : la création d'un workflow par l'assistant, la modification d'un workflow ouvert, la correction, l'acceptation, l'abandon, le plan de l'inbox et l'évaluation des pastilles ; quatre paliers ; captures **observées**, identiques ; les harnais du domaine.
+- **Rouge avant** : chaque test de nom, de valeur, de clé ou de code nouveau est écrit **avant** la migration et rouge contre l'ancien état.
+
+### 18.7 Tranches
+
+| Tranche | Contenu |
+|---|---|
+| **T1** | Le script de garde (`scripts/verify-ia-anglais.sh`) **rouge** sur l'ancien état ; la migration `0213` et son inverse, répétées sur copie jetable (conversion de **chaque portée, statut, origine, clé et code**, rejeu, inverse) ; le pgTAP du lot ; le catalogue relevé et rejoué. |
+| **T2** | La fonction `ia` (renommée, `version: 2`, ses codes, ses voies), le simulateur, la webapp, le seed, les tests unitaires, API et E2E ; les types régénérés ; la **fenêtre** : placement, application, preuves du périmètre ; la garde de clôture **verte**. |
+| **T3** | Les documents vivants, le contrat de déploiement (**un geste de production** : sauvegarde, lecture de la production avant — les valeurs, les codes et les clés réelles des propositions —, application de la migration, **redéploiement de la fonction `ia` et du routeur**, webapp, constat), le changelog, le backlog. |
+
+### 18.8 Décisions de cette spécification, à relire
+
+1. **Le périmètre est « tout »** (décision 1076) : la base, la fonction `ia` entière, les codes, le format `version: 2`. **Rejeté** : la base seule, avec une correspondance transitoire dans le corps HTTP (deux vocabulaires pour un même mot) ; reporter le format à un « lot 4 bis ».
+2. **Le format `version: 2` reprend le vocabulaire du document canonique** (`is_initial`, `require_comment`, `options`, `help_text`, `required_fields`, `required_common_fields`) plutôt que de calquer les mots français un à un : la conversion de la proposition en document canonique (`app.ai_target_document`) devient une transposition, non une traduction.
+3. **Le nom de la fonction passe de `ia` à `ai`** : c'est le préfixe de toutes les routes, et la base dit `ai_suggestions` (le plan d'origine l'écrivait ainsi). **Coût** : un répertoire de fonction renommé et le routeur principal — la fonction est **recréée** à la livraison (`functions`), un geste de production nommé au contrat.
+4. **Les noms d'actions de l'inbox** (§18.2 G) sont des **choix de la spécification**, à relire : ils disent le geste de la messagerie, non une traduction mot à mot (`classe` n'est pas « classify » mais « ranger dans une affaire »).
+5. **Les codes stockés** (`last_error`, `defects`) **quittent le lot 7** pour ce domaine : la table de traduction de la webapp les suit ici ; le lot 7 ne les reprendra pas.
+6. **Un lot de conversion couvre le domaine entier** : stocké, exposé, protocole, codes, formats de documents, journaux, variables, simulateurs. **Règle ajoutée à `docs/DAT.md` §12 bis** (règle 10), pour que les lots suivants (5 à 10) **ne livrent pas un domaine à demi converti**.
