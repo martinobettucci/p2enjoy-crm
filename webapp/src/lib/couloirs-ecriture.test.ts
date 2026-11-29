@@ -22,8 +22,10 @@ import {
 	lireRegleEnregistree,
 	modifierCouloir,
 	placerAffaires,
+	communsModifies,
 	regleDepuisSaisie,
 	regleEstVide,
+	regleModifiee,
 	reglesEgales,
 	reordonnerCouloir,
 	retirerCouloir,
@@ -369,5 +371,46 @@ describe('la règle enregistrée d’un couloir (lue sous la RLS)', () => {
 
 	it('un couloir qu’on ne lit plus est `lane_not_found`, jamais une règle vide', async () => {
 		expect(await lireRegleEnregistree(clientTable(null), 'l1')).toMatchObject({ statut: 'refus', refus: { cle: 'lanes.error.introuvable' } })
+	})
+})
+
+
+describe('modifier : la règle enregistrée est gardée, seul ce qui change est réécrit (revue de 7a, F2)', () => {
+	const STOCKEE = { search: 'x', inactive_for_days: 30, common_fields: { secteur: { any_of: ['btp'] }, archive: { contains: 'Lyon' } }, time_zone: 'America/Montreal' }
+
+	it('sans changement, la règle est rendue À L’IDENTIQUE — fuseau stocké, filtre d’un champ archivé compris', () => {
+		const regle = regleModifiee(STOCKEE, saisieDepuisRegle(STOCKEE), CHAMPS, FUSEAU)
+		expect(reglesEgales(regle, STOCKEE)).toBe(true)
+	})
+
+	it('une règle sans fuseau n’en reçoit pas tant que ses filtres de champ ne changent pas', () => {
+		const sansFuseau = { common_fields: { secteur: { any_of: ['btp'] } } }
+		expect(regleModifiee(sansFuseau, saisieDepuisRegle(sansFuseau), CHAMPS, FUSEAU)).toEqual(sansFuseau)
+	})
+
+	it('changer un critère ne touche pas aux autres : le fuseau stocké reste, celui de l’espace n’est PAS substitué', () => {
+		const saisie = { ...saisieDepuisRegle(STOCKEE), recherche: 'y' }
+		expect(regleModifiee(STOCKEE, saisie, CHAMPS, FUSEAU)).toEqual({ ...STOCKEE, search: 'y' })
+	})
+
+	it('vider un critère le retire de la règle', () => {
+		const saisie = { ...saisieDepuisRegle(STOCKEE), recherche: '', inactif: '' }
+		expect(regleModifiee(STOCKEE, saisie, CHAMPS, FUSEAU)).toEqual({ common_fields: STOCKEE.common_fields, time_zone: 'America/Montreal' })
+	})
+
+	it('changer les filtres de champ garde ceux d’un champ que le formulaire ne propose plus', () => {
+		// Le filtre « secteur » est levé par la personne ; « archive » (un champ archivé, que le panneau ne propose plus) reste.
+		const saisie = { ...saisieDepuisRegle(STOCKEE), communs: { archive: 'Lyon' } }
+		const regle = regleModifiee(STOCKEE, saisie, CHAMPS, FUSEAU)
+		expect(regle.common_fields).toEqual({ archive: { contains: 'Lyon' } })
+		expect(regle.time_zone).toBe('America/Montreal')
+		expect(communsModifies(STOCKEE, saisie)).toBe(true)
+	})
+
+	it('des filtres de champ nouveaux sur une règle sans fuseau reçoivent celui de l’espace — et jamais « vide »', () => {
+		const sans = { search: 'x' }
+		const saisie = { ...saisieDepuisRegle(sans), communs: { secteur: 'btp' } }
+		expect(regleModifiee(sans, saisie, CHAMPS, FUSEAU)).toEqual({ search: 'x', common_fields: { secteur: { any_of: ['btp'] } }, time_zone: FUSEAU })
+		expect(regleModifiee(sans, saisie, CHAMPS, null)).toEqual({ search: 'x', common_fields: { secteur: { any_of: ['btp'] } } })
 	})
 })

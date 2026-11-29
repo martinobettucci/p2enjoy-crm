@@ -16,6 +16,7 @@ sont celles du board — `lane_create`, `lane_update`, `lane_place`, `lane_unpla
 
 from __future__ import annotations
 
+import re
 from typing import Annotated, Any, Literal
 
 from fastmcp import FastMCP
@@ -174,6 +175,16 @@ async def _couloir_lu(crm: ClientCrm, jeton: str, espace: str, lane_id: str, cha
     return lu
 
 
+_UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", re.IGNORECASE)
+
+
+def _uuids(argument: str, valeurs: list[str] | None) -> None:
+    """Un identifiant mal formé est refusé en NOMMANT l'argument, avant tout appel : la base répondrait un 400 générique, sans dire lequel est faux."""
+    mauvais = [v for v in (valeurs or []) if not _UUID.match(v)]
+    if mauvais:
+        raise RefusArgument(f"{argument} must be affaire ids (uuids); not an id: {', '.join(mauvais)}. Nothing was changed.")
+
+
 async def _rattachements(crm: ClientCrm, jeton: str, channel_id: str, card_ids: list[str]) -> list[str]:
     """Les rattachements ACTIFS de ces affaires dans CE channel, par la RLS. Une affaire non rattachée au channel : `card_not_in_channel`,
     qui les nomme, tout ou rien — aucun appel d'écriture n'a eu lieu (`docs/SPEC-mcp.md` §9.2 couloirs)."""
@@ -232,7 +243,10 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     ) -> dict[str, Any]:
         appel = appel_courant()
         nombre = await _rpc(crm, appel.jeton or "", "lane_rule_preview", {"p_channel": channel_id, "p_rule": rule}, "channel", channel_id, lecture=True)
-        return {"channel_id": channel_id, "count": nombre if isinstance(nombre, int) else 0}
+        if not isinstance(nombre, int) or isinstance(nombre, bool):
+            # Jamais « 0 » par défaut : un compte illisible dit autre chose que « aucune affaire » (CLAUDE.md §18).
+            raise ToolError("Le CRM n'a pas rendu le nombre d'affaires de l'aperçu.")
+        return {"channel_id": channel_id, "count": nombre}
 
     moteur.enregistrer(
         serveur,
@@ -255,6 +269,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
         card_ids: Annotated[list[str] | None, Field(description="Manual lane in a channel only: the first affaires to place, all placed in that channel")] = None,
     ) -> dict[str, Any]:
         appel = appel_courant()
+        _uuids("card_ids", card_ids)
         if channel_id and track_id:
             raise RefusArgument("ambiguous_scope — give channel_id (a lane of this channel) or track_id (a lane of this track), not both; neither makes a workspace lane.")
         if card_ids and not (kind == "manual" and channel_id):
@@ -306,12 +321,14 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
         name: Annotated[str | None, Field(min_length=1, max_length=60)] = None,
         rule: Annotated[dict[str, Any] | None, Field(description="Rule lanes only; replaces the whole rule")] = None,
         add_card_ids: Annotated[list[str] | None, Field(description="Manual lanes only; needs channel_id. An affaire leaves its other manual lane")] = None,
-        remove_card_ids: Annotated[list[str] | None, Field(description="Manual lanes only; needs channel_id")] = None,
+        remove_card_ids: Annotated[list[str] | None, Field(description="Manual lanes only; needs channel_id. Every affaire must be in THIS lane, else the call is refused and nothing changes")] = None,
         after_lane_id: Annotated[str | None, Field(description="Move the lane just after this lane, in this channel's order; needs channel_id")] = None,
         to_top: Annotated[bool, Field(description="Move the lane first, in this channel's order; needs channel_id")] = False,
     ) -> dict[str, Any]:
         appel = appel_courant()
         jeton, espace = appel.jeton or "", appel.espace or ""
+        _uuids("add_card_ids", add_card_ids)
+        _uuids("remove_card_ids", remove_card_ids)
         if (add_card_ids or remove_card_ids or after_lane_id or to_top) and not channel_id:
             raise RefusArgument("channel_id is required to add or remove affaires and to move a lane: they act in one channel.")
         if after_lane_id and to_top:
@@ -321,6 +338,19 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
         # Les affaires se résolvent AVANT toute écriture : une affaire hors du channel refuse l'appel entier, sans rien changer.
         ajouts = await _rattachements(crm, jeton, channel_id, add_card_ids) if add_card_ids and channel_id else []
         retraits = await _rattachements(crm, jeton, channel_id, remove_card_ids) if remove_card_ids and channel_id else []
+        if retraits:
+            # `lane_unplace` n'a AUCUN argument de couloir : il sort l'affaire de CELUI où elle est. Le couloir nommé doit donc être celui où elle est
+            # — sans quoi l'outil viderait un autre couloir en disant avoir touché celui-ci. Tout ou rien, avant la moindre écriture.
+            membres_du_couloir = await _lire(
+                crm, jeton, "lane_members", {"lane_id": f"eq.{lane_id}", "placement_id": f"in.({','.join(retraits)})", "select": "placement_id"}, "lane", lane_id
+            )
+            presents = {str(m["placement_id"]) for m in membres_du_couloir}
+            etrangeres = [carte for carte, rattachement in zip(dict.fromkeys(remove_card_ids or []), retraits) if rattachement not in presents]
+            if etrangeres:
+                raise RefusArgument(
+                    "card_not_in_lane — these affaires are not in this lane (they are in another lane, or in none): "
+                    + ", ".join(etrangeres) + ". Nothing was changed."
+                )
         faits: list[str] = []
         quittes = 0
         try:
@@ -378,6 +408,13 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
             raise RefusCrm(introuvable("lane", lane_id))
         liens = await _lire(crm, jeton, "channel_lanes", {"lane_id": f"eq.{lane_id}", "select": "channel_id"}, "lane", lane_id)
         usages = len(liens)
+        if channel_id:
+            # Le nombre de channels que l'ÉCRAN dit est celui de `board_lanes` — le total, sans filtre de lecture (§5.4) ; `channel_lanes` sous la RLS de la personne
+            # ne rend que les channels qu'elle lit, et sous-compterait pour qui ne lit pas tous les channels du couloir (revue de 7a, F7 a).
+            lus = await _rpc(crm, jeton, "board_lanes", {"p_channel": channel_id}, "channel", channel_id, lecture=True)
+            ici = next((c for c in (lus if isinstance(lus, list) else []) if isinstance(c, dict) and str(c.get("lane_id")) == lane_id), None)
+            if ici is not None and isinstance(ici.get("channel_count"), int):
+                usages = ici["channel_count"]
         if lignes[0]["scope"] == "channel":
             await _rpc(crm, jeton, "lane_delete", {"p_lane": lane_id}, "lane", lane_id)
             return {"deleted": True, "unlinked": False, "channel_count": usages}

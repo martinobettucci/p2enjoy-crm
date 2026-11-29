@@ -28,6 +28,8 @@ PANNES = {
     ("workflows_formulaire.py", "The CRM could not measure the effect."),
     # `CRM-130` T5 : la base a répondu 2xx sans rendre l'identifiant du couloir créé — une panne, pas un refus.
     ("couloirs.py", "Le CRM n'a pas rendu le couloir créé."),
+    # `CRM-130` T5 (revue de 7a, F7 b) : un aperçu dont le nombre est illisible est une panne — jamais « 0 », qui dirait « aucune affaire ».
+    ("couloirs.py", "Le CRM n'a pas rendu le nombre d'affaires de l'aperçu."),
 }
 
 

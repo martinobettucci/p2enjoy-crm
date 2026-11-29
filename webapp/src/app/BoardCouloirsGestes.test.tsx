@@ -123,6 +123,34 @@ function monter(
 	return { relire }
 }
 
+/** Comme `monter`, mais le contenu des couloirs peut changer après coup : la relecture qui arrive (F4). */
+function monterVivant(client: ClientCrm) {
+	const relire = vi.fn()
+	const modele = composerBoard({ etapes: ETAPES, cards: CARDS, transitions: [], maintenant: MAINTENANT, modeSommeil: 'masquees' })
+	const rendre = (contenu: ContenuCouloirs) => (
+		<MemoryRouter>
+			<FournisseurRefus valeur={{}}>
+				<Board
+					modele={modele}
+					cards={CARDS}
+					onCards={() => {}}
+					libellesChamps={new Map()}
+					client={client}
+					idChannel="ch-1"
+					slugTrack="conseil-ia"
+					slugChannel="grands-comptes"
+					modeSommeil="masquees"
+					onModeSommeil={() => {}}
+					couloirs={{ etat: pret(contenu), relire, repliPartage: () => Promise.resolve(true) }}
+					gestes={{ idTrack: 'tr-1', idWorkspace: 'ws-1', estAdmin: true }}
+				/>
+			</FournisseurRefus>
+		</MemoryRouter>
+	)
+	const { rerender } = render(rendre(CONTENU))
+	return { relire, changerContenu: (contenu: ContenuCouloirs) => rerender(rendre(contenu)) }
+}
+
 const bande = (id: string): HTMLElement => document.querySelector(`[data-couloir="${id}"]`) as HTMLElement
 const ouvrirMenuBarre = () => userEvent.click(screen.getByRole('button', { name: 'Couloirs' }))
 const ouvrirMenuBande = (nom: string) => userEvent.click(screen.getByRole('button', { name: `Actions du couloir ${nom}` }))
@@ -340,6 +368,18 @@ describe('retirer et supprimer', () => {
 		const confirmation = screen.getByTestId('confirmation-archivage')
 		expect(confirmation.textContent).toContain(nb('Supprimer le couloir « Froides » pour tous les channels ?'))
 		expect(confirmation.textContent).toContain('Ce couloir est utilisé par 3 channels. Le supprimer le retire de tous.')
+	})
+
+	it('F4 — la confirmation « pour tous » relit les couloirs à l’ouverture et dit le nombre de channels LU, non celui d’il y a longtemps', async () => {
+		const { client } = clientRpc()
+		const { relire, changerContenu } = monterVivant(client)
+		await ouvrirMenuBande('Froides')
+		await userEvent.click(ligne('Supprimer pour tous les channels…'))
+		expect(relire).toHaveBeenCalledTimes(1)
+		expect(screen.getByTestId('confirmation-archivage').textContent).toContain('Ce couloir est utilisé par 3 channels')
+		// Un autre administrateur l'a importé dans un quatrième channel : la relecture arrive, le nombre suit.
+		changerContenu({ ...CONTENU, couloirs: CONTENU.couloirs.map((c) => (c.id === 'l3' ? { ...c, nombreChannels: 4 } : c)) })
+		await waitFor(() => expect(screen.getByTestId('confirmation-archivage').textContent).toContain('Ce couloir est utilisé par 4 channels'))
 	})
 
 	it('un refus de la base à la suppression s’écrit dans la confirmation, qui reste ouverte', async () => {

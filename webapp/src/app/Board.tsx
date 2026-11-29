@@ -532,6 +532,10 @@ export function Board({
 		}
 	}, [surface, contenuCouloirs, cochesValides])
 
+	// F4 (revue de 7a) : la confirmation « pour tous » dit le nombre de channels LU À L'AFFICHAGE — un autre administrateur a pu importer le couloir ailleurs
+	// depuis l'ouverture du menu : les couloirs sont relus à l'ouverture de la confirmation, et le nombre suit la lecture.
+	const couloirConfirme =
+		surface.genre === 'confirmation' ? (contenuCouloirs?.couloirs.find((c) => c.id === surface.couloir.id) ?? surface.couloir) : null
 	const quittent =
 		surface.genre === 'selection' && contenuCouloirs !== null && surface.mode.genre !== 'sortir'
 			? effectifExclusivite([...cochesValides], contenuCouloirs, surface.mode.genre === 'creer' ? null : surface.mode.couloir.id)
@@ -624,7 +628,10 @@ export function Board({
 							icone: <Trash2 size={16} />,
 							danger: true,
 							eteinte: !gestes.estAdmin,
-							onChoisir: () => ouvrirSurface({ genre: 'confirmation', couloir, pourTous: true, ouvreur: idBouton }),
+							onChoisir: () => {
+								ouvrirSurface({ genre: 'confirmation', couloir, pourTous: true, ouvreur: idBouton })
+								couloirs?.relire()
+							},
 						},
 					]
 				: [
@@ -887,7 +894,9 @@ export function Board({
 					question={t(surface.pourTous ? 'lanes.delete.tous.question' : 'lanes.delete.question', { nom: surface.couloir.nom })}
 					corps={
 						surface.pourTous
-							? t(surface.couloir.nombreChannels === 1 ? 'lanes.delete.tous.corps.one' : 'lanes.delete.tous.corps.other', { n: String(surface.couloir.nombreChannels) })
+							? t((couloirConfirme ?? surface.couloir).nombreChannels === 1 ? 'lanes.delete.tous.corps.one' : 'lanes.delete.tous.corps.other', {
+									n: String((couloirConfirme ?? surface.couloir).nombreChannels),
+								})
 							: t('lanes.delete.corps')
 					}
 					refus={refusConfirmation}

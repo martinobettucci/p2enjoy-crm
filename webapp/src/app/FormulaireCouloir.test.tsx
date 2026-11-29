@@ -460,3 +460,117 @@ describe('modifier un couloir manuel ou un couloir importé', () => {
 		expect(screen.queryByTestId('couloir-partage')).toBeNull()
 	})
 })
+
+
+// --- Modifier ne réécrit QUE ce que la personne a changé (revue de 7a, F2) --------------------------------------------------------------
+
+describe('modifier : la règle stockée est gardée, seul ce que le formulaire a changé est envoyé (F2)', () => {
+	const CHAMP_SECTEUR = {
+		id: 'c1',
+		key: 'secteur',
+		label: 'Secteur',
+		type: 'select',
+		options: { choices: [{ key: 'btp', label: 'BTP' }, { key: 'sante', label: 'Santé' }] },
+		help_text: null,
+		position: 1,
+		archived_at: null,
+		is_listed: true,
+	}
+	const avecRegle = (rule: unknown, champs: readonly unknown[] = [CHAMP_SECTEUR]) => ({ ...TABLES, lanes: [{ rule }], card_common_fields: champs })
+
+	it('une règle SANS fuseau (posée par l’API ou le connecteur) : ouvrir « Modifier » ne la change pas, « Enregistrer » reste éteint', async () => {
+		const { instance } = client({ tables: avecRegle({ common_fields: { secteur: { any_of: ['btp'] } } }), rpc: { lane_rule_preview: () => ({ data: 2 }) } })
+		monter(instance, { mode: { genre: 'modifier', couloir: COULOIR_REGLE } })
+		await waitFor(() => expect(screen.getByTestId('couloir-ouvrir-filtres-communs').textContent).toContain('(1)'))
+		expect(enregistrer().disabled).toBe(true)
+	})
+
+	it('une règle SANS fuseau : changer le nom n’envoie que le nom — jamais un `time_zone` que la personne n’a pas demandé', async () => {
+		const { instance, appels } = client({ tables: avecRegle({ common_fields: { secteur: { any_of: ['btp'] } } }), rpc: { lane_rule_preview: () => ({ data: 2 }), lane_update: () => ({ data: null }) } })
+		const { onTermine } = monter(instance, { mode: { genre: 'modifier', couloir: COULOIR_REGLE } })
+		await waitFor(() => expect(screen.getByTestId('couloir-ouvrir-filtres-communs').textContent).toContain('(1)'))
+		const nom = screen.getByLabelText('Nom')
+		await userEvent.clear(nom)
+		await userEvent.type(nom, 'Renommé')
+		await userEvent.click(enregistrer())
+		await waitFor(() => expect(onTermine).toHaveBeenCalled())
+		expect(appels.find((a) => a.nom === 'lane_update')?.args).toEqual({ p_lane: 'l1', p_name: 'Renommé' })
+	})
+
+	it('un fuseau STOCKÉ qui n’est pas celui de l’espace est gardé quand on change un autre critère', async () => {
+		const stockee = { search: 'x', common_fields: { secteur: { any_of: ['btp'] } }, time_zone: 'America/Montreal' }
+		const { instance, appels } = client({ tables: avecRegle(stockee), rpc: { lane_rule_preview: () => ({ data: 2 }), lane_update: () => ({ data: null }) } })
+		monter(instance, { mode: { genre: 'modifier', couloir: COULOIR_REGLE } })
+		await waitFor(() => expect((screen.getByLabelText('Rechercher une affaire') as HTMLInputElement).value).toBe('x'))
+		const recherche = screen.getByLabelText('Rechercher une affaire')
+		await userEvent.clear(recherche)
+		await userEvent.type(recherche, 'y{Enter}')
+		await userEvent.click(enregistrer())
+		await waitFor(() => expect(appels.some((a) => a.nom === 'lane_update')).toBe(true))
+		expect(appels.find((a) => a.nom === 'lane_update')?.args).toEqual({
+			p_lane: 'l1',
+			p_rule: { search: 'y', common_fields: { secteur: { any_of: ['btp'] } }, time_zone: 'America/Montreal' },
+		})
+	})
+
+	it('un filtre sur un champ qui n’est plus proposé (archivé) n’est pas supprimé en silence', async () => {
+		const stockee = { search: 'x', common_fields: { archive: { contains: 'Lyon' }, secteur: { any_of: ['btp'] } }, time_zone: 'Europe/Paris' }
+		const { instance, appels } = client({ tables: avecRegle(stockee), rpc: { lane_rule_preview: () => ({ data: 2 }), lane_update: () => ({ data: null }) } })
+		monter(instance, { mode: { genre: 'modifier', couloir: COULOIR_REGLE } })
+		await waitFor(() => expect((screen.getByLabelText('Rechercher une affaire') as HTMLInputElement).value).toBe('x'))
+		const recherche = screen.getByLabelText('Rechercher une affaire')
+		await userEvent.clear(recherche)
+		await userEvent.type(recherche, 'y{Enter}')
+		await userEvent.click(enregistrer())
+		await waitFor(() => expect(appels.some((a) => a.nom === 'lane_update')).toBe(true))
+		expect(appels.find((a) => a.nom === 'lane_update')?.args).toEqual({ p_lane: 'l1', p_rule: { ...stockee, search: 'y' } })
+	})
+})
+
+
+// --- Les états d'erreur ne sont pas muets (revue de 7a, F3) ---------------------------------------------------------------------------------
+
+describe('une lecture qui échoue le dit, avec « Réessayer » (F3)', () => {
+	it('étiquettes ou champs de l’affaire illisibles : un message, et « Réessayer » relit', async () => {
+		let essai = 0
+		const instance = {
+			from: (table: string) => {
+				const reponse = () => ({ data: table === 'labels' && essai > 0 ? TABLES.labels : [], error: table === 'labels' && essai === 0 ? { message: 'panne', code: '500' } : null, status: table === 'labels' && essai === 0 ? 503 : 200 })
+				const proxy: object = new Proxy({}, { get: (_c, p) => (p === 'then' ? (ok: (v: unknown) => unknown) => Promise.resolve(reponse()).then(ok) : p === 'maybeSingle' ? () => Promise.resolve({ data: null, error: null }) : () => proxy) })
+				return proxy
+			},
+			rpc: () => Promise.resolve({ data: null, error: null, status: 200 }),
+		} as unknown as ClientCrm
+		monter(instance)
+		expect((await screen.findByTestId('couloir-lectures-echec')).textContent).toContain('n’ont pas pu être lus')
+		expect(screen.queryByLabelText('Étiquette')).toBeNull()
+		essai = 1
+		await userEvent.click(screen.getByTestId('couloir-lectures-reessayer'))
+		expect(await screen.findByLabelText('Étiquette')).toBeTruthy()
+		expect(screen.queryByTestId('couloir-lectures-echec')).toBeNull()
+	})
+
+	it('la règle enregistrée illisible : « Réessayer » la relit et rend le formulaire', async () => {
+		let essai = 0
+		const instance = {
+			from: (table: string) => {
+				const proxy: object = new Proxy({}, {
+					get: (_c, p) =>
+						p === 'then'
+							? (ok: (v: unknown) => unknown) => Promise.resolve({ data: table === 'lanes' ? [] : [], error: null, status: 200 }).then(ok)
+							: p === 'maybeSingle'
+								? () => (essai === 0 ? Promise.resolve({ data: null, error: { message: 'panne', code: '500' } }) : Promise.resolve({ data: { rule: { search: 'x' } }, error: null }))
+								: () => proxy,
+				})
+				return proxy
+			},
+			rpc: () => Promise.resolve({ data: 1, error: null, status: 200 }),
+		} as unknown as ClientCrm
+		monter(instance, { mode: { genre: 'modifier', couloir: COULOIR_REGLE } })
+		expect(await screen.findByTestId('couloir-regle-illisible')).toBeTruthy()
+		essai = 1
+		await userEvent.click(screen.getByTestId('couloir-regle-reessayer'))
+		await waitFor(() => expect((screen.getByLabelText('Rechercher une affaire') as HTMLInputElement).value).toBe('x'))
+		expect(screen.queryByTestId('couloir-regle-illisible')).toBeNull()
+	})
+})

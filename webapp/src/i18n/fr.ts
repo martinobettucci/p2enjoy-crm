@@ -1810,6 +1810,8 @@ export const fr = {
 	'lanes.form.chargement': 'Lecture de la règle…',
 	'lanes.form.fuseau.echec':
 		'Le fuseau de l’espace n’a pas pu être lu : les champs de l’affaire ne peuvent pas filtrer pour le moment.',
+	'lanes.form.lectures.echec':
+		'Les étiquettes ou les champs de l’affaire n’ont pas pu être lus : ces critères ne sont pas proposés pour le moment.',
 	'lanes.form.chargement.echec': 'La règle du couloir n’a pas pu être lue.',
 	'lanes.form.creer': 'Créer le couloir',
 	'lanes.form.creer.encours': 'Création…',

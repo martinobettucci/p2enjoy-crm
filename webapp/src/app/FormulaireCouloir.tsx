@@ -27,8 +27,10 @@ import {
 	lireInactivite,
 	lireRegleEnregistree,
 	modifierCouloir,
+	communsModifies,
 	regleDepuisSaisie,
 	regleEstVide,
+	regleModifiee,
 	reglesEgales,
 	saisieDepuisRegle,
 	type PorteeNouveauCouloir,
@@ -105,6 +107,10 @@ export function FormulaireCouloir({ mode, client, idChannel, idTrack, idWorkspac
 	const [apercu, setApercu] = useState<Apercu>({ statut: 'aucun' })
 	const [enCours, setEnCours] = useState(false)
 	const [refus, setRefus] = useState<RefusCouloir | null>(null)
+	/** Les lectures qui garnissent le formulaire (étiquettes, champs de l'affaire) ont-elles échoué ? Dit, avec « Réessayer » : jamais un critère qui disparaît sans un mot. */
+	const [lecturesEnEchec, setLecturesEnEchec] = useState(false)
+	const [tentative, setTentative] = useState(0)
+	const [tentativeRegle, setTentativeRegle] = useState(0)
 
 	useEffect(() => {
 		champNom.current?.focus()
@@ -113,11 +119,16 @@ export function FormulaireCouloir({ mode, client, idChannel, idTrack, idWorkspac
 	// Les trois lectures du formulaire, sous la RLS de la personne ; une lecture en panne n'empêche pas les autres critères.
 	useEffect(() => {
 		let actif = true
+		setLecturesEnEchec(false)
 		void lireEtiquettes(client, { idWorkspace }).then((lu) => {
-			if (actif && lu.statut === 'pret') setEtiquettes(lu.donnees)
+			if (!actif) return
+			if (lu.statut === 'pret') setEtiquettes(lu.donnees)
+			else setLecturesEnEchec(true)
 		})
 		void lireChampsCommunsEspace(client, idWorkspace).then((lu) => {
-			if (actif && lu.statut === 'pret') setChamps(champsFiltrables(lu.donnees))
+			if (!actif) return
+			if (lu.statut === 'pret') setChamps(champsFiltrables(lu.donnees))
+			else setLecturesEnEchec(true)
 		})
 		void lireFuseauEspace(client, idWorkspace).then((lu) => {
 			if (actif) setFuseau(lu)
@@ -125,13 +136,14 @@ export function FormulaireCouloir({ mode, client, idChannel, idTrack, idWorkspac
 		return () => {
 			actif = false
 		}
-	}, [client, idWorkspace])
+	}, [client, idWorkspace, tentative])
 
 	// Modifier un couloir de règle : la règle enregistrée pré-remplit le formulaire (un couloir manuel n'édite que son nom).
 	const idCouloir = couloir?.id
 	useEffect(() => {
 		if (idCouloir === undefined || manuel) return
 		let actif = true
+		setLectureRegle('chargement')
 		void lireRegleEnregistree(client, idCouloir).then((issue) => {
 			if (!actif) return
 			if (issue.statut === 'ok') {
@@ -147,22 +159,31 @@ export function FormulaireCouloir({ mode, client, idChannel, idTrack, idWorkspac
 		return () => {
 			actif = false
 		}
-	}, [client, idCouloir, manuel])
+	}, [client, idCouloir, manuel, tentativeRegle])
 
 	const fuseauConnu = fuseau.statut === 'pret' ? fuseau.donnees : null
 	const inactivite = lireInactivite(saisie.inactif)
-	const regle = regleDepuisSaisie(saisie, champs, fuseauConnu ?? '')
-	const regleApercu = regleDepuisSaisie(saisieApercu, champs, fuseauConnu ?? '')
+	// Créer compose la règle depuis le formulaire ; MODIFIER part de la règle ENREGISTRÉE et ne réécrit que ce que la personne a changé (revue de 7a, F2).
+	const composer = (entree: SaisieRegle): RegleCouloir =>
+		regleInitiale === null ? regleDepuisSaisie(entree, champs, fuseauConnu) : regleModifiee(regleInitiale, entree, champs, fuseauConnu)
+	const regle = composer(saisie)
+	const regleApercu = composer(saisieApercu)
 	const vide = !manuel && regleEstVide(regle)
-	// Des champs de l'affaire qui filtrent demandent le fuseau de l'espace : sans lui, la règle ne s'enverrait pas (§7.6).
-	const fuseauManquant = !manuel && regle.common_fields !== undefined && fuseauConnu === null
+	// Des champs de l'affaire que la personne vient d'écrire demandent le fuseau de l'espace : sans lui, la règle ne s'enverrait pas (§7.6). Une règle enregistrée
+	// dont les filtres de champ ne changent pas n'en a pas besoin : elle garde ce que la base garde.
+	const fuseauManquant =
+		!manuel &&
+		regle.common_fields !== undefined &&
+		regle.time_zone === undefined &&
+		fuseauConnu === null &&
+		(regleInitiale === null || communsModifies(regleInitiale, saisie))
 
 	// L'aperçu : relu à chaque changement d'un critère ; une réponse périmée est ignorée (seule la dernière demande s'affiche).
 	const demande = useRef(0)
 	const cleApercu = JSON.stringify(regleApercu)
 	const regleApercuCourante = useRef(regleApercu)
 	regleApercuCourante.current = regleApercu
-	const peutApercevoir = !manuel && !regleEstVide(regleApercu) && lectureRegle === 'pret' && !(regleApercu.common_fields !== undefined && fuseauConnu === null)
+	const peutApercevoir = !manuel && !regleEstVide(regleApercu) && lectureRegle === 'pret' && !(regleApercu.common_fields !== undefined && regleApercu.time_zone === undefined && fuseauConnu === null && (regleInitiale === null || communsModifies(regleInitiale, saisieApercu)))
 	useEffect(() => {
 		if (!peutApercevoir) {
 			demande.current++
@@ -321,12 +342,24 @@ export function FormulaireCouloir({ mode, client, idChannel, idTrack, idWorkspac
 					{t('lanes.form.chargement')}
 				</p>
 			) : lectureRegle === 'erreur' ? (
-				<p role="alert" data-testid="couloir-regle-illisible" className="flex items-start gap-2 rounded-sm bg-danger-soft text-danger-on-soft p-3 text-sm max-w-[72ch]">
-					<TriangleAlert aria-hidden="true" size={16} strokeWidth={2} className="shrink-0 mt-1" />
+				<div role="alert" data-testid="couloir-regle-illisible" className="flex flex-wrap items-center gap-2 rounded-sm bg-danger-soft text-danger-on-soft p-3 text-sm max-w-[72ch]">
+					<TriangleAlert aria-hidden="true" size={16} strokeWidth={2} className="shrink-0" />
 					<span>{t('lanes.form.chargement.echec')}</span>
-				</p>
+					<Button variante="discret" taille="compacte" data-testid="couloir-regle-reessayer" onClick={() => setTentativeRegle((n) => n + 1)}>
+						{t('lanes.error.retry')}
+					</Button>
+				</div>
 			) : (
 				<>
+					{lecturesEnEchec ? (
+						<div role="alert" data-testid="couloir-lectures-echec" className="flex flex-wrap items-center gap-2 rounded-sm bg-danger-soft text-danger-on-soft p-3 text-sm max-w-[72ch]">
+							<TriangleAlert aria-hidden="true" size={16} strokeWidth={2} className="shrink-0" />
+							<span>{t('lanes.form.lectures.echec')}</span>
+							<Button variante="discret" taille="compacte" data-testid="couloir-lectures-reessayer" onClick={() => setTentative((n) => n + 1)}>
+								{t('lanes.error.retry')}
+							</Button>
+						</div>
+					) : null}
 					<div className="flex flex-wrap items-end gap-3 min-w-0">
 						<div className="flex flex-col gap-1">
 							<label htmlFor={idEtape} className="text-sm text-text-2">
@@ -447,7 +480,13 @@ export function FormulaireCouloir({ mode, client, idChannel, idTrack, idWorkspac
 							id={idPanneauCommuns}
 							champs={champs}
 							bruts={saisie.communs}
-							onAppliquer={(communs) => adopterSaisie({ communs }, true)}
+							// Les filtres sur un champ que le panneau ne propose plus (archivé) restent dans la saisie : appliquer le panneau ne les supprime pas.
+							onAppliquer={(communs) =>
+								adopterSaisie(
+									{ communs: { ...Object.fromEntries(Object.entries(saisie.communs).filter(([cle]) => !champs.some((champ) => champ.key === cle))), ...communs } },
+									true,
+								)
+							}
 							onFermer={() => {
 								setPanneauOuvert(false)
 								boutonCommuns.current?.focus()

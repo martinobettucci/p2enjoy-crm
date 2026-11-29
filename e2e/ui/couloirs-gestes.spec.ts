@@ -20,12 +20,20 @@ const ESPACE = '5eed0000-0000-4000-8000-000000000001'
 const TRACK_CONSEIL = '5eed0000-0000-4000-8000-000000000021'
 const GRANDS_COMPTES = '5eed0000-0000-4000-8000-000000000032'
 const MAINTENANCE = '5eed0000-0000-4000-8000-000000000035'
+const REFONTE = '5eed0000-0000-4000-8000-000000000034'
 const ADRESSE = '/p2enjoy/tracks/studio-web/maintenance'
+const ADRESSE_REFONTE = '/p2enjoy/tracks/studio-web/refonte'
 const ADRESSE_GRANDS_COMPTES = '/p2enjoy/tracks/conseil-ia/grands-comptes'
 const PREFIXE = 'ZZ 130'
 const ADMIN = 'admin@p2enjoy.test'
 const DRISS = 'bizdev@p2enjoy.test'
 const FARIDA = 'viewer@p2enjoy.test'
+
+/**
+ * `board_lanes` et `board_lane_assignment` évaluent chaque règle pour chaque rattachement, sous la RLS de la personne : mesuré à ≈ 3 s par lecture sur « Maintenance » (28 affaires,
+ * un couloir de règle), contre quelques millisecondes sans couloir de règle — INC-381. Une relecture de preuve attend donc au-delà du délai par défaut de 5 s.
+ */
+const DELAI_LECTURE = { timeout: 30_000 }
 
 const json = (jeton: string) => ({ ...enTetesAuthentifies(jeton), 'Content-Type': 'application/json' })
 const rpc = (nom: string) => `${URL_API}/rest/v1/rpc/${nom}`
@@ -73,14 +81,14 @@ async function ouvrirBoard(page: Page, compte: string, adresse = ADRESSE) {
 	await connecterAvecLeLabs(page, compte)
 	await page.goto(adresse)
 	await expect(page.getByTestId('board')).toBeVisible()
-	await expect(page.getByRole('button', { name: 'Couloirs' })).toBeVisible()
+	await expect(page.getByRole('button', { name: 'Couloirs', exact: true })).toBeVisible()
 }
 
 const bande = (page: Page, id: string): Locator => page.locator(`[data-testid="bande"][data-couloir="${id}"]`)
 const nomDeBande = (page: Page, nom: string): Locator => page.getByTestId('bande').filter({ has: page.getByTestId('bande-nom').filter({ hasText: nom }) })
 
 async function ouvrirMenu(page: Page, nomBouton: string | RegExp) {
-	await page.getByRole('button', { name: nomBouton }).click()
+	await page.getByRole('button', { name: nomBouton, exact: typeof nomBouton === 'string' }).click()
 	await expect(page.getByRole('menu')).toBeVisible()
 }
 
@@ -133,7 +141,7 @@ test.describe('les gestes de l’écran sur les couloirs', () => {
 		// Le board masque les affaires en sommeil : la bande compte ce qu'il montre, la base ce que la règle retient.
 		await expect(creee.getByTestId('bande-nombre')).toHaveText(attendu === 1 ? '1 affaire' : `${attendu} affaires`)
 		await expect(annonce(page, /Couloir «\s*ZZ 130 À relancer\s*» créé/)).toBeVisible()
-		await expect(page.getByRole('button', { name: 'Couloirs' })).toBeFocused()
+		await expect(page.getByRole('button', { name: 'Couloirs', exact: true })).toBeFocused()
 		const lu = (await lireCouloirs(request, camille)).find((l) => l.name === `${PREFIXE} À relancer`)
 		expect(lu).toMatchObject({ kind: 'rule', scope: 'channel', member_count: nombre })
 
@@ -248,8 +256,8 @@ test.describe('les gestes de l’écran sur les couloirs', () => {
 		await bande(page, l3).getByRole('button', { name: /Actions du couloir/ }).click()
 		await choisir(page, 'Monter')
 		await expect(annonce(page, /monté, position 2 sur 3/)).toBeVisible()
-		await expect.poll(ordre).toEqual([l1, l3, l2])
-		await expect.poll(ordreEcran).toEqual([l1, l3, l2])
+		await expect.poll(ordre, DELAI_LECTURE).toEqual([l1, l3, l2])
+		await expect.poll(ordreEcran, DELAI_LECTURE).toEqual([l1, l3, l2])
 		// Le premier ne monte pas : la ligne reste, éteinte.
 		await bande(page, l1).getByRole('button', { name: /Actions du couloir/ }).click()
 		await expect(page.getByRole('menuitem', { name: 'Monter' })).toHaveAttribute('aria-disabled', 'true')
@@ -258,8 +266,8 @@ test.describe('les gestes de l’écran sur les couloirs', () => {
 		// « Descendre » A : juste après C.
 		await bande(page, l1).getByRole('button', { name: /Actions du couloir/ }).click()
 		await choisir(page, 'Descendre')
-		await expect.poll(ordre).toEqual([l3, l1, l2])
-		await expect.poll(ordreEcran).toEqual([l3, l1, l2])
+		await expect.poll(ordre, DELAI_LECTURE).toEqual([l3, l1, l2])
+		await expect.poll(ordreEcran, DELAI_LECTURE).toEqual([l3, l1, l2])
 
 		// Supprimer B : la confirmation dit ce que le geste fait, puis la bande disparaît.
 		await bande(page, l2).getByRole('button', { name: /Actions du couloir/ }).click()
@@ -320,6 +328,29 @@ test.describe('les gestes de l’écran sur les couloirs', () => {
 		expect(await disparu.json()).toHaveLength(0)
 	})
 
+	test('à la souris : supprimer pour tous les channels nomme DEUX channels, et les deux bandes disparaissent (revue de 7a, F5)', async ({ page, request }) => {
+		const camille = await jetonDe(ADMIN)
+		const placements = await lireRattachements(request, camille)
+		const piste = await request.get(`${URL_API}/rest/v1/tracks?slug=eq.studio-web&select=id`, { headers: enTetesAuthentifies(camille) })
+		const idTrack = ((await piste.json()) as { id: string }[])[0]!.id
+		const general = await creerCouloir(request, camille, { p_scope: 'track', p_target: idTrack, p_kind: 'rule', p_name: `${PREFIXE} Pour deux`, p_rule: { step_id: placements[0]!.current_step_id } })
+		// Le même couloir de track, dans « Maintenance » ET dans un second channel EXISTANT de `studio-web` — jamais un channel créé pour l'essai.
+		for (const channel of [MAINTENANCE, REFONTE]) expect((await appeler(request, camille, 'lane_import', { p_channel: channel, p_lane: general })).status()).toBe(204)
+		await ouvrirBoard(page, ADMIN)
+		await bande(page, general).getByRole('button', { name: /Actions du couloir/ }).click()
+		await choisir(page, 'Supprimer pour tous les channels…')
+		const confirmation = page.getByTestId('confirmation-archivage')
+		await expect(confirmation).toContainText('Ce couloir est utilisé par 2 channels. Le supprimer le retire de tous.')
+		await confirmation.getByRole('button', { name: 'Supprimer' }).click()
+		await expect(bande(page, general)).toHaveCount(0)
+		const disparu = await request.get(`${URL_API}/rest/v1/lanes?id=eq.${general}&select=id`, { headers: enTetesService() })
+		expect(await disparu.json()).toHaveLength(0)
+		// Le second channel ne le montre plus non plus.
+		await page.goto(ADRESSE_REFONTE)
+		await expect(page.getByTestId('board')).toBeVisible()
+		await expect(bande(page, general)).toHaveCount(0)
+	})
+
 	test('à la souris : un import en conflit est refusé, le panneau reste ouvert et dit le nombre d’affaires', async ({ page, request }) => {
 		const camille = await jetonDe(ADMIN)
 		const [q] = await lireRattachements(request, camille)
@@ -347,7 +378,7 @@ test.describe('les gestes de l’écran sur les couloirs', () => {
 		const camille = await jetonDe(ADMIN)
 		const placements = await lireRattachements(request, camille)
 		await ouvrirBoard(page, ADMIN)
-		const bouton = page.getByRole('button', { name: 'Couloirs' })
+		const bouton = page.getByRole('button', { name: 'Couloirs', exact: true })
 		await bouton.focus()
 		await page.keyboard.press('Enter')
 		await expect(page.getByRole('menu')).toBeVisible()
@@ -475,7 +506,7 @@ test.describe('les gestes de l’écran sur les couloirs', () => {
 			const sansDefilementHorizontal = async () =>
 				expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
 
-			await page.getByRole('button', { name: 'Couloirs' }).click()
+			await page.getByRole('button', { name: 'Couloirs', exact: true }).click()
 			await expect(page.getByRole('menu')).toBeVisible()
 			await capturer(page, `couloirs-menu-${palier.nom}`, UNITE)
 			await sansDefilementHorizontal()
@@ -487,7 +518,7 @@ test.describe('les gestes de l’écran sur les couloirs', () => {
 			await sansDefilementHorizontal()
 			await page.keyboard.press('Escape')
 
-			await page.getByRole('button', { name: 'Couloirs' }).click()
+			await page.getByRole('button', { name: 'Couloirs', exact: true }).click()
 			await page.getByRole('menuitem', { name: 'Nouveau couloir par sélection…' }).click()
 			await page.getByTestId('case-selection').first().check()
 			// La barre est collée au bas de la FENÊTRE, quelle que soit la longueur du board : constaté sur la capture, un `sticky` restait au bas du contenu.

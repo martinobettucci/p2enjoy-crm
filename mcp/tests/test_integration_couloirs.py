@@ -115,6 +115,12 @@ async def test_l_administratrice_cree_lit_modifie_importe_retire_et_supprime_les
 
             # Modifier : le nom, la règle, un retrait ; un manuel n'a pas de règle (refus du CRM, rien n'est écrit).
             await appeler("crm_lane_update", {"lane_id": regle["lane_id"], "name": f"{PREFIXE} règle 2", "rule": {"search": f"{PREFIXE} autre"}})
+            # Retirer une affaire d'un AUTRE couloir que celui qu'on nomme est refusé, et le couloir où elle est n'a pas bougé (`lane_unplace` n'a pas d'argument
+            # de couloir : l'outil le vérifie avant d'écrire) — revue de 7a, F1.
+            with pytest.raises(ToolError, match=f"card_not_in_lane.*{sondes[1]}.*Nothing was changed"):
+                await client.call_tool("crm_lane_update", {"lane_id": second["lane_id"], "channel_id": REFONTE, "remove_card_ids": [sondes[1]]})
+            apres = await _couloirs_en_base(CAMILLE)
+            assert apres[premier["lane_id"]]["member_count"] == 1, "« premier » garde son affaire : l'outil n'a vidé aucun autre couloir"
             retrait = await appeler("crm_lane_update", {"lane_id": second["lane_id"], "channel_id": REFONTE, "remove_card_ids": [sondes[0]]})
             assert retrait["done"] == ["remove_card_ids"] and retrait["lane"]["member_count"] == 0
             with pytest.raises(ToolError, match="rule_on_manual_lane"):
@@ -163,6 +169,17 @@ async def test_le_business_developer_est_refuse_par_le_crm_malgre_la_case_ouvert
             cree = (await client.call_tool("crm_lane_create", {"workspace": "p2enjoy", "kind": "manual", "name": f"{PREFIXE} driss", "channel_id": REFONTE})).structured_content
             assert await _dernier_journal(DRISS[1]) == ("crm_lane_create", "ok")
             assert cree["lane"]["scope"] == "channel"
+            # Un couloir général, posé par l'administratrice : il ne le modifie ni ne le supprime pour tous — le CRM refuse malgré les cases ouvertes (SPEC-mcp §9.2).
+            reponse = await _rpc(CAMILLE, "lane_create", {"p_scope": "workspace", "p_target": ESPACE_SEEDE, "p_kind": "manual", "p_name": f"{PREFIXE} général d'admin"})
+            assert reponse.status_code == 200, reponse.text
+            general = reponse.json()
+            with pytest.raises(ToolError, match="Introuvable ou hors de votre périmètre"):
+                await client.call_tool("crm_lane_update", {"lane_id": general, "name": f"{PREFIXE} volé"})
+            assert await _dernier_journal(DRISS[1]) == ("crm_lane_update", "crm_denied")
+            with pytest.raises(ToolError, match="Introuvable ou hors de votre périmètre"):
+                await client.call_tool("crm_lane_delete", {"lane_id": general, "for_all_channels": True})
+            assert await _dernier_journal(DRISS[1]) == ("crm_lane_delete", "crm_denied")
+            assert [l["name"] for l in await _lanes_nommes() if l["id"] == general] == [f"{PREFIXE} général d'admin"], "le couloir général existe encore, sous son nom"
     finally:
         await _nettoyer()
         await _retirer(DRISS, STRUCTURE)
@@ -181,6 +198,13 @@ async def test_la_lectrice_ne_cree_pas_de_couloir_et_la_case_fermee_retire_les_o
             # Elle lit les couloirs du channel : la lecture est celle de la base.
             lu = (await client.call_tool("crm_lane_list", {"channel_id": REFONTE})).structured_content
             assert lu["channel_id"] == REFONTE
+            # Elle ne modifie pas un couloir de channel qu'elle lit : la base refuse, le refus est uniforme, le couloir n'a pas changé.
+            reponse = await _rpc(CAMILLE, "lane_create", {"p_scope": "channel", "p_target": REFONTE, "p_kind": "manual", "p_name": f"{PREFIXE} à lire"})
+            assert reponse.status_code == 200, reponse.text
+            with pytest.raises(ToolError, match="Introuvable ou hors de votre périmètre"):
+                await client.call_tool("crm_lane_update", {"lane_id": reponse.json(), "name": f"{PREFIXE} lectrice change"})
+            assert await _dernier_journal(FARIDA[1]) == ("crm_lane_update", "crm_denied")
+            assert [l["name"] for l in await _lanes_nommes()] == [f"{PREFIXE} à lire"]
     finally:
         await _retirer(FARIDA, STRUCTURE)
         await _nettoyer()

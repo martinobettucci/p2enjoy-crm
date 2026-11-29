@@ -365,6 +365,11 @@ La règle est **en base** (`CLAUDE.md` §10) ; l'écran n'en est que le miroir (
 - **Découpage** : `lib/couloirs-ecriture.ts`, `MenuCouloirs.tsx`, `FormulaireCouloir.tsx`, `ImportCouloir.tsx`, `BarreSelection.tsx` ; `Board.tsx` ne porte que le mode et la case sous la carte, et
   reçoit de la route (`ProprietesGestesCouloirs`) le track, l'espace et si la personne administre — **une aide d'interface** : la base décide (§8). Sans ces propriétés, le board d'avant T3
   est inchangé.
+- **Revue de `p2enjoy-crm-06` (2026-11-29, décision 1049).** **F2 — « Modifier » part de la règle ENREGISTRÉE** et ne réécrit que les clés que la personne a changées (`regleModifiee`) : le `time_zone` stocké est
+  gardé (le jour d'un champ date et heure ne change pas en silence), une règle sans fuseau n'en reçoit pas, le filtre d'un champ archivé — que le formulaire ne propose plus — n'est pas supprimé, et « Enregistrer »
+  reste éteint sans changement. Le fuseau de l'espace n'est posé que s'il manquait à des filtres de champ que la personne vient d'écrire. **F3** : une lecture qui garnit le formulaire (étiquettes, champs de l'affaire,
+  règle enregistrée) qui échoue le dit, avec « Réessayer ». **F4** : la confirmation « pour tous » relit les couloirs à son ouverture et dit le nombre de channels lu. **F5** : l'E2E prouve « 2 channels » et la
+  disparition des deux bandes. Les lectures `board_lanes` et `board_lane_assignment` sont lentes sur un channel à règles (INC-381) : les relectures de preuve attendent 30 s.
 - **Preuves** : 161 tests unitaires propres à T3 (49 + 34 + 10 + 36 + 32), `e2e/ui/couloirs-gestes.spec.ts` (14 : souris, clavier, refus par requête directe avec les jetons de la lectrice et du
   business developer, quatre paliers), captures `docs/captures/CRM-130/couloirs-{menu,formulaire,selection,menu-bande,confirmation}-*.jpg` observées. **Non prouvé par l'E2E** : « une personne
   d'un autre espace qui importe » — la preuve d'API de T1 (`e2e/api/couloirs.spec.ts`) et pgTAP `0194` le prouvent, hors interface, là où le refus est appliqué.

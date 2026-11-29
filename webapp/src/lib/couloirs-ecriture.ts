@@ -62,7 +62,7 @@ export function lireInactivite(saisie: string): LectureInactivite {
  * champs de l'affaire filtrent (il ne sert qu'à lire le jour d'un champ date et heure). Une saisie d'inactivité illisible n'est
  * pas envoyée : le formulaire la refuse avant.
  */
-export function regleDepuisSaisie(saisie: SaisieRegle, champs: readonly ChampDeclarable[], fuseau: string): RegleCouloir {
+export function regleDepuisSaisie(saisie: SaisieRegle, champs: readonly ChampDeclarable[], fuseau: string | null): RegleCouloir {
 	const communs = communsVersStructure(champs, saisie.communs)
 	const inactivite = lireInactivite(saisie.inactif)
 	const recherche = saisie.recherche.trim()
@@ -70,9 +70,51 @@ export function regleDepuisSaisie(saisie: SaisieRegle, champs: readonly ChampDec
 		...(saisie.etape === '' ? {} : { step_id: saisie.etape }),
 		...(saisie.etiquette === '' ? {} : { label_id: saisie.etiquette }),
 		...(recherche === '' ? {} : { search: recherche }),
-		...(Object.keys(communs).length === 0 ? {} : { common_fields: communs, time_zone: fuseau }),
+		...(Object.keys(communs).length === 0 ? {} : { common_fields: communs, ...(fuseau === null ? {} : { time_zone: fuseau }) }),
 		...(inactivite.statut === 'ok' ? { inactive_for_days: inactivite.jours } : {}),
 	}
+}
+
+/** Les filtres de champ bruts de la saisie diffèrent-ils de ceux de la règle enregistrée ? Comparés sous une forme canonique. */
+export function communsModifies(initiale: RegleCouloir, saisie: SaisieRegle): boolean {
+	return canonique(saisie.communs) !== canonique(saisieDepuisRegle(initiale).communs)
+}
+
+/**
+ * La règle d'un couloir MODIFIÉ (revue de 7a, F2) : la règle ENREGISTRÉE, dont seules les clés que la personne a changées sont réécrites. Recomposer toute
+ * la règle depuis le formulaire changeait le fuseau d'une règle posée par l'API ou le connecteur (le jour d'un champ date et heure passait de UTC au
+ * fuseau de l'espace), et supprimait en silence le filtre d'un champ archivé, que le formulaire ne propose plus. Ici, une clé inchangée reste telle que
+ * la base la garde ; un filtre de champ non proposé est conservé même quand les autres filtres de champ changent ; `time_zone` stocké est gardé, et
+ * le fuseau de l'espace n'est posé que s'il manquait à des filtres de champ que la personne vient d'écrire.
+ */
+export function regleModifiee(initiale: RegleCouloir, saisie: SaisieRegle, champs: readonly ChampDeclarable[], fuseau: string | null): RegleCouloir {
+	const depart = saisieDepuisRegle(initiale)
+	const nouvelle = regleDepuisSaisie(saisie, champs, fuseau)
+	const regle: { -readonly [K in keyof RegleCouloir]: RegleCouloir[K] } = { ...initiale }
+	const reprendre = (modifie: boolean, cle: 'step_id' | 'label_id' | 'search' | 'inactive_for_days') => {
+		if (!modifie) return
+		const valeur = nouvelle[cle]
+		if (valeur === undefined) delete regle[cle]
+		else (regle as Record<string, unknown>)[cle] = valeur
+	}
+	reprendre(saisie.etape !== depart.etape, 'step_id')
+	reprendre(saisie.etiquette !== depart.etiquette, 'label_id')
+	reprendre(saisie.recherche.trim() !== depart.recherche.trim(), 'search')
+	reprendre(saisie.inactif.trim() !== depart.inactif.trim(), 'inactive_for_days')
+	if (communsModifies(initiale, saisie)) {
+		const proposes = new Set(champs.map((champ) => champ.key))
+		const gardes = Object.entries(initiale.common_fields ?? {}).filter(([cle]) => !proposes.has(cle))
+		const filtres = { ...Object.fromEntries(gardes), ...(nouvelle.common_fields ?? {}) }
+		if (Object.keys(filtres).length === 0) {
+			delete regle.common_fields
+			delete regle.time_zone
+		} else {
+			regle.common_fields = filtres
+			// Le fuseau stocké reste ; sinon celui de l'espace, que ces filtres de champ viennent d'exiger.
+			if (regle.time_zone === undefined && fuseau !== null) regle.time_zone = fuseau
+		}
+	}
+	return regle
 }
 
 /** Une règle sans critère retiendrait toutes les affaires du channel : le formulaire la refuse (§7.6). */

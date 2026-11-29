@@ -167,6 +167,9 @@ class Monde:
     def ecritures(self) -> list[str]:
         return [f for f, _ in self.simule.appels if f in ("lane_create", "lane_update", "lane_place", "lane_unplace", "lane_reorder", "lane_import", "lane_unlink", "lane_delete")]
 
+    def appels_crm(self) -> list[tuple[str, dict[str, Any]]]:
+        return list(self.simule.appels)
+
     def sorties(self, fonction: str) -> list[dict[str, Any]]:
         return [a for f, a in self.simule.appels if f == fonction]
 
@@ -316,6 +319,7 @@ async def test_l_import_rend_le_couloir_lie_et_le_conflit_est_chiffre(monde: Mon
 
 async def test_les_gestes_se_combinent_dans_l_ordre_nom_regle_ajouts_retraits_rang(monde: Monde) -> None:
     monde.ouvrir(*TOUT)
+    monde.simule.membres_manuels = [{"lane_id": LANE_MANUEL, "placement_id": RATT_2}]
     lu = await monde.appel("crm_lane_update", {
         "lane_id": LANE_MANUEL, "channel_id": CHANNEL, "name": "À relancer vite", "add_card_ids": [CARTE_1], "remove_card_ids": [CARTE_2], "to_top": True,
     })
@@ -364,6 +368,69 @@ async def test_une_affaire_hors_du_channel_refuse_la_modification_avant_toute_ec
     with pytest.raises(ToolError, match=f"card_not_in_channel.*{CARTE_3}"):
         await monde.appel("crm_lane_update", {"lane_id": LANE_MANUEL, "channel_id": CHANNEL, "name": "Z", "add_card_ids": [CARTE_3]})
     assert monde.ecritures() == [], "même le nom n'a pas été écrit : les affaires se résolvent d'abord"
+
+
+# --- Retirer : seulement d'UN couloir dont l'affaire est membre (revue de 7a, F1) ----------------------------------------------------------
+
+
+async def test_retirer_une_affaire_d_un_autre_couloir_est_refuse_et_rien_n_est_ecrit(monde: Monde) -> None:
+    """`lane_unplace` n'a aucun argument de couloir : il sort l'affaire de CELUI où elle est. L'outil nomme un couloir — il ne doit jamais
+    en vider un autre (`docs/SPEC-mcp.md` §9.2 : « retirer, couloir manuel » ; `docs/SPEC-couloirs.md` §7.6 : seules les cartes de ce couloir)."""
+    monde.ouvrir(*TOUT)
+    monde.simule.membres_manuels = [{"lane_id": LANE_TRACK, "placement_id": RATT_2}]  # l'affaire est dans un AUTRE couloir manuel
+    with pytest.raises(ToolError, match=f"card_not_in_lane.*{CARTE_2}.*Nothing was changed"):
+        await monde.appel("crm_lane_update", {"lane_id": LANE_MANUEL, "channel_id": CHANNEL, "remove_card_ids": [CARTE_2]})
+    assert monde.ecritures() == [], "tout ou rien : ni `lane_unplace`, ni aucune autre écriture"
+
+
+async def test_retirer_une_affaire_sans_couloir_est_refuse_aussi(monde: Monde) -> None:
+    monde.ouvrir(*TOUT)
+    monde.simule.membres_manuels = []  # hors couloir
+    with pytest.raises(ToolError, match=f"card_not_in_lane.*{CARTE_1}"):
+        await monde.appel("crm_lane_update", {"lane_id": LANE_MANUEL, "channel_id": CHANNEL, "remove_card_ids": [CARTE_1]})
+    assert monde.ecritures() == []
+
+
+async def test_un_retrait_mixte_refuse_tout_et_ne_nomme_que_les_affaires_etrangeres(monde: Monde) -> None:
+    monde.ouvrir(*TOUT)
+    monde.simule.membres_manuels = [{"lane_id": LANE_MANUEL, "placement_id": RATT_1}, {"lane_id": LANE_TRACK, "placement_id": RATT_2}]
+    with pytest.raises(ToolError) as erreur:
+        await monde.appel("crm_lane_update", {"lane_id": LANE_MANUEL, "channel_id": CHANNEL, "name": "Z", "remove_card_ids": [CARTE_1, CARTE_2]})
+    assert CARTE_2 in str(erreur.value) and CARTE_1 not in str(erreur.value)
+    assert monde.ecritures() == [], "même le nom n'a pas été écrit : les affaires se vérifient d'abord"
+
+
+async def test_un_retrait_d_affaires_membres_passe_et_ne_touche_que_celles_ci(monde: Monde) -> None:
+    monde.ouvrir(*TOUT)
+    monde.simule.membres_manuels = [{"lane_id": LANE_MANUEL, "placement_id": RATT_1}, {"lane_id": LANE_MANUEL, "placement_id": RATT_2}]
+    lu = await monde.appel("crm_lane_update", {"lane_id": LANE_MANUEL, "channel_id": CHANNEL, "remove_card_ids": [CARTE_1, CARTE_2]})
+    assert monde.sorties("lane_unplace") == [{"p_placements": [RATT_1, RATT_2]}]
+    assert lu["done"] == ["remove_card_ids"]
+
+
+# --- Des arguments mal formés, un aperçu illisible (revue de 7a, F7 b et c) ------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("outil", "arguments", "argument"),
+    [
+        ("crm_lane_create", {"workspace": "atelier", "kind": "manual", "name": "X", "channel_id": CHANNEL, "card_ids": ["pas-un-id"]}, "card_ids"),
+        ("crm_lane_update", {"lane_id": LANE_MANUEL, "channel_id": CHANNEL, "add_card_ids": [CARTE_1, "42"]}, "add_card_ids"),
+        ("crm_lane_update", {"lane_id": LANE_MANUEL, "channel_id": CHANNEL, "remove_card_ids": ["x"]}, "remove_card_ids"),
+    ],
+)
+async def test_un_identifiant_d_affaire_mal_forme_nomme_l_argument_et_n_ecrit_rien(monde: Monde, outil: str, arguments: dict[str, Any], argument: str) -> None:
+    monde.ouvrir(*TOUT)
+    with pytest.raises(ToolError, match=f"{argument} must be affaire ids.*Nothing was changed"):
+        await monde.appel(outil, arguments)
+    assert monde.appels_crm() == [], "aucune requête n'est partie vers le CRM"
+
+
+async def test_un_apercu_dont_le_nombre_est_illisible_est_une_panne_jamais_zero(monde: Monde) -> None:
+    monde.ouvrir(*TOUT)
+    monde.simule.imposees["lane_rule_preview"] = (200, "beaucoup")
+    with pytest.raises(ToolError, match="n'a pas rendu le nombre"):
+        await monde.appel("crm_lane_rule_preview", {"channel_id": CHANNEL, "rule": {"search": "a"}})
 
 
 # --- Supprimer ------------------------------------------------------------------------------------------------------------------
