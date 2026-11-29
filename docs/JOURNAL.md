@@ -43116,3 +43116,15 @@ changées. **Rouge avant** : quatre tests échouaient sur l'ancien formulaire. *
 ### décision 1055 — `INC-278` close : la campagne rejoue le seed du jour, preuve réelle rouge puis verte
 
 *2026-11-29, session `p2enjoy-crm-dd`, suite des décisions 1050 (point 3) et 1052.* **Fait** : `campagne.sh seed-du-jour`, `ouvrir --seed-du-jour`, témoin `seed.jour` consigné par la reconstruction et `./resetMe.sh` ; `apply-seed.sh` inchangé. **Preuve** : base seedée la veille → `ma-journee` (API) 1 failed / 10 passed ; `ouvrir --seed-du-jour` → 11 passed ; `verify-campagne.sh` 72 contrôles ; gardes de sources 95/95. **Incident consigné** : `--duree-max 18` (secondes) a coupé le seed de la preuve en plein vol ; les échéances sont restées aux littéraux d'août le temps d'un rejeu (≈ 2 min), les profils et affaires intacts ; les sessions c2 et 06 ont été prévenues ; le passage suivant de `--seed-du-jour` a réparé (le témoin n'est pas posé par un seed interrompu). **Conséquence** : la session de livraison emploie `ouvrir --seed-du-jour` (ou `seed-du-jour` avant ses mesures) ; `--duree-max` est documenté en secondes.
+
+### décision 1056 — INC-374 étendue à sept migrations ; la variable `CRM_SUPERADMINS_INITIAUX` sera renommée
+
+*2026-11-29, réponses du responsable recueillies par la session de livraison (4522fa9c, p2enjoy-crm-c2).*
+1. **INC-374, voie B étendue** : la mesure de dd montre que la lecture des fichiers de `verify-migrations.sh` (§7) nomme
+   sept migrations sans la seconde garde ou non rejouables — 0106, 0125, 0132, 0148, 0176, 0180 et 0197 —, et non trois. Le
+   responsable **autorise la réécriture des sept fichiers et la mise à jour de leurs sept empreintes au registre de
+   PRODUCTION**, dans une fenêtre de la session de livraison (`pg_dump` avant, lecture avant et après, retour arrière écrit ;
+   aucun effet de schéma). Cette décision complète la décision 1050 (1).
+2. **`CRM_SUPERADMINS_INITIAUX`** (INC-286 lot 2, décision 1053) : **à renommer** en anglais, dans un lot ultérieur
+   d'INC-286, avec le geste manuel de production (la variable posée sous son nouveau nom dans le plan de contrôle de la
+   cellule, l'ancien retiré après constat) écrit au contrat de déploiement et documenté au README.
