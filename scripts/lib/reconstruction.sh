@@ -151,6 +151,8 @@ reconstruire_base_dev() {
 				|| { echo "reconstruire_base_dev : le seed échoue sur la base reconstruite — $RECONSTRUCTION_JOURNAL :" >&2; citer_journal; exit 1; }
 		fi
 
+		# INC-278 : le jour du seed qui vient de s'appliquer, pour que `campagne.sh seed-du-jour` sache s'il est du jour.
+		[ "$seed" = true ] && campagne_seed_jour_enregistrer
 		# Constat : une base NEUVE construite dans l'ordre porte une ligne d'adoption par fichier du répertoire.
 		attendus=$(find supabase/migrations -maxdepth 1 -name '*.sql' | wc -l | tr -d ' ')
 		inscrits=$(docker exec -i "$(conteneur db)" psql -U postgres -d postgres -qtA -v ON_ERROR_STOP=1 \

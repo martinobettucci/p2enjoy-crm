@@ -516,6 +516,10 @@ elle démarre des conteneurs jetables du runtime des fonctions, sur des ports de
 
 *Écrite le 2026-11-29, avant le code.* **Mesuré** : `e2e/api/ma-journee.spec.ts` et `e2e/ui/ma-journee.spec.ts` rougissent sur une base seedée la veille (la section « Aujourd'hui » est vide : l'échéance « aujourd'hui » est devenue « en retard »), et repassent après `apply-seed.sh`. **La règle.** Une campagne qui mesure des échéances le fait sur un seed **du jour local** (le fuseau du seed, `scripts/lib/fuseau.sh`). `scripts/lib/campagne.sh seed-du-jour` rejoue le seed ENTIER (convergent ; la section d'échéances, translatée depuis une ancre, n'est pas rejouable seule) quand le jour du dernier seed — un fichier-témoin `seed.jour` du répertoire de campagne, écrit par la reconstruction, `./resetMe.sh` et la commande elle-même — n'est pas le jour courant ; `ouvrir --seed-du-jour` l'enchaîne sous le verrou. Sans l'option, rien ne change : un seed du jour n'est pas imposé à qui ne mesure aucune échéance. Connecteur MCP : sans objet.
 
+### 3.23 bis La preuve réelle du seed du jour (INC-278, 2026-11-29)
+
+Jouée sous verrou sur la pile de développement : référence `ma-journee` (API) 11 passed ; base faite « seedée hier » (échéances reculées d'un jour, témoin d'hier) → **1 failed / 10 passed** (`ma-journee.spec.ts:363`) ; `ouvrir --seed-du-jour` rejoue le seed entier (≈ 2 min) → **11 passed**, témoin du jour. `scripts/verify-campagne.sh` section 11 (72 contrôles) garde le contrat sans pile : faux seed, témoin absent / périmé / du jour, échec du seed (code rendu, témoin non posé, verrou libéré), absence d'effet sans l'option. **Constat de l'épreuve** : `--duree-max` s'exprime en **secondes** ; un seed coupé par le veilleur laisse les échéances à leurs littéraux, mais ne pose pas le témoin — le passage suivant de `--seed-du-jour` le rejoue et répare. Ne jamais borner un passage qui contient un seed en dessous de ≈ 10 minutes (le seed dure ≈ 2 à 5 minutes).
+
 ## 4. Projets Playwright
 
 ### 4.1 Une seule configuration

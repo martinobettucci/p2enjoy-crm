@@ -134,6 +134,8 @@ else
 	warn "avec le seul schéma produit par les migrations."
 fi
 
+# INC-278 : le jour du seed qui vient de s'appliquer (le seed du jour de `campagne.sh seed-du-jour`).
+[ -x "$SEED_DIR/apply-seed.sh" ] && "$REPO_ROOT/scripts/lib/campagne.sh" seed-jour-enregistrer
 # INC-379 : la base vient d'être reconstruite et seedée de bout en bout — le témoin d'une reconstruction inachevée, s'il y en avait un, n'a plus d'objet.
 "$REPO_ROOT/scripts/lib/campagne.sh" temoin-retirer
 

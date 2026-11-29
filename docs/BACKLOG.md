@@ -21265,4 +21265,4 @@ le simulateur ; seed ; captures observées ; manuel ; contrat. La campagne compl
 
 *« Aujourd'hui » est toujours aujourd'hui : la campagne rejoue le seed du jour. Spécification : `docs/SPEC-test-harness.md` §3.23 ; fiche `INC-278`. Connecteur MCP : sans objet.*
 
-- [ ] **INC-278 — `campagne.sh seed-du-jour` et `ouvrir --seed-du-jour`** : témoin du jour du dernier seed, seed entier rejoué quand il est périmé ; preuve rouge avant (base seedée la veille, `ma-journee` rouge) / vert après.
+- [x] **INC-278 — `campagne.sh seed-du-jour` et `ouvrir --seed-du-jour`** : témoin du jour du dernier seed, seed entier rejoué quand il est périmé. Preuve : base seedée la veille, `ma-journee` (API) **1 failed / 10 passed** ; après `ouvrir --seed-du-jour` **11 passed** ; `verify-campagne.sh` section 11 (72 contrôles, 0 anomalie) ; gardes de sources 95/95. `docs/SPEC-test-harness.md` §3.23 bis.

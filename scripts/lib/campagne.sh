@@ -2,12 +2,16 @@
 # @spec INC-177 (docs/BACKLOG.md « Correctif arbitré le 2026-11-25 — INC-177 ») — le verrou de campagne
 # @spec docs/SPEC-test-harness.md §3.9 ; docs/INCONSISTENCY_REPORT.md INC-177 ; docs/JOURNAL.md décision 990
 # @spec docs/DAT.md §13 (commandes de développement)
+# @spec INC-278 (docs/BACKLOG.md « Correctif — INC-278 ») — `seed-du-jour`, `seed-jour-enregistrer` et `ouvrir --seed-du-jour` : « aujourd'hui » est toujours aujourd'hui ;
+#       docs/SPEC-test-harness.md §3.23 et §3.23 bis ; docs/INCONSISTENCY_REPORT.md INC-278 ; docs/JOURNAL.md décision 1052
 #
 # Le verrou de campagne : `test:sql`, `e2e:*`, le seed, la reconstruction de la base et un build servi par l'aperçu partagent
 # UNE pile. Lancés de front, ils rendent des verdicts qui ne disent rien du produit (INC-177, décision 476). Ce fichier est
 # à la fois une bibliothèque (`source scripts/lib/campagne.sh` puis `campagne_garde <nom> || exit $?`) et une commande :
 #
-#   scripts/lib/campagne.sh ouvrir [--nom <nom>] [--duree-max <s>] -- <commande…>   ouvre le verrou, exécute, rend le code, libère
+#   scripts/lib/campagne.sh ouvrir [--nom <nom>] [--duree-max <s>] [--seed-du-jour] -- <commande…>   ouvre le verrou, (rejoue le seed si son jour est périmé), exécute, rend le code, libère
+#                                                                  (`--duree-max` : en SECONDES — un seed coupé par le veilleur laisse la base à demi seedée, INC-278)
+#   scripts/lib/campagne.sh seed-du-jour                           rejoue le seed ENTIER si le jour de son dernier passage n'est pas aujourd'hui
 #   scripts/lib/campagne.sh statut                                 nomme le détenteur (code 1 s'il est vivant)
 #   scripts/lib/campagne.sh liberer [--forcer]                     retire un verrou MORT (--forcer : même vivant)
 #   scripts/lib/campagne.sh garde <nom> [--pid <pid>] [--commande <texte>]   la garde, pour un appelant qui n'est pas en bash
@@ -212,11 +216,12 @@ _campagne_tuer_arbre() { # <pid> [signal]
 	return 0
 }
 
-campagne_ouvrir() { # [--nom N] [--duree-max S] -- commande…
-	local nom=${CAMPAGNE_NOM:-} duree=${CAMPAGNE_DUREE_MAX:-21600} enfant code veilleur depassement sommeils
+campagne_ouvrir() { # [--nom N] [--duree-max S] [--seed-du-jour] -- commande…
+	local nom=${CAMPAGNE_NOM:-} duree=${CAMPAGNE_DUREE_MAX:-21600} enfant code veilleur depassement sommeils seed_du_jour=0
 	while [ $# -gt 0 ]; do
 		case "$1" in
 			--nom) nom=$2; shift 2 ;;
+			--seed-du-jour) seed_du_jour=1; shift ;;
 			--duree-max) duree=${2-}; shift $(( $# > 1 ? 2 : 1 )) ;;
 			--) shift; break ;;
 			*) break ;;
@@ -227,16 +232,22 @@ campagne_ouvrir() { # [--nom N] [--duree-max S] -- commande…
 	esac
 	[ $# -gt 0 ] || { printf 'usage : campagne.sh ouvrir [--nom <nom>] [--duree-max <s>] -- <commande…>\n' >&2; return 64; }
 	if _campagne_traverse && [ "${CAMPAGNE_FORCER:-}" != 1 ]; then
+		[ "$seed_du_jour" = 1 ] && { campagne_seed_du_jour || return $?; }
 		"$@"
 		return $?
 	fi
 	if [ "${CAMPAGNE_FORCER:-}" = 1 ]; then
 		CAMPAGNE_SANS_TEMOIN=1 campagne_garde ouvrir $$ || return $?
+		[ "$seed_du_jour" = 1 ] && { campagne_seed_du_jour || return $?; }
 		"$@"
 		return $?
 	fi
 	CAMPAGNE_SANS_TEMOIN=1 CAMPAGNE_COMMANDE="$*" campagne_garde "${nom:-ouvrir}" $$ || return $?
 	local jeton=$CAMPAGNE_JETON
+	# INC-278 : le seed du jour, sous le verrou et avant la commande ; son échec rend le verrou et la main.
+	if [ "$seed_du_jour" = 1 ]; then
+		campagne_seed_du_jour || { code=$?; _campagne_liberer_jeton "$jeton"; return "$code"; }
+	fi
 	depassement=$(mktemp)
 	rm -f "$depassement"
 	"$@" <&0 &
@@ -264,6 +275,31 @@ campagne_ouvrir() { # [--nom N] [--duree-max S] -- commande…
 	fi
 	_campagne_liberer_jeton "$jeton"
 	return "$code"
+}
+
+# @spec INC-278 (docs/INCONSISTENCY_REPORT.md), docs/SPEC-test-harness.md §3.23, docs/JOURNAL.md décision 1050 (point 3) — « aujourd'hui » est toujours aujourd'hui : le seed recale ses échéances sur le jour local de SON passage ; une
+# campagne qui mesure des échéances le fait sur un seed du jour. Le jour du dernier seed est un fichier-témoin du répertoire de campagne (`seed.jour`), écrit par la reconstruction, `./resetMe.sh` et `seed-du-jour`.
+# C'est le seed ENTIER qui se rejoue : la translation des échéances part d'une ancre, rejouée seule sur une base déjà translatée elle ferait glisser les dates deux fois.
+campagne_seed_jour_fichier() { printf '%s/seed.jour\n' "$(campagne_repertoire)"; }
+_campagne_jour_local() { # le jour AAAA-MM-JJ dans le fuseau du seed (`scripts/lib/fuseau.sh`)
+	declare -F fuseau_local >/dev/null || source "$CAMPAGNE_RACINE/scripts/lib/fuseau.sh"
+	TZ="$(fuseau_local)" date +%F
+}
+campagne_seed_jour_enregistrer() {
+	mkdir -p "$(campagne_repertoire)"
+	_campagne_jour_local >"$(campagne_seed_jour_fichier)"
+}
+campagne_seed_du_jour() {
+	local jour vu commande=${CAMPAGNE_SEED_COMMANDE:-./supabase/seed/apply-seed.sh}
+	jour=$(_campagne_jour_local)
+	vu=$(cat "$(campagne_seed_jour_fichier)" 2>/dev/null || true)
+	if [ "$vu" = "$jour" ]; then
+		printf 'campagne : le seed du jour est déjà appliqué (%s).\n' "$jour"
+		return 0
+	fi
+	printf 'campagne : dernier seed appliqué le %s, nous sommes le %s — le seed est rejoué avant de mesurer (INC-278).\n' "${vu:-jamais}" "$jour" >&2
+	(cd "$CAMPAGNE_RACINE" && "$commande") || return $?
+	campagne_seed_jour_enregistrer
 }
 
 campagne_statut() {
@@ -307,6 +343,8 @@ if [ "${BASH_SOURCE[0]}" = "$0" ]; then
 		garde-build) campagne_garde_build; exit $? ;;
 		temoin) campagne_temoin_verifier "${1:-?}"; exit $? ;;
 		temoin-retirer) campagne_temoin_retirer; exit 0 ;;
+		seed-du-jour) campagne_seed_du_jour; exit $? ;;
+		seed-jour-enregistrer) campagne_seed_jour_enregistrer; exit 0 ;;
 		liberer-jeton) _campagne_liberer_jeton "${1:-}"; exit 0 ;;
 		garde)
 			nom=${1:-garde}; [ $# -gt 0 ] && shift

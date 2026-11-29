@@ -6,6 +6,8 @@
 # @verifies docs/SPEC-test-harness.md §3.9 ; docs/INCONSISTENCY_REPORT.md INC-177 ; docs/JOURNAL.md décision 990
 # @verifies INC-367 (docs/BACKLOG.md « Correctif — INC-367 ») — le verrou a une durée maximale (a) et `borner` nomme un dépassement (b) :
 #           docs/SPEC-test-harness.md §3.16 ; docs/INCONSISTENCY_REPORT.md INC-367
+# @verifies INC-278 (docs/BACKLOG.md « Correctif — INC-278 ») — « aujourd'hui » est toujours aujourd'hui : `seed-du-jour` et `ouvrir --seed-du-jour` rejouent le seed ENTIER quand son jour n'est pas le jour courant :
+#           docs/SPEC-test-harness.md §3.23 ; docs/INCONSISTENCY_REPORT.md INC-278
 # @verifies INC-379 (docs/BACKLOG.md « INC-379 ») — une reconstruction inachevée laisse un témoin : la garde refuse (code 76) tout sauf une reconstruction, nomme la commande qui répare ; `statut`, `./runDev.sh`
 #           et la reconstruction elle-même le tiennent : docs/SPEC-test-harness.md §3.20 (i) ; docs/INCONSISTENCY_REPORT.md INC-379
 # @verifies INC-372 (docs/BACKLOG.md « Correctif — INC-372 ») — la garde du build est une affaire du poste : le script `prebuild` passe dans `node:24-alpine` (sans bash)
@@ -284,6 +286,38 @@ grep -q 'campagne.sh" temoin runDev' runDev.sh && ok "./runDev.sh interroge le t
 grep -q 'campagne_temoin_poser' scripts/lib/reconstruction.sh && grep -q 'campagne_temoin_retirer' scripts/lib/reconstruction.sh \
 	&& ok "reconstruire_base_dev pose le témoin à la prise du verrou et le retire à son constat final" || fail "reconstruire_base_dev ne tient pas le témoin"
 grep -q 'temoin-retirer' resetMe.sh && ok "./resetMe.sh retire le témoin quand il a tout reconstruit et seedé" || fail "./resetMe.sh ne retire pas le témoin"
+
+titre "11. « Aujourd'hui » est toujours aujourd'hui : le seed du jour — INC-278"
+# Un faux seed (CAMPAGNE_SEED_COMMANDE) : ce harnais n'a pas de pile, et ne rejoue jamais le vrai.
+FAUX_SEED="$TRAVAIL/faux-seed.sh"
+printf '#!/usr/bin/env bash\necho "passé" >> "%s/seed.appels"\nexit "${FAUX_SEED_CODE:-0}"\n' "$TRAVAIL" > "$FAUX_SEED"; chmod +x "$FAUX_SEED"
+export CAMPAGNE_SEED_COMMANDE="$FAUX_SEED"
+JOUR_SEED="$("$CAMPAGNE" chemin)/seed.jour"; rm -f "$JOUR_SEED" "$TRAVAIL/seed.appels"
+sortie=$("$CAMPAGNE" seed-du-jour 2>&1); code=$?
+[ "$code" = 0 ] && [ -s "$TRAVAIL/seed.appels" ] && ok "sans témoin du jour, le seed est rejoué avant de mesurer, et la commande le dit" || fail "le seed n'est pas rejoué sans témoin (code $code) : « $sortie »"
+printf '%s' "$sortie" | grep -q 'rejoué avant de mesurer' || fail "le message ne dit pas que le seed est rejoué : « $sortie »"
+[ "$(cat "$JOUR_SEED")" = "$(TZ="$(source scripts/lib/fuseau.sh; fuseau_local)" date +%F)" ] && ok "…puis le témoin porte le jour local courant" || fail "le témoin ne porte pas le jour courant : « $(cat "$JOUR_SEED" 2>/dev/null) »"
+rm -f "$TRAVAIL/seed.appels"
+sortie=$("$CAMPAGNE" seed-du-jour 2>&1); code=$?
+[ "$code" = 0 ] && [ ! -e "$TRAVAIL/seed.appels" ] && printf '%s' "$sortie" | grep -q 'déjà appliqué' && ok "avec le témoin du jour, le seed n'est PAS rejoué (rien à recaler)" || fail "le seed est rejoué alors que le témoin est du jour (code $code)"
+printf '%s\n' "2000-01-01" > "$JOUR_SEED"; rm -f "$TRAVAIL/seed.appels"
+"$CAMPAGNE" seed-du-jour >/dev/null 2>&1; code=$?
+[ "$code" = 0 ] && [ -s "$TRAVAIL/seed.appels" ] && ok "un témoin d'un AUTRE jour (la veille, ou 2000-01-01) fait rejouer le seed" || fail "un témoin périmé ne fait pas rejouer le seed (code $code)"
+printf '%s\n' "2000-01-01" > "$JOUR_SEED"; rm -f "$TRAVAIL/seed.appels"
+FAUX_SEED_CODE=7 "$CAMPAGNE" seed-du-jour >/dev/null 2>&1; code=$?
+[ "$code" = 7 ] && [ "$(cat "$JOUR_SEED")" = "2000-01-01" ] && ok "un seed qui échoue rend son code et NE pose PAS le témoin du jour" || fail "un seed en échec pose le témoin ou perd son code (code $code)"
+printf '%s\n' "2000-01-01" > "$JOUR_SEED"; rm -f "$TRAVAIL/seed.appels"
+sortie=$("$CAMPAGNE" ouvrir --nom seed-du-jour --seed-du-jour -- bash -c "test -s '$TRAVAIL/seed.appels' && echo 'seed déjà passé quand la commande démarre'" 2>&1); code=$?
+printf '%s' "$sortie" | grep -q 'seed déjà passé quand la commande démarre' && [ "$code" = 0 ] && ok "« ouvrir --seed-du-jour » rejoue le seed SOUS le verrou, AVANT la commande" || fail "ouvrir --seed-du-jour ne rejoue pas le seed avant la commande (code $code) : « $sortie »"
+printf '%s\n' "2000-01-01" > "$JOUR_SEED"; rm -f "$TRAVAIL/seed.appels"
+"$CAMPAGNE" ouvrir --nom sans-seed -- true >/dev/null 2>&1
+[ ! -e "$TRAVAIL/seed.appels" ] && ok "sans l'option, « ouvrir » ne rejoue aucun seed : rien n'est imposé à qui ne mesure aucune échéance" || fail "ouvrir rejoue un seed sans qu'on le lui demande"
+printf '%s\n' "2000-01-01" > "$JOUR_SEED"; rm -f "$TRAVAIL/seed.appels"
+FAUX_SEED_CODE=9 "$CAMPAGNE" ouvrir --nom seed-en-echec --seed-du-jour -- true >/dev/null 2>&1; code=$?
+[ "$code" = 9 ] && "$CAMPAGNE" statut | grep -q '^libre' && ok "un seed du jour en échec rend la main avec son code ET libère le verrou" || fail "le seed en échec garde le verrou ou perd son code (code $code)"
+unset CAMPAGNE_SEED_COMMANDE
+grep -q 'campagne_seed_jour_enregistrer' scripts/lib/reconstruction.sh && grep -q 'seed-jour-enregistrer' resetMe.sh \
+	&& ok "la reconstruction et ./resetMe.sh consignent le jour du seed qu'ils viennent d'appliquer" || fail "la reconstruction ou resetMe ne consignent pas le jour du seed"
 
 printf '\n  Bilan : %s contrôles, %s anomalie(s)\n\n' "$checks" "$failures"
 [ "$failures" -eq 0 ]

@@ -280,6 +280,8 @@ L'arrêt propre passe par `./runDev.sh --stop` et `./runProd.sh --stop`.
 
 **En développement, aucun service ne redémarre de lui-même** (décision 1011, `INC-375`) : la surcouche `docker-compose.dev.yml` pose `restart: "no"` pour chacun. **Après un redémarrage de la machine, relancer `./runDev.sh`** — sans quoi une partie des services reviendrait seule, sans sa base. La production et la cellule Spark gardent leur reprise après panne d'hôte. `scripts/verify-restart.sh` le prouve sur la configuration résolue, sans pile.
 
+**« Aujourd'hui » est toujours aujourd'hui** (`INC-278`) : les échéances du seed sont calées sur le jour local de son passage, donc une mesure d'échéances faite le lendemain rougit. `scripts/lib/campagne.sh ouvrir --seed-du-jour -- <commande>` rejoue le seed entier sous le verrou, avant la commande, quand le jour de son dernier passage n'est pas le jour courant (`campagne.sh seed-du-jour` seul le fait sans commande). Le jour du dernier seed est consigné par la reconstruction, `./resetMe.sh` et cette commande ; un seed qui échoue ne le consigne pas. `--duree-max` s'exprime en secondes.
+
 **Une reconstruction de la base interrompue laisse un témoin** (`INC-379`) : tant qu'il existe, `./runDev.sh` et toute commande gardée de campagne refusent (code 76) en nommant la commande qui répare — `./resetMe.sh --yes`, ou `reconstruire_base_dev` sous verrou. `scripts/lib/campagne.sh statut` le dit.
 
 **Les scripts sont la façade canonique, et `npm` ne les double jamais** (INC-008, close le
