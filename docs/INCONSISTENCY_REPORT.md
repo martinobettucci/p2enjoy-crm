@@ -26,7 +26,7 @@ une question que l'agent avait les moyens de trancher lui-même.
 ### Produit / interface — 1 fiche
 - **INC-288** — performance (RLS) : les politiques de lecture évaluent `app.can_read_channel` à chaque ligne ; arbitrage rendu (décision 667) : appliqué à `cards`, `card_placements`, `card_field_values` seulement ; douze autres tables inchangées, en attente d'une unité. Pas de porteuse ; déclenchée quand le volume réel de production le rend visible.
 
-### Harnais / outillage (session harnais, `p2enjoy-crm-dd`) — 7 fiches
+### Harnais / outillage (session harnais, `p2enjoy-crm-dd`) — 8 fiches
 - **INC-125** — harnais : compteurs de `verify-harness.sh` dérivés (INC-125 et INC-141, décision 995, `docs/BACKLOG.md` `[~]`) ; reste le rejeu complet du harnais sur base fraîche, sous verrou. Porteuse : session harnais (dd).
 - **INC-141** — harnais : compteurs dérivés posés (INC-125 et INC-141, `docs/BACKLOG.md` `[~]`) ; reste le rejeu complet de `verify-colonnes-protegees.sh` sur base fraîche, sous verrou. Porteuse : session harnais (dd).
 - **INC-298** — harnais : le seed jeté par `reconstruire_base_dev` — sortie à garder et à citer ; en partie traitée par INC-366 ; reprise par le lot G (INC-298 dans `docs/SPEC-test-harness.md` §3.20 f). Porteuse : session harnais (dd), Lot G.
@@ -34,8 +34,9 @@ une question que l'agent avait les moyens de trancher lui-même.
 - **INC-338** — harnais : la cible 3/6 est abandonnée avec les jetons d'API (arbitrage du responsable) ; `0015_colonnes_protegees.test.sql` et `verify-colonnes-protegees.sh` révisés, restent à rejouer sur la pile — pgTAP rejoué vert aux campagnes, reste le rejeu entier du harnais (INC-370, INC-371). Porteuse : session harnais (dd).
 - **INC-339** — harnais : sous-harnais de `verify-droits-fins.sh` — Lot G, point (3) fait le 2026-11-28 ; restent (1) et (2), (4) (INC-374, en attente de décision), (5) et INC-376. Porteuse : session harnais (dd), Lot G.
 - **INC-376** — harnais : `verify-droits-fins.sh --rapide` ne borne pas ses sous-harnais (`verify-tracks.sh` joue `npm run e2e:ui` en entier sous le verrou, 52 min) ; décision : les borner aux specs de leur unité (`--suites-completes` pour l'entier) ; code à faire avec sa spécification (`docs/SPEC-test-harness.md` §3.17). Porteuse : session harnais (dd).
+- **INC-374** — harnais/migrations : voie B arbitrée (décisions 1056 et 1059) — les SEIZE migrations non rejouables (0106, 0125, 0132, 0134, 0148, 0152, 0174, 0176, 0178, 0179, 0180, 0183, 0185, 0197, 0201, 0208) sont réécrites, sans exemption, et leurs seize empreintes réinscrites au registre de production (`docs/PROD_MIGRATIONS.md` §2.91) ; en cours. Porteuse : session harnais (dd), `INC-339` (4).
 
-### En attente du responsable (arbitrage ou constat en production) — 9 fiches
+### En attente du responsable (arbitrage ou constat en production) — 8 fiches
 - **INC-277** — production : `verifier.sh` rouge sur `realtime` (INC-277, 1 redémarrage consécutif à la recréation) et la mémoire de Kong à constater ; décision 992 exécutée le 2026-11-25, constat à la prochaine fenêtre — en attente du responsable.
 - **INC-286** — la langue des noms : lot 1 (connecteur MCP) arbitré le 2026-11-25 (décision 992), spécifié le 2026-11-26 (décision 1004), pris en charge par la session 30 (`docs/BACKLOG.md`, Lot E) ; les lots 2 à 10 attendent chacun une décision du responsable.
 - **INC-290** — images MinIO : corrigée pour le développement (images de Chainguard) ; pour la cellule Spark, image dérivée livrée (INC-329, décision 794, `[P]`) — en attente du constat du responsable à la prochaine livraison de la cellule.
@@ -44,7 +45,6 @@ une question que l'agent avait les moyens de trancher lui-même.
 - **INC-329** — cellule : image MinIO dérivée (décision 794), construite et prouvée en développement, `[P]` — en attente du constat du responsable à la prochaine livraison de la cellule.
 - **INC-357** — connecteur : `crm_card_move` journalise `refus_crm` pour une étape inconnue ; corrigée en développement le 2026-11-17 (`CRM-150` T1, rouge avant), livrée ; à fermer au constat du responsable en production (contrat §2.50).
 - **INC-361** — résumé quotidien : le résumé cite les mentions non lues du fil d'une organisation (arbitré le 2026-11-25, décision 992) ; Lot F livré, migration `0206` en production le 2026-11-26 — en attente du constat du responsable.
-- **INC-374** — harnais/migrations : la décision 1009 (7) ne peut pas faire converger le rejeu de `0106`, `0125` et `0132` par une migration nouvelle ; trois options (A, B, C) dans la fiche — arbitrage du responsable demandé par dd, `INC-339` (4) l'attend.
 
 ## Retrait dès l'arbitrage rendu
 
@@ -10351,7 +10351,7 @@ et avec le verrou de campagne libre, pour toutes les sessions. La trace est dans
 
 ### INC-374 — la décision 1009 (7) ne peut pas faire converger le rejeu de la `0106`, de la `0125` et de la `0132` par une migration nouvelle
 
-**EN ATTENTE DU RESPONSABLE (état établi le 2026-11-28)** — harnais/migrations : la décision 1009 (7) ne peut pas faire converger le rejeu de `0106`, `0125` et `0132` par une migration nouvelle ; trois options (A, B, C) dans la fiche — arbitrage du responsable demandé par dd, `INC-339` (4) l'attend.
+**ARBITRÉE (décisions 1050 (1), 1056, 1059) — voie B, SEIZE migrations réécrites, AUCUNE exemption ; EN COURS (`p2enjoy-crm-dd`, 2026-11-29)** — harnais/migrations : les seize fichiers (0106, 0125, 0132, 0134, 0148, 0152, 0174, 0176, 0178, 0179, 0180, 0183, 0185, 0197, 0201, 0208) sont rendus rejouables, leurs seize empreintes sont réinscrites au registre de production dans une fenêtre de la session de livraison (contrat `docs/PROD_MIGRATIONS.md` §2.91) ; `docs/SPEC-test-harness.md` §3.24. `INC-339` (4) l'attend.
 
 *Relevée le 2026-11-26 par `p2enjoy-crm-dd` (Lot G), en préparant la spécification de la migration nouvelle d'`INC-339` (4) que la décision 1009 demande. **Aucun code, aucune migration écrite** : la contradiction est consignée et l'arbitrage demandé (`CLAUDE.md` §5, « Traçabilité »).*
 **Ce que la décision demande** : « une migration nouvelle pose ce qui manque à la `0106`, la `0125` et la `0132`, pour que le rejeu converge de nouveau — non l'exemption nommée ».
