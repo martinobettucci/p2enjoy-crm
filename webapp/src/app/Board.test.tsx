@@ -19,6 +19,9 @@
 //           le formulaire sous elle, l'action de la seule colonne initiale vide (docs/SPEC-cards.md §18.3 ;
 //           docs/DESIGN_SYSTEM.md §5.50, §5.2)
 //
+// @verifies CRM-130 (docs/BACKLOG.md) — tranche T2 : les bandes du board, « Hors couloir », le repli partagé et celui de session, les états
+//           (docs/SPEC-couloirs.md §6, §6.4 ; docs/DESIGN_SYSTEM.md §5.118)
+//
 // Ces tests montent le **vrai** composant et isolent son menu, son optimisme et chaque refus par
 // leurs rôles accessibles. Les déplacements connecté autorisé et refusé sont prouvés en complément
 // par `e2e/ui/authentification.spec.ts`.
@@ -32,6 +35,9 @@ import { FournisseurRefus } from '../components/ui/RefusCommandes'
 import type { ProprietesCommande } from '../lib/capacites'
 import { fr } from '../i18n'
 import { composerBoard, type CardBoard, type EtapeBoard, type TransitionLue } from '../lib/board'
+import { enChargement, enErreur, pret } from '../lib/async'
+import type { ContenuCouloirs, CouloirBoard } from '../lib/couloirs'
+import type { ProprietesCouloirs } from './Board'
 import type { ModeSommeil } from '../lib/filtre-sommeil'
 import type { ClientCrm } from '../lib/supabase'
 
@@ -114,7 +120,10 @@ function monter({
 	modeSommeil = 'masquees',
 	onModeSommeil = () => {},
 	refus = {},
+	couloirs,
 }: {
+	/** `CRM-130` T2 : les couloirs du channel, tels que la route les passe. */
+	readonly couloirs?: ProprietesCouloirs
 	/** `CRM-093` — le refus du channel, tel que la route le fournit (docs/DESIGN_SYSTEM.md §5.59). */
 	readonly refus?: ProprietesCommande
 	readonly cards: readonly CardBoard[]
@@ -147,6 +156,7 @@ function monter({
 				slugChannel="grands-comptes"
 				modeSommeil={modeSommeil}
 				onModeSommeil={onModeSommeil}
+				{...(couloirs === undefined ? {} : { couloirs })}
 			/>
 			</FournisseurRefus>
 		</MemoryRouter>,
@@ -963,5 +973,210 @@ describe('le compte de checklist sur la carte (CRM-068 T3a, docs/DESIGN_SYSTEM.m
 		expect(comptes.map((p) => p.getAttribute('data-complet'))).toEqual(['non', 'oui', 'non'])
 		expect(comptes[1]?.className).toContain('bg-success-soft')
 		expect(within(comptes[0] as HTMLElement).getByText('3/5').getAttribute('aria-hidden')).toBe('true')
+	})
+})
+
+describe('les couloirs du board (CRM-130 T2, docs/SPEC-couloirs.md §6, docs/DESIGN_SYSTEM.md §5.118)', () => {
+	const couloir = (partiel: Partial<CouloirBoard> & Pick<CouloirBoard, 'id' | 'nom'>): CouloirBoard => ({
+		nature: 'rule',
+		portee: 'channel',
+		position: 1,
+		replie: false,
+		importe: false,
+		nombreChannels: 1,
+		...partiel,
+	})
+	const contenu = (couloirs: readonly CouloirBoard[], affectation: readonly (readonly [string, string | null])[]): ContenuCouloirs => ({
+		couloirs,
+		affectation: new Map(affectation),
+	})
+	const proprietes = (
+		etat: ProprietesCouloirs['etat'],
+		extras: Partial<Pick<ProprietesCouloirs, 'relire' | 'repliPartage'>> = {},
+	): ProprietesCouloirs => ({ etat, relire: () => {}, repliPartage: () => Promise.resolve(true), ...extras })
+	const CARDS = [
+		card({ id: 'c1', current_step_id: 's1' }),
+		card({ id: 'c2', current_step_id: 's2' }),
+		card({ id: 'c3', current_step_id: 's1' }),
+		card({ id: 'c4', current_step_id: 's1' }),
+	]
+
+	it('sans couloir, le board se rend comme avant : aucune bande, aucune rangée d’en-têtes de plus', () => {
+		monter({ cards: CARDS, client: clientRpc().client, couloirs: proprietes(pret(contenu([], []))) })
+		expect(screen.queryAllByTestId('bande')).toHaveLength(0)
+		expect(screen.queryByTestId('entete-colonnes')).toBeNull()
+		expect(screen.getAllByTestId('colonne')).toHaveLength(3)
+		expect(screen.getAllByTestId('entete-colonne')).toHaveLength(3)
+	})
+
+	it('une rangée d’en-têtes UNIQUE, « Hors couloir » d’abord, puis une bande par couloir dans l’ordre du channel', () => {
+		monter({
+			cards: CARDS,
+			client: clientRpc().client,
+			couloirs: proprietes(
+				pret(contenu([couloir({ id: 'l1', nom: 'À relancer', position: 1 }), couloir({ id: 'l2', nom: 'Gros comptes', position: 2, nature: 'manual' })], [
+					['r-c1', 'l1'],
+					['r-c2', 'l1'],
+					['r-c3', 'l2'],
+					['r-c4', null],
+				])),
+			),
+		})
+		expect(screen.getAllByTestId('entete-colonnes')).toHaveLength(1)
+		const bandes = [screen.getByTestId('bande-hors-couloir'), ...screen.getAllByTestId('bande')]
+		expect(bandes.map((b) => within(b).getByTestId('bande-nom').textContent)).toEqual(['Hors couloir', 'À relancer', 'Gros comptes'])
+		expect(bandes.map((b) => within(b).getByTestId('bande-nombre').textContent)).toEqual(['1 affaire', '2 affaires', '1 affaire'])
+		// Chaque bande porte une cellule par étape, et ne rend que ses cartes.
+		for (const bande of bandes) expect(within(bande).getAllByTestId('colonne')).toHaveLength(3)
+		expect(within(screen.getByTestId('bande-hors-couloir')).getAllByTestId('carte-card')).toHaveLength(1)
+		expect(within(screen.getAllByTestId('bande')[0] as HTMLElement).getAllByTestId('carte-card')).toHaveLength(2)
+		// Le compteur d'une colonne, dans la rangée d'en-têtes, est celui de TOUTE la colonne.
+		expect(within(screen.getByTestId('entete-colonnes')).getAllByTestId('entete-colonne').map((e) => e.textContent)).toEqual([
+			expect.stringContaining('3'),
+			expect.stringContaining('1'),
+			expect.stringContaining('0'),
+		])
+	})
+
+	it('une carte que la réponse ne nomme pas est hors couloir ; « Hors couloir » n’existe que s’il y a une affaire', () => {
+		monter({
+			cards: CARDS,
+			client: clientRpc().client,
+			couloirs: proprietes(pret(contenu([couloir({ id: 'l1', nom: 'Tout' })], [['r-c1', 'l1'], ['r-c2', 'l1'], ['r-c3', 'l1'], ['r-c4', 'l1']]))),
+		})
+		expect(screen.queryByTestId('bande-hors-couloir')).toBeNull()
+		cleanup()
+		monter({ cards: CARDS, client: clientRpc().client, couloirs: proprietes(pret(contenu([couloir({ id: 'l1', nom: 'Tout' })], [['r-c1', 'l1']]))) })
+		expect(within(screen.getByTestId('bande-hors-couloir')).getAllByTestId('carte-card')).toHaveLength(3)
+	})
+
+	it('un couloir vide le dit ; la nature et l’import se lisent sur l’en-tête', () => {
+		monter({
+			cards: CARDS,
+			client: clientRpc().client,
+			couloirs: proprietes(
+				pret(contenu([couloir({ id: 'l1', nom: 'Vide', nature: 'manual', importe: true, portee: 'track', nombreChannels: 3 })], [])),
+			),
+		})
+		const bande = screen.getByTestId('bande')
+		expect(within(bande).getByTestId('bande-vide').textContent).toBe(fr['lanes.empty'])
+		expect(within(bande).getByTestId('bande-nature').getAttribute('aria-label')).toBe(fr['lanes.kind.manual'])
+		expect(within(bande).getByTestId('bande-importe').getAttribute('aria-label')).toBe(fr['lanes.imported'])
+	})
+
+	it('replié, le couloir ne montre que son en-tête ; le bouton porte aria-expanded et désigne la zone', () => {
+		monter({
+			cards: CARDS,
+			client: clientRpc().client,
+			couloirs: proprietes(pret(contenu([couloir({ id: 'l1', nom: 'À relancer', replie: true }), couloir({ id: 'l2', nom: 'Ouvert', position: 2 })], [['r-c1', 'l1'], ['r-c2', 'l2']]))),
+		})
+		const [replie, ouvert] = screen.getAllByTestId('bande') as [HTMLElement, HTMLElement]
+		const boutonReplie = within(replie).getByTestId('bande-bascule')
+		expect(boutonReplie.getAttribute('aria-expanded')).toBe('false')
+		expect(boutonReplie.getAttribute('aria-label')).toBe('Déplier le couloir À relancer')
+		expect(document.getElementById(boutonReplie.getAttribute('aria-controls') ?? '')?.hidden).toBe(true)
+		const boutonOuvert = within(ouvert).getByTestId('bande-bascule')
+		expect(boutonOuvert.getAttribute('aria-expanded')).toBe('true')
+		expect(boutonOuvert.getAttribute('aria-label')).toBe('Replier le couloir Ouvert')
+		expect(document.getElementById(boutonOuvert.getAttribute('aria-controls') ?? '')?.hidden).toBe(false)
+	})
+
+	it('qui écrit le channel replie POUR TOUT LE MONDE : la base est appelée, le geste est annoncé', async () => {
+		const utilisateur = userEvent.setup()
+		const repliPartage = vi.fn(() => Promise.resolve(true))
+		monter({
+			cards: CARDS,
+			client: clientRpc().client,
+			couloirs: proprietes(pret(contenu([couloir({ id: 'l1', nom: 'À relancer' })], [['r-c1', 'l1']])), { repliPartage }),
+		})
+		await utilisateur.click(screen.getByTestId('bande-bascule'))
+		expect(repliPartage).toHaveBeenCalledWith('l1', true)
+		await waitFor(() => expect(screen.getByRole('status').textContent).toContain(fr['live.lanes.collapsed']))
+	})
+
+	it('un refus de la base est annoncé, et rien n’est gardé en session', async () => {
+		const utilisateur = userEvent.setup()
+		sessionStorage.clear()
+		monter({
+			cards: CARDS,
+			client: clientRpc().client,
+			couloirs: proprietes(pret(contenu([couloir({ id: 'l1', nom: 'À relancer' })], [])), { repliPartage: () => Promise.resolve(false) }),
+		})
+		await utilisateur.click(screen.getByTestId('bande-bascule'))
+		await waitFor(() => expect(screen.getByRole('status').textContent).toContain(fr['live.lanes.refused']))
+		expect(sessionStorage.getItem('p2enjoy-crm.couloirs.ch-1')).toBeNull()
+	})
+
+	it('qui n’écrit pas le channel déplie pour sa SESSION seule : la base n’est pas appelée, la session le retient', async () => {
+		const utilisateur = userEvent.setup()
+		sessionStorage.clear()
+		const repliPartage = vi.fn(() => Promise.resolve(true))
+		monter({
+			cards: CARDS,
+			client: clientRpc().client,
+			refus: { disabled: true, 'aria-describedby': 'channel-lecture-seule' },
+			couloirs: proprietes(pret(contenu([couloir({ id: 'l1', nom: 'À relancer', replie: true })], [['r-c1', 'l1']])), { repliPartage }),
+		})
+		const bouton = screen.getByTestId('bande-bascule')
+		expect(bouton.getAttribute('aria-expanded')).toBe('false')
+		await utilisateur.click(bouton)
+		expect(repliPartage).not.toHaveBeenCalled()
+		expect(screen.getByTestId('bande-bascule').getAttribute('aria-expanded')).toBe('true')
+		expect(JSON.parse(sessionStorage.getItem('p2enjoy-crm.couloirs.ch-1') ?? 'null')).toEqual(['l1'])
+		await waitFor(() => expect(screen.getByRole('status').textContent).toContain(fr['live.lanes.session.expanded']))
+		// Le replier de nouveau rend l'état partagé, et efface la trace de session.
+		await utilisateur.click(screen.getByTestId('bande-bascule'))
+		expect(screen.getByTestId('bande-bascule').getAttribute('aria-expanded')).toBe('false')
+		expect(sessionStorage.getItem('p2enjoy-crm.couloirs.ch-1')).toBeNull()
+	})
+
+	it('au clavier : le bouton se tabule, Entrée et Espace replient', async () => {
+		const utilisateur = userEvent.setup()
+		const repliPartage = vi.fn(() => Promise.resolve(true))
+		monter({
+			cards: [],
+			client: clientRpc().client,
+			couloirs: proprietes(pret(contenu([couloir({ id: 'l1', nom: 'Seul' })], [])), { repliPartage }),
+		})
+		screen.getByTestId('bande-bascule').focus()
+		await utilisateur.keyboard('{Enter}')
+		await utilisateur.keyboard(' ')
+		expect(repliPartage).toHaveBeenCalledTimes(2)
+	})
+
+	it('un défaut de lecture des couloirs ne prive jamais du board : il se rend sans couloir, avec « Réessayer »', async () => {
+		const utilisateur = userEvent.setup()
+		const relire = vi.fn()
+		monter({
+			cards: CARDS,
+			client: clientRpc().client,
+			couloirs: proprietes(enErreur({ nature: 'network', detail: 'panne' }), { relire }),
+		})
+		expect(screen.getByTestId('couloirs-erreur').textContent).toContain(fr['lanes.error'])
+		expect(screen.getAllByTestId('colonne')).toHaveLength(3)
+		expect(screen.queryAllByTestId('bande')).toHaveLength(0)
+		await utilisateur.click(screen.getByTestId('couloirs-reessayer'))
+		expect(relire).toHaveBeenCalledTimes(1)
+	})
+
+	it('pendant la lecture, le board se rend comme avant et ne montre aucun bandeau', () => {
+		monter({ cards: CARDS, client: clientRpc().client, couloirs: proprietes(enChargement()) })
+		expect(screen.queryByTestId('couloirs-erreur')).toBeNull()
+		expect(screen.getAllByTestId('colonne')).toHaveLength(3)
+	})
+
+	it('un déplacement d’étape réussi relit les couloirs : la base dit le couloir que la règle lui donne', async () => {
+		const utilisateur = userEvent.setup()
+		const relire = vi.fn()
+		const ligne = card({ id: 'c1', current_step_id: 's2', position: 9 })
+		monter({
+			cards: [card({ id: 'c1', current_step_id: 's1' })],
+			client: clientRpc({ data: ligne, error: null }).client,
+			couloirs: proprietes(pret(contenu([couloir({ id: 'l1', nom: 'À relancer' })], [['r-c1', 'l1']])), { relire }),
+		})
+		const bande = screen.getByTestId('bande')
+		await utilisateur.click(within(bande).getByTestId('menu-transitions'))
+		await utilisateur.click(screen.getAllByTestId('transition')[0] as HTMLElement)
+		await waitFor(() => expect(relire).toHaveBeenCalledTimes(1))
 	})
 })

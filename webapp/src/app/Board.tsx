@@ -42,7 +42,7 @@
 
 import { PastilleAussiRattachee } from '../components/ui/AussiRattachee'
 import { PastillesEtiquettes } from '../components/ui/PastilleEtiquette'
-import { CalendarClock, Clock, GripVertical, Moon, SquareCheck, Sun, TriangleAlert } from 'lucide-react'
+import { CalendarClock, ChevronDown, ChevronRight, Clock, Filter, GripVertical, Link2, ListChecks, Moon, SquareCheck, Sun, TriangleAlert } from 'lucide-react'
 import { useCallback, useId, useMemo, useState } from 'react'
 // `CRM-161` T2.a (docs/SPEC-espace-courant.md §15.3) : les liens et la navigation de cet écran d'un espace mènent dans
 // l'espace courant.
@@ -86,6 +86,16 @@ import {
 	type RefusDeplacement,
 	type TransitionBoard,
 } from '../lib/board'
+import {
+	type CouloirBoard,
+	ecrireInversions,
+	estReplie,
+	lireInversions,
+	repartirParCouloir,
+	type BandeBoard,
+	type ContenuCouloirs,
+} from '../lib/couloirs'
+import type { EtatAsync } from '../lib/async'
 import type { ClientCrm } from '../lib/supabase'
 import {
 	ActionColonneInitiale,
@@ -194,6 +204,18 @@ export type ProprietesBoard = {
 	/** Le mode courant de la bascule du sommeil (§16.12.4), lu de l'adresse par l'appelant. */
 	readonly modeSommeil: ModeSommeil
 	readonly onModeSommeil: (mode: ModeSommeil) => void
+	/**
+	 * `CRM-130` T2 (docs/SPEC-couloirs.md §6.4) : les couloirs du channel, lus avec lui. Absent ou sans couloir, le board se rend
+	 * exactement comme avant ; en échec, il se rend sans couloir et dit pourquoi (un défaut de couloirs ne prive jamais du board).
+	 */
+	readonly couloirs?: ProprietesCouloirs
+}
+
+export type ProprietesCouloirs = {
+	readonly etat: EtatAsync<ContenuCouloirs>
+	readonly relire: () => void
+	/** Écrit l'état replié PARTAGÉ du channel (`lane_set_collapsed`) ; `false` si la base l'a refusé (le retour arrière est fait). */
+	readonly repliPartage: (idCouloir: string, replie: boolean) => Promise<boolean>
 }
 
 /**
@@ -214,8 +236,18 @@ export function Board({
 	slugChannel,
 	modeSommeil,
 	onModeSommeil,
+	couloirs,
 }: ProprietesBoard) {
 	const creation = useCreationAffaire()
+	const droitReplier = useRefus()
+	const peutReplier = droitReplier.disabled !== true
+	// `CRM-130` T2 : le repli que la personne a inversé pour sa seule session (§6.4, catégorie 2 de `CLAUDE.md` §11).
+	const [inversions, setInversions] = useState<ReadonlySet<string>>(() => lireInversions(idChannel))
+	const contenuCouloirs = couloirs?.etat.statut === 'pret' ? couloirs.etat.donnees : null
+	const bandes = useMemo(
+		() => (contenuCouloirs === null ? [] : repartirParCouloir(modele, contenuCouloirs)),
+		[contenuCouloirs, modele],
+	)
 	const [idGlissee, setIdGlissee] = useState<string | null>(null)
 	const [cibleSurvolee, setCibleSurvolee] = useState<string | null>(null)
 	const [enCours, setEnCours] = useState<string | null>(null)
@@ -234,6 +266,32 @@ export function Board({
 	} | null>(null)
 
 	const cardsParId = useMemo(() => new Map(cards.map((card) => [card.id, card])), [cards])
+
+	/**
+	 * Replier ou déplier un couloir (§6.4). Qui écrit les affaires du channel le fait POUR TOUT LE MONDE (`lane_set_collapsed`, refusé
+	 * par la base à qui ne le peut pas) ; les autres inversent l'état pour leur seule session, sans toucher à l'état partagé.
+	 */
+	const basculerCouloir = useCallback(
+		async (couloir: CouloirBoard) => {
+			if (couloirs === undefined) return
+			const cible = !estReplie(couloir, inversions)
+			const suivantes = new Set(inversions)
+			if (peutReplier) {
+				if (suivantes.delete(couloir.id)) {
+					setInversions(suivantes)
+					ecrireInversions(idChannel, suivantes)
+				}
+				const accepte = await couloirs.repliPartage(couloir.id, cible)
+				setAnnonce(t(!accepte ? 'live.lanes.refused' : cible ? 'live.lanes.collapsed' : 'live.lanes.expanded'))
+				return
+			}
+			if (!suivantes.delete(couloir.id)) suivantes.add(couloir.id)
+			setInversions(suivantes)
+			ecrireInversions(idChannel, suivantes)
+			setAnnonce(t(cible ? 'live.lanes.session.collapsed' : 'live.lanes.session.expanded'))
+		},
+		[couloirs, idChannel, inversions, peutReplier],
+	)
 
 	/**
 	 * Début et fin d'un glissement. La fin éteint **aussi** l'indication de dépôt : c'est le seul
@@ -266,6 +324,8 @@ export function Board({
 			if (resultat.statut === 'ok') {
 				onCards(remplacerCard(avant, resultat.card))
 				setAnnonce(`${t('live.board.moved')} ${transition.versEtape.libelle}`)
+				// `CRM-130` T2 (§6.4) : un déplacement d'étape peut changer le couloir qu'une règle donne à l'affaire — la base le dit à la relecture.
+				couloirs?.relire()
 				return
 			}
 			// Retour arrière **exact** : la liste d'avant le geste, jamais une reconstruction
@@ -274,7 +334,7 @@ export function Board({
 			setRefus({ idCard, refus: resultat.refus })
 			setAnnonce(t('live.board.refused'))
 		},
-		[cards, cardsParId, client, libellesChamps, onCards],
+		[cards, cardsParId, client, couloirs, libellesChamps, onCards],
 	)
 
 	const demander = useCallback(
@@ -413,32 +473,84 @@ export function Board({
 			    est **signalé** par `.indique-debordement-x` — dont la portée annonçait nommément
 			    « le board (`CRM-041`) » (§12.6). L'ancrage colonne par colonne sous 768 px est
 			    obtenu par `scroll-snap`. */}
+			{/* `CRM-130` T2 (§6.3) : un défaut de lecture des couloirs ne prive JAMAIS du board — il se rend sans couloir, et le dit. */}
+			{couloirs?.etat.statut !== 'erreur' ? null : (
+				<div
+					role="status"
+					data-testid="couloirs-erreur"
+					className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-surface px-4 py-3 text-sm text-text-2"
+				>
+					<TriangleAlert aria-hidden="true" size={16} className="text-danger shrink-0" />
+					<span>{t('lanes.error')}</span>
+					<Button variante="discret" onClick={couloirs.relire} data-testid="couloirs-reessayer">
+						{t('lanes.error.retry')}
+					</Button>
+				</div>
+			)}
 			<section
 				aria-label={t('board.aria')}
 				data-testid="board"
-				className="overflow-x-auto indique-debordement-x snap-x snap-mandatory pb-3"
+				className="overflow-x-auto indique-debordement-x snap-x snap-mandatory pb-3 [container-type:inline-size]"
 			>
-				<ol className="flex gap-4 items-start min-w-0">
-					{modele.colonnes.map((colonne) => (
-						<Colonne
-							key={colonne.etape.id}
-							colonne={colonne}
-							modele={modele}
-							idGlissee={idGlissee}
-							survolee={cibleSurvolee === colonne.etape.id}
-							enCours={enCours}
-							slugTrack={slugTrack}
-							slugChannel={slugChannel}
-							cardsParId={cardsParId}
-							creation={creation}
-							onSurvol={setCibleSurvolee}
-							onGlisser={glisser}
-							onDeposer={deposer}
-							onTransition={demander}
-							onSommeil={gesteSommeil}
-						/>
-					))}
-				</ol>
+				{bandes.length === 0 ? (
+					<ol className="flex gap-4 items-start min-w-0">
+						{modele.colonnes.map((colonne) => (
+							<Colonne
+								key={colonne.etape.id}
+								colonne={colonne}
+								modele={modele}
+								idGlissee={idGlissee}
+								survolee={cibleSurvolee === colonne.etape.id}
+								enCours={enCours}
+								slugTrack={slugTrack}
+								slugChannel={slugChannel}
+								cardsParId={cardsParId}
+								creation={creation}
+								onSurvol={setCibleSurvolee}
+								onGlisser={glisser}
+								onDeposer={deposer}
+								onTransition={demander}
+								onSommeil={gesteSommeil}
+							/>
+						))}
+					</ol>
+				) : (
+					<div className="flex flex-col gap-4 w-max min-w-full">
+						{/* UNE SEULE rangée d'en-têtes, collante : chaque bande ne répète que ses cartes (§6.1). */}
+						<ol
+							aria-label={t('lanes.columns.aria')}
+							data-testid="entete-colonnes"
+							className="flex gap-4 items-start sticky top-0 z-10"
+						>
+							{modele.colonnes.map((colonne) => (
+								<li key={colonne.etape.id} className="w-[288px] shrink-0 min-w-0" data-etape={colonne.etape.id}>
+									<EnteteColonne colonne={colonne} survolee={cibleSurvolee === colonne.etape.id} />
+								</li>
+							))}
+						</ol>
+						{bandes.map((bande) => (
+							<BandeCouloir
+								key={bande.id}
+								bande={bande}
+								replie={bande.couloir === null ? false : estReplie(bande.couloir, inversions)}
+								modele={modele}
+								idGlissee={idGlissee}
+								cibleSurvolee={cibleSurvolee}
+								enCours={enCours}
+								slugTrack={slugTrack}
+								slugChannel={slugChannel}
+								cardsParId={cardsParId}
+								creation={creation}
+								onBasculer={basculerCouloir}
+								onSurvol={setCibleSurvolee}
+								onGlisser={glisser}
+								onDeposer={deposer}
+								onTransition={demander}
+								onSommeil={gesteSommeil}
+							/>
+						))}
+					</div>
+				)}
 			</section>
 		</div>
 	)
@@ -470,7 +582,10 @@ function Colonne({
 	onDeposer,
 	onTransition,
 	onSommeil,
+	bande,
 }: {
+	/** `CRM-130` T2 : l'identifiant de la bande dont cette cellule est une part ; sans lui, c'est la colonne entière, avec son en-tête. */
+	readonly bande?: string
 	readonly colonne: ColonneBoard
 	readonly modele: ModeleBoard
 	readonly idGlissee: string | null
@@ -495,6 +610,7 @@ function Colonne({
 		<li
 			data-testid="colonne"
 			data-etape={colonne.etape.id}
+			{...(bande === undefined ? {} : { 'data-bande': bande })}
 			data-atteignable={atteignable ? 'oui' : 'non'}
 			data-survolee={survolee ? 'oui' : 'non'}
 			className={CLASSES_COLONNE}
@@ -525,33 +641,13 @@ function Colonne({
 				onDeposer(colonne)
 			}}
 		>
-			<div
-				className={[
-					'sticky top-0 z-10 bg-bg rounded-sm px-3 py-2 flex flex-col gap-1',
-					survolee ? 'outline-2 outline-dashed outline-brand' : '',
-				].join(' ')}
-			>
-				<div className="flex items-center justify-between gap-2 min-w-0">
-					<div className="flex items-center gap-1 min-w-0">
-						<h3 className="truncate min-w-0" title={colonne.etape.libelle}>
-							{colonne.etape.libelle}
-						</h3>
-						<BoutonDescriptionEtape
-							etape={colonne.etape.libelle}
-							description={colonne.etape.description}
-							testId="description-colonne"
-						/>
-					</div>
-					<Badge ton={TONS_KIND[colonne.etape.kind] ?? 'neutre'}>{colonne.cartes.length}</Badge>
-				</div>
-				{colonne.cumul === null ? null : (
-					<code data-testid="cumul-colonne" className="text-text-2">
-						{formaterMontant(colonne.cumul.montant, colonne.cumul.devise)}
-					</code>
-				)}
-			</div>
+			{bande === undefined ? <EnteteColonne colonne={colonne} survolee={survolee} collant /> : null}
 
-			{colonne.cartes.length === 0 ? (
+			{colonne.cartes.length === 0 && bande !== undefined ? (
+				// Une cellule vide d'une bande ne répète pas « Aucune affaire à cette étape » dans chaque couloir : la zone garde sa place
+				// de dépôt, et c'est la bande entière qui dit son vide (§6.3).
+				<div aria-hidden="true" className={['min-h-[var(--size-target)] rounded-sm', survolee ? 'outline-2 outline-dashed outline-brand' : ''].join(' ')} />
+			) : colonne.cartes.length === 0 ? (
 				<div className="flex flex-col gap-3 px-3 py-4">
 					<p data-testid="colonne-vide" className="text-sm text-text-3">
 						{t('board.column.empty')}
@@ -580,6 +676,189 @@ function Colonne({
 				</ol>
 			)}
 		</li>
+	)
+}
+
+/**
+ * L'en-tête d'une colonne : libellé, description, compteur et cumul — ceux de TOUTE la colonne, toutes bandes confondues (§6.1).
+ * Collant seul, hors d'une rangée d'en-têtes qui l'est déjà.
+ */
+function EnteteColonne({
+	colonne,
+	survolee,
+	collant = false,
+}: {
+	readonly colonne: ColonneBoard
+	readonly survolee: boolean
+	readonly collant?: boolean
+}) {
+	return (
+		<div
+			data-testid="entete-colonne"
+			className={[
+				collant ? 'sticky top-0 z-10' : '',
+				'bg-bg rounded-sm px-3 py-2 flex flex-col gap-1',
+				survolee ? 'outline-2 outline-dashed outline-brand' : '',
+			].join(' ')}
+		>
+			<div className="flex items-center justify-between gap-2 min-w-0">
+				<div className="flex items-center gap-1 min-w-0">
+					<h3 className="truncate min-w-0" title={colonne.etape.libelle}>
+						{colonne.etape.libelle}
+					</h3>
+					<BoutonDescriptionEtape
+						etape={colonne.etape.libelle}
+						description={colonne.etape.description}
+						testId="description-colonne"
+					/>
+				</div>
+				<Badge ton={TONS_KIND[colonne.etape.kind] ?? 'neutre'}>{colonne.cartes.length}</Badge>
+			</div>
+			{colonne.cumul === null ? null : (
+				<code data-testid="cumul-colonne" className="text-text-2">
+					{formaterMontant(colonne.cumul.montant, colonne.cumul.devise)}
+				</code>
+			)}
+		</div>
+	)
+}
+
+/**
+ * Une bande du board (`CRM-130` T2, §6.1) : l'en-tête du couloir — replier, nom, nombre d'affaires, nature, import — puis, déplié,
+ * une cellule par étape. « Hors couloir » est une bande qui ne se replie pas et n'est pas un couloir (§6.2). L'en-tête reste visible
+ * à gauche quand le board défile (`sticky left-0`) ; aucune cellule n'est une cible de dépôt « pour le couloir » : déposer dans une
+ * cellule est un déplacement d'étape, rien d'autre (§6.3).
+ */
+function BandeCouloir({
+	bande,
+	replie,
+	modele,
+	idGlissee,
+	cibleSurvolee,
+	enCours,
+	slugTrack,
+	slugChannel,
+	cardsParId,
+	creation,
+	onBasculer,
+	onSurvol,
+	onGlisser,
+	onDeposer,
+	onTransition,
+	onSommeil,
+}: {
+	readonly bande: BandeBoard
+	readonly replie: boolean
+	readonly modele: ModeleBoard
+	readonly idGlissee: string | null
+	readonly cibleSurvolee: string | null
+	readonly enCours: string | null
+	readonly slugTrack: string
+	readonly slugChannel: string
+	readonly cardsParId: ReadonlyMap<string, CardBoard>
+	readonly creation: CreationAffaire
+	readonly onBasculer: (couloir: CouloirBoard) => void
+	readonly onSurvol: (idEtape: string | null) => void
+	readonly onGlisser: (idCard: string | null) => void
+	readonly onDeposer: (colonne: ColonneBoard) => void
+	readonly onTransition: (idCard: string, transition: TransitionBoard) => void
+	readonly onSommeil: (idCard: string, until: string | null) => Promise<IssueSommeil>
+}) {
+	const idZone = useId()
+	const couloir = bande.couloir
+	const nom = couloir === null ? t('lanes.out') : couloir.nom
+	const nombre = bande.nombre === 1 ? t('lanes.count.one') : t('lanes.count.other', { n: String(bande.nombre) })
+	return (
+		<section
+			aria-label={couloir === null ? t('lanes.out.aria') : t('lanes.band.aria', { nom })}
+			data-testid={couloir === null ? 'bande-hors-couloir' : 'bande'}
+			data-bande={bande.id}
+			{...(couloir === null ? {} : { 'data-couloir': couloir.id })}
+			className="flex flex-col gap-3"
+		>
+			{/* Borné par la largeur VISIBLE du board (`100cqw`, le conteneur de défilement) et non par celle de ses colonnes : sous 768 px,
+			    un nom long se tronque et laisse voir le nombre d'affaires et la nature du couloir (§6.1 ; DESIGN_SYSTEM §7). */}
+			<div
+				data-testid="entete-bande"
+				className="sticky left-0 z-[1] flex w-fit max-w-[100cqw] items-center gap-2 rounded-lg border border-border bg-surface px-3 py-1 min-h-[var(--size-target)]"
+			>
+				{couloir === null ? null : (
+					<button
+						type="button"
+						data-testid="bande-bascule"
+						aria-expanded={!replie}
+						aria-controls={idZone}
+						aria-label={t(replie ? 'lanes.expand' : 'lanes.collapse', { nom })}
+						onClick={() => onBasculer(couloir)}
+						className="inline-flex size-[var(--size-target)] shrink-0 items-center justify-center rounded-sm text-text-2 transition-colors duration-[var(--transition-duration-fast)] hover:bg-hover"
+					>
+						{replie ? <ChevronRight aria-hidden="true" size={16} /> : <ChevronDown aria-hidden="true" size={16} />}
+					</button>
+				)}
+				<h3 data-testid="bande-nom" className="min-w-0 truncate font-medium text-ink" title={nom}>
+					{nom}
+				</h3>
+				{/* Le nombre ne se coupe jamais sur deux lignes : c'est le nom qui cède la place (§6.1). */}
+				<span className="inline-flex shrink-0 whitespace-nowrap">
+					<Badge ton="neutre">
+						<span data-testid="bande-nombre">{nombre}</span>
+					</Badge>
+				</span>
+				{couloir === null ? null : (
+					<span
+						data-testid="bande-nature"
+						role="img"
+						aria-label={t(couloir.nature === 'rule' ? 'lanes.kind.rule' : 'lanes.kind.manual')}
+						title={t(couloir.nature === 'rule' ? 'lanes.kind.rule' : 'lanes.kind.manual')}
+						className="inline-flex shrink-0 text-text-3"
+					>
+						{couloir.nature === 'rule' ? <Filter aria-hidden="true" size={16} /> : <ListChecks aria-hidden="true" size={16} />}
+					</span>
+				)}
+				{couloir === null || !couloir.importe ? null : (
+					<span
+						data-testid="bande-importe"
+						role="img"
+						aria-label={t('lanes.imported')}
+						title={t('lanes.imported')}
+						className="inline-flex shrink-0 text-text-3"
+					>
+						<Link2 aria-hidden="true" size={16} />
+					</span>
+				)}
+			</div>
+			<div id={idZone} hidden={replie}>
+				{bande.nombre === 0 ? (
+					<p data-testid="bande-vide" className="px-3 py-2 text-sm text-text-3">
+						{t('lanes.empty')}
+					</p>
+				) : null}
+				{bande.nombre === 0 ? null : (
+					<ol className="flex gap-4 items-start min-w-0">
+						{bande.colonnes.map((colonne) => (
+							<Colonne
+								key={colonne.etape.id}
+								bande={bande.id}
+								colonne={colonne}
+								modele={modele}
+								idGlissee={idGlissee}
+								survolee={cibleSurvolee === colonne.etape.id}
+								enCours={enCours}
+								slugTrack={slugTrack}
+								slugChannel={slugChannel}
+								cardsParId={cardsParId}
+								creation={creation}
+								onSurvol={onSurvol}
+								onGlisser={onGlisser}
+								onDeposer={onDeposer}
+								onTransition={onTransition}
+								onSommeil={onSommeil}
+							/>
+						))}
+					</ol>
+				)}
+			</div>
+		</section>
 	)
 }
 

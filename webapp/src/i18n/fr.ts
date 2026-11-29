@@ -1745,6 +1745,27 @@ export const fr = {
 	'board.aria': 'Board du channel',
 	'board.column.empty': 'Aucune affaire à cette étape.',
 
+	// --- Les couloirs du board (CRM-130 T2, docs/SPEC-couloirs.md §6, docs/DESIGN_SYSTEM.md §5.118) -------------------
+	'lanes.columns.aria': 'Étapes du board',
+	'lanes.band.aria': 'Couloir {nom}',
+	'lanes.out': 'Hors couloir',
+	'lanes.out.aria': 'Affaires hors couloir',
+	'lanes.collapse': 'Replier le couloir {nom}',
+	'lanes.expand': 'Déplier le couloir {nom}',
+	'lanes.count.one': '1 affaire',
+	'lanes.count.other': '{n} affaires',
+	'lanes.kind.rule': 'Couloir par règle',
+	'lanes.kind.manual': 'Couloir par sélection',
+	'lanes.imported': 'Couloir général, importé : le modifier le modifie pour tous les channels qui l’utilisent',
+	'lanes.empty': 'Aucune affaire dans ce couloir',
+	'lanes.error': 'Les couloirs n’ont pas pu être lus.',
+	'lanes.error.retry': 'Réessayer',
+	'live.lanes.collapsed': 'Couloir replié',
+	'live.lanes.expanded': 'Couloir déplié',
+	'live.lanes.session.collapsed': 'Couloir replié pour vous seul',
+	'live.lanes.session.expanded': 'Couloir déplié pour vous seul',
+	'live.lanes.refused': 'Le repli n’a pas pu être enregistré pour tout le monde',
+
 	// --- Nouvelle affaire (CRM-095, docs/SPEC-cards.md §18.3, docs/DESIGN_SYSTEM.md §5.50) ----------
 	// Les quatre refus sont ceux du §18.3, mot pour mot : un même refus ne se formule pas de deux façons
 	// selon l'écran — le board ou la vue liste — d'où il a été demandé (§5.3 sexies).

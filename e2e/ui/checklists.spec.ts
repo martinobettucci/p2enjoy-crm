@@ -86,6 +86,9 @@ test.describe('le board refuse un déplacement dont la checklist n’est pas coc
 			await laCarte.dragTo(negociation)
 			await expect(negociation.locator(`[data-card="${carte}"]`)).toHaveCount(1)
 			await expect(page.getByTestId('refus-deplacement')).toHaveCount(0)
+			// `CRM-130` T2 : un déplacement réussi relit les couloirs du channel ; la page se tait avant que le `finally` retire le channel,
+			// sans quoi la relecture arriverait sur un channel supprimé (404 dans la console).
+			await page.waitForLoadState('networkidle')
 		} finally {
 			const placements = await request.get(rest(`card_placements?workflow_id=eq.${ids.workflow}&select=card_id`), { headers: enTetesService() })
 			const cartes = ((await placements.json()) as { card_id: string }[]).map((ligne) => ligne.card_id)

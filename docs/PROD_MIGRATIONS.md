@@ -1878,18 +1878,19 @@ d'où le constat du responsable ci-dessous.
 
 **Retour arrière** : `supabase/rollback/0209_couloirs.inverse.sql` (hors du runner), avec la webapp de la révision d'avant. **Risque connu** : aucun couloir n'existe à la livraison ; le déplacement d'un track garde son comportement tant qu'il n'en porte pas.
 
-### 2.90 `CRM-130` T5, décisions 861, 1032 et 1045 — les six outils `crm_lane_*` du connecteur : l'image `mcp` seule (À LIVRER ; aucune migration)
+### 2.90 `CRM-130` T2 et T5, décisions 861, 1032, 1045 et 1046 — le board à couloirs (la webapp) et les six outils `crm_lane_*` (l'image `mcp`), ENSEMBLE (À LIVRER ; aucune migration)
 
-`docs/SPEC-mcp.md` §9.2 « Les couloirs du board » ; `docs/SPEC-couloirs.md` §9. **Aucune migration, aucune variable, aucun secret** : les outils s'appuient sur les treize fonctions de la `0209` (§2.89), déjà en production, et sur la famille `structure`, déjà dans la liste fermée. Une seule chose part : **l'image `mcp`**. **Après la `0209`** (§2.89) — sans elle, les outils répondraient « fonction introuvable ». Elle peut partir seule, avant l'écran de T2 : un couloir créé par un assistant n'a alors pas de bande à l'écran jusqu'à la webapp de T2, sans dommage (la base le garde et le rend à `crm_lane_list`).
+`docs/SPEC-couloirs.md` §6 et §6.4 (le board), §9 (le connecteur) ; `docs/SPEC-mcp.md` §9.2 « Les couloirs du board » ; `docs/DESIGN_SYSTEM.md` §5.118. **Aucune migration, aucune variable, aucun secret** : le board et les outils s'appuient sur les treize fonctions de la `0209` (§2.89), déjà en production, et sur la famille `structure`, déjà dans la liste fermée. Deux choses partent, **dans la même fenêtre** (décision de la session de livraison, 2026-11-29 : des outils qui créent des couloirs que le board ne montre pas encore seraient déroutants) : **la webapp** (T2) et **l'image `mcp`** (T5). **Après la `0209`** (§2.89) — sans elle, le board lirait des fonctions absentes et les outils répondraient « fonction introuvable ».
 
 | # | Geste | Qui | Comment |
 |---|---|---|---|
 | 1 | Redéployer l'image `mcp` | session de livraison | comme toute livraison du connecteur (§4) ; les assistants relisent la liste des outils à leur prochaine connexion (six outils de plus pour qui a des cases de la famille `structure`) |
-| 2 | Constater (technique) | session de livraison | `GET /sante` du connecteur rend 200 ; `tools/list` d'un compte dont la matrice ouvre `structure` montre `crm_lane_list`, `crm_lane_rule_preview`, `crm_lane_create`, `crm_lane_import`, `crm_lane_update`, `crm_lane_delete` ; avec la case fermée, aucun des six |
-| 3 | Constater (usage) | le responsable | depuis son assistant, avec « Structure » ouverte (ajouter, modifier, supprimer) : demander « les affaires froides depuis plus de six mois dans <un channel> » — l'assistant chiffre la règle (`crm_lane_rule_preview`), crée le couloir, que le board montre une fois la webapp de T2 livrée ; puis supprimer le couloir de test |
+| 2 | Livrer la webapp | session de livraison | comme toute livraison de la webapp (§4) ; un channel **sans couloir** se rend exactement comme avant |
+| 3 | Constater (technique) | session de livraison | `GET /sante` du connecteur rend 200 ; `tools/list` d'un compte dont la matrice ouvre `structure` montre `crm_lane_list`, `crm_lane_rule_preview`, `crm_lane_create`, `crm_lane_import`, `crm_lane_update`, `crm_lane_delete` ; avec la case fermée, aucun des six ; le board d'un channel de production s'ouvre comme avant (aucun couloir n'existe) |
+| 4 | Constater (usage) | le responsable | depuis son assistant, avec « Structure » ouverte (ajouter, modifier, supprimer) : demander « les affaires froides depuis plus de six mois dans <un channel> » — l'assistant chiffre la règle (`crm_lane_rule_preview`), crée le couloir, que **le board montre aussitôt comme une bande** ; replier la bande à l'écran ; puis supprimer le couloir de test |
 
-**Retour arrière** : redéployer l'image `mcp` de la révision d'avant ; les couloirs créés restent en base et se lisent à l'écran, rien à défaire.
-**Risque connu** : `crm_lane_delete` **détruit** un couloir (aucune corbeille) : un couloir manuel perd sa sélection, les affaires ne bougent pas ; l'outil porte `destructiveHint`, son texte le dit, et l'assistant demande confirmation.
+**Retour arrière** : redéployer la webapp et l'image `mcp` de la révision d'avant ; les couloirs créés restent en base, rien à défaire, et le board d'avant les ignore.
+**Risques connus** : `crm_lane_delete` **détruit** un couloir (aucune corbeille) : un couloir manuel perd sa sélection, les affaires ne bougent pas ; l'outil porte `destructiveHint`, son texte le dit, et l'assistant demande confirmation. Les gestes de l'écran pour créer, modifier ou importer un couloir sont la tranche T3, non livrée : jusque-là, **seul le connecteur crée un couloir**, et l'écran les montre et les replie.
 
 ## 3. Migrations en attente
 

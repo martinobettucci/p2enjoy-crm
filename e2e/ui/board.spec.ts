@@ -8,6 +8,8 @@
 // @verifies CRM-092 (docs/BACKLOG.md) tranche T9 — docs/SPEC-session-sso.md §8.7 : ces scénarios se
 //           connectent, aucune page n'étant rendue sans session (docs/JOURNAL.md décision 601)
 // @verifies CRM-122 (docs/BACKLOG.md) — tranche T2 : la vidéo est déposée sous la règle des captures (docs/SPEC-captures.md §2)
+// @verifies CRM-130 (docs/BACKLOG.md) — tranche T2 : les deux lectures des couloirs sont servies vides avec le reste du board substitué
+//           (docs/SPEC-couloirs.md §6.4)
 // @verifies CRM-111 (docs/BACKLOG.md) — tranche T2.3.3 : le board désigne le rattachement de l'affaire dans `move_card`
 //           (docs/SPEC-rattachements.md §5)
 //
@@ -60,6 +62,8 @@ const ROUTE_TRACKS = '**/rest/v1/tracks*'
 const ROUTE_CHANNELS = '**/rest/v1/channels*'
 const ROUTE_WORKSPACES = '**/rest/v1/workspaces*'
 const ROUTE_MOVE = '**/rest/v1/rpc/move_card'
+const ROUTE_COULOIRS = '**/rest/v1/rpc/board_lanes'
+const ROUTE_AFFECTATION_COULOIRS = '**/rest/v1/rpc/board_lane_assignment'
 
 /** Identifiants du seed, employés tels quels : l'adresse doit être une adresse réelle du produit. */
 const TRACK = { id: '5eed0000-0000-4000-8000-000000000021', slug: 'conseil-ia', nom: 'Conseil IA' }
@@ -263,6 +267,10 @@ async function servirBoard(page: Page): Promise<void> {
 	await page.route(ROUTE_CHANNELS, servir(CHANNELS_SERVIS))
 	await page.route(ROUTE_TRACKS, servir(TRACK_SERVI))
 	await page.route(ROUTE_WORKSPACES, servir(WORKSPACES_SERVIS))
+	// `CRM-130` T2 (docs/SPEC-couloirs.md §6.4) : le board lit AUSSI les couloirs de son channel ; ce channel substitué n'en porte aucun, et
+	// la lectrice ne lit pas le vrai channel — sans ces deux réponses, la vraie base répondrait « introuvable » à un channel qui n'existe que dans la substitution.
+	await page.route(ROUTE_COULOIRS, servir([]))
+	await page.route(ROUTE_AFFECTATION_COULOIRS, servir([]))
 }
 
 /** Substitue la réponse de la garde. Le corps est un **objet**, non un tableau (§5.2). */
