@@ -66,13 +66,16 @@ const CADRAGE_DATA = '5eed0000-0000-4000-8000-0000000000ca'
 // s'ajoutent, actifs : la billetterie en négociation dans « Grands comptes » (48 000) et en relance dans « Refonte de site »
 // (36 000), l'infogérance en relance dans « Maintenance » (9 600) et en prospection, endormie et sans montant, dans
 // « Grands comptes ». Son rattachement archivé n'est pas compté.
+// RÉVISÉ PAR `CRM-130` T4 (décision 51 ; `docs/SPEC-seed.md` §59) : les dix affaires du channel « Couloirs », nées par `creer_affaire`
+// donc SANS MONTANT, s'ajoutent : trois en prospection, trois en relance, trois en négociation et une en réalisation (EUR) — quatre
+// lignes de plus, aucun montant ni pondéré changé, le prévisionnel intact.
 const ENTONNOIR_REPLIE = [
-	{ cle: 'prospection', devise: 'EUR', affaires: 13, sansMontant: 3, montant: 294200, pondere: 29420 },
+	{ cle: 'prospection', devise: 'EUR', affaires: 16, sansMontant: 6, montant: 294200, pondere: 29420 },
 	{ cle: 'relance', devise: 'CHF', affaires: 1, sansMontant: 0, montant: 47000, pondere: 9400 },
-	{ cle: 'relance', devise: 'EUR', affaires: 11, sansMontant: 1, montant: 329950, pondere: 65990 },
-	{ cle: 'negociation', devise: 'EUR', affaires: 11, sansMontant: 1, montant: 414850, pondere: 261952.5 },
+	{ cle: 'relance', devise: 'EUR', affaires: 14, sansMontant: 4, montant: 329950, pondere: 65990 },
+	{ cle: 'negociation', devise: 'EUR', affaires: 14, sansMontant: 4, montant: 414850, pondere: 261952.5 },
 	{ cle: 'signature', devise: 'CHF', affaires: 1, sansMontant: 0, montant: 28000, pondere: 25200 },
-	{ cle: 'realisation', devise: 'EUR', affaires: 1, sansMontant: 0, montant: 64000, pondere: 64000 },
+	{ cle: 'realisation', devise: 'EUR', affaires: 2, sansMontant: 1, montant: 64000, pondere: 64000 },
 	{ cle: 'livre', devise: 'EUR', affaires: 7, sansMontant: 0, montant: 311000, pondere: 311000 },
 	{ cle: 'perdu', devise: 'EUR', affaires: 1, sansMontant: 0, montant: 31000, pondere: 0 },
 ] as const
@@ -176,21 +179,22 @@ test.describe("l'entonnoir de conversion, par la vraie route (docs/SPEC-analytiq
 
 	// RÉVISÉ PAR `CRM-111` T8 : 21 lignes et 46 rattachements (`docs/SPEC-seed.md` §36) — deux lignes nouvelles, la
 	// négociation et la prospection de « Grands comptes » étant déjà là pour l'une, la relance de « Refonte » nouvelle.
-	test('b — l’administratrice obtient `200`, vingt et une lignes et quarante-six affaires', async ({
+	test('b — l’administratrice obtient `200`, vingt-cinq lignes et cinquante-six affaires', async ({
 		request,
 	}) => {
 		const reponse = await request.post(RPC, { headers: enTetesAuthentifies(jetonAdmin), data: {} })
 		expect(reponse.status()).toBe(200)
 		const lignes = (await reponse.json()) as LigneEntonnoir[]
-		expect(lignes).toHaveLength(21)
-		expect(total(lignes)).toBe(46)
+		// RÉVISÉ PAR `CRM-130` T4 (décision 51) : + 4 lignes et 10 rattachements, ceux du channel « Couloirs » (`docs/SPEC-seed.md` §59).
+		expect(lignes).toHaveLength(25)
+		expect(total(lignes)).toBe(56)
 		// Les quatorze colonnes, ni plus ni moins, et sur CHAQUE ligne.
 		for (const ligne of lignes) {
 			expect(Object.keys(ligne).sort()).toEqual([...COLONNES].sort())
 		}
 	})
 
-	test('c — repliées par nœud et par devise, les vingt et une lignes rendent les huit de M6', async ({
+	test('c — repliées par nœud et par devise, les vingt-cinq lignes rendent les huit de M6', async ({
 		request,
 	}) => {
 		const reponse = await request.post(RPC, { headers: enTetesAuthentifies(jetonAdmin), data: {} })
@@ -236,32 +240,33 @@ test.describe("l'entonnoir de conversion, par la vraie route (docs/SPEC-analytiq
 		expect(second.map(clef)).toEqual(premier.map(clef))
 	})
 
-	test('e — le business developer obtient les mêmes quarante-six affaires', async ({ request }) => {
+	test('e — le business developer obtient les mêmes cinquante-six affaires', async ({ request }) => {
 		const reponse = await request.post(RPC, { headers: enTetesAuthentifies(jetonBizdev), data: {} })
 		expect(reponse.status()).toBe(200)
-		expect(total((await reponse.json()) as LigneEntonnoir[])).toBe(46)
+		expect(total((await reponse.json()) as LigneEntonnoir[])).toBe(56)
 	})
 
 	// RÉVISÉ PAR `CRM-111` T8 : la lectrice lit les deux rattachements en relance du §36 (« Refonte de site »,
 	// « Maintenance »), jamais ceux de « Grands comptes » — une ligne de plus, deux affaires de plus.
-	test('f — la lectrice obtient DIX-SEPT lignes et QUARANTE affaires, et son prévisionnel diffère', async ({
+	test('f — la lectrice obtient VINGT ET UNE lignes et CINQUANTE affaires, et son prévisionnel diffère', async ({
 		request,
 	}) => {
 		const reponse = await request.post(RPC, { headers: enTetesAuthentifies(jetonViewer), data: {} })
 		const lignes = (await reponse.json()) as LigneEntonnoir[]
-		expect(lignes).toHaveLength(17)
-		expect(total(lignes)).toBe(40)
+		// RÉVISÉ PAR `CRM-130` T4 (décision 51) : elle lit « Couloirs » (track `studio-web`, aucun droit fin) : + 4 lignes, + 10 affaires.
+		expect(lignes).toHaveLength(21)
+		expect(total(lignes)).toBe(50)
 		// AUCUNE ligne du channel qui lui est fermé.
 		expect(lignes.filter((l) => l.channel_id === CH_GRANDS_COMPTES)).toHaveLength(0)
 		// Trois lignes repliées diffèrent, et quatre sont IDENTIQUES : c'est la forme exacte de la
 		// divergence, et l'asserter en bloc empêcherait de voir qu'une seule d'entre elles a bougé.
 		const replie = new Map(replier(lignes).map((l) => [`${l.cle}/${l.devise}`, l]))
-		expect(replie.get('prospection/EUR')?.affaires).toBe(11)
-		expect(replie.get('relance/EUR')?.affaires).toBe(9)
+		expect(replie.get('prospection/EUR')?.affaires).toBe(14)
+		expect(replie.get('relance/EUR')?.affaires).toBe(12)
 		expect(replie.get('livre/EUR')?.affaires).toBe(6)
-		expect(replie.get('negociation/EUR')?.affaires).toBe(10)
+		expect(replie.get('negociation/EUR')?.affaires).toBe(13)
 		expect(replie.get('signature/CHF')?.affaires).toBe(1)
-		expect(replie.get('realisation/EUR')?.affaires).toBe(1)
+		expect(replie.get('realisation/EUR')?.affaires).toBe(2)
 		expect(replie.get('perdu/EUR')?.affaires).toBe(1)
 		// LE PRÉVISIONNEL N'EST PAS LE MÊME, ET C'EST CORRECT. Un total est une divulgation : celui
 		// qui inclurait les affaires de `grands-comptes` les révélerait par soustraction.
@@ -283,7 +288,7 @@ test.describe("l'entonnoir de conversion, par la vraie route (docs/SPEC-analytiq
 		const reponse = await request.post(RPC, { headers: enTetesService(), data: {} })
 		expect(reponse.status()).toBe(200)
 		const lignes = (await reponse.json()) as LigneEntonnoir[]
-		expect(total(lignes)).toBe(46)
+		expect(total(lignes)).toBe(56)
 		expect(lignes.filter((l) => l.channel_id === CH_GRANDS_COMPTES).length).toBeGreaterThan(0)
 	})
 
@@ -307,8 +312,9 @@ test.describe("l'entonnoir de conversion, par la vraie route (docs/SPEC-analytiq
 		const replie = replier(lignes).find((l) => l.cle === 'prospection' && l.devise === 'EUR')
 		// RÉVISÉ PAR `CRM-068` T3a : « Formation IA — Cerfrance » (§28) y ajoute la sienne, sans montant elle aussi.
 		// RÉVISÉ PAR `CRM-111` T8 : le rattachement endormi de l'infogérance (§36), sans montant lui aussi.
-		expect(replie?.affaires).toBe(13)
-		expect(replie?.sansMontant).toBe(3)
+		// RÉVISÉ PAR `CRM-130` T4 : les trois affaires de prospection du channel « Couloirs » (§59), sans montant elles aussi.
+		expect(replie?.affaires).toBe(16)
+		expect(replie?.sansMontant).toBe(6)
 		expect(replie?.montant).toBeCloseTo(294200, 2)
 	})
 
@@ -323,10 +329,10 @@ test.describe("l'entonnoir de conversion, par la vraie route (docs/SPEC-analytiq
 				.filter((l) => l.channel_id === CH_GRANDS_COMPTES)
 				.reduce((somme, l) => somme + l.affaires, 0),
 		).toBe(6)
-		// Et le total du workspace vaut 46, jamais 49 : ni la supprimée, ni l'archivée, ni le rattachement archivé de
+		// Et le total du workspace vaut 56 (46 avant le channel « Couloirs », `CRM-130` T4), jamais 59 : ni la supprimée, ni l'archivée, ni le rattachement archivé de
 		// l'infogérance dans « Refonte de site ».
 		const parService = await request.post(RPC, { headers: enTetesService(), data: {} })
-		expect(total((await parService.json()) as LigneEntonnoir[])).toBe(46)
+		expect(total((await parService.json()) as LigneEntonnoir[])).toBe(56)
 	})
 
 	test('k — l’affaire EN SOMMEIL compte, et `cards_figees` ne la rend pas', async ({ request }) => {

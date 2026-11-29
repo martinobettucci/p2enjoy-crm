@@ -302,15 +302,16 @@ select is(
 	  where ch.workspace_id = '5eed0000-0000-4000-8000-000000000001' and app.can_read_channel_pour(ch.id, pg_temp.p_admin())),
 	-- RÉVISÉE PAR `CRM-068` T3a (décision 51) : le channel « Checklists » du track `studio-web` (`docs/SPEC-seed.md` §28)
 	-- porte le jeu à neuf channels, que la lectrice lit comme le reste de `studio-web`.
-	9::bigint,
-	'CRM-064 §5.4 — l''administratrice lit les NEUF channels : `resolve_access` rend « write » '
+	-- RÉVISÉE PAR `CRM-130` T4 (décision 51) : le channel « Couloirs » (`docs/SPEC-seed.md` §59) porte le jeu à dix.
+	10::bigint,
+	'CRM-064 §5.4 — l''administratrice lit les DIX channels : `resolve_access` rend « write » '
 	'pour un `admin` avant même de regarder les droits fins, et la délégation le préserve');
 
 select is(
 	(select count(*) from public.channels ch
 	  where app.can_read_channel_pour(ch.id, pg_temp.p_viewer())),
-	7::bigint,
-	'CRM-064 §5.4 — la lectrice lit SEPT channels sur neuf : `appels-offres` et `grands-comptes` '
+	8::bigint,
+	'CRM-064 §5.4 — la lectrice lit HUIT channels sur dix : `appels-offres` et `grands-comptes` '
 	'lui sont fermés par le droit fin « none » posé sur leur track (mesure M5)');
 
 select ok(

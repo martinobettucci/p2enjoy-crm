@@ -164,12 +164,12 @@ select pg_temp.endosser(pg_temp.camille());
 -- RÉVISÉE PAR `CRM-068` T3a (décision 51) : le channel « Checklists » du seed (`docs/SPEC-seed.md` §28, décision 755)
 -- porte trois affaires de plus. Le compte suit le contrat du seed ; l'objet de l'assertion ne bouge pas.
 -- RÉVISÉE PAR `CRM-111` T8 (décision 51) : les quatre rattachements actifs du §36 de `docs/SPEC-seed.md` — 46 pour
--- l'administratrice et le business developer, 40 pour la lectrice, qui ne lit pas ceux de « Grands comptes ».
+-- l'administratrice et le business developer, 40 pour la lectrice, qui ne lit pas ceux de « Grands comptes ». RÉVISÉE PAR `CRM-130` T4 (décision 51) : +10, les affaires du channel « Couloirs » (`docs/SPEC-seed.md` §59), que tous lisent — 56 et 50.
 select is(
 	-- Révisé le 2026-11-21 (`CRM-161` T2.b, décision 51) : l'ESPACE DU SEED — « Studio Lumen » (§55) a son affaire.
 	(select sum(e.affaires)::integer from public.entonnoir_conversion() e where e.workspace_id = '5eed0000-0000-4000-8000-000000000001'),
-	46,
-	'CRM-066 : Camille, administratrice, totalise 46 affaires actives — un droit fin `none` sur '
+	56,
+	'CRM-066 : Camille, administratrice, totalise 56 affaires actives — un droit fin `none` sur '
 	'`conseil-ia` ne restreint JAMAIS un administrateur de workspace');
 
 select pg_temp.redevenir_proprietaire();
@@ -178,8 +178,8 @@ select pg_temp.endosser(pg_temp.driss());
 select is(
 	-- Révisé le 2026-11-21 (`CRM-161` T2.b, décision 51) : l'ESPACE DU SEED — « Studio Lumen » (§55) a son affaire.
 	(select sum(e.affaires)::integer from public.entonnoir_conversion() e where e.workspace_id = '5eed0000-0000-4000-8000-000000000001'),
-	46,
-	'CRM-066 : Driss, business developer, totalise lui aussi 46 affaires');
+	56,
+	'CRM-066 : Driss, business developer, totalise lui aussi 56 affaires');
 
 select pg_temp.redevenir_proprietaire();
 select pg_temp.endosser(pg_temp.farida());
@@ -187,9 +187,9 @@ select pg_temp.endosser(pg_temp.farida());
 select is(
 	-- Révisé le 2026-11-21 (`CRM-161` T2.b, décision 51) : l'ESPACE DU SEED — « Studio Lumen » (§55) a son affaire.
 	(select sum(e.affaires)::integer from public.entonnoir_conversion() e where e.workspace_id = '5eed0000-0000-4000-8000-000000000001'),
-	40,
-	'CRM-066 : Farida, lectrice, totalise 40 affaires — SIX de moins. C''EST LA PREUVE que '
-	'l''agrégat s''exécute sous l''identité de l''appelant : en `definer` elle en verrait 46');
+	50,
+	'CRM-066 : Farida, lectrice, totalise 50 affaires — SIX de moins. C''EST LA PREUVE que '
+	'l''agrégat s''exécute sous l''identité de l''appelant : en `definer` elle en verrait 56');
 
 select is(
 	(select count(*)::integer from public.entonnoir_conversion() e

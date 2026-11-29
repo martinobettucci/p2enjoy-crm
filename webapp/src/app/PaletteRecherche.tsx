@@ -434,6 +434,12 @@ export function PaletteRecherche({
 					role="region"
 					aria-label={t('search.panel.aria')}
 					data-testid="panneau-recherche"
+					// LE PANNEAU N'EST PAS UN ARRÊT DE TABULATION (INC-260, révisé par `CRM-130` T4) : un conteneur qui défile et ne contient
+					// aucun élément focalisable devient, dans Chromium, un arrêt de tabulation à lui seul. Dès que les résultats dépassent
+					// `70vh` (six lignes au palier 1440 × 900), `Tab` depuis le champ le prenait pour cible, le focus restait DANS le panneau, et la
+					// sortie de focus ne le refermait plus. `tabIndex={-1}` le retire de la tabulation ; les flèches déplacent le résultat actif
+					// (`aria-activedescendant`) et font défiler la ligne dans la vue, jamais le focus.
+					tabIndex={-1}
 					// LE PANNEAU NE PREND PAS LE FOCUS À LA SOURIS (INC-260) : une ligne de résultat n'est pas
 					// focalisable, et un clic dessus retirerait le focus du champ — la sortie de focus fermerait
 					// alors le panneau avant que le clic n'arrive. Le focus ne quitte jamais le champ (§14.3).

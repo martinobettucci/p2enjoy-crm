@@ -162,20 +162,21 @@ test.describe('Ce que la liste rend, et pour qui (§13.4, M19)', () => {
 	 * Un seul terme exerce les familles côté lecture et la RLS côté refus. La contre-épreuve est
 	 * le COMPTE des deux côtés : sans elle, un écran qui n'afficherait rien passerait le refus.
 	 */
-	test('l’administratrice voit CINQ résultats là où la lectrice en voit TROIS', async ({
+	// RÉVISÉ PAR `CRM-130` T4 (décision 51) : l'affaire « Couloirs — Sogexia, partenariat » (`docs/SPEC-seed.md` §59) se lit des deux côtés : SIX et QUATRE.
+	test('l’administratrice voit SIX résultats là où la lectrice en voit QUATRE', async ({
 		page,
 	}) => {
 		await connecter(page, ADMIN)
 		await chercherAuClavier(page, TERME_ASYMETRIQUE)
-		await expect(page.getByTestId('resultat-recherche')).toHaveCount(5)
+		await expect(page.getByTestId('resultat-recherche')).toHaveCount(6)
 		await expect(page.getByText('Migration ERP Sogexia')).toBeVisible()
 		await expect(page.getByText('Invitation — journée partenaires Sogexia')).toBeVisible()
 	})
 
-	test('la lectrice en voit TROIS, et l’écran NE NOMME JAMAIS les deux autres', async ({ page }) => {
+	test('la lectrice en voit QUATRE, et l’écran NE NOMME JAMAIS les deux autres', async ({ page }) => {
 		await connecter(page, VIEWER)
 		await chercherAuClavier(page, TERME_ASYMETRIQUE)
-		await expect(page.getByTestId('resultat-recherche')).toHaveCount(3)
+		await expect(page.getByTestId('resultat-recherche')).toHaveCount(4)
 		// L'écran ne dit pas « une affaire vous est masquée » : c'est la règle de discrétion que le
 		// §5.33 et le §5.37 tiennent déjà, et la divulguer par la bande serait pire que la montrer.
 		await expect(page.getByText('Migration ERP Sogexia')).toHaveCount(0)
@@ -226,7 +227,7 @@ test.describe('La navigation clavier (§14.3)', () => {
 	test('les flèches déplacent le résultat actif SANS jamais sortir du champ', async ({ page }) => {
 		await connecter(page, ADMIN)
 		await chercherAuClavier(page, TERME_ASYMETRIQUE)
-		await expect(page.getByTestId('resultat-recherche')).toHaveCount(5)
+		await expect(page.getByTestId('resultat-recherche')).toHaveCount(6)
 
 		const champ = page.getByTestId('champ-recherche')
 		const lignes = page.getByTestId('resultat-recherche')
@@ -248,9 +249,9 @@ test.describe('La navigation clavier (§14.3)', () => {
 		await connecter(page, ADMIN)
 		await chercherAuClavier(page, TERME_ASYMETRIQUE)
 		const lignes = page.getByTestId('resultat-recherche')
-		await expect(lignes).toHaveCount(5)
+		await expect(lignes).toHaveCount(6)
 		await page.keyboard.press('ArrowUp')
-		await expect(lignes.nth(4)).toHaveAttribute('aria-selected', 'true')
+		await expect(lignes.nth(5)).toHaveAttribute('aria-selected', 'true')
 	})
 
 	// LE CHAMP EST UNE `combobox`, ET SA LIGNE ACTIVE EST DÉSIGNÉE PAR `aria-activedescendant` —
@@ -264,7 +265,7 @@ test.describe('La navigation clavier (§14.3)', () => {
 		// trouvé en l'exécutant : sans cette attente, `ArrowDown` arrive sur une liste vide, le
 		// gestionnaire sort sans rien faire — comme le §14.3 le demande —, et l'attribut est
 		// légitimement absent. La preuve mesurait alors son propre empressement.
-		await expect(page.getByTestId('resultat-recherche')).toHaveCount(5)
+		await expect(page.getByTestId('resultat-recherche')).toHaveCount(6)
 		await page.keyboard.press('ArrowDown')
 		const designe = await champ.getAttribute('aria-activedescendant')
 		expect(designe).toBeTruthy()
@@ -289,7 +290,7 @@ test.describe('La navigation clavier (§14.3)', () => {
 		await connecter(page, ADMIN)
 		const champ = page.getByTestId('champ-recherche')
 		await chercherAuClavier(page, TERME_ASYMETRIQUE)
-		await expect(page.getByTestId('resultat-recherche')).toHaveCount(5)
+		await expect(page.getByTestId('resultat-recherche')).toHaveCount(6)
 
 		await page.keyboard.press('Tab')
 		await expect(page.getByTestId('panneau-recherche')).toHaveCount(0)
@@ -313,7 +314,7 @@ test.describe('La navigation clavier (§14.3)', () => {
 		await connecter(page, ADMIN)
 		await chercherAuClavier(page, TERME_ASYMETRIQUE)
 		const lignes = page.getByTestId('resultat-recherche')
-		await expect(lignes).toHaveCount(5)
+		await expect(lignes).toHaveCount(6)
 		const cadre = await lignes.nth(1).boundingBox()
 		if (cadre === null) throw new Error('la deuxième ligne n’est pas rendue')
 		await page.mouse.move(cadre.x + cadre.width / 2, cadre.y + cadre.height / 2)

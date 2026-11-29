@@ -7185,3 +7185,215 @@ attendu "$(api_jeton "$JETON_FUSEAU" POST /rest/v1/rpc/workspace_set_timezone \
 	|| die "l'espace principal doit garder son fuseau par défaut, Europe/Paris (§57)."
 info "Fuseaux : « Studio Lumen » à America/Montreal, l'espace principal à Europe/Paris — docs/SPEC-seed.md §57"
 
+
+# --- §59. Les couloirs du board — CRM-130 T4, docs/SPEC-seed.md §59 ------------------------------------------------------
+# @spec CRM-130 (docs/BACKLOG.md) — tranche T4 : le jeu démontre chaque nature de couloir et chaque état — un manuel, deux par règle,
+#       l'un de portée track et importé, un replié et vide, des affaires hors couloir (docs/SPEC-seed.md §59 ; docs/SPEC-couloirs.md §10)
+# @spec docs/SPEC-couloirs.md §5.2 et §5.4 (les fonctions et leurs droits), §8 (qui écrit)
+#
+# LE VRAI CHEMIN (§59.2) : le channel et les couloirs de règle s'écrivent sous le jeton de l'administratrice, par les FONCTIONS de la base
+# (`lane_create`, `lane_import`), comme l'application les emploie ; les affaires naissent par `creer_affaire` et avancent par `move_card`
+# sous le jeton de Driss, qui pose aussi les affectations du couloir manuel (`lane_place`) et l'état replié (`lane_set_collapsed`).
+# RIEN n'est inséré dans `lanes`, `channel_lanes` ni `lane_members` à la main. Les étiquettes sont celles du §30.
+CL_CHANNEL='5eed0000-0000-4000-8000-0000000c7041'
+CL_TRACK_STUDIO='5eed0000-0000-4000-8000-000000000022'
+CL_ESPACE='5eed0000-0000-4000-8000-000000000001'
+CL_SIGNATURE='5eed0000-0000-4000-8000-000000000064'
+CL_REALISATION='5eed0000-0000-4000-8000-000000000065'
+
+echo
+say "59. Couloirs du board"
+
+# Des jetons FRAIS : le jeton interne vit 300 s, et ceux des sections précédentes ont pu expirer.
+JETON_ADMIN_CL=$(sso_jeton_interne "$API" "$ANON_KEY" 'admin@p2enjoy.test' || true)
+JETON_BIZDEV_CL=$(sso_jeton_interne "$API" "$ANON_KEY" 'bizdev@p2enjoy.test' || true)
+[ -n "$JETON_ADMIN_CL" ] && [ -n "$JETON_BIZDEV_CL" ] || die "connexion d'un compte du jeu impossible : les couloirs s'écrivent sous le jeton
+        de l'administratrice et de Driss (docs/SPEC-seed.md §59.2)."
+
+# 1. Le channel « Couloirs », sous le jeton de l'administratrice, sur le workflow par défaut (convergence par présence, §59.3).
+code=$(api GET "/rest/v1/channels?select=id&id=eq.$CL_CHANNEL")
+attendu "$code" "lecture du channel « Couloirs »" 200
+if [ "$(jq -r 'length' "$CORPS")" = "0" ]; then
+	code=$(api_jeton "$JETON_ADMIN_CL" POST /rest/v1/channels -d "$(jq -nc --arg id "$CL_CHANNEL" --arg ws "$CL_ESPACE" --arg t "$CL_TRACK_STUDIO" \
+		--arg wf "$WF_ID" '{id: $id, workspace_id: $ws, track_id: $t, name: "Couloirs", slug: "couloirs", workflow_id: $wf}')")
+	attendu "$code" "channel « Couloirs »" 201
+fi
+
+# 2. Les dix affaires, sous le jeton de Driss : création, déplacements, étiquettes.
+# Rend dans CL_RATTACHEMENT et CL_CARTE le rattachement et l'affaire au titre donné, créée si absente du channel ; CL_NOUVELLE vaut oui à la création.
+cl_affaire() { # $1 = titre
+	code=$(api GET "/rest/v1/card_placements?select=id,card_id,affaire:cards!inner(title)&channel_id=eq.$CL_CHANNEL&affaire.title=eq.$(jq -rn --arg t "$1" '$t|@uri')")
+	attendu "$code" "lecture de l'affaire « $1 »" 200
+	CL_RATTACHEMENT=$(jq -r '.[0].id // empty' "$CORPS")
+	CL_CARTE=$(jq -r '.[0].card_id // empty' "$CORPS")
+	CL_NOUVELLE=non
+	[ -n "$CL_RATTACHEMENT" ] && return 0
+	code=$(api_jeton "$JETON_BIZDEV_CL" POST /rest/v1/rpc/creer_affaire -d "$(jq -nc --arg c "$CL_CHANNEL" --arg t "$1" '{p_channel: $c, p_titre: $t}')")
+	attendu "$code" "création de l'affaire « $1 »" 200
+	CL_CARTE=$(jq -r '.' "$CORPS")
+	code=$(api GET "/rest/v1/card_placements?select=id&card_id=eq.$CL_CARTE")
+	attendu "$code" "rattachement de l'affaire « $1 »" 200
+	CL_RATTACHEMENT=$(jq -r '.[0].id' "$CORPS")
+	CL_NOUVELLE=oui
+}
+# La chaîne des étapes que traversent les affaires du jeu, dans l'ordre du workflow par défaut : une affaire y avance jusqu'à son étape cible.
+CL_CHAINE=("$ETAPE_PROSPECT_GLOBAL" "$ETAPE_RELANCE" "$ETAPE_NEGOCIATION" "$CL_SIGNATURE" "$CL_REALISATION")
+cl_rang() { # $1 = étape → son rang dans la chaîne (ou -1)
+	local rang
+	for rang in "${!CL_CHAINE[@]}"; do
+		[ "${CL_CHAINE[$rang]}" = "$1" ] && { echo "$rang"; return 0; }
+	done
+	echo -1
+}
+# CONVERGENT PAR L'ÉTAPE COURANTE : une première passe interrompue (une exigence manquante) laisse une affaire à mi-chemin, que la suivante achève —
+# jamais « à la création seulement », qui laisserait l'affaire où elle s'est arrêtée.
+cl_avancer() { # $1 = titre, $2 = étape cible
+	local titre=$1 cible=$2 courant rang depart arrivee
+	code=$(api GET "/rest/v1/card_placements?select=current_step_id&id=eq.$CL_RATTACHEMENT")
+	attendu "$code" "lecture de l'étape de « $titre »" 200
+	courant=$(jq -r '.[0].current_step_id' "$CORPS")
+	depart=$(cl_rang "$courant")
+	arrivee=$(cl_rang "$cible")
+	[ "$depart" -ge 0 ] && [ "$arrivee" -ge 0 ] || die "« $titre » : l'étape courante ou cible n'est pas dans la chaîne du jeu (§59.1)."
+	for (( rang = depart + 1; rang <= arrivee; rang++ )); do
+		code=$(api_jeton "$JETON_BIZDEV_CL" POST /rest/v1/rpc/move_card -d "$(jq -nc --arg p "$CL_RATTACHEMENT" --arg e "${CL_CHAINE[$rang]}" '{p_placement: $p, to_step_id: $e}')")
+		attendu "$code" "déplacement de « $titre »" 200
+	done
+}
+cl_etiqueter() { # $1 = étiquette, $2 = libellé de l'étiquette (la carte courante)
+	code=$(api GET "/rest/v1/card_labels?select=card_id&card_id=eq.$CL_CARTE&label_id=eq.$1")
+	attendu "$code" "lecture de l'étiquette « $2 »" 200
+	[ "$(jq -r 'length' "$CORPS")" != "0" ] && return 0
+	code=$(api_jeton "$JETON_BIZDEV_CL" POST /rest/v1/card_labels -d "$(jq -nc --arg c "$CL_CARTE" --arg l "$1" '{card_id: $c, label_id: $l}')")
+	attendu "$code" "étiquette « $2 »" 201
+}
+
+# Une valeur de formulaire de l'affaire courante, sous le jeton de Driss, posée si elle manque (convergence par présence) : entrer en Négociation exige « budget », et
+# démarrer la réalisation exige « lien-proposition » (§1.4 du moteur) — le seed les renseigne au lieu de contourner la règle.
+cl_valeur() { # $1 = champ, $2 = valeur JSON, $3 = libellé
+	code=$(api GET "/rest/v1/card_field_values?select=field_id&card_id=eq.$CL_CARTE&field_id=eq.$1")
+	attendu "$code" "lecture de la valeur « $3 »" 200
+	[ "$(jq -r 'length' "$CORPS")" != "0" ] && return 0
+	code=$(api_jeton "$JETON_BIZDEV_CL" POST /rest/v1/card_field_values -H 'Prefer: return=minimal,resolution=merge-duplicates' \
+		-d "$(jq -nc --arg c "$CL_CARTE" --arg f "$1" --arg wf "$WF_ID" --arg ws "$CL_ESPACE" --argjson v "$2" \
+		'{card_id: $c, field_id: $f, workflow_id: $wf, workspace_id: $ws, value: $v, updated_by: "5eed0000-0000-4000-8000-000000000012"}')")
+	attendu "$code" "valeur « $3 » de l'affaire" 201 204
+}
+CL_CHAMP_BUDGET='5eed0000-0000-4000-8000-000000000081'
+CL_CHAMP_LIEN='5eed0000-0000-4000-8000-000000000086'
+CL_CHAMP_DATE_SIGNATURE='5eed0000-0000-4000-8000-000000000083'
+CL_CHAMP_DECIDEUR='5eed0000-0000-4000-8000-000000000085'
+# La valeur d'un champ de l'affaire (la partie commune, « siret »), sous le jeton de Driss, posée si elle manque.
+cl_valeur_commune() { # $1 = champ, $2 = valeur JSON, $3 = libellé
+	code=$(api GET "/rest/v1/card_common_field_values?select=field_id&card_id=eq.$CL_CARTE&field_id=eq.$1")
+	attendu "$code" "lecture de la valeur « $3 »" 200
+	[ "$(jq -r 'length' "$CORPS")" != "0" ] && return 0
+	code=$(api_jeton "$JETON_BIZDEV_CL" POST '/rest/v1/card_common_field_values?select=field_id' -H 'Prefer: return=minimal' \
+		-d "$(jq -nc --arg c "$CL_CARTE" --arg f "$1" --arg w "$CL_ESPACE" --argjson v "$2" '{card_id: $c, field_id: $f, workspace_id: $w, value: $v}')")
+	attendu "$code" "valeur « $3 » de l'affaire" 201 204
+}
+
+cl_affaire 'Couloirs — Cerfrance, cadrage'
+CL_CERFRANCE=$CL_RATTACHEMENT
+cl_affaire 'Couloirs — Lycée Vauban, atelier'
+cl_etiqueter "$ET_PRIORITAIRE" 'Prioritaire'
+CL_VAUBAN=$CL_RATTACHEMENT
+cl_affaire 'Couloirs — Atelier jeunesse'
+CL_JEUNESSE=$CL_RATTACHEMENT
+
+cl_affaire 'Couloirs — Mairie de Rennes, données'
+cl_avancer 'Couloirs — Mairie de Rennes, données' "$ETAPE_RELANCE"
+cl_affaire 'Couloirs — Nordis, assistant'
+cl_avancer 'Couloirs — Nordis, assistant' "$ETAPE_RELANCE"
+cl_etiqueter "$ET_PRIORITAIRE" 'Prioritaire'
+CL_NORDIS=$CL_RATTACHEMENT
+cl_affaire 'Couloirs — Dossier sans couloir'
+cl_avancer 'Couloirs — Dossier sans couloir' "$ETAPE_RELANCE"
+
+cl_affaire 'Couloirs — MGEN Loire, portail'
+cl_valeur "$CL_CHAMP_BUDGET" 64000 budget
+cl_avancer 'Couloirs — MGEN Loire, portail' "$ETAPE_NEGOCIATION"
+cl_etiqueter "$ET_PARTENAIRE" 'Partenaire'
+cl_affaire 'Couloirs — Ville de Lyon, intranet'
+cl_valeur "$CL_CHAMP_BUDGET" 120000 budget
+cl_avancer 'Couloirs — Ville de Lyon, intranet' "$ETAPE_NEGOCIATION"
+cl_affaire 'Couloirs — Sogexia, partenariat'
+cl_valeur "$CL_CHAMP_BUDGET" 95000 budget
+cl_avancer 'Couloirs — Sogexia, partenariat' "$ETAPE_NEGOCIATION"
+cl_etiqueter "$ET_PARTENAIRE" 'Partenaire'
+
+cl_affaire 'Couloirs — Orange Cyberdefense, audit'
+cl_valeur "$CL_CHAMP_BUDGET" 54000 budget
+cl_valeur "$CL_CHAMP_LIEN" '"https://p2enjoy.fr/propositions/orange-cyberdefense-audit"' lien-proposition
+cl_valeur "$CL_CHAMP_DATE_SIGNATURE" '"2026-12-15"' date-signature-prevue
+cl_valeur "$CL_CHAMP_DECIDEUR" true decideur-identifie
+cl_valeur_commune "$CHAMP_SIRET" '"55210055400013"' siret
+cl_avancer 'Couloirs — Orange Cyberdefense, audit' "$CL_REALISATION"
+
+# 3. Les quatre couloirs, dans cet ordre, par les fonctions de la base sous le jeton de l'administratrice.
+# Un couloir est retrouvé par son nom dans sa portée ; sinon il est créé. Rend son identifiant dans CL_ID.
+cl_couloir() { # $1 = nom, $2 = portée, $3 = cible, $4 = nature, $5 = règle JSON (vide pour un couloir manuel)
+	code=$(api GET "/rest/v1/lanes?select=id&workspace_id=eq.$CL_ESPACE&scope=eq.$2&name=eq.$(jq -rn --arg n "$1" '$n|@uri')")
+	attendu "$code" "lecture du couloir « $1 »" 200
+	CL_ID=$(jq -r '.[0].id // empty' "$CORPS")
+	[ -n "$CL_ID" ] && return 0
+	local charge
+	if [ -n "$5" ]; then
+		charge=$(jq -nc --arg s "$2" --arg t "$3" --arg k "$4" --arg n "$1" --argjson r "$5" '{p_scope: $s, p_target: $t, p_kind: $k, p_name: $n, p_rule: $r}')
+	else
+		charge=$(jq -nc --arg s "$2" --arg t "$3" --arg k "$4" --arg n "$1" '{p_scope: $s, p_target: $t, p_kind: $k, p_name: $n}')
+	fi
+	code=$(api_jeton "$JETON_ADMIN_CL" POST /rest/v1/rpc/lane_create -d "$charge")
+	attendu "$code" "couloir « $1 »" 200
+	CL_ID=$(jq -r '.' "$CORPS")
+}
+cl_couloir 'À traiter cette semaine' channel "$CL_CHANNEL" manual ''
+CL_L1=$CL_ID
+cl_couloir 'Négociations' channel "$CL_CHANNEL" rule "$(jq -nc --arg e "$ETAPE_NEGOCIATION" '{step_id: $e}')"
+CL_L2=$CL_ID
+cl_couloir 'Prioritaires' track "$CL_TRACK_STUDIO" rule "$(jq -nc --arg l "$ET_PRIORITAIRE" '{label_id: $l}')"
+CL_L3=$CL_ID
+# L'import d'un couloir de track : un lien, jamais une copie ; il s'ajoute sous les couloirs du channel (troisième rang).
+code=$(api GET "/rest/v1/channel_lanes?select=lane_id&channel_id=eq.$CL_CHANNEL&lane_id=eq.$CL_L3")
+attendu "$code" "lecture de l'import de « Prioritaires »" 200
+if [ "$(jq -r 'length' "$CORPS")" = "0" ]; then
+	code=$(api_jeton "$JETON_ADMIN_CL" POST /rest/v1/rpc/lane_import -d "$(jq -nc --arg c "$CL_CHANNEL" --arg l "$CL_L3" '{p_channel: $c, p_lane: $l}')")
+	attendu "$code" "import de « Prioritaires » dans « Couloirs »" 200 204
+fi
+cl_couloir 'Silencieuses depuis 30 jours' channel "$CL_CHANNEL" rule '{"inactive_for_days": 30}'
+CL_L4=$CL_ID
+
+# 4. Les affectations du couloir manuel et l'état replié, sous le jeton de Driss, qui écrit les affaires du channel (§8).
+for rattachement in "$CL_JEUNESSE" "$CL_NORDIS"; do
+	code=$(api GET "/rest/v1/lane_members?select=lane_id&lane_id=eq.$CL_L1&placement_id=eq.$rattachement")
+	attendu "$code" "lecture d'une affectation de « À traiter cette semaine »" 200
+	[ "$(jq -r 'length' "$CORPS")" != "0" ] && continue
+	code=$(api_jeton "$JETON_BIZDEV_CL" POST /rest/v1/rpc/lane_place -d "$(jq -nc --arg l "$CL_L1" --arg p "$rattachement" '{p_lane: $l, p_placements: [$p]}')")
+	attendu "$code" "affectation à « À traiter cette semaine »" 200
+done
+code=$(api GET "/rest/v1/channel_lanes?select=collapsed&channel_id=eq.$CL_CHANNEL&lane_id=eq.$CL_L4")
+attendu "$code" "lecture de l'état replié de « Silencieuses depuis 30 jours »" 200
+if [ "$(jq -r '.[0].collapsed' "$CORPS")" != "true" ]; then
+	code=$(api_jeton "$JETON_BIZDEV_CL" POST /rest/v1/rpc/lane_set_collapsed \
+		-d "$(jq -nc --arg c "$CL_CHANNEL" --arg l "$CL_L4" '{p_channel: $c, p_lane: $l, p_collapsed: true}')")
+	attendu "$code" "repli de « Silencieuses depuis 30 jours »" 200 204
+fi
+
+# 5. LE CONSTAT (§59.4) : quatre couloirs liés au channel dans cet ordre, la répartition 2 / 3 / 1 / 0 / 4 rendue par la base, le quatrième replié.
+code=$(api_jeton "$JETON_ADMIN_CL" POST /rest/v1/rpc/board_lanes -d "$(jq -nc --arg c "$CL_CHANNEL" '{p_channel: $c}')")
+attendu "$code" "lecture des couloirs du channel « Couloirs »" 200
+[ "$(jq -c '[.|sort_by(.position)[]|[.name,.kind,.scope,.is_imported,.collapsed]]' "$CORPS")" = '[["À traiter cette semaine","manual","channel",false,false],["Négociations","rule","channel",false,false],["Prioritaires","rule","track",true,false],["Silencieuses depuis 30 jours","rule","channel",false,true]]' ] \
+	|| die "les couloirs du channel « Couloirs » ne sont pas ceux du jeu, dans l'ordre (§59.1) : $(head -c 600 "$CORPS")"
+code=$(api_jeton "$JETON_ADMIN_CL" POST /rest/v1/rpc/board_lane_assignment -d "$(jq -nc --arg c "$CL_CHANNEL" '{p_channel: $c}')")
+attendu "$code" "lecture de l'affectation du channel « Couloirs »" 200
+repartition=$(jq -r --arg a "$CL_L1" --arg b "$CL_L2" --arg c "$CL_L3" --arg d "$CL_L4" \
+	'[ (map(select(.lane_id == $a))|length), (map(select(.lane_id == $b))|length), (map(select(.lane_id == $c))|length), (map(select(.lane_id == $d))|length), (map(select(.lane_id == null))|length) ] | map(tostring) | join(",")' "$CORPS")
+[ "$repartition" = "2,3,1,0,4" ] || die "la répartition des affaires du channel « Couloirs » doit être 2, 3, 1, 0 et 4 hors couloir (§59.1) : $repartition"
+code=$(api GET "/rest/v1/card_placements?select=current_step_id&channel_id=eq.$CL_CHANNEL&archived_at=is.null")
+attendu "$code" "lecture des étapes des affaires de « Couloirs »" 200
+par_etape=$(jq -r --arg p "$ETAPE_PROSPECT_GLOBAL" --arg r "$ETAPE_RELANCE" --arg n "$ETAPE_NEGOCIATION" --arg z "$CL_REALISATION" \
+	'[ (map(select(.current_step_id == $p))|length), (map(select(.current_step_id == $r))|length), (map(select(.current_step_id == $n))|length), (map(select(.current_step_id == $z))|length), length ] | map(tostring) | join(",")' "$CORPS")
+[ "$par_etape" = "3,3,3,1,10" ] || die "les affaires du channel « Couloirs » doivent être 3 en Prospection, 3 en Relance, 3 en Négociation, 1 en Réalisation en cours (§59.1) : $par_etape"
+printf '  %-36s %s\n' 'Couloirs' "4 couloirs (1 manuel, 3 par règle dont 1 de track importé, 1 replié et vide), 10 affaires : $repartition"
+info "Couloirs : un channel de démonstration à soi, dix affaires par creer_affaire et move_card, quatre couloirs par les fonctions de la base
+      (répartition 2 / 3 / 1 / 0 / 4 hors couloir) — docs/SPEC-seed.md §59"

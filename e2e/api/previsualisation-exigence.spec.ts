@@ -84,7 +84,8 @@ test.describe('P1 — la prévisualisation rend les deux effets, et ils ne sont 
 		expect(await effets(request, jeton, {
 			p_field_id: CHAMP_DATE_SIGNATURE,
 			p_step_id: ETAPE_PROSPECTION,
-		})).toEqual({ sur_place: 12, a_l_entree: 0 })
+		// RÉVISÉ PAR `CRM-130` T4 (décision 51, `docs/SPEC-seed.md` §59) : les trois affaires du channel « Couloirs » en `Prospection` : 15.
+		})).toEqual({ sur_place: 15, a_l_entree: 0 })
 
 		// `Signature` rend l'INVERSE EXACT : personne sur place, des affaires empêchées d'entrer.
 		// Ces deux lignes ensemble sont la preuve qu'un seul nombre n'aurait pas suffi.
@@ -107,13 +108,15 @@ test.describe('P1 — la prévisualisation rend les deux effets, et ils ne sont 
 		expect(await effets(request, jeton, {
 			p_field_id: CHAMP_DATE_SIGNATURE,
 			p_step_id: ETAPE_SIGNATURE,
-		})).toEqual({ sur_place: 0, a_l_entree: 9 })
+		// RÉVISÉ PAR `CRM-130` T4 : les trois affaires de « Couloirs » en `Négociation` peuvent entrer en `Signature` : 12.
+		})).toEqual({ sur_place: 0, a_l_entree: 12 })
 
 		// `Perdu` porte les deux à la fois.
 		expect(await effets(request, jeton, {
 			p_field_id: CHAMP_DATE_SIGNATURE,
 			p_step_id: ETAPE_PERDU,
-		})).toEqual({ sur_place: 1, a_l_entree: 33 })
+		// RÉVISÉ PAR `CRM-130` T4 : les neuf affaires de « Couloirs » en `Prospection`, `Relance` et `Négociation` peuvent entrer en `Perdu` : 42.
+		})).toEqual({ sur_place: 1, a_l_entree: 42 })
 	})
 
 	test('une cible de TRANSITION ne compte que son chemin, jamais l’étape d’arrivée', async ({
@@ -128,9 +131,9 @@ test.describe('P1 — la prévisualisation rend les deux effets, et ils ne sont 
 		// `sur_place` est TOUJOURS nul pour une transition : elle ne porte pas sur une étape.
 		expect(parChemin.sur_place).toBe(0)
 		// Et son compte est strictement inférieur à celui de l'étape d'arrivée, qui agrège ses cinq
-		// chemins : 12 contre 33 (révisé par `CRM-111` T8, l'endormi de l'infogérance en `Prospection`). Un écran qui
+		// chemins : 15 contre 42 (révisé par `CRM-111` T8, puis par `CRM-130` T4 : les trois affaires de « Couloirs » en `Prospection`). Un écran qui
 		// aurait confondu les deux cibles aurait doublé l'effet annoncé sur le geste le plus courant du bloc des exigences.
-		expect(parChemin.a_l_entree).toBe(12)
+		expect(parChemin.a_l_entree).toBe(15)
 	})
 })
 
@@ -148,9 +151,9 @@ test.describe('P2 — `security invoker` : le compte est celui de ce que l’app
 		const vuParLeViewer = await effets(request, viewer, couple)
 
 		// RÉVISÉ PAR `CRM-111` T8 : la lectrice lit les deux rattachements en relance du §36 (« Refonte de site »,
-		// « Maintenance »), jamais ceux de « Grands comptes » — 27 contre 33.
-		expect(vuParLAdmin).toEqual({ sur_place: 1, a_l_entree: 33 })
-		expect(vuParLeViewer).toEqual({ sur_place: 1, a_l_entree: 27 })
+		// « Maintenance »), jamais ceux de « Grands comptes » — 27 contre 33 ; puis `CRM-130` T4 : elle lit aussi « Couloirs » — 36 contre 42.
+		expect(vuParLAdmin).toEqual({ sur_place: 1, a_l_entree: 42 })
+		expect(vuParLeViewer).toEqual({ sur_place: 1, a_l_entree: 36 })
 		// L'inégalité est écrite explicitement : si un jour la fonction passait en
 		// `security definer`, les deux nombres deviendraient égaux et cette assertion tomberait
 		// AVANT que quiconque ne s'aperçoive que le produit annonce des affaires interdites.
@@ -166,7 +169,7 @@ test.describe('P2 — `security invoker` : le compte est celui de ce que l’app
 		expect(await effets(request, jeton, {
 			p_field_id: CHAMP_DATE_SIGNATURE,
 			p_step_id: ETAPE_PERDU,
-		})).toEqual({ sur_place: 1, a_l_entree: 33 })
+		})).toEqual({ sur_place: 1, a_l_entree: 42 })
 	})
 
 	test('l’appelant ANONYME est refusé par le privilège, avant toute politique', async ({

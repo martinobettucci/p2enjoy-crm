@@ -25,8 +25,10 @@ const ORDRE_DU_SEED = [
 	'5eed0000-0000-4000-8000-000000000034', // Refonte
 	'5eed0000-0000-4000-8000-000000000035', // Maintenance
 	'5eed0000-0000-4000-8000-0000000c6841', // Checklists
+	// RÉVISÉ PAR `CRM-130` T4 (décision 51) : « Couloirs » (`docs/SPEC-seed.md` §59) est le quatrième channel de `studio-web`.
+	'5eed0000-0000-4000-8000-0000000c7041', // Couloirs
 ]
-const NOMS_DU_SEED = ['Refonte de site', 'Maintenance', 'Checklists']
+const NOMS_DU_SEED = ['Refonte de site', 'Maintenance', 'Checklists', 'Couloirs']
 const CHEMIN = '/p2enjoy/tracks/studio-web/refonte'
 
 async function reposerOrdreDuSeed(request: APIRequestContext): Promise<void> {
@@ -81,7 +83,7 @@ test('à la souris : glisser « Checklists » en tête ; l’ordre est écrit en
 	await connecterAvecLeLabs(page, ADMIN)
 	await page.goto(CHEMIN)
 	await expect.poll(() => ordreAffiche(page)).toEqual(NOMS_DU_SEED)
-	await expect(barre(page).getByTestId('poignee-onglet')).toHaveCount(3)
+	await expect(barre(page).getByTestId('poignee-onglet')).toHaveCount(4)
 	await expect(barre(page).getByRole('link', { name: 'Réorganiser' })).toBeVisible()
 	await capturer(page, 'barre-poignees-xl-1440', UNITE)
 
@@ -100,15 +102,15 @@ test('à la souris : glisser « Checklists » en tête ; l’ordre est écrit en
 	await capturer(page, 'barre-glisser-repere-xl-1440', UNITE)
 	await page.mouse.up()
 
-	await expect.poll(() => ordreAffiche(page)).toEqual(['Checklists', 'Refonte de site', 'Maintenance'])
-	await expect(annonce(page)).toHaveText('« Checklists » placé au rang 1 sur 3.')
+	await expect.poll(() => ordreAffiche(page)).toEqual(['Checklists', 'Refonte de site', 'Maintenance', 'Couloirs'])
+	await expect(annonce(page)).toHaveText('« Checklists » placé au rang 1 sur 4.')
 	await expect(barre(page).getByTestId('repere-insertion')).toHaveCount(0)
-	expect(await ordreEnBase(request)).toEqual([ORDRE_DU_SEED[2], ORDRE_DU_SEED[0], ORDRE_DU_SEED[1]])
+	expect(await ordreEnBase(request)).toEqual([ORDRE_DU_SEED[2], ORDRE_DU_SEED[0], ORDRE_DU_SEED[1], ORDRE_DU_SEED[3]])
 
 	// L'onglet ouvert ne change pas ; l'ordre tient au rechargement.
 	await expect(page).toHaveURL(new RegExp(`${CHEMIN}$`))
 	await page.reload()
-	await expect.poll(() => ordreAffiche(page)).toEqual(['Checklists', 'Refonte de site', 'Maintenance'])
+	await expect.poll(() => ordreAffiche(page)).toEqual(['Checklists', 'Refonte de site', 'Maintenance', 'Couloirs'])
 })
 
 test('au clavier : Tab jusqu’à la poignée, Espace saisit, → déplace, Entrée pose ; Échap annule', async ({
@@ -123,9 +125,9 @@ test('au clavier : Tab jusqu’à la poignée, Espace saisit, → déplace, Entr
 	await tabVers(page, poignee(page, 'Maintenance'))
 	await page.keyboard.press('Space')
 	await expect(poignee(page, 'Maintenance')).toHaveAttribute('aria-pressed', 'true')
-	await expect(annonce(page)).toContainText('« Maintenance » saisi, rang 2 sur 3.')
+	await expect(annonce(page)).toContainText('« Maintenance » saisi, rang 2 sur 4.')
 	await page.keyboard.press('ArrowLeft')
-	await expect.poll(() => ordreAffiche(page)).toEqual(['Maintenance', 'Refonte de site', 'Checklists'])
+	await expect.poll(() => ordreAffiche(page)).toEqual(['Maintenance', 'Refonte de site', 'Checklists', 'Couloirs'])
 	await expect(poignee(page, 'Maintenance')).toBeFocused()
 	await capturer(page, 'barre-saisie-clavier-xl-1440', UNITE)
 	await page.keyboard.press('Escape')
@@ -137,12 +139,12 @@ test('au clavier : Tab jusqu’à la poignée, Espace saisit, → déplace, Entr
 	await expect(poignee(page, 'Maintenance')).toBeFocused()
 	await page.keyboard.press('Enter')
 	await page.keyboard.press('End')
-	await expect(annonce(page)).toHaveText('Rang 3 sur 3.')
+	await expect(annonce(page)).toHaveText('Rang 4 sur 4.')
 	await page.keyboard.press('Enter')
-	await expect(annonce(page)).toHaveText('« Maintenance » placé au rang 3 sur 3.')
-	await expect.poll(() => ordreAffiche(page)).toEqual(['Refonte de site', 'Checklists', 'Maintenance'])
+	await expect(annonce(page)).toHaveText('« Maintenance » placé au rang 4 sur 4.')
+	await expect.poll(() => ordreAffiche(page)).toEqual(['Refonte de site', 'Checklists', 'Couloirs', 'Maintenance'])
 	await expect(poignee(page, 'Maintenance')).toBeFocused()
-	expect(await ordreEnBase(request)).toEqual([ORDRE_DU_SEED[0], ORDRE_DU_SEED[2], ORDRE_DU_SEED[1]])
+	expect(await ordreEnBase(request)).toEqual([ORDRE_DU_SEED[0], ORDRE_DU_SEED[2], ORDRE_DU_SEED[3], ORDRE_DU_SEED[1]])
 })
 
 test('la lectrice : aucune poignée ; « Réorganiser » ouvre l’arborescence sur le track, en lecture seule', async ({
@@ -201,7 +203,7 @@ test.describe('les quatre paliers', () => {
 			await connecterAvecLeLabs(page, ADMIN)
 			await page.goto(CHEMIN)
 			await expect.poll(() => ordreAffiche(page)).toEqual(NOMS_DU_SEED)
-			await expect(barre(page).getByTestId('poignee-onglet')).toHaveCount(3)
+			await expect(barre(page).getByTestId('poignee-onglet')).toHaveCount(4)
 			// Une poignée est une cible de 40 × 40 px (§8).
 			const boite = await poignee(page, 'Maintenance').boundingBox()
 			expect(boite!.width).toBeGreaterThanOrEqual(40)

@@ -113,7 +113,8 @@ test.describe('CRM-066 — tableau de pilotage (docs/SPEC-analytique.md §8)', (
 		// RÉVISÉ PAR `CRM-068` T3a (décision 51) : les trois affaires du channel « Checklists » (`docs/SPEC-seed.md` §28),
 		// nées sans montant en prospection, relance et négociation, s'ajoutent aux comptes ; montants et pondérés intacts.
 		// RÉVISÉ PAR `CRM-111` T8 : la vente de la billetterie (§36) — onze, 414 850, 261 952,50.
-		await expect(negociation.getByTestId('pilotage-affaires')).toHaveText('11')
+		// RÉVISÉ PAR `CRM-130` T4 : les trois affaires de « Couloirs » en négociation (§59), sans montant — QUATORZE.
+		await expect(negociation.getByTestId('pilotage-affaires')).toHaveText('14')
 		expect(chiffresDe(await negociation.getByTestId('pilotage-montant').innerText())).toBe(41485000)
 		expect(chiffresDe(await negociation.getByTestId('pilotage-pondere').innerText())).toBe(26195250)
 	})
@@ -194,8 +195,9 @@ test.describe('CRM-066 — tableau de pilotage (docs/SPEC-analytique.md §8)', (
 		// RENSEIGNÉ.
 		// RÉVISÉ PAR `CRM-068` T3a : les trois affaires du channel « Checklists » (§28) sont nées sans montant — QUATRE.
 		// RÉVISÉ PAR `CRM-111` T8 : le rattachement endormi de l'infogérance (§36), sans montant — CINQ.
+		// RÉVISÉ PAR `CRM-130` T4 : les dix affaires de « Couloirs » (§59), nées sans montant — QUINZE.
 		await expect(page.getByTestId('pilotage-sans-montant')).toHaveText(
-			'5 affaires sans montant renseigné.',
+			'15 affaires sans montant renseigné.',
 		)
 		// La portée est ÉCRITE : sans elle, l'écart avec le total d'un collègue se lirait comme une
 		// erreur de calcul.
@@ -220,19 +222,20 @@ test.describe('CRM-066 — tableau de pilotage (docs/SPEC-analytique.md §8)', (
 		// `relance` 8 → 6, `livre` 7 → 6.
 		// RÉVISÉ PAR `CRM-068` T3a (décision 51) : les trois affaires du channel « Checklists » (`docs/SPEC-seed.md` §28),
 		// nées sans montant en prospection, relance et négociation, s'ajoutent aux comptes ; montants et pondérés intacts.
+		// RÉVISÉ PAR `CRM-130` T4 : elle lit aussi « Couloirs » (§59, track `studio-web`, aucun droit fin) : + 3 en prospection, + 3 en relance, + 3 en négociation.
 		await expect(
 			ligneNoeud(page, 'EUR', 'Prospection').getByTestId('pilotage-affaires'),
-		).toHaveText('11')
-		// RÉVISÉ PAR `CRM-111` T8 : les deux rattachements en relance du §36, qu'elle lit — NEUF.
+		).toHaveText('14')
+		// RÉVISÉ PAR `CRM-111` T8 : les deux rattachements en relance du §36, qu'elle lit — NEUF ; puis « Couloirs » — DOUZE.
 		await expect(ligneNoeud(page, 'EUR', 'Relance').getByTestId('pilotage-affaires')).toHaveText(
-			'9',
+			'12',
 		)
 		await expect(ligneNoeud(page, 'EUR', 'Livré').getByTestId('pilotage-affaires')).toHaveText('6')
 		// Et `Négociation` est celle d'AVANT `CRM-111` T8 : la seule affaire qu'elle ne voit pas à ce nœud est la vente de
 		// la billetterie, dans « Grands comptes » — dix pour elle, onze pour l'administratrice.
 		await expect(
 			ligneNoeud(page, 'EUR', 'Négociation').getByTestId('pilotage-affaires'),
-		).toHaveText('10')
+		).toHaveText('13')
 
 		// L'ÉCRAN NE NOMME JAMAIS CE QU'IL NE MONTRE PAS (§5.48) : aucune phrase ne dit qu'une
 		// affaire lui est masquée, et l'y écrire divulguerait par la bande ce que la RLS ferme.
@@ -256,9 +259,10 @@ test.describe('CRM-066 — tableau de pilotage (docs/SPEC-analytique.md §8)', (
 		expect(eur - 35401250, 'l’écart entre les deux profils vaut 67 350,00 EUR').toBe(6735000)
 		// Le compte des affaires suit la même règle : treize pour elle, onze pour la lectrice (révisé par `CRM-068` T3a,
 		// puis par `CRM-111` T8 : l'endormi de l'infogérance, en `prospection` de « Grands comptes »).
+		// RÉVISÉ PAR `CRM-130` T4 : + les trois affaires de prospection de « Couloirs » (§59) — SEIZE pour elle.
 		await expect(
 			ligneNoeud(page, 'EUR', 'Prospection').getByTestId('pilotage-affaires'),
-		).toHaveText('13')
+		).toHaveText('16')
 	})
 
 	test('S7 — l’entrée « Pilotage » de la barre latérale mène ici, atteinte au CLAVIER', async ({
@@ -314,7 +318,7 @@ test.describe('CRM-066 — tableau de pilotage (docs/SPEC-analytique.md §8)', (
 	// peut poser : la SECONDE lecture contre la vraie RLS, et l'adresse contre le vrai routeur.
 	// -------------------------------------------------------------------------------------------
 
-	test('S9 — le sélecteur offre les sept channels du seed, groupés par track (§5.48 bis)', async ({
+	test('S9 — le sélecteur offre les huit channels du seed, groupés par track (§5.48 bis)', async ({
 		page,
 	}) => {
 		await connecter(page)
@@ -343,7 +347,8 @@ test.describe('CRM-066 — tableau de pilotage (docs/SPEC-analytique.md §8)', (
 		// M9, MESURÉ : quatre tracks offrables, six channels, plus l'option de tête et les quatre
 		// « Tout le track » — onze options. `appels-offres` est archivé, `annexes-2023` en corbeille.
 		// RÉVISÉ PAR `CRM-068` T3a (décision 51) : « Checklists » (`studio-web`, §28) — sept channels, DOUZE options.
-		await expect(selecteur.locator('option')).toHaveCount(12)
+		// RÉVISÉ PAR `CRM-130` T4 : « Couloirs » (`studio-web`, §59) — huit channels, TREIZE options.
+		await expect(selecteur.locator('option')).toHaveCount(13)
 		await expect(selecteur.getByRole('option', { name: /Appels d’offres/ })).toHaveCount(0)
 		await expect(selecteur.getByRole('option', { name: /Annexes 2023/ })).toHaveCount(0)
 		// CHAQUE OPTION NOMME SON TRACK — défaut trouvé en regardant `pilotage-portee-xl-1440.jpg` :

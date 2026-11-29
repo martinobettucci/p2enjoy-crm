@@ -91,6 +91,13 @@ async function servirTrackCharge(page: import('@playwright/test').Page): Promise
 	await page.route(ROUTE_TRACKS, (route) =>
 		route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(TRACK_SERVI) }),
 	)
+	// RÉVISÉ PAR `CRM-130` T4 (décision 51) : le board lit aussi les couloirs de son channel (`docs/SPEC-couloirs.md` §6.4). Les channels
+	// servis ici sont des identifiants fabriqués, que la base ne connaît pas : les deux lectures répondraient `404 channel_not_found`, et
+	// la console ne serait plus muette. Réponse SUBSTITUÉE, nommée : un channel sans couloir (deux listes vides) — le board d'avant.
+	for (const lecture of ['board_lanes', 'board_lane_assignment'])
+		await page.route(`**/rest/v1/rpc/${lecture}`, (route) =>
+			route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }),
+		)
 }
 
 test.describe('la route d’un track interroge réellement le backend', () => {

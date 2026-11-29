@@ -381,7 +381,8 @@ test.describe('CRM-013 — les refus de LECTURE restent zéro ligne, non une err
 			// n'est PAS vide avant de conclure du `[]` rendu à l'anonyme.
 			// RÉVISÉ PAR `CRM-068` T3a : trois affaires de plus, celles du channel « Checklists » (§28) — QUARANTE-QUATRE.
 			// RÉVISÉ PAR `CRM-111` T8 : deux affaires de plus, celles des rattachements multiples (§36) — QUARANTE-SIX.
-			expect(((await peuplee.json()) as Card[]).length, 'la table porte des lignes').toBe(46)
+			// RÉVISÉ PAR `CRM-130` T4 : dix affaires de plus, celles du channel « Couloirs » (§59) — CINQUANTE-SIX.
+			expect(((await peuplee.json()) as Card[]).length, 'la table porte des lignes').toBe(56)
 
 			const reponse = await anonyme.get(`${CARDS}?select=id`)
 			expect(reponse.status(), 'un refus de LECTURE n’est pas une erreur').toBe(200)

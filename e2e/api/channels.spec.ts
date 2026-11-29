@@ -117,7 +117,7 @@ test.describe('C0 — la table contient réellement des lignes', () => {
 	// `legacy-2023` lui-même en corbeille (`docs/SPEC-seed.md` §10). Le compte passe de six à huit
 	// et les tracks porteurs de trois à quatre. Les dimensions ajoutées sont ASSERTÉES plutôt que
 	// tolérées : ce scénario est la condition de validité de tout le fichier.
-	test('le seed a posé neuf channels, dont un archivé et un en corbeille, sur quatre tracks', async ({
+	test('le seed a posé dix channels, dont un archivé et un en corbeille, sur quatre tracks', async ({
 		request,
 	}) => {
 		const reponse = await request.get(
@@ -128,7 +128,8 @@ test.describe('C0 — la table contient réellement des lignes', () => {
 		const lignes = (await reponse.json()) as Channel[]
 		// RÉVISÉ PAR `CRM-068` T3a (décision 51) : le channel « Checklists » du track `studio-web` (`docs/SPEC-seed.md` §28,
 	// décision 755), servi par son propre workflow global, s'ajoute au jeu ; l'objet de l'assertion ne bouge pas.
-		expect(lignes).toHaveLength(9)
+		// RÉVISÉ PAR `CRM-130` T4 (décision 51) : le channel « Couloirs » du track `studio-web` (`docs/SPEC-seed.md` §59) porte le jeu à dix.
+		expect(lignes).toHaveLength(10)
 		expect(lignes.filter((c) => c.archived_at !== null)).toHaveLength(1)
 		expect(lignes.filter((c) => c.deleted_at !== null)).toHaveLength(1)
 		expect(lignes.find((c) => c.deleted_at !== null)?.slug).toBe(CHANNEL_CORBEILLE)
@@ -152,7 +153,8 @@ test.describe('C0 — la table contient réellement des lignes', () => {
 		//
 		// RÉVISÉ PAR `CRM-068` T3a (décision 51) : le neuvième, « Checklists », suit le workflow de démonstration des
 		// checklists (`docs/SPEC-seed.md` §28). Deux channels hors du global : `prospection` et lui.
-		expect(lignes.filter((c) => c.workflow_id === WORKFLOW_SEED)).toHaveLength(7)
+		// RÉVISÉ PAR `CRM-130` T4 (décision 51) : le dixième, « Couloirs » (`docs/SPEC-seed.md` §59), suit le workflow par défaut : huit sur dix.
+		expect(lignes.filter((c) => c.workflow_id === WORKFLOW_SEED)).toHaveLength(8)
 		expect(lignes.filter((c) => c.workflow_id !== WORKFLOW_SEED).map((c) => c.slug).sort()).toEqual(['checklists', 'prospection'])
 	})
 })
@@ -191,7 +193,8 @@ test.describe('C1 — lecture (docs/SPEC-channels.md §7, lignes b, c, d)', () =
 			const enCorbeilleLu = compte.role === 'admin'
 			// RÉVISÉ PAR `CRM-068` T3a (décision 51) : le channel « Checklists » du track `studio-web` (`docs/SPEC-seed.md` §28,
 			// décision 755), servi par son propre workflow global, s'ajoute au jeu ; l'objet de l'assertion ne bouge pas.
-			expect(lignes).toHaveLength(enCorbeilleLu ? 9 : 8)
+			// RÉVISÉ PAR `CRM-130` T4 (décision 51) : le channel « Couloirs » (`docs/SPEC-seed.md` §59) s'ajoute au jeu.
+			expect(lignes).toHaveLength(enCorbeilleLu ? 10 : 9)
 			if (enCorbeilleLu) expect(lignes.map((c) => c.slug)).toContain('annexes-2023')
 			else expect(lignes.map((c) => c.slug)).not.toContain('annexes-2023')
 			// Lire n'exige pas d'écrire : le `business_developer` voit ce que voit l'admin.
@@ -199,7 +202,7 @@ test.describe('C1 — lecture (docs/SPEC-channels.md §7, lignes b, c, d)', () =
 		})
 	}
 
-	test('le `viewer` seedé ne voit que six channels, dont un rouvert sous un track fermé', async ({
+	test('le `viewer` seedé ne voit que sept channels, dont un rouvert sous un track fermé', async ({
 		request,
 	}) => {
 		// LE SCÉNARIO LE PLUS INSTRUCTIF DE CE FICHIER, et il porte sur les données du seed.
@@ -227,8 +230,10 @@ test.describe('C1 — lecture (docs/SPEC-channels.md §7, lignes b, c, d)', () =
 		// corbeille, retiré par l'administratrice, et la corbeille personnelle le ferme au `viewer`.
 		// RÉVISÉ PAR `CRM-068` T3a (décision 51) : le channel « Checklists » du track `studio-web` (`docs/SPEC-seed.md` §28,
 	// décision 755), servi par son propre workflow global, s'ajoute au jeu ; l'objet de l'assertion ne bouge pas.
+		// RÉVISÉ PAR `CRM-130` T4 (décision 51) : « Couloirs » (`docs/SPEC-seed.md` §59), du track `studio-web` qu'aucun droit fin ne vise, s'y ajoute.
 		expect(slugs).toEqual([
 			'checklists',
+			'couloirs',
 			'dossiers-2023',
 			'inter-entreprises',
 			'maintenance',
@@ -325,10 +330,11 @@ test.describe('C2 — écriture réservée aux administrateurs (lignes e, f, g, 
 
 		expect(reponse.status()).toBe(201)
 		const [cree] = (await reponse.json()) as Channel[]
-		// `studio-web` porte déjà trois channels — `refonte`, `maintenance` et, depuis `CRM-068` T3a, `checklists`
-		// (`docs/SPEC-seed.md` §28) : le trigger place celui-ci en quatrième position **de son track**, et non à la suite de
+		// `studio-web` porte déjà quatre channels — `refonte`, `maintenance`, `checklists` (depuis `CRM-068` T3a) et `couloirs` (depuis `CRM-130` T4)
+		// (`docs/SPEC-seed.md` §28) : le trigger place celui-ci en cinquième position **de son track**, et non à la suite de
 		// tous les channels du workspace (décision 61).
-		expect(Number(cree?.position)).toBe(4)
+		// RÉVISÉ PAR `CRM-130` T4 (décision 51) : « Couloirs » (`docs/SPEC-seed.md` §59) est le quatrième channel de `studio-web` : le nouveau est le cinquième.
+		expect(Number(cree?.position)).toBe(5)
 		expect(cree?.workflow_id).toBe(WORKFLOW_SEED)
 
 		await request.delete(`${CHEMIN}?id=eq.${cree?.id}`, { headers: enTetesService() })

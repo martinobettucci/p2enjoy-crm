@@ -227,8 +227,10 @@ test.describe('CRM-065 sous-tranche 2a — les résolutions d’adresse, hors in
 
 		// CINQ ET TROIS — révisé le 2026-11-11 par `CRM-140` T4 (docs/SPEC-recherche.md M19) : le courrier HTML du seed
 		// (docs/SPEC-seed.md §44) porte « Sogexia », et il est non classé, donc invisible pour la lectrice.
-		expect(cotéAdmin).toHaveLength(5)
-		expect(cotéViewer).toHaveLength(3)
+		// SIX ET QUATRE — révisé par `CRM-130` T4 (docs/SPEC-seed.md §59) : l'affaire « Couloirs — Sogexia, partenariat » porte « Sogexia »
+		// et se lit des deux côtés (le channel « Couloirs » est du track `studio-web`, qu'aucun droit fin ne ferme à la lectrice).
+		expect(cotéAdmin).toHaveLength(6)
+		expect(cotéViewer).toHaveLength(4)
 		// Les deux lignes manquantes sont NOMMÉES, pour qu'un changement du seed fasse échouer la preuve au lieu de la
 		// rendre muette : l'affaire du track fermé à la lectrice, et le message d'une boîte qu'elle ne lit pas.
 		const titresAdmin = cotéAdmin.map((l) => l.titre)

@@ -4755,6 +4755,12 @@ parce qu'elle porte sur le produit entier, et non sur l'utilisateur.
   (`CLAUDE.md` §16). Le focus peut circuler DANS la palette — du champ à l'action de reprise — sans la
   refermer ; et le panneau ne prend pas le focus à la souris, pour que la sortie de focus ne le ferme
   pas avant qu'un clic sur un résultat n'arrive (`docs/SPEC-recherche.md` §14.3).
+  *Précisé le 2026-11-29 (`CRM-130` T4, décision 1059) : **le panneau n'est pas un arrêt de tabulation**
+  (`tabIndex={-1}`).* Un conteneur qui défile (`overflow-y-auto`) et ne porte aucun élément focalisable
+  devient, dans Chromium, un arrêt de tabulation à lui seul : dès que les résultats dépassent `70vh` (six
+  lignes au palier 1440 × 900, constaté quand le jeu de démonstration a gagné une affaire « Sogexia »),
+  `Tab` depuis le champ le prenait pour cible, le focus restait dans le panneau et la sortie de focus ne
+  le refermait plus. Tout conteneur défilant sans enfant focalisable porte la même règle.
 
 - **LE PANNEAU N'A NI BARRE DE TITRE, NI COMMANDE DE FERMETURE, et c'est l'écart au §5.43 qu'il faut
   écrire pour qu'on ne le recopie pas sans son motif.** Le panneau de notifications en porte une

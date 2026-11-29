@@ -202,8 +202,9 @@ set local request.jwt.claims to '{"sub":"5eed0000-0000-4000-8000-000000000011","
 select is(
 	(select array_agg(r.titre order by r.titre)
 	   from public.recherche_globale('audi', 20) r),
-	array['Audit de performance — portail Meunier', 'Audit sécurité applicative'],
-	'CRM-065 §6.7 lignes *b* et *m* — « audi » trouve les deux affaires « Audit… » par PRÉFIXE. '
+	-- RÉVISÉ PAR `CRM-130` T4 (décision 51) : « Couloirs — Orange Cyberdefense, audit » (`docs/SPEC-seed.md` §59) porte aussi le mot.
+	array['Audit de performance — portail Meunier', 'Audit sécurité applicative', 'Couloirs — Orange Cyberdefense, audit'],
+	'CRM-065 §6.7 lignes *b* et *m* — « audi » trouve les deux affaires « Audit… » — et celle de « Couloirs », dont le titre porte « audit » — par PRÉFIXE. '
 	'Sans le suffixe `:*` du §6.2, une palette ne rendrait rien avant le dernier caractère');
 
 -- RÉVISÉ PAR `CRM-111` T8 (décision 51) : SIX — la prochaine action de l'infogérance du §36 de docs/SPEC-seed.md,
@@ -251,7 +252,7 @@ select is(
 
 select is(
 	(select array_agg(r.extrait) from public.recherche_globale('audi', 20) r),
-	array[null, null]::text[],
+	array[null, null, null]::text[],
 	'CRM-065 §6.5 — une affaire n''a pas d''extrait : `null`, et non une chaîne vide qui se '
 	'confondrait avec un corps sans correspondance');
 

@@ -22,7 +22,9 @@ const TRACK_STUDIO_WEB = '5eed0000-0000-4000-8000-000000000022'
 const REFONTE = '5eed0000-0000-4000-8000-000000000034'
 const MAINTENANCE = '5eed0000-0000-4000-8000-000000000035'
 const CHECKLISTS = '5eed0000-0000-4000-8000-0000000c6841'
-const ORDRE_DU_SEED = [REFONTE, MAINTENANCE, CHECKLISTS]
+// RÉVISÉ PAR `CRM-130` T4 (décision 51) : « Couloirs » (`docs/SPEC-seed.md` §59) est le quatrième channel de `studio-web`.
+const COULOIRS = '5eed0000-0000-4000-8000-0000000c7041'
+const ORDRE_DU_SEED = [REFONTE, MAINTENANCE, CHECKLISTS, COULOIRS]
 
 let jetonAdmin: string
 let jetonBizdev: string
@@ -63,7 +65,7 @@ test.describe('CRM-154 — `public.reorder_channels` par la route (§15.2)', () 
 	})
 
 	test('un appelant ANONYME est refusé par le privilège : 401, ordre inchangé', async ({ request }) => {
-		const reponse = await appeler(request, enTetesAnonymes(), [CHECKLISTS, REFONTE, MAINTENANCE])
+		const reponse = await appeler(request, enTetesAnonymes(), [CHECKLISTS, REFONTE, MAINTENANCE, COULOIRS])
 		expect(reponse.status()).toBe(401)
 		expect(await ordreReel(request)).toEqual(ORDRE_DU_SEED)
 	})
@@ -71,7 +73,7 @@ test.describe('CRM-154 — `public.reorder_channels` par la route (§15.2)', () 
 	test('le BUSINESS DEVELOPER est refusé par la politique : 403 channel_reorder_forbidden, ordre inchangé', async ({
 		request,
 	}) => {
-		const reponse = await appeler(request, enTetesAuthentifies(jetonBizdev), [CHECKLISTS, REFONTE, MAINTENANCE])
+		const reponse = await appeler(request, enTetesAuthentifies(jetonBizdev), [CHECKLISTS, REFONTE, MAINTENANCE, COULOIRS])
 		expect(reponse.status()).toBe(403)
 		const corps = (await reponse.json()) as { code: string; message: string }
 		expect(corps.code).toBe('42501')
@@ -80,7 +82,7 @@ test.describe('CRM-154 — `public.reorder_channels` par la route (§15.2)', () 
 	})
 
 	test('la LECTRICE est refusée : 403 channel_reorder_forbidden, ordre inchangé', async ({ request }) => {
-		const reponse = await appeler(request, enTetesAuthentifies(jetonViewer), [CHECKLISTS, REFONTE, MAINTENANCE])
+		const reponse = await appeler(request, enTetesAuthentifies(jetonViewer), [CHECKLISTS, REFONTE, MAINTENANCE, COULOIRS])
 		expect(reponse.status()).toBe(403)
 		const corps = (await reponse.json()) as { code: string; message: string }
 		expect(corps.code).toBe('42501')
@@ -97,13 +99,13 @@ test.describe('CRM-154 — `public.reorder_channels` par la route (§15.2)', () 
 		expect(await ordreReel(request)).toEqual(ORDRE_DU_SEED)
 	})
 
-	test('l’ADMINISTRATRICE réordonne : 200 et 3, l’ordre relu est celui envoyé, puis l’ordre du seed revient', async ({
+	test('l’ADMINISTRATRICE réordonne : 200 et 4, l’ordre relu est celui envoyé, puis l’ordre du seed revient', async ({
 		request,
 	}) => {
-		const nouvel = [CHECKLISTS, REFONTE, MAINTENANCE]
+		const nouvel = [COULOIRS, CHECKLISTS, REFONTE, MAINTENANCE]
 		const aller = await appeler(request, enTetesAuthentifies(jetonAdmin), nouvel)
 		expect(aller.status()).toBe(200)
-		expect(await aller.json()).toBe(3)
+		expect(await aller.json()).toBe(4)
 		expect(await ordreReel(request)).toEqual(nouvel)
 
 		const retour = await appeler(request, enTetesAuthentifies(jetonAdmin), ORDRE_DU_SEED)

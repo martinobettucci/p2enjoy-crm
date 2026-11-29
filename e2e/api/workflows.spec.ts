@@ -179,7 +179,7 @@ test.describe('W0 — le seed a réellement posé le workflow par défaut', () =
 	// (`docs/SPEC-seed.md` §10) naissent rattachés au workflow par défaut comme les autres — la
 	// contrainte `NOT NULL` de `CRM-033` ne connaît pas la corbeille. Sept sur huit suivent donc le
 	// global. Ce que l'assertion garantit est intact : aucun channel sans workflow.
-	test('INC-029 — les channels du seed sont tous rattachés, sept au workflow par défaut', async ({
+	test('INC-029 — les channels du seed sont tous rattachés, huit au workflow par défaut', async ({
 		request,
 	}) => {
 		const reponse = await request.get(
@@ -190,9 +190,10 @@ test.describe('W0 — le seed a réellement posé le workflow par défaut', () =
 		const channels = (await reponse.json()) as { id: string; workflow_id: string | null }[]
 		// RÉVISÉ PAR `CRM-068` T3a (décision 51) : le channel « Checklists » du track `studio-web` (`docs/SPEC-seed.md` §28,
 	// décision 755), servi par son propre workflow global, s'ajoute au jeu ; l'objet de l'assertion ne bouge pas.
-		expect(channels).toHaveLength(9)
+		// RÉVISÉ PAR `CRM-130` T4 (décision 51) : le channel « Couloirs » (`docs/SPEC-seed.md` §59) naît sur le workflow par défaut : dix channels, huit sur lui.
+		expect(channels).toHaveLength(10)
 		expect(channels.every((c) => c.workflow_id !== null)).toBe(true)
-		expect(channels.filter((c) => c.workflow_id === WORKFLOW_SEED)).toHaveLength(7)
+		expect(channels.filter((c) => c.workflow_id === WORKFLOW_SEED)).toHaveLength(8)
 	})
 })
 

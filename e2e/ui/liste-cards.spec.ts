@@ -287,6 +287,11 @@ async function servirContexte(page: Page): Promise<void> {
 	await page.route(ROUTE_CHANNELS, servir(CHANNELS_SERVIS))
 	await page.route(ROUTE_TRACKS, servir(TRACK_SERVI))
 	await page.route(ROUTE_WORKSPACES, servir(WORKSPACES_SERVIS))
+	// RÉVISÉ PAR `CRM-130` T4 (décision 51) : le board lit aussi les couloirs de son channel (`docs/SPEC-couloirs.md` §6.4). Le channel servi
+	// ici est un identifiant fabriqué, que la base ne connaît pas : les deux lectures répondraient `404 channel_not_found`. Réponse SUBSTITUÉE,
+	// nommée : un channel sans couloir (deux listes vides) — le board d'avant.
+	for (const lecture of ['board_lanes', 'board_lane_assignment'])
+		await page.route(`**/rest/v1/rpc/${lecture}`, (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }))
 }
 
 async function ouvrir(

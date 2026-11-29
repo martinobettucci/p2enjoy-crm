@@ -103,7 +103,7 @@ test.describe('CRM-065 tranche 1 — la recherche globale, hors interface', () =
 	 * LIGNES *b* et *m*, et la forme du §6.1. Le préfixe est ce qui rend une palette utilisable :
 	 * « audi » doit trouver « Audit… » avant que l'utilisateur ait fini de taper.
 	 */
-	test('b et m — « audi » trouve les deux affaires par préfixe, et la ligne a sa forme', async ({
+	test('b et m — « audi » trouve les trois affaires par préfixe, et la ligne a sa forme', async ({
 		request,
 	}) => {
 		const reponse = await chercher(request, enTetesAuthentifies(jetonAdmin), 'audi')
@@ -113,6 +113,8 @@ test.describe('CRM-065 tranche 1 — la recherche globale, hors interface', () =
 		expect(lignes.map((l) => l.titre).sort()).toEqual([
 			'Audit de performance — portail Meunier',
 			'Audit sécurité applicative',
+			// RÉVISÉ PAR `CRM-130` T4 (décision 51) : l'affaire du channel « Couloirs » (`docs/SPEC-seed.md` §59) porte « audit » dans son titre.
+			'Couloirs — Orange Cyberdefense, audit',
 		])
 
 		for (const ligne of lignes) {
@@ -305,7 +307,7 @@ test.describe('CRM-065 tranche 1 — la recherche globale, hors interface', () =
 		})
 		expect(reponse.status()).toBe(200)
 		const lignes = (await reponse.json()) as Ligne[]
-		expect(lignes.length).toBe(2)
+		expect(lignes.length).toBe(3)
 		expect(lignes.every((l) => l.objet === 'affaire')).toBe(true)
 	})
 })
