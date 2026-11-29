@@ -43100,3 +43100,7 @@ changées. **Rouge avant** : quatre tests échouaient sur l'ancien formulaire. *
 ### décision 1051 — `INC-150` close : l'alias `verify:identites` est retiré
 
 *2026-11-29, session `p2enjoy-crm-dd`, sur l'arbitrage de la décision 1050 (point 2).* Alias retiré de `package.json` ; contrôle de sources rouge avant, vert après. Aucun appelant à migrer (l'alias n'était appelé par personne).
+
+### décision 1052 — `INC-278` : la campagne rejoue le SEED ENTIER, non la seule section d'échéances
+
+*2026-11-29, session `p2enjoy-crm-dd`, sur l'arbitrage de la décision 1050 (point 3).* **Lu dans le seed** : la translation des échéances part de l'ancre `2026-08-21` (`next_action_at = début du jour local + (valeur − ancre)`) ; rejouée seule sur une base déjà translatée, elle ferait glisser les dates deux fois. Le seed entier est convergent parce qu'il réécrit d'abord les valeurs d'origine de ses cards. **Décidé** : `campagne.sh seed-du-jour` et `ouvrir --seed-du-jour`, un témoin du jour du dernier seed ; **aucune édition d'`apply-seed.sh`** (en cours d'édition par d'autres unités). **Rejeté** : rejouer la seule section d'échéances (double translation) ; imposer le seed à toute campagne (coût de trois minutes pour qui ne mesure aucune échéance).

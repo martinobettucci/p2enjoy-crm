@@ -512,6 +512,10 @@ scénario). **Plus de trois occurrences dans une même campagne** appellent une 
 elle démarre des conteneurs jetables du runtime des fonctions, sur des ports de l'hôte, hors du réseau de la pile, et les retire
 (`docs/INCONSISTENCY_REPORT.md` INC-311, décision 1017). Elle charge la machine : sous le verrou de campagne.
 
+### 3.23 « Aujourd'hui » est toujours aujourd'hui : la campagne rejoue le seed du jour — INC-278, décision 1050
+
+*Écrite le 2026-11-29, avant le code.* **Mesuré** : `e2e/api/ma-journee.spec.ts` et `e2e/ui/ma-journee.spec.ts` rougissent sur une base seedée la veille (la section « Aujourd'hui » est vide : l'échéance « aujourd'hui » est devenue « en retard »), et repassent après `apply-seed.sh`. **La règle.** Une campagne qui mesure des échéances le fait sur un seed **du jour local** (le fuseau du seed, `scripts/lib/fuseau.sh`). `scripts/lib/campagne.sh seed-du-jour` rejoue le seed ENTIER (convergent ; la section d'échéances, translatée depuis une ancre, n'est pas rejouable seule) quand le jour du dernier seed — un fichier-témoin `seed.jour` du répertoire de campagne, écrit par la reconstruction, `./resetMe.sh` et la commande elle-même — n'est pas le jour courant ; `ouvrir --seed-du-jour` l'enchaîne sous le verrou. Sans l'option, rien ne change : un seed du jour n'est pas imposé à qui ne mesure aucune échéance. Connecteur MCP : sans objet.
+
 ## 4. Projets Playwright
 
 ### 4.1 Une seule configuration

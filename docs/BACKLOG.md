@@ -21258,3 +21258,9 @@ le simulateur ; seed ; captures observées ; manuel ; contrat. La campagne compl
 - [x] **INC-377 — `verify-migrations.sh` s'arrête au premier échec de sa section 2.1 sans restaurer la base** (fiche `INC-377`, spécification §3.20 (g)) : diagnostic non arrêtant, piège `EXIT` qui rétablit la base ; preuve rouge avant / verte après, sous verrou, sur une `0106` toujours non rejouable.
 
 - [x] **INC-379 — une reconstruction interrompue laisse un témoin et la garde de campagne le dit** (fiche `INC-379`, spécification §3.20 (i)) : fichier-témoin, `statut` et garde qui refusent tant qu'il existe ; preuve par une reconstruction tuée au milieu. *Code après confirmation de la session de livraison.*
+
+## Correctif — INC-278 (2026-11-29, décision 1050)
+
+*« Aujourd'hui » est toujours aujourd'hui : la campagne rejoue le seed du jour. Spécification : `docs/SPEC-test-harness.md` §3.23 ; fiche `INC-278`. Connecteur MCP : sans objet.*
+
+- [ ] **INC-278 — `campagne.sh seed-du-jour` et `ouvrir --seed-du-jour`** : témoin du jour du dernier seed, seed entier rejoué quand il est périmé ; preuve rouge avant (base seedée la veille, `ma-journee` rouge) / vert après.
