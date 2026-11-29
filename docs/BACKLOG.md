@@ -21013,6 +21013,9 @@ corriger sans arbitrage l'est par lots cohérents, preuve rouge avant et verte a
   - [ ] **`INC-298`** (la sortie du seed rejoué est gardée et citée à l'échec, huit harnais : §3.20 (f)) — cause identifiée (la même signature qu'`INC-366`), atténuée par `INC-366` a ; clore par une preuve de reconstructions enchaînées sous verrou ;
   - [~] **`INC-339`** — **(3) et (2) FAITS ET REJOUÉS le 2026-11-28 (contrôle des jetons étendu, quatre harnais corrigés, rejeux verts sauf `droits-fins` non rejoué : `INC-376` ; listes du catalogue et des channels nommées, `catalogue` et `channels` verts)** ; sous-points : comptes révisés (1, 2), jeton après restauration de `verify-copie-workflow.sh` (3) et **le contrôle `jetons-harnais.test.ts` étendu** aux fonctions qui reconstruisent, `verify-migrations.sh` (4 : **la décision 1009 point 7 n'est pas réalisable telle qu'écrite, fiche `INC-374`, arbitrage demandé**), `verify-stack.sh` (5, à diagnostiquer au rejeu).
 
+- [@] **Lot H — `INC-378`** : `mcp/tests/test_integration_vues.py`, deux preuves qui dépendent de l'état accumulé (les affaires éveillées du channel « Refonte de site ») ; les rendre indépendantes, rouge avant sur un état fabriqué, vert après. Pile requise.
+  *Prise en charge : session interactive d5b44a2d (p2enjoy-crm-30) depuis 2026-11-29 UTC — état avant : [ ] ; confiée par la session de livraison (c2)*
+
 ### CRM-166 — Un assistant IA dans l'inbox : il propose un plan d'actions sur les mails sélectionnés, que l'on accepte ou refuse mail par mail `[P]`
 
 **Livrée le 2026-11-28 au soir** (migration 207, `functions` recréée, l'écran, le manuel §12.2 ; décision 1015, révision `a297907d`) ; reste le constat d'usage du responsable (contrat §2.87 geste 5).
