@@ -2011,6 +2011,18 @@ n'est écrite que par la fonction, avec la clé de service. Les révisions sont 
 aucun client ne les supprime, mais la cascade d'une suggestion ou d'un espace les emporte. Aucune donnée
 personnelle par conception : une proposition est une structure de configuration.
 
+### Migration `0210` — `CRM-130` T4 / `INC-381` : la lecture des couloirs par ensemble (`0210_couloirs_lecture_par_ensemble.sql` ; mesurée et prouvée le 2026-11-29)
+
+`docs/SPEC-couloirs.md` §5.1 à §5.3 ; décision 1054 ; `docs/INCONSISTENCY_REPORT.md` INC-381. **Aucune table, aucune colonne, aucun droit, aucune signature publique ne change** (les types générés restent ceux d'avant) : une fonction de plus, trois réécrites.
+
+- **Le défaut** : `app.lane_assignment` appelait `app.lane_rule_matches` **une fois par couple** (rattachement, couloir de règle), chaque appel relisant la carte sous la RLS de l'appelant — **mesuré** : 5,5 ms l'appel (le sous-plan haché de la RLS se réinitialise à chaque appel), contre 24 ms pour UNE passe sur les 28 rattachements ; et `board_lanes` recalculait l'attribution entière pour **chaque** couloir. Un channel de cent affaires et cinq règles : `board_lanes` **31,6 s**, `board_lane_assignment` **31,4 s**.
+- **`app.lane_rule_set(p_channel, p_rule)`** (`security invoker`, `stable`) : les rattachements actifs du channel qu'une règle retient, **par une requête** — les mêmes prédicats que `app.lane_rule_matches` (étape, étiquette, recherche `app.francais_sans_accent`, champs communs, `inactive_for_days`). **`app.lane_rule_matches` reste, inchangée, comme référence par rattachement** de la preuve.
+- **`app.lane_assignment(p_channel)`** : chaque couloir de règle est évalué **une fois** (`app.lane_rule_set`), puis le départage — le couloir manuel prime, puis l'ordre du channel (`channel_lanes.position`), puis **l'identifiant du couloir** (un ordre total, là où l'ancien ne départageait pas deux rangs égaux).
+- **`public.board_lanes(p_channel)`** : l'attribution est calculée **une fois** et l'effectif (`member_count`) de chaque couloir en est tiré ; **`public.lane_rule_preview`** compte la règle par ensemble. Mêmes colonnes, mêmes refus (`channel_not_found`, `invalid_rule`).
+- **Mesuré après** (base de développement, mêmes cas, rôle `authenticated`) : cent affaires et cinq règles — `board_lanes` **140 à 155 ms**, `board_lane_assignment` **132 ms**, aperçu 61 ms ; « Couloirs » (10 affaires, quatre couloirs) **88 ms** (avant : 880) ; sans couloir **1 ms**. Les appartenances et les effectifs sont **identiques** (écart nul dans les deux sens).
+- **Preuve** : pgTAP `0196_couloirs_lecture_par_ensemble` (36 assertions) — la référence est l'ancienne attribution de la `0209`, recopiée à la lettre, comparée à la nouvelle sous Camille, Driss et Farida sur tous les channels lus, avec cinq couloirs de règle synthétiques (une règle par clé), un couloir manuel, le départage et un changement d'ordre ; plus une garde structurelle (la lecture n'appelle plus la fonction par rattachement). `0194` et `0195` rejouées inchangées.
+- **Retour arrière** : `supabase/rollback/0210_couloirs_lecture_par_ensemble.inverse.sql` — hors du runner ; rend aux trois fonctions leur définition de la `0209` et retire `app.lane_rule_set` ; aucune donnée touchée.
+
 ### Migration `0209` — `CRM-130` T1 : les couloirs du board d'un channel (`0209_couloirs.sql` ; spécifiée le 2026-11-26, signatures et déplacement du track le 2026-11-28, avant le code)
 
 `docs/SPEC-couloirs.md` §3 à §5 et §8 ; décisions 860 à 864, 1007, 1009 et 1028. **Trois tables, treize fonctions publiques, cinq déclencheurs** — un couloir est **purement visuel** : il ne change ni l'étape d'une affaire, ni ses droits.

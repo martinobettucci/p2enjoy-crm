@@ -140,7 +140,13 @@ indication « aussi retenue par » n'existe (décision 864, point 3).
 
 - **`app.lane_rule_matches(p_placement uuid, p_rule jsonb) returns boolean`** — l'interprétation d'une règle pour un rattachement, avec **les mêmes prédicats**
   que `public.export_cards` (étape, étiquette, recherche, `app.card_common_filters_match`) et la clé `inactive_for_days`. Source **unique** : `export_cards` et
-  les couloirs ne dupliquent pas la logique des filtres (T1 en reprend les prédicats sans changer leur sens).
+  les couloirs ne dupliquent pas la logique des filtres (T1 en reprend les prédicats sans changer leur sens). **Depuis la `0210` (INC-381, décision 1054), elle n'est plus
+  appelée par les lectures** : elle reste la **référence par rattachement** que la preuve pgTAP `0196` compare à l'évaluation par ensemble.
+- **`app.lane_rule_set(p_channel uuid, p_rule jsonb) returns setof uuid`** — **ajoutée par la `0210`** : les rattachements actifs du channel qu'une règle retient, **par une requête**,
+  avec les prédicats de `app.lane_rule_matches` à la lettre. Pourquoi : appelée par couple (rattachement, couloir de règle), `app.lane_rule_matches` payait la
+  réinitialisation du sous-plan de la RLS à chaque appel (5,5 ms l'appel, 31 s sur cent affaires et cinq règles) ; par ensemble, la RLS est évaluée une fois par règle (152 ms). Le départage
+  du §5.1 gagne un **troisième critère, l'identifiant du couloir**, pour que deux couloirs de même rang aient un ordre total ; `board_lanes` tire l'effectif de chaque couloir d'**une seule**
+  attribution, jamais d'une par couloir.
 - **`public.board_lanes(p_channel uuid)`** — rend les couloirs du channel, dans l'ordre : `lane_id`, `name`, `kind`, `scope`, `position`, `collapsed`,
   `is_imported`, `channel_count` (les channels qui l'utilisent), `member_count` (les rattachements du channel qu'il retient). Un channel illisible et un channel
   inexistant se confondent (`404 channel_not_found`, comme `export_cards`).
@@ -369,7 +375,7 @@ La règle est **en base** (`CLAUDE.md` §10) ; l'écran n'en est que le miroir (
   gardé (le jour d'un champ date et heure ne change pas en silence), une règle sans fuseau n'en reçoit pas, le filtre d'un champ archivé — que le formulaire ne propose plus — n'est pas supprimé, et « Enregistrer »
   reste éteint sans changement. Le fuseau de l'espace n'est posé que s'il manquait à des filtres de champ que la personne vient d'écrire. **F3** : une lecture qui garnit le formulaire (étiquettes, champs de l'affaire,
   règle enregistrée) qui échoue le dit, avec « Réessayer ». **F4** : la confirmation « pour tous » relit les couloirs à son ouverture et dit le nombre de channels lu. **F5** : l'E2E prouve « 2 channels » et la
-  disparition des deux bandes. Les lectures `board_lanes` et `board_lane_assignment` sont lentes sur un channel à règles (INC-381) : les relectures de preuve attendent 30 s.
+  disparition des deux bandes. Les lectures `board_lanes` et `board_lane_assignment` étaient lentes sur un channel à règles (INC-381, close par la migration `0210`, décision 1054) : les relectures de preuve attendent 30 s, délai à ramener à 5 s après une campagne complète rejouée avec la `0210`.
 - **Preuves** : 161 tests unitaires propres à T3 (49 + 34 + 10 + 36 + 32), `e2e/ui/couloirs-gestes.spec.ts` (14 : souris, clavier, refus par requête directe avec les jetons de la lectrice et du
   business developer, quatre paliers), captures `docs/captures/CRM-130/couloirs-{menu,formulaire,selection,menu-bande,confirmation}-*.jpg` observées. **Non prouvé par l'E2E** : « une personne
   d'un autre espace qui importe » — la preuve d'API de T1 (`e2e/api/couloirs.spec.ts`) et pgTAP `0194` le prouvent, hors interface, là où le refus est appliqué.
