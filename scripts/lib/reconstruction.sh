@@ -15,6 +15,11 @@
 # l'état de `mail-sync` décrivent les affaires de la base détruite, et le seed échoue. Le reste de la pile
 # (MinIO, ClamAV, Keycloak, Kong, webapp, connecteur) n'est ni détruit ni recréé.
 #
+# @spec INC-298 (docs/INCONSISTENCY_REPORT.md), docs/SPEC-test-harness.md §3.6 (étape 5), §3.25 (étapes 8 et 9) ; docs/JOURNAL.md décisions 1067 et 1074 — la
+#       remontée porte `--no-recreate` : elle ne CRÉE que ce qu'elle a retiré. Sans lui, un `webapp` dont l'image avait été reconstruite (`verify-scripts.sh` §7)
+#       était recréé, démarrait avant `storage`, `realtime`, `meta` et `studio`, décalait toutes les adresses du réseau, et les workers de Kong qui tenaient l'ancienne
+#       adresse de `rest` servaient la page de Studio — le seed échouait en 404 HTML.
+#
 # RÉSERVÉ AU DÉVELOPPEMENT : refusé, sans rien arrêter, si le fichier d'environnement ne porte pas le profil
 # `dev`. Deux sessions sur la même pile se suivent par un verrou de l'hôte.
 #
@@ -140,7 +145,7 @@ reconstruire_base_dev() {
 			exit $?
 		fi
 		citer_journal() { tail -n 15 "$RECONSTRUCTION_JOURNAL" | sed 's/^/        /' >&2; }
-		compose up -d --wait >"$RECONSTRUCTION_JOURNAL" 2>&1 \
+		compose up -d --wait --no-recreate >"$RECONSTRUCTION_JOURNAL" 2>&1 \
 			|| { echo "reconstruire_base_dev : la pile ne remonte pas (docker compose up --wait) — $RECONSTRUCTION_JOURNAL :" >&2; citer_journal; exit 1; }
 		if [ "$seed" = true ]; then
 			# INC-366 : l'API doit servir une route REST en JSON AVANT le seed ; puis un seul nouvel essai s'il échoue quand même.

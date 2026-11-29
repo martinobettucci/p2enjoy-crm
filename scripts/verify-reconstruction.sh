@@ -6,6 +6,9 @@
 # @verifies CRM-115 (docs/BACKLOG.md) tranche T4 — le contrôle des fichiers Compose ne juge que les conteneurs du projet de
 #           la pile (docs/SPEC-pile-par-session.md §3)
 #           révisé : une base neuve se construit dans l'ordre), §3.2 bis ; docs/JOURNAL.md décisions 675 et 682
+# @verifies INC-298 (docs/INCONSISTENCY_REPORT.md) — la remontée ne recrée pas les services qu'elle n'a pas retirés : l'image de `webapp` reconstruite avant elle
+#           (ce que fait `verify-scripts.sh` §7) ne le fait pas recréer, aucune adresse ne glisse, et Kong ne sert aucune page de Studio sur `/rest/v1/`
+#           (docs/SPEC-test-harness.md §3.25, étapes 8 et 9 ; docs/JOURNAL.md décisions 1067 et 1074)
 #
 # Éprouve `reconstruire_base_dev` (`scripts/lib/reconstruction.sh`) sur la pile de développement réelle :
 #
@@ -16,6 +19,8 @@
 #   3. elle recrée la base et ses seuls dérivés, et rien d'autre : les conteneurs et volumes conservés gardent
 #      leur identifiant, ceux du tableau du §3.6 en changent ;
 #   3 bis. la sortie de la remontée et du seed est gardée dans un journal (INC-298) ;
+#   3 ter. l'image de `webapp` est RECONSTRUITE avant la remontée (son identifiant change, son contenu non) : la remontée ne recrée pas le conteneur,
+#      `rest` garde son adresse, et 200 requêtes à connexion neuve sur `/rest/v1/` ne rendent aucune page de Studio (INC-298, décision 1067) ;
 #   4. le seed y est convergent (`scripts/verify-seed.sh` sans anomalie), et chaque conteneur cite les deux
 #      fichiers Compose (docs/CloudWorker.md §2.2 bis).
 #
@@ -38,7 +43,17 @@ source scripts/lib/conteneur.sh
 DB_CONTAINER=$(conteneur db)
 COMPOSE=(docker compose --env-file .env -f docker-compose.yml -f docker-compose.dev.yml)
 TRAVAIL=$(mktemp -d)
-trap 'rm -rf "$TRAVAIL"' EXIT
+# INC-298 : l'étiquette de l'image de `webapp` est RENDUE à son identifiant d'origine à la sortie, quoi qu'il arrive (section 2).
+IMAGE_WEBAPP=''; IMAGE_WEBAPP_ID=''; IMAGE_ESSAI_ID=''; IMAGE_GARDE=''
+# Un NOM garde l'image d'origine pendant l'essai : sans lui, déplacer l'étiquette la laisse sans référence, et le magasin d'images peut la supprimer (mesuré le 2026-11-29 : elle avait DISPARU).
+rendre_image_webapp() {
+	[ -n "$IMAGE_GARDE" ] || return 0
+	docker tag "$IMAGE_GARDE" "$IMAGE_WEBAPP" >/dev/null 2>&1 || true
+	docker rmi "$IMAGE_GARDE" >/dev/null 2>&1 || true
+	[ -z "$IMAGE_ESSAI_ID" ] || docker rmi "$IMAGE_ESSAI_ID" >/dev/null 2>&1 || true
+	IMAGE_GARDE=''
+}
+trap 'rendre_image_webapp; rm -rf "$TRAVAIL"' EXIT
 
 if [ ! -f .env ]; then
 	echo "ERREUR : fichier .env absent. Lancez ./runDev.sh, qui l'amorce depuis .env.example." >&2
@@ -189,6 +204,40 @@ psql_db -v ON_ERROR_STOP=1 -c "create table public.reconstruction_sentinelle (id
 	&& ok "dégradation posée : public.reconstruction_sentinelle existe avant la reconstruction" \
 	|| fail "la table sentinelle n'a pas pu être posée"
 
+# --- INC-298 (docs/SPEC-test-harness.md §3.25, étapes 8 et 9, décision 1067) : l'image de `webapp` est RECONSTRUITE avant la remontée ----------------
+# C'est ce que fait `verify-scripts.sh` §7 (« build sans cache »). Une remontée qui recrée alors `webapp` le démarre TÔT, avant `storage`, `realtime`, `meta` et `studio` :
+# il prend une adresse de la bande basse, tout ce qui démarre après glisse d'un cran, `studio` prend l'ancienne adresse de `rest`, et les workers de Kong qui la tiennent
+# encore servent la page de Studio. L'image d'essai a le même contenu et un autre identifiant (une étiquette) : c'est tout ce qu'un `compose up` regarde.
+PORT_KONG=$(sed -n 's/^KONG_HTTP_PORT=//p' .env | tail -n 1 | tr -d "\"'\r")
+CLE_SERVICE=$(sed -n 's/^SERVICE_ROLE_KEY=//p' .env | tail -n 1 | tr -d "\"'\r")
+# `<n>` requêtes, chacune sur une connexion NEUVE (un worker de Kong après l'autre) : le nombre de réponses qui ne sont pas du JSON — la page de Studio.
+pages_hors_json() {
+	local n=$1 i hors=0 type
+	for i in $(seq 1 "$n"); do
+		type=$(curl -s -o /dev/null -w '%{content_type}' --max-time 5 -H "apikey: $CLE_SERVICE" -H "Authorization: Bearer $CLE_SERVICE" \
+			"http://127.0.0.1:$PORT_KONG/rest/v1/workspaces?select=id&limit=1" 2>/dev/null || true)
+		case "$type" in application/json*) ;; *) hors=$((hors + 1)) ;; esac
+	done
+	echo "$hors"
+}
+adresse_service() { docker inspect -f "{{(index .NetworkSettings.Networks \"${projet}_default\").IPAddress}}" "$(conteneur "$1")" 2>/dev/null || echo absente; }
+WEBAPP=$(conteneur webapp)
+# `webapp` est construit (`build:`), sa configuration ne porte pas de nom d'image : on lit celui du conteneur.
+IMAGE_WEBAPP=$(docker inspect -f '{{.Config.Image}}' "$WEBAPP")
+IMAGE_WEBAPP_ID=$(docker image inspect -f '{{.Id}}' "$IMAGE_WEBAPP")
+ADRESSE_REST_AVANT=$(adresse_service rest)
+chauffe=$(pages_hors_json 200)
+[ "$chauffe" = 0 ] && ok "avant l'essai, 200 requêtes à connexion neuve sur /rest/v1/ : du JSON partout — les workers de Kong tiennent l'adresse de rest ($ADRESSE_REST_AVANT)" \
+	|| fail "avant l'essai déjà, $chauffe réponses sur 200 ne sont pas du JSON"
+IMAGE_GARDE="inc298-webapp-origine:$$"
+docker tag "$IMAGE_WEBAPP_ID" "$IMAGE_GARDE"
+# borné (INC-367, `scripts-bornes.test.ts`) : un réseau muet ne gèle pas le verrou ; la construction ne tire rien (`FROM` local) et dure quelques secondes.
+printf 'FROM %s\nLABEL inc298.essai=%s\n' "$IMAGE_GARDE" "$$" | timeout 180 docker build -q -t "$IMAGE_WEBAPP" - >/dev/null
+IMAGE_ESSAI_ID=$(docker image inspect -f '{{.Id}}' "$IMAGE_WEBAPP")
+[ "$IMAGE_ESSAI_ID" != "$IMAGE_WEBAPP_ID" ] \
+	&& ok "l'image de webapp est reconstruite : son identifiant change, son contenu non (comme verify-scripts.sh §7)" \
+	|| fail "l'identifiant de l'image de webapp n'a pas changé : l'essai ne prouve rien"
+
 debut=$(date +%s)
 if reconstruire_base_dev >"$TRAVAIL/reconstruction.log" 2>&1; then
 	ok "reconstruire_base_dev se termine en 0, en $(( $(date +%s) - debut )) s"
@@ -235,6 +284,27 @@ for v in "${RECONSTRUCTION_VOLUMES[@]}"; do
 	[ "$(cree_le "$v")" != "${vol_avant[$v]}" ] && [ "$(cree_le "$v")" != absent ] \
 		&& ok "volume dérivé $v détruit puis recréé" || fail "volume dérivé $v non recréé"
 done
+
+# --- 3 ter. L'image de webapp reconstruite avant la remontée (INC-298, décision 1067) --------------------------------
+
+echo
+echo "3 ter. L'image de webapp reconstruite avant la remontée : rien n'est recréé, les adresses ne glissent pas (INC-298, §3.25 étapes 8 et 9)"
+
+grep -qE "Container $WEBAPP +Recreate" "$RECONSTRUCTION_JOURNAL" \
+	&& fail "la remontée a RECRÉÉ webapp (« Container $WEBAPP Recreate » au journal) : il démarre tôt et décale les adresses" \
+	|| ok "le journal de la remontée ne recrée pas webapp"
+[ "$(adresse_service rest)" = "$ADRESSE_REST_AVANT" ] \
+	&& ok "rest garde son adresse ($ADRESSE_REST_AVANT) : aucune adresse n'a glissé" \
+	|| fail "rest a changé d'adresse : $ADRESSE_REST_AVANT puis $(adresse_service rest) — studio est à $(adresse_service studio)"
+pages=$(pages_hors_json 200)
+[ "$pages" = 0 ] \
+	&& ok "200 requêtes à connexion neuve sur /rest/v1/ après la remontée : aucune page de Studio, du JSON partout" \
+	|| fail "$pages réponses sur 200 ne sont pas du JSON après la remontée : la page de Studio est servie à la place de /rest/v1/"
+rendre_image_webapp
+[ "$(docker image inspect -f '{{.Id}}' "$IMAGE_WEBAPP")" = "$IMAGE_WEBAPP_ID" ] \
+	&& ok "l'étiquette de l'image de webapp est rendue à son identifiant d'origine" \
+	|| fail "l'étiquette de l'image de webapp n'est pas rendue"
+IMAGE_WEBAPP_ID=''; IMAGE_ESSAI_ID=''
 
 # --- 4. Seed convergent et composition intacte --------------------------------------------------------
 

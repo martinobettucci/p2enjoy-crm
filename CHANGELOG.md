@@ -13,6 +13,9 @@ d'exécuter le code attendu.
 
 ## [Non publié]
 
+### Reconstruction de la base de développement — `INC-298` (a) (décisions 1067 et 1074)
+
+- La remontée de `reconstruire_base_dev` ne recrée plus les services qu'elle n'a pas retirés (`up --wait --no-recreate`) : une image de `webapp` reconstruite par un autre harnais ne fait plus recréer `webapp`, qui décalait les adresses du réseau et faisait servir la page de Studio à la place de `/rest/v1/` (le seed échouait en 404 HTML). Outillage de développement seulement : aucun effet sur le produit ni sur la production.
 ### Seize migrations rejouables — `INC-374` (décisions 1056, 1066 et 1070)
 
 - Les migrations `0106`, `0125`, `0132`, `0134`, `0148`, `0152`, `0174`, `0176`, `0178`, `0179`, `0180`, `0183`, `0185`, `0197`, `0201` et `0208` se rejouent désormais sans erreur sur l'état qu'elles produisent ; ce qu'elles posent au premier passage ne change pas, aucun effet de schéma. `verify-migrations.sh` n'a plus d'exemption et ses copies à transaction propre sont jouées sans leurs instructions de transaction.
