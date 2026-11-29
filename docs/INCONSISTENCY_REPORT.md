@@ -38,7 +38,7 @@ une question que l'agent avait les moyens de trancher lui-même.
 
 ### En attente du responsable (arbitrage ou constat en production) — 8 fiches
 - **INC-277** — production : `verifier.sh` rouge sur `realtime` (INC-277, 1 redémarrage consécutif à la recréation) et la mémoire de Kong à constater ; décision 992 exécutée le 2026-11-25, constat à la prochaine fenêtre — en attente du responsable.
-- **INC-286** — la langue des noms : lot 1 (connecteur MCP) arbitré le 2026-11-25 (décision 992), spécifié le 2026-11-26 (décision 1004), pris en charge par la session 30 (`docs/BACKLOG.md`, Lot E) ; les lots 2 à 10 attendent chacun une décision du responsable.
+- **INC-286** — la langue des noms : lot 1 (connecteur MCP) arbitré le 2026-11-25 (décision 992), spécifié le 2026-11-26 (décision 1004), pris en charge par la session 30 (`docs/BACKLOG.md`, Lot E) ; les lots 2 à 10 sont arbitrés (décisions 1050 et 1056 : maintenant, lot par lot, dans l'ordre du plan) — le lot 2 est pris par la session 06, le lot 3 par la session 30.
 - **INC-290** — images MinIO : corrigée pour le développement (images de Chainguard) ; pour la cellule Spark, image dérivée livrée (INC-329, décision 794, `[P]`) — en attente du constat du responsable à la prochaine livraison de la cellule.
 - **INC-299** — infrastructure : correctif livré (Kong ferme une connexion amont inactive à 3 s, `docs/DAT.md` §3.5 bis, `[P]`) ; l'arbitrage du 2026-10-25 (décision 701, option A) demande de mesurer en isolation sur une pile non partagée pour établir si PostgREST ferme sous charge — en attente du constat du responsable en production.
 - **INC-326** — mail : migration `0142` (le classement automatique écrit `mail_attachments.card_id`), pgTAP `0132` rouge puis 7/7, `ingestion.spec.ts` ; tranche `[P]` — en attente du constat du responsable en production.
@@ -8009,7 +8009,7 @@ que par le seul type de la clé.
 
 ### INC-286 — la langue des noms : la règle écrite dit « anglais », les objets récents sont en français
 
-**EN ATTENTE DU RESPONSABLE (état établi le 2026-11-28)** — la langue des noms : lot 1 (connecteur MCP) arbitré le 2026-11-25 (décision 992), spécifié le 2026-11-26 (décision 1004), pris en charge par la session 30 (`docs/BACKLOG.md`, Lot E) ; les lots 2 à 10 attendent chacun une décision du responsable.
+**OUVERTE — lots arbitrés par le responsable (état établi le 2026-11-28 ; arbitrage des lots 2 à 10 du 2026-11-29, décisions 1050 et 1056)** — la langue des noms : lot 1 (connecteur MCP) arbitré le 2026-11-25 (décision 992), spécifié le 2026-11-26 (décision 1004), pris en charge par la session 30 (`docs/BACKLOG.md`, Lot E) ; les lots 2 à 10 sont arbitrés (décisions 1050 et 1056 : maintenant, lot par lot, dans l'ordre du plan) — le lot 2 est pris par la session 06, le lot 3 par la session 30.
 
 **Arbitrée le 2026-11-25 (décision 992)** : lancer le lot 1 du plan maintenant (le connecteur MCP : tables mcp_*, familles, colonnes) ; les autres lots plus tard ; écarté : tout différer.
 
@@ -8071,8 +8071,8 @@ retour arrière. Avant chaque lot, la liste exacte est **relevée de nouveau** d
 **Mise à jour du 2026-11-29 (décisions 1050 et 1056).** Le responsable a arbitré : **lots 2 à 10 maintenant, lot par lot**, dans l'ordre du plan, chacun spécifié d'abord, répété sur copie jetable, livré à part (1050, point 4) ; le lot 2 est spécifié (`docs/SPEC-plateforme.md` §13, décision 1053), pris par la session `p2enjoy-crm-06`. **La variable d'environnement `CRM_SUPERADMINS_INITIAUX` sera renommée** (1056, point 2), **au lot 5** (elle va avec la fonction de session et son paramètre), avec le geste manuel de production décrit à la ligne du lot 5.
 
 **Ordre proposé** : lot 1 d'abord — c'est le plus visible, avant que des clients MCP accumulent des droits — puis les
-lots 2 à 5 par domaine, puis 6 et 7, qui touchent le plus de consommateurs, puis 8, 9 et 10, purement internes. **Aucun
-lot n'est commencé** ; chacun attend une décision du responsable.
+lots 2 à 5 par domaine, puis 6 et 7, qui touchent le plus de consommateurs, puis 8, 9 et 10, purement internes. **Mise à jour du 2026-11-29 (décisions 1050
+et 1056)** : le responsable a arbitré, au paragraphe précédent — lots 2 à 10 maintenant, lot par lot, dans l'ordre du plan ; le lot 1 est livré, le lot 2 est pris (`p2enjoy-crm-06`), le lot 3 est pris (`p2enjoy-crm-30`) ; **aucun lot n'attend plus une décision du responsable**, chacun attend sa spécification et son tour.
 
 ### INC-287 — la grille de temps perd parfois la navigation par flèches juste après une saisie (`CRM-106`)
 
