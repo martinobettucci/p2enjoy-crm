@@ -63,6 +63,7 @@ FICHIERS_CODE=(
 	webapp/src/app/ImportCouloir.tsx
 	webapp/src/app/MenuCouloirs.tsx
 	webapp/src/app/BarreSelection.tsx
+	e2e/ui/couloirs-jetable.ts
 )
 FICHIERS_TEST=(
 	supabase/tests/0194_couloirs.test.sql
@@ -175,6 +176,15 @@ if [ "$apres" = "$CONSTAT_ATTENDU" ]; then
 	ok "la base est intacte après la dégradation (transaction annulée) : le constat redevient vert"
 else
 	fail "la dégradation a LAISSÉ la base modifiée : $apres"
+fi
+
+# Aucune preuve n'a laissé de reste (docs/SPEC-seed.md §59.4) : les gestes qui écrivent travaillent sur un channel JETABLE, retiré avec ses affaires et ses couloirs
+# préfixés (« ZZ 130 ») ; une base où il en reste un a été laissée par une preuve interrompue, et le constat ci-dessus n'en répond plus.
+restes=$(psql_db -c "select (select count(*) from public.channels where slug like 'essai-couloirs%') + (select count(*) from public.lanes where name like 'ZZ 130%')")
+if [ "${restes:-1}" = "0" ]; then
+	ok "aucun reste de preuve : ni channel jetable « essai-couloirs », ni couloir préfixé « ZZ 130 » (§59.4)"
+else
+	fail "$restes reste(s) de preuve (channel jetable ou couloir « ZZ 130 ») : une preuve interrompue a laissé la base modifiée"
 fi
 
 # Rien n'a été forgé à la main : les trois tables ne sont écrites que par les fonctions (§59.2), constaté par les créateurs.
