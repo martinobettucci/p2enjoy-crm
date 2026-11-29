@@ -1893,7 +1893,116 @@ d'où le constat du responsable ci-dessous.
 **Retour arrière** : redéployer la webapp et l'image `mcp` de la révision d'avant ; les couloirs créés restent en base, rien à défaire, et le board d'avant les ignore. La `0210` se défait par `supabase/rollback/0210_couloirs_lecture_par_ensemble.inverse.sql` (hors du runner, sur instruction du responsable, après l'instantané de VM) : elle rend leur définition d'avant à trois fonctions et retire `app.lane_rule_set` ; aucune donnée n'est touchée, les lectures redeviennent correctes mais lentes dès qu'un couloir de règle existe.
 **Risques connus** : `crm_lane_delete` **détruit** un couloir (aucune corbeille) : un couloir manuel perd sa sélection, les affaires ne bougent pas ; l'outil porte `destructiveHint`, son texte le dit, et l'assistant demande confirmation. Les gestes de l'écran (T3) créent, modifient, rangent, importent et suppriment un couloir sous les droits de la base : un business developer crée un couloir de channel, **seul l'administrateur de l'espace** crée, modifie ou supprime un couloir de track ou d'espace ; l'écran éteint ce que la base refuserait, et la base refuse aussi les requêtes directes.
 
+### 2.91 `INC-374` et `INC-339` (4), décisions 1050 (1), 1056 et 1059 — la réinscription au registre de PRODUCTION des empreintes de seize migrations réécrites (À JOUER AVANT tout `--migrate` qui suit la livraison de ces seize fichiers ; AUCUNE migration nouvelle, AUCUN effet de schéma)
+
+`docs/SPEC-test-harness.md` §3.24 ; fiche `INC-374`. **Aucune migration nouvelle, aucune variable, aucun secret, aucun service à redéployer** : seul le TEXTE de seize fichiers du dépôt change, pour qu'ils se rejouent sans erreur sur l'état qu'ils produisent (le harnais `verify-migrations.sh` section 2.1) ; ce qu'ils posent au premier passage ne change pas. Le runner compare l'empreinte (SHA-256) de chaque fichier inscrit à celle de son registre et **refuse tout passage** — code non nul, rien d'appliqué — si un fichier inscrit a été modifié (§3.1) : les seize empreintes du registre de production doivent donc être mises à jour, **dans la même fenêtre que la livraison des fichiers et avant tout `--migrate`**. Les seize fichiers sont déjà inscrits en production : le runner ne les y rejoue jamais, leur nouveau texte ne s'y exécute pas. **Le responsable a autorisé ce geste** (décisions 1056 et 1059), pour ces seize lignes et aucune autre.
+
+| Fichier | Empreinte actuelle (à LIRE avant) | Empreinte nouvelle |
+|---|---|---|
+| `0106_envoi_cci_pieces_jointes.sql` | `b9782ea5eaa7e4abfca0fd0b2207490e0692582e9efb0a253bac272ad3f3699b` | `4d102f339068ecbf51f8ddb48911847afebedacb9eaa94b5b8f0ec4a349e63e6` |
+| `0125_checklists.sql` | `5fb11784064ecd52b7b3c4f78497210d22a9bf7d4bbd4230f5f97d31b418a3b2` | `e1a16be811c25fba623805dd8651e771a2a9480d8e9bc54651dab9fa819bbc3b` |
+| `0132_etiquettes.sql` | `925cb80daafc066165c4a658ba612fdc6c02cd0bacf79e0a61c6d2f9bdd45618` | `8760f76305bef10edcc158d79def3a15e3aa18d2544293fb6ad1dee0a9d12686` |
+| `0134_retrait_colonnes_rattachement_cards.sql` | `83852c2b230d5af414fe5b877b3221f299270900c2175ab25fad947407b516f2` | `9755f6f159f2783a338d399f3752404d518d301d6d3c5f2a3bc0f7a2dfbe9978` |
+| `0148_rattacher_retirer.sql` | `b560d9626bc7c448fb5cc5d56cda733a66b6a50388ad68943fc308596a2ad380` | `c3538ff9b006ce8f854736d63101767a68ac3f4d7f7e5c3a9833f21d8ce42afa` |
+| `0152_champs_communs.sql` | `3da58fefd232548411f735e15acee0f049af411d941fcf79e516992162129a7a` | `64facd17cb06362aec1a67366b5e2a97fe3aeb49dde235ec5063d93682e59500` |
+| `0174_description_noeuds_etapes.sql` | `7157d02044b55f6d91d462a67ff7677b500beac3b86f130df95b89df925b6507` | `c51a1a4ab53a41e5a3ddce41e076cfdf04b1fb27c18a9527b2a91ce720d636d0` |
+| `0176_outbox_annuler_reessayer.sql` | `e8e6f6b6f5a82e033cd5bfd153c3151809ad723d3115e3c358a2272a03789c2b` | `031e9900c5777bf9d6816064c25158fdec31e091e1c853b96253a17c67fa96d7` |
+| `0178_quota_identite_effacable.sql` | `13df22854d91d4288245cc94798a2638f71ec1ca949aae462b9b475346073c00` | `b026b5825c410c663ac57c5a754ef63006c66eb3668f5c6b3994394c884aad74` |
+| `0179_mail_attachments_content_id.sql` | `6ff6aa1cf16fb47c202d8aac1dd449f329668159d57d3ac02b7cbca015441f75` | `cf6e7fefd0a07c966f5c8d1aec2c4c442f6ae8d54bbc59ec00f36609f3f63962` |
+| `0180_effacer_message.sql` | `e3edf38c1ad62e8a4e55b07659cc3abf92caa3f6fc7c116d5e9341dba7c541f3` | `9f49d0a80e83746f0e9b07f274c2c15f136b1fc05ca2796ef6bac6e2ceb37244` |
+| `0183_pastilles_mail.sql` | `da74fc6931ab2db9779554b2e50c04ad0de018f221ae502dc0c168229959e8cb` | `f12f5114c00aa4672eb232cbc5e70fca4755f6ce42d706eced605d21491eea12` |
+| `0185_prompts_connecteur.sql` | `92ec328848bd6b75d482b090bcb6458c9e8277d2f6a2fa8281698c31191a0203` | `6cf06c783c86736a63c284575650f36b14f8bf557410ec13ecdbc126b0b47155` |
+| `0197_deplacement_track.sql` | `a8b300dc95a97f47c2e13b2a681d5c7fe872954be98574f12e2f2417a9359053` | `4ce5458a9a1074f1a2372bfac59bdaad0c79c5ff1bc91b1cd4c5167f2d39d6bf` |
+| `0201_organisations_plusieurs_espaces.sql` | `d366a676078154b00726f66d5b94bbb3ab29c3324f8d63b13a1650be8e4e226a` | `c9a8f2d9b1b804cd9830bc8291dd090aa86374fdd1c9d16ec61b0bfbf70bde4c` |
+| `0208_connecteur_mcp_anglais.sql` | `3cd2edef4fb735fa5c9daa401ce309f2f393a10313ec022da949ecb57c08a08d` | `1c893f324342577abed1578aac0c8702a5480afae38846efccadb1f5e6b8512c` |
+
+*Les empreintes « nouvelles » sont celles de la réécriture préparée le 2026-11-29 ; le commit qui livre les fichiers confirme cette table ou la remplace, et le contrat est alors mis à jour dans le même changement.*
+
+| # | Geste | Qui | Comment |
+|---|---|---|---|
+| 0 | Instantané et sauvegarde du registre | session de livraison, sur instruction du responsable | instantané de VM ; puis `pg_dump --data-only --table=app.migrations_appliquees` vers un fichier **hors de la base**, et noter `select count(*) from app.migrations_appliquees` |
+| 1 | LIRE avant | session de livraison | `select fichier, empreinte from app.migrations_appliquees where fichier in ('0106_envoi_cci_pieces_jointes.sql', '0125_checklists.sql', '0132_etiquettes.sql', '0134_retrait_colonnes_rattachement_cards.sql', '0148_rattacher_retirer.sql', '0152_champs_communs.sql', '0174_description_noeuds_etapes.sql', '0176_outbox_annuler_reessayer.sql', '0178_quota_identite_effacable.sql', '0179_mail_attachments_content_id.sql', '0180_effacer_message.sql', '0183_pastilles_mail.sql', '0185_prompts_connecteur.sql', '0197_deplacement_track.sql', '0201_organisations_plusieurs_espaces.sql', '0208_connecteur_mcp_anglais.sql') order by fichier;` — **seize lignes**, chacune égale à la colonne « actuelle » du tableau. **Une seule différence arrête le geste** : le fichier appliqué n'est pas celui du dépôt, rien n'est écrit, on le signale |
+| 2 | Mettre à jour, en UNE transaction | session de livraison | le script ci-dessous, joué par `psql --set ON_ERROR_STOP=1 --single-transaction --file` avec le rôle d'administration ; il **annule tout** s'il ne met pas à jour exactement seize lignes |
+| 3 | LIRE après | session de livraison | la même requête : seize lignes, chacune égale à la colonne « nouvelle » ; `count(*)` du registre inchangé ; `mode` et `inscrite_le` inchangés |
+| 4 | Livrer les fichiers et lancer le runner | session de livraison | comme toute livraison du runner (§3.1) : le passage n'applique que les fichiers ABSENTS du registre (la `0210`, et ceux qui la suivent) et ne refuse aucun fichier inscrit ; sa sortie dit « N à appliquer » avec N le nombre des migrations en attente, jamais seize |
+
+**Le script du geste 2** (le même sera joué mot pour mot sur le registre de développement avant la livraison, preuve d'`INC-374` ; il est ici sous sa forme finale) :
+
+```sql
+do $$
+declare
+	n integer;
+begin
+	update app.migrations_appliquees m
+	   set empreinte = v.nouvelle
+	  from (values
+		('0106_envoi_cci_pieces_jointes.sql', 'b9782ea5eaa7e4abfca0fd0b2207490e0692582e9efb0a253bac272ad3f3699b', '4d102f339068ecbf51f8ddb48911847afebedacb9eaa94b5b8f0ec4a349e63e6'),
+		('0125_checklists.sql', '5fb11784064ecd52b7b3c4f78497210d22a9bf7d4bbd4230f5f97d31b418a3b2', 'e1a16be811c25fba623805dd8651e771a2a9480d8e9bc54651dab9fa819bbc3b'),
+		('0132_etiquettes.sql', '925cb80daafc066165c4a658ba612fdc6c02cd0bacf79e0a61c6d2f9bdd45618', '8760f76305bef10edcc158d79def3a15e3aa18d2544293fb6ad1dee0a9d12686'),
+		('0134_retrait_colonnes_rattachement_cards.sql', '83852c2b230d5af414fe5b877b3221f299270900c2175ab25fad947407b516f2', '9755f6f159f2783a338d399f3752404d518d301d6d3c5f2a3bc0f7a2dfbe9978'),
+		('0148_rattacher_retirer.sql', 'b560d9626bc7c448fb5cc5d56cda733a66b6a50388ad68943fc308596a2ad380', 'c3538ff9b006ce8f854736d63101767a68ac3f4d7f7e5c3a9833f21d8ce42afa'),
+		('0152_champs_communs.sql', '3da58fefd232548411f735e15acee0f049af411d941fcf79e516992162129a7a', '64facd17cb06362aec1a67366b5e2a97fe3aeb49dde235ec5063d93682e59500'),
+		('0174_description_noeuds_etapes.sql', '7157d02044b55f6d91d462a67ff7677b500beac3b86f130df95b89df925b6507', 'c51a1a4ab53a41e5a3ddce41e076cfdf04b1fb27c18a9527b2a91ce720d636d0'),
+		('0176_outbox_annuler_reessayer.sql', 'e8e6f6b6f5a82e033cd5bfd153c3151809ad723d3115e3c358a2272a03789c2b', '031e9900c5777bf9d6816064c25158fdec31e091e1c853b96253a17c67fa96d7'),
+		('0178_quota_identite_effacable.sql', '13df22854d91d4288245cc94798a2638f71ec1ca949aae462b9b475346073c00', 'b026b5825c410c663ac57c5a754ef63006c66eb3668f5c6b3994394c884aad74'),
+		('0179_mail_attachments_content_id.sql', '6ff6aa1cf16fb47c202d8aac1dd449f329668159d57d3ac02b7cbca015441f75', 'cf6e7fefd0a07c966f5c8d1aec2c4c442f6ae8d54bbc59ec00f36609f3f63962'),
+		('0180_effacer_message.sql', 'e3edf38c1ad62e8a4e55b07659cc3abf92caa3f6fc7c116d5e9341dba7c541f3', '9f49d0a80e83746f0e9b07f274c2c15f136b1fc05ca2796ef6bac6e2ceb37244'),
+		('0183_pastilles_mail.sql', 'da74fc6931ab2db9779554b2e50c04ad0de018f221ae502dc0c168229959e8cb', 'f12f5114c00aa4672eb232cbc5e70fca4755f6ce42d706eced605d21491eea12'),
+		('0185_prompts_connecteur.sql', '92ec328848bd6b75d482b090bcb6458c9e8277d2f6a2fa8281698c31191a0203', '6cf06c783c86736a63c284575650f36b14f8bf557410ec13ecdbc126b0b47155'),
+		('0197_deplacement_track.sql', 'a8b300dc95a97f47c2e13b2a681d5c7fe872954be98574f12e2f2417a9359053', '4ce5458a9a1074f1a2372bfac59bdaad0c79c5ff1bc91b1cd4c5167f2d39d6bf'),
+		('0201_organisations_plusieurs_espaces.sql', 'd366a676078154b00726f66d5b94bbb3ab29c3324f8d63b13a1650be8e4e226a', 'c9a8f2d9b1b804cd9830bc8291dd090aa86374fdd1c9d16ec61b0bfbf70bde4c'),
+		('0208_connecteur_mcp_anglais.sql', '3cd2edef4fb735fa5c9daa401ce309f2f393a10313ec022da949ecb57c08a08d', '1c893f324342577abed1578aac0c8702a5480afae38846efccadb1f5e6b8512c')
+	  ) as v(fichier, ancienne, nouvelle)
+	 where m.fichier = v.fichier and m.empreinte = v.ancienne;
+	get diagnostics n = row_count;
+	if n <> 16 then
+		raise exception 'INC-374 : % ligne(s) mise(s) à jour au lieu de 16 — rien n''est changé', n;
+	end if;
+end;
+$$;
+```
+
+**Retour arrière** : redéployer la révision d'avant (les seize fichiers d'avant) et jouer le script inverse — le même, ancienne et nouvelle échangées —, ou restaurer les lignes depuis le `pg_dump` du geste 0 :
+
+```sql
+do $$
+declare
+	n integer;
+begin
+	update app.migrations_appliquees m
+	   set empreinte = v.ancienne
+	  from (values
+		('0106_envoi_cci_pieces_jointes.sql', 'b9782ea5eaa7e4abfca0fd0b2207490e0692582e9efb0a253bac272ad3f3699b', '4d102f339068ecbf51f8ddb48911847afebedacb9eaa94b5b8f0ec4a349e63e6'),
+		('0125_checklists.sql', '5fb11784064ecd52b7b3c4f78497210d22a9bf7d4bbd4230f5f97d31b418a3b2', 'e1a16be811c25fba623805dd8651e771a2a9480d8e9bc54651dab9fa819bbc3b'),
+		('0132_etiquettes.sql', '925cb80daafc066165c4a658ba612fdc6c02cd0bacf79e0a61c6d2f9bdd45618', '8760f76305bef10edcc158d79def3a15e3aa18d2544293fb6ad1dee0a9d12686'),
+		('0134_retrait_colonnes_rattachement_cards.sql', '83852c2b230d5af414fe5b877b3221f299270900c2175ab25fad947407b516f2', '9755f6f159f2783a338d399f3752404d518d301d6d3c5f2a3bc0f7a2dfbe9978'),
+		('0148_rattacher_retirer.sql', 'b560d9626bc7c448fb5cc5d56cda733a66b6a50388ad68943fc308596a2ad380', 'c3538ff9b006ce8f854736d63101767a68ac3f4d7f7e5c3a9833f21d8ce42afa'),
+		('0152_champs_communs.sql', '3da58fefd232548411f735e15acee0f049af411d941fcf79e516992162129a7a', '64facd17cb06362aec1a67366b5e2a97fe3aeb49dde235ec5063d93682e59500'),
+		('0174_description_noeuds_etapes.sql', '7157d02044b55f6d91d462a67ff7677b500beac3b86f130df95b89df925b6507', 'c51a1a4ab53a41e5a3ddce41e076cfdf04b1fb27c18a9527b2a91ce720d636d0'),
+		('0176_outbox_annuler_reessayer.sql', 'e8e6f6b6f5a82e033cd5bfd153c3151809ad723d3115e3c358a2272a03789c2b', '031e9900c5777bf9d6816064c25158fdec31e091e1c853b96253a17c67fa96d7'),
+		('0178_quota_identite_effacable.sql', '13df22854d91d4288245cc94798a2638f71ec1ca949aae462b9b475346073c00', 'b026b5825c410c663ac57c5a754ef63006c66eb3668f5c6b3994394c884aad74'),
+		('0179_mail_attachments_content_id.sql', '6ff6aa1cf16fb47c202d8aac1dd449f329668159d57d3ac02b7cbca015441f75', 'cf6e7fefd0a07c966f5c8d1aec2c4c442f6ae8d54bbc59ec00f36609f3f63962'),
+		('0180_effacer_message.sql', 'e3edf38c1ad62e8a4e55b07659cc3abf92caa3f6fc7c116d5e9341dba7c541f3', '9f49d0a80e83746f0e9b07f274c2c15f136b1fc05ca2796ef6bac6e2ceb37244'),
+		('0183_pastilles_mail.sql', 'da74fc6931ab2db9779554b2e50c04ad0de018f221ae502dc0c168229959e8cb', 'f12f5114c00aa4672eb232cbc5e70fca4755f6ce42d706eced605d21491eea12'),
+		('0185_prompts_connecteur.sql', '92ec328848bd6b75d482b090bcb6458c9e8277d2f6a2fa8281698c31191a0203', '6cf06c783c86736a63c284575650f36b14f8bf557410ec13ecdbc126b0b47155'),
+		('0197_deplacement_track.sql', 'a8b300dc95a97f47c2e13b2a681d5c7fe872954be98574f12e2f2417a9359053', '4ce5458a9a1074f1a2372bfac59bdaad0c79c5ff1bc91b1cd4c5167f2d39d6bf'),
+		('0201_organisations_plusieurs_espaces.sql', 'd366a676078154b00726f66d5b94bbb3ab29c3324f8d63b13a1650be8e4e226a', 'c9a8f2d9b1b804cd9830bc8291dd090aa86374fdd1c9d16ec61b0bfbf70bde4c'),
+		('0208_connecteur_mcp_anglais.sql', '3cd2edef4fb735fa5c9daa401ce309f2f393a10313ec022da949ecb57c08a08d', '1c893f324342577abed1578aac0c8702a5480afae38846efccadb1f5e6b8512c')
+	  ) as v(fichier, ancienne, nouvelle)
+	 where m.fichier = v.fichier and m.empreinte = v.nouvelle;
+	get diagnostics n = row_count;
+	if n <> 16 then
+		raise exception 'INC-374 : % ligne(s) mise(s) à jour au lieu de 16 — rien n''est changé', n;
+	end if;
+end;
+$$;
+```
+
+**Risques connus** : (1) *le geste est oublié ou joué à moitié* : le runner **refuse** le passage (« le fichier inscrit … a été modifié depuis son application »), sans rien appliquer — la fenêtre s'arrête là, on joue le geste puis on relance ; (2) *un fichier de production n'est pas celui du dépôt* : le geste 1 le révèle avant toute écriture ; (3) *les fichiers sont livrés sans le geste, ou le geste sans les fichiers* : même refus, même issue ; entre le geste 2 et la livraison des fichiers, **aucun `--migrate` ne doit être lancé**. Le geste ne touche que la colonne `empreinte` de seize lignes.
+
 ## 3. Migrations en attente
+
+**Geste préalable à toute fenêtre qui livre les fichiers d'`INC-374`** (décisions 1056 et 1059) : la **réinscription de SEIZE empreintes** au registre, §2.91 — sans migration, sans effet de schéma, à jouer **avant** le `--migrate`.
 
 **Fenêtre du 2026-11-29** : la 208 (`INC-286` lot 1, §2.88) et la 209 (`CRM-130` T1, §2.89) ont été appliquées par elle, dans cet ordre (révision `ce1a65d6`, décision 1035) ; registre à **206** lignes.
 
