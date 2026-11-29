@@ -350,9 +350,12 @@ n_service=$(http GET "$API/rest/v1/tracks?select=id&workspace_id=eq.$WS_SEED" \
 	|| fail "un channel du track fermé reste visible au viewer"
 
 # Et le compte global, sans lequel « zéro sur ce channel-ci » ne dirait pas combien restent fermés.
-[ "$(lire "channels?select=id" "$T_VIEWER")" = "6" ] \
-	&& ok "PREUVE N° 4 (compte) — la lectrice lit 6 channels sur 8 : \`grands-comptes\` et \`appels-offres\` lui restent fermés" \
-	|| fail "la lectrice lit $(lire "channels?select=id" "$T_VIEWER") channels, attendu 6"
+# RÉVISÉ PAR `CRM-130` T4 (décision 1065) : SEPT — le channel « Couloirs » du seed (docs/SPEC-seed.md §59) est dans `studio-web`,
+# que le droit fin de la lectrice laisse ouvert : il s'ajoute aux six qu'elle lisait. Les deux fermetures qui font la preuve,
+# `grands-comptes` et `appels-offres`, sont inchangées, et nommées dans la ligne ci-dessous. Le compte suit la donnée.
+[ "$(lire "channels?select=id" "$T_VIEWER")" = "7" ] \
+	&& ok "PREUVE N° 4 (compte) — la lectrice lit 7 channels, « Couloirs » compris : \`grands-comptes\` et \`appels-offres\` lui restent fermés" \
+	|| fail "la lectrice lit $(lire "channels?select=id" "$T_VIEWER") channels, attendu 7"
 
 [ "$(lire "channels?select=id&id=eq.$CH_PROSPECTION" "$T_VIEWER")" = "1" ] \
 	&& ok "et un \`channel_members = 'member'\` **rouvre** ce channel-là : le plus spécifique gagne" \
@@ -505,8 +508,9 @@ restaure=$(psql_db -c "
 # autres channels de `conseil-ia`, `grands-comptes` et `appels-offres` : elle lit six channels sur
 # huit. Sans cette ligne, réviser le compte au-dessus aurait retiré une preuve de refus au lieu de
 # la déplacer, ce que `CLAUDE.md` §18 interdit.
-[ "$(lire "channels?select=id" "$T_VIEWER")" = "6" ] \
-	&& ok "et le refus reste opposé à la lectrice là où il tient : 6 channels sur 8, \`grands-comptes\` et \`appels-offres\` masqués" \
+# RÉVISÉ PAR `CRM-130` T4 (décision 1065) : SEPT, comme au contrôle de la preuve n° 4 plus haut — « Couloirs » (§59) s'ajoute.
+[ "$(lire "channels?select=id" "$T_VIEWER")" = "7" ] \
+	&& ok "et le refus reste opposé à la lectrice là où il tient : 7 channels, \`grands-comptes\` et \`appels-offres\` masqués" \
 	|| fail "après restauration, le droit fin de la lectrice ne masque plus ses deux channels"
 
 [ "$(lire_noms "tracks?select=slug&workspace_id=eq.$WS_SEED" "$T_BIZDEV")" = "$TRACKS_HORS_CORBEILLE" ] \

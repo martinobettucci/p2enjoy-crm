@@ -126,7 +126,14 @@ test.describe('CRM-086 — écran de coûts du track (docs/SPEC-costs.md §4.2)'
 		// Le focus est atteint par `Tab`, jamais par `focus()` : Chromium ne pose `:focus-visible`
 		// que sur un focus réellement atteint au clavier (§8).
 		await page.keyboard.press('Tab')
-		for (let pas = 0; pas < 30 && !(await couts.evaluate((n) => n === document.activeElement)); pas++) {
+		// RÉVISÉ PAR `CRM-130` T4 (décision 1065) : la borne de la boucle suit la page — elle ne peut pas dépasser le nombre
+		// d'éléments atteignables au clavier —, et non un nombre figé que chaque channel du seed fait dépasser : le channel
+		// « Couloirs » (docs/SPEC-seed.md §59) ajoute à la barre une poignée de déplacement et un onglet, deux arrêts de
+		// tabulation avant « Coûts » (32 appuis mesurés, 30 sans lui). L'assertion `toBeFocused` ci-dessous est inchangée.
+		const arretsMax = await page
+			.locator('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')
+			.count()
+		for (let pas = 0; pas < arretsMax && !(await couts.evaluate((n) => n === document.activeElement)); pas++) {
 			await page.keyboard.press('Tab')
 		}
 		await expect(couts).toBeFocused()

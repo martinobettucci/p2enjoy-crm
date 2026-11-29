@@ -178,16 +178,38 @@ empreinte() {
 	"
 }
 
-avant=$(empreinte)
+# RÉVISÉ PAR `CRM-130` T4 (décision 1065) — la base de comparaison est l'état que le PREMIER rejeu produit, non l'état d'avant lui.
+# Rejouée isolément sur une base à jour, `0009` ramène à leur forme d'origine (non ajournable) quatre clés composites que `0197`
+# (`CRM-162`, 2026-11-21) a rendues `DEFERRABLE` par une boucle sur toutes les clés composites : le rejeu n'est donc pas « sans
+# effet » sur une base neuve, et ne l'était plus depuis `0197` — la même classe qu'INC-304 et que la décision 694 pour
+# `verify-workflows.sh`. Mesuré (rejeu dans une transaction annulée) : exactement ces quatre clés diffèrent, rien d'autre. Deux
+# contrôles les remplacent : (1) ce que le premier rejeu change se NOMME — les quatre clés, ou rien —, une cinquième différence
+# rougit ; (2) un SECOND rejeu ne change plus rien, qui est l'idempotence que le harnais existe pour prouver. La structure
+# de `public` et `app` est rendue par la garde d'empreinte de fin de harnais (INC-304), qui reconstruit la base.
+CLES_REJOUEES_PAR_0009="con:form_field_rules_field_id_workflow_id_fkey con:form_field_rules_step_id_workflow_id_fkey con:form_field_rules_workflow_id_workspace_id_fkey con:form_fields_workflow_id_workspace_id_fkey"
+avant_rejeu=$(empreinte)
 if psql_db -v ON_ERROR_STOP=1 -f - < "$MIGRATION_FILE" >/dev/null 2>&1; then
 	ok "la migration se réapplique sans erreur sur une base déjà migrée"
 else
 	fail "la migration échoue au rejeu — l'idempotence n'est pas acquise"
 fi
+avant=$(empreinte)
+differences=$(diff <(printf '%s' "$avant_rejeu" | tr '|' '\n') <(printf '%s' "$avant" | tr '|' '\n') \
+	| grep '^[<>]' | sed -E 's/^[<>] //; s/:[0-9a-f]{32}$//' | sort -u | tr '\n' ' ' || true)
+inattendues=''
+for nom in $differences; do
+	case " $CLES_REJOUEES_PAR_0009 " in *" $nom "*) ;; *) inattendues="$inattendues $nom" ;; esac
+done
+[ -z "$inattendues" ] \
+	&& ok "le premier rejeu ne change que ce qu'il nomme : les quatre clés composites ramenées à leur forme d'origine (ou rien) — \`0197\` les avait rendues ajournables" \
+	|| fail "le premier rejeu a modifié autre chose que les quatre clés attendues :$inattendues"
+if psql_db -v ON_ERROR_STOP=1 -f - < "$MIGRATION_FILE" >/dev/null 2>&1; then :; else
+	fail "le second rejeu échoue — l'idempotence n'est pas acquise"
+fi
 apres=$(empreinte)
 [ "$avant" = "$apres" ] \
-	&& ok "le rejeu ne modifie ni les contraintes, ni les politiques, ni le trigger" \
-	|| fail "le rejeu a modifié quelque chose : l'empreinte diffère"
+	&& ok "un second rejeu ne modifie ni les contraintes, ni les politiques, ni le trigger" \
+	|| fail "le second rejeu a modifié quelque chose : l'empreinte diffère"
 
 # Convergence, et non simple idempotence : une contrainte **retirée** est rétablie (décision 57).
 psql_db -c "alter table public.form_fields drop constraint form_fields_type_check;" >/dev/null

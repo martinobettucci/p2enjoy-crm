@@ -6257,10 +6257,16 @@ attendu "$code" "relecture des valeurs communes" 200
 [ "$(jq 'length' "$CORPS")" = "13" ] || die "les valeurs communes ne sont pas les treize du §38.1 : $(head -c 300 "$CORPS")"
 [ "$(jq -r --arg c "$CC_VERTUO" '[.[] | select(.card_id == $c and .champ.key == "siret")] | length' "$CORPS")" = "0" ] \
 	|| die "« Refonte du monitoring — Vertuo » ne doit porter aucun SIRET (§38.1)."
-code=$(api GET "/rest/v1/workflow_transition_required_common_fields?select=transition_id&common_field_id=eq.$CC_SIRET")
+# INC-381 bis / CRM-130 T4 (décision 1065) : la garde nomme les DEUX workflows que le §38.1 vise — le défaut et SA copie du seed —,
+# et non un compte global de lignes. Le compte `= 2` rendait le seed non rejouable dès qu'une COPIE de plus du workflow par défaut
+# existait en base (une copie qu'un harnais ou un utilisateur de développement pose : `copy_workflow_to_track` en porte
+# l'exigence, §38.1), alors qu'une copie de plus n'est pas un défaut du jeu. Mesuré : copie témoin posée avant le rejeu, rc=1
+# avec le compte ; le rejeu du seul seed, deux fois de suite, était déjà sans erreur et sans aucune table modifiée.
+code=$(api GET "/rest/v1/workflow_transition_required_common_fields?select=transition_id,workflow_transitions!inner(workflow_id)&common_field_id=eq.$CC_SIRET")
 attendu "$code" "relecture de l'exigence du SIRET" 200
-[ "$(jq 'length' "$CORPS")" = "2" ] || die "le SIRET doit être exigé vers Signature par le workflow par défaut ET par sa copie
-        (§38.1, décision 855) : $(head -c 200 "$CORPS")"
+[ "$(jq -r --arg d "$WF_ID" --arg c "$WF_COPIE_ID" '[.[].workflow_transitions.workflow_id] | (index($d) != null) and (index($c) != null)' "$CORPS")" = "true" ] \
+	|| die "le SIRET doit être exigé vers Signature par le workflow par défaut ET par sa copie
+        (§38.1, décision 855) : $(head -c 300 "$CORPS")"
 code=$(api GET "/rest/v1/card_placements?select=id,current_step_id&card_id=eq.$CC_VERTUO")
 attendu "$code" "rattachement du monitoring de Vertuo" 200
 CC_BLOQUE_RATTACHEMENT=$(jq -r '.[0].id' "$CORPS")

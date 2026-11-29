@@ -24,7 +24,7 @@
 #   4. les garanties structurelles sont mesurées en base : au plus une étape initiale, une
 #      transition qui ne sort pas de son workflow, l'ordre attribué dans la portée du workflow ;
 #   5. le seed est **convergent** : rejoué, il laisse un workflow, sept étapes, onze transitions
-#      dont quatre exigeant un commentaire, et huit channels rattachés ;
+#      dont quatre exigeant un commentaire, et neuf channels rattachés (« Couloirs » de `CRM-130` T4 compris) ;
 #   6. INC-031 est **constatée** : `cards` n'existe toujours pas, et aucun trigger ne prétend porter
 #      la garde d'archivage ;
 #   7. le contrat d'API du §3.8 est rejoué avec les jetons réels des trois profils seedés ;
@@ -438,10 +438,13 @@ GLOBAUX_SEED="$WF_SEED,5eed0000-0000-4000-8000-0000000c6801"
 # (docs/SPEC-seed.md §10) naissent rattachés au workflow par défaut comme les autres — la contrainte
 # `NOT NULL` de `CRM-033` ne connaît pas la corbeille. Le compte passe donc de cinq à sept, et le
 # huitième reste `prospection`, sur la copie de portée `track`.
-[ "$channels_rattaches" = "7" ] \
-	&& ok "INC-029 : sept channels du seed suivent le workflow par défaut — le huitième suit la "\
+# RÉVISÉ PAR `CRM-130` T4 (décision 1065) : HUIT — le channel « Couloirs » du seed (docs/SPEC-seed.md §59) naît sur le workflow par
+# défaut ; le neuvième channel rattaché reste `prospection`, sur la copie de portée `track`. Le compte suit la donnée : le contrôle
+# reste un COMPTE exact, que la propriété — chaque channel suit un workflow, le seul `prospection` la copie — ne remplace pas.
+[ "$channels_rattaches" = "8" ] \
+	&& ok "INC-029 : huit channels du seed suivent le workflow par défaut — le neuvième suit la "\
 "copie de portée \`track\` livrée par \`CRM-032\` et rattachée par \`CRM-033\`" \
-	|| fail "channels rattachés au workflow par défaut : $channels_rattaches, attendu 7"
+	|| fail "channels rattachés au workflow par défaut : $channels_rattaches, attendu 8"
 
 sans_board=$(psql_db -c "select count(*) from public.channels
                           where workspace_id = '$WS_SEED' and workflow_id is null;")

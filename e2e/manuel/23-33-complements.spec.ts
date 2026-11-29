@@ -277,7 +277,14 @@ test('le temps : ajouter une affaire, une journée trop longue, le rapport de l�
 	await cellule.fill('1')
 	await cellule.press('Tab')
 	const trop = page.getByText('Cette valeur dépasserait la journée de 7 heures.').first()
-	await si(trop, () => illustrer(page, { chapitre: TEMPS, section: 'saisir-sa-semaine', nom: 'journee-trop-longue', cibles: [trop] }))
+	// RÉVISÉ PAR `CRM-130` T4 (décision 1065) : le message est CENTRÉ dans la fenêtre avant l'image. Le channel « Couloirs » du seed
+	// (docs/SPEC-seed.md §59) ajoute une ligne de 49 px à la matrice : le message, qui finissait à 851 px d'une fenêtre de 900,
+	// finit à 900,2 px, et `illustrer` refuse une cible qui touche le bord (« découpez en deux images »). La règle de `illustrer` est
+	// inchangée ; l'image ne dépend plus du nombre de lignes au-dessus d'elle.
+	await si(trop, async () => {
+		await trop.evaluate((n) => n.scrollIntoView({ block: 'center' }))
+		await illustrer(page, { chapitre: TEMPS, section: 'saisir-sa-semaine', nom: 'journee-trop-longue', cibles: [trop] })
+	})
 	await cellule.fill('')
 	await cellule.press('Escape')
 
