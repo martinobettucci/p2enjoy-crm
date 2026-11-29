@@ -413,3 +413,184 @@ Les opérations sont détaillées dans `docs/PROD_MIGRATIONS.md` §3, « en atte
 | T4 | Seed, E2E, captures observées, manuel (chapitre 10 du corps et ligne 17 *bis* du sommaire ; la ligne 17 est révisée, l'invitation n'étant plus une opération d'exploitation), `verify-plateforme.sh`, campagnes |
 | T5 | Livraison en production et constat |
 | T6 | **L'onglet « Utilisateurs »** (arbitrage A6, 2026-10-21) : `plateforme_utilisateurs` et sa migration, pgTAP (refus sans le drapeau, recherche, bornes, espaces et connecteur), types ; l'onglet, `docs/DESIGN_SYSTEM.md` §5.56 ; API aux jetons réels, E2E à la souris et au clavier, captures, manuel (chapitre 10), campagnes |
+
+---
+
+## 13. La plateforme en anglais — `INC-286` lot 2 (décisions 658, 1004, 1030 et 1050)
+
+*Écrite le 2026-11-29 **avant la première ligne de code** (`CLAUDE.md` §5), par la session `p2enjoy-crm-06`, sur le modèle exact du lot 1 (`docs/SPEC-mcp.md` §19). Unité de backlog : `docs/BACKLOG.md`, « Lot H — `INC-286` lot 2 ». Plan d'origine : `docs/INCONSISTENCY_REPORT.md` `INC-286`, lot 2. Règles de nommage : `docs/DAT.md` §12 bis. **Arbitré par le responsable le 2026-11-29** (décision 1050, point 4 : lots 2 à 10 maintenant, lot par lot). La liste ci-dessous est **relevée de nouveau au catalogue** de la base de développement (migrations jusqu'à `0209`) le 2026-11-29, comme le plan l'exige : elle ajoute au plan les onze fonctions d'appui `app.*` du domaine et les clés du détail du journal (§13.1).*
+
+### 13.1 Ce que l'unité fait, et ce qu'elle ne fait pas
+
+**Elle fait.** Elle renomme **tout ce que la plateforme stocke ou expose en français** : le journal (`plateforme_journal`), ses colonnes, ses index, contraintes, séquence et déclencheurs, les **valeurs** de son geste et les **clés** de son détail ; les deux colonnes du drapeau (`superadmins`) ; les seize fonctions `plateforme_*` et `est_superadmin` de `public`, leurs paramètres et les clés de leurs réponses ; les onze fonctions d'appui du domaine dans `app` (le plan n'en nommait que trois : les huit autres portent le même vocabulaire et sont appelées par les premières — les laisser au lot 8 les ferait renommer deux fois, et le domaine à demi). Le journal déjà écrit est **converti, ses lignes restent lisibles** ; le drapeau déjà accordé est conservé tel quel. La webapp, le seed, les tests, les scripts et les documents suivent **dans le même changement** (décision 658, règle 10 : directement, sans alias).
+
+**Elle ne fait pas.**
+- **Aucune fonctionnalité nouvelle**, aucun écran changé (« l'écran `/plateforme` est identique à l'œil », ses captures le montrent), aucune règle d'accès modifiée : chaque fonction garde sa garde (`exiger_superadmin` → `require_superadmin`, appelée **en premier**, §6) et ses privilèges, un par un.
+- **Les codes d'erreur** (`reserve_aux_superadministrateurs`, `dernier_superadministrateur`, `espace_introuvable`, `profil_introuvable`, `nom_invalide`, `identifiant_invalide`, `identifiant_pris`, `domaine_invalide`, `role_invalide`, `adresse_invalide`, `confirmation_incorrecte` — §6.1) **restent** : ils sont le lot 7, avec la table de traduction de la webapp.
+- **Les fonctions de session** (`ouvrir_session_sso`, `ouvrir_session_serveur`, `renouveler_session_serveur`) : leurs **corps** sont repris (ils appellent `app.amorcer_superadmin` et `app.est_superadmin_pour`), leurs **noms et paramètres** restent (`p_superadmins_initiaux`, `p_nom`, `p_expire_le`…) : lot 5. La fonction edge `session` n'appelle aucune fonction renommée ici : elle n'est pas touchée.
+- **La variable d'environnement `CRM_SUPERADMINS_INITIAUX`** (§3, §11) **reste** : c'est un contrat d'exploitation, et la renommer demanderait une opération manuelle du propriétaire du Spark en production, que cette unité n'impose pas. *À soumettre au responsable si un renommage est voulu ; il ne bloque ni ne dépend de ce lot.*
+- **`app.est_admin_lelabs`** (le drapeau du domaine `lelabs.tech`), les **politiques RLS** (lot 9), les noms de **déclencheurs** des autres tables (lot 8), le **code applicatif français** (règle 9 ; lot 10) : inchangés. **Le verrou consultatif `p2enjoy-crm/superadmins`** (la chaîne que hache `pg_advisory_xact_lock`, §3 et §6.5) **ne change pas** : c'est une valeur, pas un identifiant stocké, et la changer ferait cohabiter deux verrous pendant un déploiement.
+
+**Connecteur MCP** (`CLAUDE.md`, « Toute fonctionnalité pose la question du connecteur MCP ») : **les deux questions ne se posent pas** — aucune fonctionnalité nouvelle ni modifiée, aucune famille nouvelle. Le service `mcp` n'appelle aucune fonction renommée (relevé : seuls deux fichiers de test le citent, `mcp/tests/test_integration_oauth.py` et `mcp/tests/test_politique.py`). Les corps des fonctions `mcp_*` du lot 1 qui lisent `superadmins`, `est_superadmin` ou le journal sont **repris** (§13.3, point 6), leurs noms inchangés.
+
+### 13.2 Les correspondances
+
+**Tables** (règle 1 : au pluriel, préfixées par l'objet parent) :
+
+| Avant | Après | Contenu |
+|---|---|---|
+| `plateforme_journal` | `platform_events` | un geste de la plateforme par ligne, en ajout seul (§5.2) |
+| `superadmins` | `superadmins` | **inchangée** (déjà conforme) ; seules ses deux colonnes changent |
+
+*Pourquoi `platform_events`* : une ligne est un événement (comme `mcp_calls` : une ligne est un appel) ; `platform_journal` n'est ni au pluriel ni un nom de ligne ; `platform_audit_logs` prêterait à confusion avec `audit_log` (le journal d'audit de l'espace, `docs/SPEC-audit.md`). *Choix de l'agent, à relire.*
+
+**Colonnes** (règle 2 ; une notion garde un seul nom — celui de `audit_log` pour ce que les deux journaux ont en commun, celui de `mcp_grants` pour le drapeau) :
+
+| Table | Avant | Après |
+|---|---|---|
+| `platform_events` | `acteur` | `actor_id` (comme `audit_log.actor_id`) |
+| | `geste` | `action` (comme `audit_log.action`) |
+| | `cible` | `details` (comme `audit_log.details`) |
+| | `cree_le` | `created_at` |
+| | `id`, `workspace_id` | inchangées |
+| `superadmins` | `accorde_par` | `granted_by` (comme `mcp_grants.granted_by`) |
+| | `accorde_le` | `granted_at` |
+| | `sub` | inchangée |
+
+**Index, contraintes, séquence, déclencheurs** (renommés par `alter … rename`, **relevés au catalogue** — un nom oublié casserait un `alter` plus tard) :
+`plateforme_journal_pkey` → `platform_events_pkey` ; `plateforme_journal_recents` → `platform_events_recent` ; `plateforme_journal_acteur_fkey` → `platform_events_actor_id_fkey` ; `plateforme_journal_geste_check` → `platform_events_action_check` (**reposée** avec les valeurs nouvelles, §13.3) ; la séquence d'identité `plateforme_journal_id_seq` → `platform_events_id_seq` ; `superadmins_accorde_par_fkey` → `superadmins_granted_by_fkey` ; déclencheurs `plateforme_journal_refuse_change` et `plateforme_journal_refuse_truncate` → `platform_events_refuse_change` et `platform_events_refuse_truncate`, **reposés avec leurs arguments nouveaux** : `app.journal_refuse_change('cree_le', 'acteur')` lit les colonnes **par leur nom** (la date de la purge d'un an, l'acteur de l'`ON DELETE SET NULL`) ; il devient `('created_at', 'actor_id')`, sans quoi la purge ne verrait plus la date et l'effacement d'un profil échouerait. `superadmins_pkey` et `superadmins_sub_fkey` ne changent pas. Les privilèges (`postgres` et `service_role` seuls), la RLS activée **sans politique** et les commentaires de table (mis à jour, §13.3 point 7) suivent le renommage.
+
+**Valeurs du geste** (règle 6 : un événement au participe passé ; les quatre valeurs déjà anglaises, `card_addresses_regenerated`, `logs_purged`, `track_moved`, `connector_instructions_set`, **ne changent pas** ; les onze autres) :
+
+| Avant | Après |
+|---|---|
+| `superadmin_amorce` | `superadmin_bootstrapped` |
+| `superadmin_accorde` | `superadmin_granted` |
+| `superadmin_retire` | `superadmin_revoked` |
+| `espace_cree` | `workspace_created` |
+| `espace_modifie` | `workspace_updated` |
+| `espace_supprime` | `workspace_deleted` |
+| `membre_pose` | `member_set` |
+| `membre_retire` | `member_removed` |
+| `attente_inscrite` | `invitation_created` |
+| `attente_retiree` | `invitation_removed` |
+| `mcp_droits_poses` | `mcp_grants_set` |
+
+*« Attente »* est une invitation en attente de première connexion : la table qui la porte s'appelle déjà `workspace_invitations` (`invited_by`), le mot anglais est `invitation`.
+
+**Clés du détail** (`details`, ex-`cible`). Le détail déjà écrit est **converti** par le même changement : une ligne dont le détail garderait ses clés françaises ne s'afficherait plus sous la webapp nouvelle, qui lit les clés nouvelles. **Une personne nommée est `user_name`, un espace nommé `workspace_name`, l'objet lui-même `name`** (le patron des clés déjà anglaises `track_name`, `from_name`, `to_name` de `track_moved`) :
+
+| Action (nouvelle) | Clés avant → après |
+|---|---|
+| `superadmin_bootstrapped`, `superadmin_granted`, `superadmin_revoked` | `sub` ; `nom` → `user_name` |
+| `workspace_created` | `nom` → `name` ; `slug` ; `domaine_entrant` → `inbound_domain` |
+| `workspace_updated` | `avant` → `before`, `apres` → `after`, **chacun** `{nom → name, domaine_entrant → inbound_domain, card_address_prefix}` |
+| `workspace_deleted` | `nom` → `name` ; `slug` ; `tracks` ; `membres` → `members` ; `affaires` → `cards` |
+| `member_set` | `user_id` ; `nom` → `user_name` ; `espace` → `workspace_name` ; `avant` → `before` ; `apres` → `after` |
+| `member_removed` | `user_id` ; `nom` → `user_name` ; `espace` → `workspace_name` ; `role` |
+| `invitation_created` | `email` ; `espace` → `workspace_name` ; `avant` → `before` ; `apres` → `after` |
+| `invitation_removed` | `email` ; `espace` → `workspace_name` ; `role` |
+| `mcp_grants_set` | `nom` → `user_name` ; `espace` → `workspace_name` ; `avant` → `before` ; `apres` → `after` — **et** chaque paire `[famille, action]` des deux tableaux, écrite avant le lot 1 avec les mots d'alors (`["affaires","consulter"]`), passe aux valeurs de `docs/SPEC-mcp.md` §19.2 (`["cards","read"]`) : le lot 1 les avait laissées à ce lot (§19.1, §19.3 point 3) ; une paire déjà en anglais est reprise telle quelle |
+| les quatre actions déjà anglaises | inchangées |
+
+L'ordre des clés d'un objet JSON n'a pas de sens ; le contenu du détail est **identique**, aux mots près.
+
+**Fonctions publiques** (règle 3 ; le préfixe `platform_` des trois fonctions déjà anglaises — `platform_connector_instructions`, `platform_set_connector_instructions`, `platform_regenerate_card_addresses` — est celui de la famille ; les lectures de listes suivent le patron `<préfixe>_list_<objets>` du lot 1, `mcp_list_accounts`) — paramètres et clés de la réponse comprises :
+
+| Avant | Après | Paramètres | Clés de la réponse |
+|---|---|---|---|
+| `est_superadmin()` | `is_superadmin()` | — | booléen |
+| `plateforme_espaces()` | `platform_list_workspaces()` | — | `nom` → `name` ; `domaine_entrant` → `inbound_domain` ; `membres` → `members` ; `administrateurs` → `administrators` ; `attentes` → `invitations` ; `cree_le` → `created_at` ; `id`, `slug`, `card_address_prefix`, `card_addresses_to_regenerate` inchangées |
+| `plateforme_creer_espace(p_nom, p_slug, p_domaine_entrant)` | `platform_create_workspace(p_name, p_slug, p_inbound_domain)` | `p_nom` → `p_name` ; `p_domaine_entrant` → `p_inbound_domain` | `uuid` |
+| `plateforme_modifier_espace(p_id, p_nom, p_domaine_entrant, p_card_address_prefix)` | `platform_update_workspace(p_id, p_name, p_inbound_domain, p_card_address_prefix)` | idem | — |
+| `plateforme_supprimer_espace(p_id, p_slug_confirme)` | `platform_delete_workspace(p_id, p_confirm_slug)` | `p_slug_confirme` → `p_confirm_slug` | — |
+| `plateforme_membres(p_ws)` | `platform_list_members(p_ws)` | — | `nom` → `name` ; `superadmin` → `is_superadmin` ; `depuis` → `created_at` (comme `workspace_members.created_at`) ; `user_id`, `role` inchangées |
+| `plateforme_poser_membre(p_ws, p_user, p_role)` | `platform_set_member(p_ws, p_user, p_role)` | — | — |
+| `plateforme_retirer_membre(p_ws, p_user)` | `platform_remove_member(p_ws, p_user)` | — | — |
+| `plateforme_attentes(p_ws)` | `platform_list_invitations(p_ws)` | — | `invite_par` → `invited_by_name` ; `depuis` → `created_at` ; `refus_motif` → `refusal_reason` ; `refus_premier` → `first_refused_at` ; `refus_dernier` → `last_refused_at` ; `refus_nombre` → `refusal_count` ; `email`, `role` inchangées |
+| `plateforme_inviter(p_ws, p_email, p_role)` | `platform_create_invitation(p_ws, p_email, p_role)` | — | — |
+| `plateforme_retirer_attente(p_ws, p_email)` | `platform_remove_invitation(p_ws, p_email)` | — | — |
+| `plateforme_profils(p_recherche, p_limite)` | `platform_list_profiles(p_search, p_limit)` | `p_recherche` → `p_search` ; `p_limite` → `p_limit` | `nom` → `name` ; `espaces` → `workspaces` ; `superadmin` → `is_superadmin` ; `cree_le` → `created_at` ; `id` inchangée |
+| `plateforme_superadmins()` | `platform_list_superadmins()` | — | `nom` → `name` ; `accorde_par_nom` → `granted_by_name` ; `accorde_le` → `granted_at` ; `sub` inchangée |
+| `plateforme_poser_superadmin(p_user, p_actif)` | `platform_set_superadmin(p_user, p_active)` | `p_actif` → `p_active` | — |
+| `plateforme_journal_liste(p_avant, p_limite)` | `platform_list_events(p_before, p_limit)` | `p_avant` → `p_before` ; `p_limite` → `p_limit` | `acteur_nom` → `actor_name` ; `geste` → `action` ; `cible` → `details` ; `cree_le` → `created_at` ; `id`, `workspace_id` inchangées |
+| `plateforme_utilisateurs(p_recherche, p_limite)` | `platform_list_users(p_search, p_limit)` | idem | `nom` → `name` ; `cree_le` → `created_at` ; `superadmin` → `is_superadmin` ; `espaces` → `workspaces` (un tableau JSON dont chaque élément porte `slug`, `nom` → `name`, `role`) ; `connecteur_derniere_activite` → `mcp_last_active_at` (**la clé que le lot 1 avait laissée** à ce lot, `docs/SPEC-mcp.md` §19.2) ; `id` inchangée |
+| `plateforme_tracks(p_ws)` | `platform_list_tracks(p_ws)` | — | **déjà anglaises** (`id`, `name`, `slug`, `channels`, `cards`, `trashed`) |
+
+Les fonctions **ne gardent pas leur ancien nom** : aucun alias (décision 658, règle 10 ; aucun client externe n'appelle PostgREST). **Leurs privilèges sont repris à l'identique, un par un**, tels que relevés au catalogue (le piège du lot 1, décision 1030) : `authenticated` et `service_role` pour les gestes et lectures de l'écran ; `est_superadmin` public (`security invoker`) à `authenticated` et `service_role` ; **jamais `anon`**. `drop function` retire les privilèges avec la fonction : la migration les rétablit **explicitement**, et la preuve les compare à la liste relevée avant.
+
+**Fonctions internes `app.*`** (règle 4 : droits `is_*`, gardes `require_*`, variante pour un tiers `*_for`) — leurs droits d'exécution (`postgres` seul, sauf `est_superadmin`/`est_superadmin_pour`) sont repris à l'identique :
+
+| Avant | Après |
+|---|---|
+| `app.est_superadmin()` | `app.is_superadmin()` |
+| `app.est_superadmin_pour(p_sub, p_admin_lelabs)` | `app.is_superadmin_for(p_sub, p_admin_lelabs)` |
+| `app.exiger_superadmin()` | `app.require_superadmin()` |
+| `app.amorcer_superadmin(p_sub, p_email, p_nom, p_liste)` | `app.bootstrap_superadmin(p_sub, p_email, p_name, p_list)` |
+| `app.journaliser_plateforme(p_geste, p_ws, p_cible)` | `app.log_platform_event(p_action, p_ws, p_details)` |
+| `app.plateforme_domaine(p_domaine)` | `app.platform_domain(p_domain)` |
+| `app.plateforme_espace_existe(p_ws)` | `app.platform_workspace_exists(p_ws)` |
+| `app.plateforme_nom(p_nom)` | `app.platform_name(p_name)` |
+| `app.plateforme_nom_espace(p_ws)` | `app.platform_workspace_name(p_ws)` |
+| `app.plateforme_nom_profil(p_user)` | `app.platform_profile_name(p_user)` |
+| `app.plateforme_role(p_role)` | `app.platform_role(p_role)` |
+
+### 13.3 La migration
+
+Une migration ordinaire, **un seul fichier, une seule transaction**, au numéro libre **après synchronisation** — **`0211`** : la `0210` est réservée à `CRM-130` (lecture des couloirs par ensemble, session 30) et **la `0211` ne se pousse qu'après le push de la `0210`** (le runner refuse une migration plus basse que le registre, décision 1035, `docs/DAT.md` §3.2 bis). Ordre, celui du lot 1 :
+
+1. **Relevé et garde** : compter les lignes de `platform_events` par action et de `superadmins` ; **lever** (`inc286_valeur_inconnue`, `22023`) si une action sort de la liste fermée actuelle (les quinze valeurs du `check`) ou si un détail porte une clé que la table du §13.2 ne connaît pas pour son action : une ligne d'un état que la contrainte aurait dû refuser ne se convertit pas en silence. Les comptes sont gardés (`set_config` local) pour la comparaison finale.
+2. **Retirer le `check` de l'action**, puis `alter table … rename` pour la table, les colonnes, les index, les contraintes, la séquence et les déclencheurs (§13.2).
+3. **Convertir le journal** : `platform_events` est tenue **en ajout seul par déclencheur** (`0115`, `app.journal_refuse_change`) ; la conversion **désactive ses deux déclencheurs** (`alter table … disable trigger`), ne met à jour **que** `action` et `details`, puis les rétablit **dans la même transaction** — la **seule** écriture permise sur ce journal, un renommage de libellés sans changement de ligne, consignée au journal de la décision et au contrat de déploiement. Les clés du détail se renomment par une **fonction temporaire**, créée et supprimée par la migration (`jsonb` récursif : les objets `avant`/`apres` de `workspace_updated`, les paires de `mcp_grants_set`). Elle compare ensuite : **même nombre de lignes, aucune ligne dont l'identifiant, l'espace ou la date ait changé, aucune ancienne action, aucune ancienne clé** (`details ?| array[…]` faux partout) ; sinon elle lève. **Les déclencheurs sont reposés** avec les arguments nouveaux `('created_at', 'actor_id')` (§13.2).
+4. **Reposer le `check`** de l'action, avec les quinze valeurs nouvelles (dans la même transaction : aucun instant sans contrainte).
+5. **Remplacer les vingt-huit fonctions renommées** : `drop function` de l'ancien nom puis `create function` du nouveau (un paramètre ou une colonne de retour ne se renomme pas par `create or replace`), mêmes propriétaire (`postgres`), `security definer` ou `invoker` **comme avant**, `search_path` vide, volatilité, et **privilèges explicites** : `revoke … from public, anon, authenticated` puis `grant` aux rôles de la liste relevée. Les corps portent les noms nouveaux (tables, colonnes, fonctions d'appui) et **les clés nouvelles du détail** ; leur logique **ne change pas**.
+6. **Reprendre toute fonction dont le corps cite un ancien nom** : relevé au catalogue de la base de développement, 2026-11-29 (`pg_proc.prosrc ~ '\m(plateforme_journal|superadmins|est_superadmin(_pour)?|exiger_superadmin|amorcer_superadmin|journaliser_plateforme|plateforme_[a-z_]+)\M'`, avant d'écrire la migration, **et rejoué à chaque rebasage** : un corps ajouté entre-temps y entrerait) — **dix-sept fonctions** qui gardent leur nom : `app.purge_audit_logs` (la purge du journal), `public.move_track` et `public.track_move_preview` (le geste `track_moved`), `public.workspace_set_timezone`, `public.platform_connector_instructions`, `public.platform_set_connector_instructions`, `public.platform_regenerate_card_addresses`, les sept `mcp_*` du lot 1 (`mcp_account`, `mcp_account_state`, `mcp_is_allowed`, `mcp_list_accounts`, `mcp_list_calls`, `mcp_register_account`, `mcp_set_grants`) et les trois de session (`ouvrir_session_sso`, `ouvrir_session_serveur`, `renouveler_session_serveur`) — par `create or replace`, **la référence seule changeant** (privilèges conservés par `create or replace`, vérifiés). Aucune vue, aucune politique RLS ne cite un nom ancien (relevé : `pg_policies` à zéro pour `est_superadmin`).
+7. **Commentaires** (`comment on`) de `platform_events`, de `superadmins` et des fonctions qui en portent, citant `INC-286` et cette section.
+8. **Pas de « sans effet de types »** : la migration porte les types, `webapp/src/lib/database.types.ts` est régénéré et son test (`database.types.test-d.ts`) suit (garde `INC-165`).
+
+**Retour arrière** : une migration inverse, écrite **avec** la migration, **non appliquée**, hors du runner (`supabase/rollback/0211_plateforme_anglais.inverse.sql`, même ordre, correspondances renversées, anciennes définitions des fonctions relevées **avant** la migration) et décrite dans `docs/PROD_MIGRATIONS.md` ; la conversion est une bijection (les clés et les actions se renversent un à un, les paires du connecteur aussi), rien n'est perdu. Elle suppose que la webapp et le seed précédents sont redéployés avec elle. **Sauvegarde** de la base avant l'application en production (`CLAUDE.md` §9, §12).
+
+### 13.4 La webapp, le seed, les tests, les scripts
+
+*Relevé du 2026-11-29 (`grep` des noms du §13.2 dans l'arbre) — à rejouer avant le code.*
+
+- **Webapp** (21 fichiers) : `lib/plateforme.ts` (les lecteurs et écrivains des RPC, les clés lues, la liste `GESTES_PLATEFORME` et ses valeurs), `lib/deplacement-track.ts`, `lib/refus-admission.ts`, `lib/database.types.ts` (régénéré) ; `app/PlateformeJournal.tsx` (le **détail** se lit aux clés nouvelles), `PlateformeSuperadmins.tsx`, `PlateformeUtilisateurs.tsx`, `PlateformeMcp.tsx`, `BlocAttentes.tsx`, `RecherchePersonne.tsx`, `GuideDemarrage.tsx`, `FormulaireEnvoi.tsx` et leurs tests ; `i18n/fr.ts` (**les clés suivent la valeur** : `platform.journal.geste.workspace_created`… ; **les libellés affichés ne changent pas**). Les noms de composants et de fonctions du code français **ne changent pas** (règle 9).
+- **Seed** : `supabase/seed/apply-seed.sh` (appels `plateforme_*`, insertions dans `superadmins` avec `accorde_par`) ; le jeu de `docs/SPEC-seed.md` est inchangé en substance.
+- **pgTAP** : `0084_plateforme`, `0085_connecteur_mcp`, `0090_refus_admission`, `0111_journal_audit`, `0134_prefixe_adresses_affaires`, `0183_slugs_reserves`, `0184_deplacement_track`, `0186_consignes_connecteur` mis à jour, **plus** un fichier nouveau pour le lot (§13.6).
+- **E2E et scripts** : `e2e/api/plateforme.spec.ts`, `connecteur-administration.spec.ts`, `deplacement-track.spec.ts`, `prefixe-adresses.spec.ts` ; `e2e/ui/consignes-connecteur.spec.ts`, `deplacement-track.spec.ts` ; `e2e/mail/ingestion.spec.ts` ; `e2e/manuel/32b-deplacement-track.spec.ts` ; `scripts/verify-plateforme.sh`, `verify-harness.sh`, `verify-prefixe-adresses.sh`, `verify-session-sso.sh` ; `mcp/tests/test_integration_oauth.py`, `test_politique.py`.
+- **Documents vivants** réécrits : `docs/SPEC-plateforme.md` §5, §6, §7 (les noms), `docs/SCHEMA.md` (la section de la plateforme et une section « Migration `0211` »), `docs/DAT.md` (§7, §12 bis), `docs/SPEC-session-sso.md`, `docs/SPEC-seed.md`, `docs/SPEC-permissions-rls.md`, `docs/SPEC-audit.md`, `docs/SPEC-deplacement-track.md`, `docs/PROD_MIGRATIONS.md`, `CHANGELOG.md`, `README.md` (la mention du drapeau). **Ne sont pas réécrits** : l'historique (`JOURNAL.md`, entrées de `BACKLOG.md` et de `INCONSISTENCY_REPORT.md`), les notes des migrations antérieures de `SCHEMA.md`, et les spécifications d'unité écrites avant le lot, qui racontent une migration datée (même règle que le lot 1, `docs/SPEC-mcp.md` §19.4).
+- **Le manuel** (chapitre 32, « La plateforme ») ne cite aucun nom de fonction ni de colonne : il est **vérifié, non réécrit** ; ses captures, si l'apparence ne bouge pas, sont rejouées et **observées** identiques.
+- **`CLAUDE.md`** n'est pas modifié par cette unité.
+
+### 13.5 Mise en œuvre sans casser la pile partagée
+
+Mêmes règles que le lot 1 (`docs/SPEC-mcp.md` §19.5) : **la répétition se fait sur une copie jetable** de la base du développement (`scripts/restore-drill.sh`), jamais sur la base partagée ; **une seule poussée** pour la migration, la webapp, le seed, les tests et les documents, après toutes les preuves de la copie ; **l'application à la base partagée** dans une fenêtre annoncée, sous le verrou de campagne, **après** que la session de livraison l'a permis et **après** l'application de la `0210` ; la livraison en production est un geste de la session de livraison, sur instruction du responsable, **un lot à la fois** (décision 1050). Les outils de répétition et de génération du lot 1 (`/var/tmp/p2enjoy-crm-30/inc286/` : `rehearsal.sh`, `gen_inverse.py`, `rename286.py`) sont **reprises comme modèle**, non copiées telles quelles : le jeu de noms est autre.
+
+### 13.6 Preuves
+
+- **pgTAP** (fichier nouveau, `@verifies` `INC-286` lot 2) : la table `platform_events` et ses colonnes ; **aucun ancien nom** (`to_regclass`, `pg_proc`, `information_schema.columns` ; le corps d'aucune fonction ne cite un ancien nom) ; la contrainte d'action **refuse** une valeur ancienne et accepte la nouvelle ; chaque fonction renommée **répond** (garde `require_superadmin` : `42501 reserve_aux_superadministrateurs` pour un appelant sans le drapeau, anonyme compris — la garde est **en premier**) ; **les anciens noms de fonction répondent 404** ; les privilèges de chaque fonction **égalent la liste relevée avant** (aucun accès pour `anon`) ; le journal reste en ajout seul (`update` et `delete` refusés ; l'`ON DELETE SET NULL` d'un profil **passe** : le déclencheur lit `actor_id`) ; la purge d'un an **voit** `created_at` ; chaque geste de l'écran écrit **l'action nouvelle avec le détail aux clés nouvelles** ; les fichiers pgTAP existants, mis à jour, restent verts.
+- **Preuve de la conversion**, sur la **copie jetable** où l'on a posé **avant** la migration des lignes de journal de **chacune des onze actions anciennes**, avec leur détail réel (dont un `workspace_updated` aux objets imbriqués et un `mcp_droits_poses` aux paires françaises, plus une paire déjà anglaise), et un drapeau accordé : les comptes par action après la migration égalent ceux d'avant, via la table de correspondance ; les détails égalent, aux mots près (comparaison **clé à clé**, pas par texte) ; aucune ligne perdue ni modifiée hors `action` et `details` ; le drapeau intact ; la **migration inverse** rend l'état d'avant **à l'identique** ; le relevé avant/après est consigné à `docs/JOURNAL.md`.
+- **API** (`e2e/api`) : chaque fonction de la plateforme par **requête directe**, jetons réels, noms nouveaux ; un compte qui n'est pas superadministrateur est refusé **comme avant** (`CLAUDE.md` §10) ; les anciens noms → 404.
+- **Vitest** de `plateforme.ts` et des composants (le **détail** du journal lu aux clés nouvelles, **et** une ligne du journal portant une clé ancienne n'existe plus dans aucun jeu de test) ; types générés propres.
+- **E2E** souris et clavier : l'écran `/plateforme` (espaces, superadministrateurs, utilisateurs, journal, fiche d'un espace, suppression confirmée) ; le journal **montre une ligne convertie** (un geste écrit avant le lot, lu après) ; quatre paliers ; captures **observées**, identiques ; `verify-plateforme.sh`.
+- **Rouge avant** : chaque test de nom, de valeur ou de clé nouveau est écrit **avant** la migration et rouge contre l'ancien état.
+
+### 13.7 Tranches
+
+| Tranche | Contenu |
+|---|---|
+| **T1** | La migration (§13.3) et son inverse ; pgTAP ; la preuve de conversion sur la copie jetable ; types générés ; `docs/SCHEMA.md` |
+| **T2** | La webapp, le seed, les E2E et captures, les scripts, `verify-plateforme.sh` |
+| **T3** | Les documents (§13.4), le contrat `docs/PROD_MIGRATIONS.md` ; l'unité passe `[P]` |
+
+**Une seule poussée** pour T1 à T3 (§13.5) ; le découpage ordonne le travail, pas les commits poussés. **La migration ne part qu'après la `0210`.**
+
+### 13.8 Décisions de cette spécification, à relire
+
+Posées par la session qui l'écrit, dans le périmètre que la décision 1050 lui donne ; chacune est réversible tant que le code n'est pas écrit.
+
+1. **`platform_events`** pour la table du journal (§13.2), et `action`/`details`/`actor_id` pour ses colonnes, pour parler comme `audit_log`.
+2. **`invitation`** pour « attente » (§13.2).
+3. **Onze fonctions `app.*` dans le lot**, non trois (§13.1).
+4. **Le détail déjà écrit est converti**, y compris les paires du connecteur écrites avant le lot 1 (§13.2).
+5. **La variable `CRM_SUPERADMINS_INITIAUX` reste** (§13.1) — la seule question qui demande, si on la veut changée, **une opération manuelle du responsable** en production.
