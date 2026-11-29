@@ -111,6 +111,9 @@ info "Emplacement $EMPLACEMENT — projet $(env_get "$ENV_FILE" COMPOSE_PROJECT_
 
 ensure_host_mountpoints
 
+# INC-379 (docs/SPEC-test-harness.md §3.20 i) : une reconstruction de la base interrompue laisse un témoin ; démarrer par-dessus ferait tourner une pile à demi arrêtée sans le dire. Refus net, avec la commande qui répare.
+"$REPO_ROOT/scripts/lib/campagne.sh" temoin runDev || exit $?
+
 # `--dev` écarte la webapp conteneurisée : son port est donc laissé au Vite de l'IDE, et le
 # contrôle de disponibilité ne doit pas le réclamer.
 if [ "$WITH_WEBAPP" = true ]; then

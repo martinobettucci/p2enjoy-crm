@@ -13,6 +13,7 @@ d'exécuter le code attendu.
 
 ## [Non publié]
 
+- **INC-379, une reconstruction interrompue laisse un témoin** : la garde de campagne et `./runDev.sh` refusent (code 76) tant qu'elle n'est pas réparée, en nommant la commande (`./resetMe.sh --yes`). Outillage de développement : rien ne change dans le produit livré.
 - **INC-339 (1), les comptes de tracks, de workspaces et de lignes lisibles** de `verify-seed.sh`, `verify-authz.sh` et `verify-droits-fins.sh` sont nommés ou calculés : la corbeille de `legacy-2023` et le second espace « Studio Lumen » ne les périment plus. Outillage de preuve : rien ne change dans le produit livré.
 - **INC-312, le seed attend l'envoi de démonstration au-delà de la reprise du worker** (150 s au lieu de 60) et cite son état à l'échec. Outillage de développement : rien ne change dans le produit livré.
 - **INC-376 et INC-377, deux harnais qui n'abîment plus la base ni le verrou** : `verify-tracks.sh` ne rejoue que les specs de son unité ; `verify-migrations.sh` restaure la base même quand il échoue. Outillage de preuve : rien ne change dans le produit livré.

@@ -122,6 +122,8 @@ info "Migrations rejouées par le conteneur migrations-runner (APPLY_MIGRATIONS=
 # --- Seed --------------------------------------------------------------------------------------
 
 SEED_DIR="$REPO_ROOT/supabase/seed"
+# INC-379 : ./resetMe.sh EST la réparation d'une reconstruction inachevée ; son seed (garde « seed ») ne doit pas être refusé par le témoin qu'il va retirer.
+export P2ENJOY_REPARATION_EN_COURS=1
 if [ -x "$SEED_DIR/apply-seed.sh" ]; then
 	say "Application du seed"
 	P2ENJOY_ENV_FILE="$ENV_FILE" "$SEED_DIR/apply-seed.sh"
@@ -131,6 +133,9 @@ else
 	warn "Le seed est l'objet de l'unité CRM-005 (docs/BACKLOG.md). La base repart donc vide,"
 	warn "avec le seul schéma produit par les migrations."
 fi
+
+# INC-379 : la base vient d'être reconstruite et seedée de bout en bout — le témoin d'une reconstruction inachevée, s'il y en avait un, n'a plus d'objet.
+"$REPO_ROOT/scripts/lib/campagne.sh" temoin-retirer
 
 echo
 say "Environnement réinitialisé"

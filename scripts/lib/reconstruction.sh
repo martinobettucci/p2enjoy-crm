@@ -108,6 +108,10 @@ reconstruire_base_dev() {
 		exec 9>"$RECONSTRUCTION_VERROU"
 		flock -w "$RECONSTRUCTION_ATTENTE" 9 \
 			|| { echo "reconstruire_base_dev : verrou $RECONSTRUCTION_VERROU non obtenu en ${RECONSTRUCTION_ATTENTE} s — rien n'est arrêté." >&2; exit 1; }
+		# INC-379 : le témoin d'une reconstruction inachevée, posé dès le verrou pris ; retiré au constat final réussi, laissé par le mode `--migrations` (qui laisse la pile à demi remontée).
+		campagne_temoin_poser "reconstruire_base_dev ${*:-}"
+		export P2ENJOY_REPARATION_EN_COURS=1
+		trap 'echo "reconstruire_base_dev : INTERROMPUE — la reconstruction est inachevée (témoin posé : la garde de campagne refuse tout le reste). Réparer : ./resetMe.sh --yes." >&2; exit 143' TERM INT
 		cd "$racine"
 		# Comme `./runDev.sh` (INC-291) : une construction de Compose 5 refuserait sinon le paquet CA.
 		export BUILDX_BAKE_ENTITLEMENTS_FS=0
@@ -156,5 +160,6 @@ reconstruire_base_dev() {
 		hors_sante=$(compose ps --format '{{.Service}} {{.Health}}' | awk '$2 != "healthy" {print $1}' | tr '\n' ' ')
 		[ -z "$hors_sante" ] \
 			|| { echo "reconstruire_base_dev : services hors d'état healthy : $hors_sante" >&2; exit 1; }
+		campagne_temoin_retirer
 	)
 }

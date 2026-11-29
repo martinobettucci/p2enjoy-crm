@@ -21255,4 +21255,4 @@ le simulateur ; seed ; captures observées ; manuel ; contrat. La campagne compl
 
 - [x] **INC-377 — `verify-migrations.sh` s'arrête au premier échec de sa section 2.1 sans restaurer la base** (fiche `INC-377`, spécification §3.20 (g)) : diagnostic non arrêtant, piège `EXIT` qui rétablit la base ; preuve rouge avant / verte après, sous verrou, sur une `0106` toujours non rejouable.
 
-- [ ] **INC-379 — une reconstruction interrompue laisse un témoin et la garde de campagne le dit** (fiche `INC-379`, spécification §3.20 (i)) : fichier-témoin, `statut` et garde qui refusent tant qu'il existe ; preuve par une reconstruction tuée au milieu. *Code après confirmation de la session de livraison.*
+- [x] **INC-379 — une reconstruction interrompue laisse un témoin et la garde de campagne le dit** (fiche `INC-379`, spécification §3.20 (i)) : fichier-témoin, `statut` et garde qui refusent tant qu'il existe ; preuve par une reconstruction tuée au milieu. *Code après confirmation de la session de livraison.*

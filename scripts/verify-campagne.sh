@@ -6,6 +6,8 @@
 # @verifies docs/SPEC-test-harness.md §3.9 ; docs/INCONSISTENCY_REPORT.md INC-177 ; docs/JOURNAL.md décision 990
 # @verifies INC-367 (docs/BACKLOG.md « Correctif — INC-367 ») — le verrou a une durée maximale (a) et `borner` nomme un dépassement (b) :
 #           docs/SPEC-test-harness.md §3.16 ; docs/INCONSISTENCY_REPORT.md INC-367
+# @verifies INC-379 (docs/BACKLOG.md « INC-379 ») — une reconstruction inachevée laisse un témoin : la garde refuse (code 76) tout sauf une reconstruction, nomme la commande qui répare ; `statut`, `./runDev.sh`
+#           et la reconstruction elle-même le tiennent : docs/SPEC-test-harness.md §3.20 (i) ; docs/INCONSISTENCY_REPORT.md INC-379
 # @verifies INC-372 (docs/BACKLOG.md « Correctif — INC-372 ») — la garde du build est une affaire du poste : le script `prebuild` passe dans `node:24-alpine` (sans bash)
 #           et refuse toujours un build sur le poste pendant qu'un aperçu est servi sous campagne : docs/SPEC-test-harness.md §3.19 ; docs/INCONSISTENCY_REPORT.md INC-372
 #
@@ -249,6 +251,39 @@ if declare -F borner >/dev/null; then
 else
 	fail "borner n'existe pas"
 fi
+
+titre "10. Une reconstruction inachevée laisse un témoin — INC-379"
+# Le répertoire de ce harnais est jetable (`CAMPAGNE_REPERTOIRE`) : le témoin posé ici n'est jamais celui d'une vraie pile.
+rm -f -- "$("$CAMPAGNE" chemin)/reconstruction.inachevee"
+sortie=$("$CAMPAGNE" garde sql-tests 2>&1); code=$?
+[ "$code" = 0 ] && ok "sans témoin, une commande gardée passe (le témoin n'est pas un nouveau refus par défaut)" || fail "sans témoin, la garde refuse (code $code) : « $sortie »"
+bash -c "source '$CAMPAGNE'; campagne_temoin_poser 'reconstruire_base_dev (essai)'"
+[ -e "$("$CAMPAGNE" chemin)/reconstruction.inachevee" ] && ok "campagne_temoin_poser écrit le témoin dans le répertoire de la campagne, hors de l'arbre" || fail "le témoin n'est pas écrit"
+sortie=$("$CAMPAGNE" garde sql-tests 2>&1); code=$?
+[ "$code" = 76 ] && ok "avec le témoin, une commande gardée est REFUSÉE : code 76" || fail "avec le témoin, la garde rend $code au lieu de 76"
+printf '%s' "$sortie" | grep -q 'RECONSTRUCTION INACHEVÉE' && printf '%s' "$sortie" | grep -q 'resetMe.sh --yes' && printf '%s' "$sortie" | grep -q 'reconstruire_base_dev' \
+	&& ok "…et le refus nomme la cause et les deux commandes qui réparent (./resetMe.sh --yes, reconstruire_base_dev)" || fail "le refus ne dit pas comment réparer : « $sortie »"
+sortie=$("$CAMPAGNE" ouvrir --nom detenteur-du-verrou -- "$CAMPAGNE" garde sql-tests 2>&1); code=$?
+[ "$code" = 76 ] && ok "le DÉTENTEUR du verrou n'échappe pas au témoin : sa commande gardée est refusée aussi (et « ouvrir » lui-même, qui lance la réparation, ne l'est pas)" || fail "le détenteur du verrou passe malgré le témoin, ou « ouvrir » est refusé (code $code)"
+"$CAMPAGNE" garde reconstruction >/dev/null 2>&1; code=$?
+[ "$code" = 0 ] && ok "la garde « reconstruction » passe : c'est elle qui répare" || fail "la reconstruction elle-même est refusée (code $code)"
+sortie=$("$CAMPAGNE" statut 2>&1)  # son code (0 libre, 1 occupé) n'est pas l'objet ici, et `pipefail` le ferait échouer
+printf '%s' "$sortie" | grep -q 'RECONSTRUCTION INACHEVÉE' && ok "« statut » dit la reconstruction inachevée" || fail "« statut » ne dit rien : « $sortie »"
+CAMPAGNE_FORCER=1 "$CAMPAGNE" garde sql-tests >/dev/null 2>&1; code=$?
+[ "$code" = 0 ] && ok "CAMPAGNE_FORCER=1 contourne le témoin, comme le verrou (sortie de secours nommée)" || fail "CAMPAGNE_FORCER=1 ne contourne pas le témoin (code $code)"
+"$CAMPAGNE" temoin runDev >/dev/null 2>&1; code=$?
+[ "$code" = 76 ] && ok "« temoin <nom> », ce qu'appelle ./runDev.sh, rend 76 : il ne démarre pas en silence sur une base inachevée" || fail "« temoin » rend $code au lieu de 76"
+P2ENJOY_REPARATION_EN_COURS=1 "$CAMPAGNE" garde seed >/dev/null 2>&1; code=$?
+[ "$code" = 0 ] && ok "pendant la RÉPARATION (reconstruction, resetMe), le seed qu'elle lance passe la garde malgré le témoin — sinon elle s'interdirait elle-même (mesuré : reconstruction de réparation en échec)" || fail "le seed de la réparation est refusé par le témoin (code $code)"
+grep -q 'P2ENJOY_REPARATION_EN_COURS=1' scripts/lib/reconstruction.sh && grep -q 'P2ENJOY_REPARATION_EN_COURS=1' resetMe.sh \
+	&& ok "reconstruire_base_dev et ./resetMe.sh déclarent la réparation en cours" || fail "la réparation ne se déclare pas"
+"$CAMPAGNE" temoin-retirer
+"$CAMPAGNE" garde sql-tests >/dev/null 2>&1; code=$?
+[ "$code" = 0 ] && ok "témoin retiré (ce que fait le constat final d'une reconstruction réussie, ou ./resetMe.sh) : la garde laisse de nouveau passer" || fail "la garde refuse encore après le retrait (code $code)"
+grep -q 'campagne.sh" temoin runDev' runDev.sh && ok "./runDev.sh interroge le témoin avant de démarrer" || fail "./runDev.sh ne regarde pas le témoin"
+grep -q 'campagne_temoin_poser' scripts/lib/reconstruction.sh && grep -q 'campagne_temoin_retirer' scripts/lib/reconstruction.sh \
+	&& ok "reconstruire_base_dev pose le témoin à la prise du verrou et le retire à son constat final" || fail "reconstruire_base_dev ne tient pas le témoin"
+grep -q 'temoin-retirer' resetMe.sh && ok "./resetMe.sh retire le témoin quand il a tout reconstruit et seedé" || fail "./resetMe.sh ne retire pas le témoin"
 
 printf '\n  Bilan : %s contrôles, %s anomalie(s)\n\n' "$checks" "$failures"
 [ "$failures" -eq 0 ]

@@ -39,6 +39,33 @@ campagne_repertoire() {
 
 _campagne_dossier() { printf '%s/verrou.d\n' "$(campagne_repertoire)"; }
 
+# @spec INC-379 (docs/INCONSISTENCY_REPORT.md), docs/SPEC-test-harness.md §3.20 (i) — le TÉMOIN d'une reconstruction inachevée. `reconstruire_base_dev` l'écrit en prenant son verrou et ne le retire qu'à son constat
+# final réussi : tué en route (SIGTERM puis SIGKILL), elle laisse une pile à demi arrêtée sans aucune trace ; depuis INC-375 rien ne relève un service arrêté. Tant que le témoin existe, la garde REFUSE (code 76)
+# toute commande gardée autre qu'une reconstruction, et dit la commande qui répare ; `statut`, `./runDev.sh` le disent aussi. `CAMPAGNE_FORCER=1` le contourne, comme le verrou.
+campagne_temoin() { printf '%s/reconstruction.inachevee\n' "$(campagne_repertoire)"; }
+campagne_temoin_poser() { # <commande qui reconstruit>
+	local fichier
+	fichier=$(campagne_temoin)
+	mkdir -p "$(dirname "$fichier")"
+	printf 'depuis=%s\npid=%s\ncommande=%s\n' "$(date +%H:%M:%S)" "$$" "${1:-reconstruire_base_dev}" >"$fichier"
+}
+campagne_temoin_retirer() { rm -f -- "$(campagne_temoin)"; }
+# 0 si aucune reconstruction n'est inachevée ; 76 et le message sinon. `<nom>` : ce qui demande à passer.
+campagne_temoin_verifier() {
+	local fichier depuis commande
+	fichier=$(campagne_temoin)
+	[ -e "$fichier" ] || return 0
+	# La RÉPARATION se déroule sous le témoin : `reconstruire_base_dev` et `./resetMe.sh` exportent cette variable, et le seed qu'ils lancent (garde « seed ») doit passer — sans quoi la réparation s'interdirait elle-même.
+	[ "${P2ENJOY_REPARATION_EN_COURS:-}" = 1 ] && return 0
+	depuis=$(sed -n 's/^depuis=//p' "$fichier" 2>/dev/null | head -1)
+	commande=$(sed -n 's/^commande=//p' "$fichier" 2>/dev/null | head -1)
+	printf '\033[31mcampagne : RECONSTRUCTION INACHEVÉE depuis %s (%s) — « %s » refusé (code 76).\033[0m\n' "${depuis:-?}" "${commande:-?}" "${1:-?}" >&2
+	printf '  La base de développement n'"'"'est pas dans un état connu : des services peuvent être arrêtés, la base vide ou non seedée.\n' >&2
+	printf '  Pour réparer : `./resetMe.sh --yes` (détruit les données de développement, les reconstruit et les seede),\n' >&2
+	printf '  ou, sous verrou de campagne : `source scripts/lib/reconstruction.sh; reconstruire_base_dev` (retire ce témoin à son constat final).\n' >&2
+	return 76
+}
+
 # L'instant de début d'un processus (champ 22 de /proc/<pid>/stat) : ce qui distingue le détenteur d'un PID réutilisé.
 _campagne_debut_processus() {
 	[ -r "/proc/$1/stat" ] || return 1
@@ -131,6 +158,11 @@ campagne_garde() { # <nom> [pid]
 		printf '\033[31mcampagne : CAMPAGNE_FORCER=1 — la garde « %s » est contournée ; une campagne en cours est peut-être invalidée.\033[0m\n' "$1" >&2
 		return 0
 	fi
+	# INC-379 : avant le jeton lui-même — une session qui détient le verrou ne doit pas non plus travailler sur une base inachevée ; seule la reconstruction, qui la répare, passe.
+	# `ouvrir` (CAMPAGNE_SANS_TEMOIN) n'est pas refusé : ouvrir un verrou, c'est ce qui permet de LANCER la réparation ; ce sont les commandes gardées qu'elle contient qui le sont.
+	if [ "$1" != reconstruction ] && [ "${CAMPAGNE_SANS_TEMOIN:-}" != 1 ]; then
+		campagne_temoin_verifier "$1" || return $?
+	fi
 	_campagne_traverse && return 0
 	commande=${CAMPAGNE_COMMANDE:-$(tr '\0' ' ' <"/proc/$pid/cmdline" 2>/dev/null)}
 	limite=$(( $(date +%s) + ${CAMPAGNE_ATTENDRE:-0} ))
@@ -199,11 +231,11 @@ campagne_ouvrir() { # [--nom N] [--duree-max S] -- commande…
 		return $?
 	fi
 	if [ "${CAMPAGNE_FORCER:-}" = 1 ]; then
-		campagne_garde ouvrir $$ || return $?
+		CAMPAGNE_SANS_TEMOIN=1 campagne_garde ouvrir $$ || return $?
 		"$@"
 		return $?
 	fi
-	CAMPAGNE_COMMANDE="$*" campagne_garde "${nom:-ouvrir}" $$ || return $?
+	CAMPAGNE_SANS_TEMOIN=1 CAMPAGNE_COMMANDE="$*" campagne_garde "${nom:-ouvrir}" $$ || return $?
 	local jeton=$CAMPAGNE_JETON
 	depassement=$(mktemp)
 	rm -f "$depassement"
@@ -236,6 +268,9 @@ campagne_ouvrir() { # [--nom N] [--duree-max S] -- commande…
 
 campagne_statut() {
 	local dossier
+	# INC-379 : une reconstruction inachevée se DIT d'abord, sans changer le code rendu (0 libre, 1 occupé).
+	[ -e "$(campagne_temoin)" ] && printf 'RECONSTRUCTION INACHEVÉE depuis %s (%s) : relancer `./resetMe.sh --yes`, ou `reconstruire_base_dev` sous verrou\n' \
+		"$(sed -n 's/^depuis=//p' "$(campagne_temoin)" | head -1)" "$(sed -n 's/^commande=//p' "$(campagne_temoin)" | head -1)"
 	dossier=$(_campagne_dossier)
 	if [ ! -d "$dossier" ]; then
 		printf 'libre\n'
@@ -270,6 +305,8 @@ if [ "${BASH_SOURCE[0]}" = "$0" ]; then
 		liberer) campagne_liberer "$@"; exit $? ;;
 		chemin) campagne_repertoire; exit 0 ;;
 		garde-build) campagne_garde_build; exit $? ;;
+		temoin) campagne_temoin_verifier "${1:-?}"; exit $? ;;
+		temoin-retirer) campagne_temoin_retirer; exit 0 ;;
 		liberer-jeton) _campagne_liberer_jeton "${1:-}"; exit 0 ;;
 		garde)
 			nom=${1:-garde}; [ $# -gt 0 ] && shift
