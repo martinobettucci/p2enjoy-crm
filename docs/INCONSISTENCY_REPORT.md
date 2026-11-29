@@ -1198,7 +1198,7 @@ sont désormais vérifiés sans Docker.
 
 ### INC-150 — Un harnais sur cinquante et un a reçu une façade `npm`, contre la règle du README
 
-**EN ATTENTE DU RESPONSABLE (état établi le 2026-11-28)** — outillage : un harnais sur cinquante et un a une façade `npm`, contre la règle du README §5 ; deux issues (retirer l'alias, ou l'assumer et nuancer la règle) — arbitrage dû au responsable, jamais rendu.
+**CLOSE le 2026-11-29** — arbitrage du responsable (décision 1050, point 2) : **retirer l'alias `verify:identites`**. Fait : l'alias est retiré de `package.json` ; contrôle de sources `webapp/src/lib/facade-npm.test.ts` (aucun script `npm` ne lance un `scripts/verify-*.sh`), **ROUGE avant** (« expected [ 'verify:identites' ] to deeply equal [] »), **vert après** (3 tests) ; le harnais reste lancé par son script, `./scripts/verify-identites.sh`, que le README §5 liste déjà. Les cinquante et un harnais gardent une façade unique.
 
 **Nature :** doublure d'interface contredisant une règle écrite ; arbitrage dû au responsable.
 **Relevé le :** 2026-08-18, par audit statique du `package.json` contre `README.md`.

@@ -43096,3 +43096,7 @@ changées. **Rouge avant** : quatre tests échouaient sur l'ancien formulaire. *
    system (`CLAUDE.md` §4) et celle des documents de `docs/` (§2) deviennent « lire les sections pertinentes, trouvées par
    l'index et la recherche ». `CLAUDE.md` est mis à jour dans le même commit que cette décision.
 6. **INC-311, signalement en amont** à supabase/edge-runtime : **non** ; la reprise côté webapp (en production) suffit.
+
+### décision 1051 — `INC-150` close : l'alias `verify:identites` est retiré
+
+*2026-11-29, session `p2enjoy-crm-dd`, sur l'arbitrage de la décision 1050 (point 2).* Alias retiré de `package.json` ; contrôle de sources rouge avant, vert après. Aucun appelant à migrer (l'alias n'était appelé par personne).

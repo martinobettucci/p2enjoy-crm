@@ -13,6 +13,7 @@ d'exécuter le code attendu.
 
 ## [Non publié]
 
+- **INC-150, l'alias npm `verify:identites` est retiré** : les harnais gardent une façade unique, leurs scripts. Outillage de développement : rien ne change dans le produit livré.
 - **INC-379, une reconstruction interrompue laisse un témoin** : la garde de campagne et `./runDev.sh` refusent (code 76) tant qu'elle n'est pas réparée, en nommant la commande (`./resetMe.sh --yes`). Outillage de développement : rien ne change dans le produit livré.
 - **INC-339 (1), les comptes de tracks, de workspaces et de lignes lisibles** de `verify-seed.sh`, `verify-authz.sh` et `verify-droits-fins.sh` sont nommés ou calculés : la corbeille de `legacy-2023` et le second espace « Studio Lumen » ne les périment plus. Outillage de preuve : rien ne change dans le produit livré.
 - **INC-312, le seed attend l'envoi de démonstration au-delà de la reprise du worker** (150 s au lieu de 60) et cite son état à l'échec. Outillage de développement : rien ne change dans le produit livré.
