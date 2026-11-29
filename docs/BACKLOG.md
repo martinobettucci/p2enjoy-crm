@@ -18792,13 +18792,12 @@ sur un compte sans channel lisible (l'état vide) ; captures aux quatre paliers 
 
 ## Demande du 2026-11-06 — des couloirs (swim lanes) sur le board d'un channel (décision 860)
 
-### CRM-130 — Les couloirs du board d'un channel : par règle ou par sélection, repliables, exclusifs par channel `[@]`
+### CRM-130 — Les couloirs du board d'un channel : par règle ou par sélection, repliables, exclusifs par channel `[P]`
 
 **T2 à T5 livrées le 2026-11-29 au soir** (la migration 210, l'écran et ses gestes, le manuel, les outils `crm_lane_*` ; décision 1068, révision `a052796a`) ; **le report des E2E de T2/T3 sur le channel du jeu est fait** (§59.4, T4 [x], décision 1069) ; reste le constat d'usage du responsable en production.
 
 **T1 livrée le 2026-11-29** (la migration 209, les couloirs en base, sans écran ; décision 1035, révision `ce1a65d6`).
 
-*Prise en charge : session interactive 4891a451 (p2enjoy-crm-06, ex-7a) depuis 2026-11-28 22:40 UTC — état avant : [ ] ; confiée par la session de livraison (c2) après la libération de dd (`2bbaecab`) ; T1 à T5, dans l'ordre ; T5 après `INC-286` lot 1 (session 30).*
 *Prise de p2enjoy-crm-dd (152dd27d) libérée le 2026-11-28 à la demande de la session de livraison, pour la confier à la session d'interface : **état réel [ ]** — la **spécification est faite** (`docs/SPEC-couloirs.md`, `docs/SPEC-seed.md` §59 ; décisions 1007 et 1010), les six réponses du responsable sont reçues (décision 1009), **le code est débloqué** ; **aucun code n'existe**, ni dans l'arbre ni ailleurs, aucun test. Le jeu de démonstration (§59) ajoute un channel et dix affaires aux comptes figés des harnais : les listes sont nommées (`docs/SPEC-test-harness.md` §3.20) — à réviser dans la tranche T4.*
 *Prise libérée le 2026-11-26 par d5b44a2d (p2enjoy-crm-30), à la demande de la session de livraison : état réel [ ] — décisions 860 à 864 seules (comportement, départage, stockage, import) ; aucune spécification complète, aucun code, aucun test.*
 
