@@ -1893,7 +1893,7 @@ d'où le constat du responsable ci-dessous.
 **Retour arrière** : redéployer la webapp et l'image `mcp` de la révision d'avant ; les couloirs créés restent en base, rien à défaire, et le board d'avant les ignore. La `0210` se défait par `supabase/rollback/0210_couloirs_lecture_par_ensemble.inverse.sql` (hors du runner, sur instruction du responsable, après l'instantané de VM) : elle rend leur définition d'avant à trois fonctions et retire `app.lane_rule_set` ; aucune donnée n'est touchée, les lectures redeviennent correctes mais lentes dès qu'un couloir de règle existe.
 **Risques connus** : `crm_lane_delete` **détruit** un couloir (aucune corbeille) : un couloir manuel perd sa sélection, les affaires ne bougent pas ; l'outil porte `destructiveHint`, son texte le dit, et l'assistant demande confirmation. Les gestes de l'écran (T3) créent, modifient, rangent, importent et suppriment un couloir sous les droits de la base : un business developer crée un couloir de channel, **seul l'administrateur de l'espace** crée, modifie ou supprime un couloir de track ou d'espace ; l'écran éteint ce que la base refuserait, et la base refuse aussi les requêtes directes.
 
-### 2.91 `INC-374` et `INC-339` (4), décisions 1050 (1), 1056 et 1059 — la réinscription au registre de PRODUCTION des empreintes de seize migrations réécrites (À JOUER AVANT tout `--migrate` qui suit la livraison de ces seize fichiers ; AUCUNE migration nouvelle, AUCUN effet de schéma)
+### 2.91 `INC-374` et `INC-339` (4), décisions 1050 (1), 1056 et 1066 — la réinscription au registre de PRODUCTION des empreintes de seize migrations réécrites (À JOUER AVANT tout `--migrate` qui suit la livraison de ces seize fichiers ; AUCUNE migration nouvelle, AUCUN effet de schéma)
 
 `docs/SPEC-test-harness.md` §3.24 ; fiche `INC-374`. **Aucune migration nouvelle, aucune variable, aucun secret, aucun service à redéployer** : seul le TEXTE de seize fichiers du dépôt change, pour qu'ils se rejouent sans erreur sur l'état qu'ils produisent (le harnais `verify-migrations.sh` section 2.1) ; ce qu'ils posent au premier passage ne change pas. Le runner compare l'empreinte (SHA-256) de chaque fichier inscrit à celle de son registre et **refuse tout passage** — code non nul, rien d'appliqué — si un fichier inscrit a été modifié (§3.1) : les seize empreintes du registre de production doivent donc être mises à jour, **dans la même fenêtre que la livraison des fichiers et avant tout `--migrate`**. Les seize fichiers sont déjà inscrits en production : le runner ne les y rejoue jamais, leur nouveau texte ne s'y exécute pas. **Le responsable a autorisé ce geste** (décisions 1056 et 1059), pour ces seize lignes et aucune autre.
 
@@ -2002,7 +2002,7 @@ $$;
 
 ## 3. Migrations en attente
 
-**Geste préalable à toute fenêtre qui livre les fichiers d'`INC-374`** (décisions 1056 et 1059) : la **réinscription de SEIZE empreintes** au registre, §2.91 — sans migration, sans effet de schéma, à jouer **avant** le `--migrate`.
+**Geste préalable à toute fenêtre qui livre les fichiers d'`INC-374`** (décisions 1056 et 1066) : la **réinscription de SEIZE empreintes** au registre, §2.91 — sans migration, sans effet de schéma, à jouer **avant** le `--migrate`.
 
 **Fenêtre du 2026-11-29** : la 208 (`INC-286` lot 1, §2.88) et la 209 (`CRM-130` T1, §2.89) ont été appliquées par elle, dans cet ordre (révision `ce1a65d6`, décision 1035) ; registre à **206** lignes.
 
