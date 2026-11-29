@@ -13,13 +13,22 @@ d'exécuter le code attendu.
 
 ## [Non publié]
 
+_Rien à publier pour le moment._
+
+## [Publié]
+
+### Déployé en production, 2026-11-29 au soir — la migration 210, la webapp, l'image `mcp` et le manuel
+
+Cellule Spark `crm`, révision `a052796a` (décision 1068, un `pg_dump -Fc` avant). **Vérifié** : registre à 207 lignes ; `mcp`
+reconstruite, saine ; `index-nk3Yvtmz.js` servi ; `verifier.sh` 35/36 (`realtime`) ; manuel publié (619 fichiers). Le constat
+d'usage du responsable reste à faire (contrat §2.90).
+
 - **INC-278, « Aujourd'hui » est toujours aujourd'hui** : `campagne.sh seed-du-jour` et `ouvrir --seed-du-jour` rejouent le seed entier quand le jour de son dernier passage n'est pas le jour courant (les mesures d'échéances de « Ma journée » ne rougissent plus le lendemain). Outillage de développement : rien ne change dans le produit livré.
 - **INC-150, l'alias npm `verify:identites` est retiré** : les harnais gardent une façade unique, leurs scripts. Outillage de développement : rien ne change dans le produit livré.
 - **INC-379, une reconstruction interrompue laisse un témoin** : la garde de campagne et `./runDev.sh` refusent (code 76) tant qu'elle n'est pas réparée, en nommant la commande (`./resetMe.sh --yes`). Outillage de développement : rien ne change dans le produit livré.
 - **INC-339 (1), les comptes de tracks, de workspaces et de lignes lisibles** de `verify-seed.sh`, `verify-authz.sh` et `verify-droits-fins.sh` sont nommés ou calculés : la corbeille de `legacy-2023` et le second espace « Studio Lumen » ne les périment plus. Outillage de preuve : rien ne change dans le produit livré.
 - **INC-312, le seed attend l'envoi de démonstration au-delà de la reprise du worker** (150 s au lieu de 60) et cite son état à l'échec. Outillage de développement : rien ne change dans le produit livré.
 - **INC-376 et INC-377, deux harnais qui n'abîment plus la base ni le verrou** : `verify-tracks.sh` ne rejoue que les specs de son unité ; `verify-migrations.sh` restaure la base même quand il échoue. Outillage de preuve : rien ne change dans le produit livré.
-_Rien à publier pour le moment._
 - **`CRM-130` T4 — le jeu de démonstration, le manuel et le harnais des couloirs** (décisions 1034 et 1059) : le jeu de démonstration porte un channel « Couloirs » dans « Studio web » — dix affaires, quatre couloirs (un par sélection, deux par règle, un général importé, un replié et vide), quatre affaires hors couloir — créé par les vraies fonctions, sous les jetons de l'administratrice et de Driss ; le manuel gagne la section « Les couloirs d'un tableau » (chapitre 9, dix images prises sur ce channel) ; l'écran des droits du connecteur dit que « Structure » couvre aussi les couloirs du board ; `scripts/verify-couloirs.sh` rejoue les preuves de l'unité avec sa contre-épreuve. Le channel de démonstration ajoute un dixième channel et dix affaires aux comptes de l'espace : les harnais qui les comptent sont révisés dans le même changement.
 - **`CRM-130` T4 / `INC-381` — la lecture des couloirs d'un channel par ensemble** (migration `0210`, décision 1054) : un channel de cent affaires et cinq couloirs de règle ouvrait son board en **31 secondes** (la base relisait la carte une fois par affaire et par règle) ; il l'ouvre en **0,15 seconde**, et « Couloirs » (dix affaires) en 0,09 seconde au lieu de 0,9. Les couloirs contiennent exactement les mêmes affaires qu'avant (preuve : `0196_couloirs_lecture_par_ensemble`, 36 assertions). Aucune signature, aucune table, aucun droit ne change ; **la migration part avant la webapp**. En production, aucun couloir n'existe encore : rien n'y change.
 - **`CRM-130` T3 et T5, revue de `p2enjoy-crm-06`** (décision 1049) : retirer une affaire par le connecteur ne sort plus l'affaire d'un AUTRE couloir que celui qu'on nomme (refus `card_not_in_lane`, rien d'écrit) ; « Modifier » un couloir de règle ne réécrit plus le fuseau ni ne supprime le filtre d'un champ archivé, et reste éteint sans changement ; les lectures qui échouent dans le formulaire le disent avec « Réessayer » ; la confirmation « supprimer pour tous » dit le nombre de channels relu ; le connecteur refuse un identifiant d'affaire mal formé en nommant l'argument et ne rend plus « 0 » pour un aperçu illisible.
@@ -27,8 +36,6 @@ _Rien à publier pour le moment._
 - **`CRM-130` T2 — le board d'un channel rend ses couloirs** (décisions 860 à 864 et 1046) : un channel qui porte des couloirs montre **une bande par couloir** sous une rangée d'en-têtes de colonnes unique, précédée de « Hors couloir » pour les affaires qu'aucun couloir ne retient ; chaque bande se **replie** (pour tout le monde si vous écrivez les affaires du channel, pour vous seul sinon), dit son nombre d'affaires, sa nature (règle ou sélection) et si elle est importée ; une lecture de couloirs qui échoue laisse le board, avec un bandeau et « Réessayer ». Un channel sans couloir se rend comme avant. **Créer, modifier, importer et ordonner à l'écran est la tranche T3** : jusque-là, seul le connecteur crée un couloir. Design system §5.118.
 - **`CRM-130` T5 — le connecteur MCP lit et écrit les couloirs du board** (famille `structure`, décisions 1032 et 1045) : six outils, `crm_lane_list` (les couloirs d'un channel dans l'ordre du board, règle dite en clair, effectif, affaires hors couloir), `crm_lane_rule_preview` (combien d'affaires une règle retiendrait, à appeler avant de créer), `crm_lane_create` (par règle ou manuel, portée déduite), `crm_lane_import`, `crm_lane_update` (nom, règle, affaires d'un couloir manuel avec son exclusivité par channel, rang) et `crm_lane_delete` (supprimer, ou retirer d'un channel un couloir importé ; jamais une suppression pour tous par défaut). Le CRM décide : un couloir de track ou d'espace reste réservé aux administrateurs. Aucune migration ; l'image `mcp` seule part (`docs/PROD_MIGRATIONS.md` §2.90). Manuel, chapitre 33 : la famille « Structure ». **L'E2E d'interface (un couloir créé par l'assistant paraît comme bande du board) attend T2.**
 - **`INC-378` — deux preuves de vues du connecteur indépendantes de l'état accumulé** (`mcp/tests/test_integration_vues.py`, décision 1041). Elles posent leurs affaires de sonde dans « Refonte de site » au lieu de lire celles du jeu, que les campagnes d'interface déplacent. Test de développement seul.
-
-## [Publié]
 
 ### Déployé en production, 2026-11-29 — les migrations 208 et 209, l'image `mcp`, la webapp et le manuel
 

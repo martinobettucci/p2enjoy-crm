@@ -43205,3 +43205,7 @@ fichiers / 5 981 assertions, mcp 136, api 8/8 verts ; ui 208/210, puis `saisie-t
 **Aucun défaut du lot.** **À la révision livrée** : types verts, unitaires 295 fichiers / 6 857 tests ; manuel committé construit
 sans écart, garde 171 contrôles ; API manuel 9/9 ; captures 256 changées, 1 ajoutée, observées (les couloirs sur le board),
 committées `87a1954f5`. Les seize réécritures d'INC-374 et la 0211 d'INC-286 lot 2 ne sont PAS dans ce lot.
+**Exécutée** le 2026-11-29 au soir à la révision `a052796a` (documents au-dessus d'`87a1954f5`) : `pg_dump`
+`avant-0210-20261129T204018Z.dump` (7,9 Mo, 3 738 entrées) ; migration 210 (registre à 207), webapp bâtie dans la cellule
+(`index-nk3Yvtmz.js`), image `mcp` reconstruite (saine, `/sante` 200), manuel publié (619 fichiers) ; `verifier.sh --revision` 35/36
+(`realtime`, INC-277). Contrat §2.90 et §8, changelog, backlog à jour ; le constat d'usage du responsable reste à faire.

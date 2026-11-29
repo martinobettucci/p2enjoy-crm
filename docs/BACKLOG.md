@@ -18794,6 +18794,8 @@ sur un compte sans channel lisible (l'état vide) ; captures aux quatre paliers 
 
 ### CRM-130 — Les couloirs du board d'un channel : par règle ou par sélection, repliables, exclusifs par channel `[@]`
 
+**T2 à T5 livrées le 2026-11-29 au soir** (la migration 210, l'écran et ses gestes, le manuel, les outils `crm_lane_*` ; décision 1068, révision `a052796a`) ; reste le constat d'usage du responsable, et le report des E2E de T2/T3 sur le channel du jeu (§59.4, T4 [~]).
+
 **T1 livrée le 2026-11-29** (la migration 209, les couloirs en base, sans écran ; décision 1035, révision `ce1a65d6`).
 
 *Prise en charge : session interactive 4891a451 (p2enjoy-crm-06, ex-7a) depuis 2026-11-28 22:40 UTC — état avant : [ ] ; confiée par la session de livraison (c2) après la libération de dd (`2bbaecab`) ; T1 à T5, dans l'ordre ; T5 après `INC-286` lot 1 (session 30).*
