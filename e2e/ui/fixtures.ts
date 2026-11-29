@@ -93,6 +93,18 @@ export function consommerTraceCadreIsole(page: Page): void {
 	anomalies.push(...autres)
 }
 
+/**
+ * `INC-382` : le message de la trace arrive avec le DOCUMENT du cadre, qui se charge à part de l'écran. Un scénario qui consomme TOUT DE SUITE après une assertion sur l'écran (qui n'attend
+ * pas le cadre) peut voir le message arriver après la consommation, et la fixture échouer à son contrôle de fin (observé une fois sur deux en campagne). Celui-ci attend que le cadre du message ouvert
+ * ait RENDU son document (le message, journalisé à sa création, est alors arrivé : les événements d'une même page sont ordonnés), PUIS consomme ; le message nommé reste seul toléré.
+ * À n'employer que là où le message ouvert PORTE son cadre : où aucun n'est monté (un fil endormi, un message fermé), il n'y a rien à attendre, et l'appel immédiat
+ * ci-dessus est le bon (`e2e/ui/sommeil-fil.spec.ts`). Prouvé par `e2e/ui/cadre-isole-tardif.spec.ts` (le stockage retardé de 2,5 s).
+ */
+export async function consommerTraceCadreIsoleApresRendu(page: Page): Promise<void> {
+	await expect(page.frameLocator('[data-testid="inbox-corps-cadre"]').locator('body')).toBeVisible()
+	consommerTraceCadreIsole(page)
+}
+
 export function autoriserErreursConsole(page: Page, attendues: readonly string[]): void {
 	const anomalies = ANOMALIES_PAR_PAGE.get(page) ?? []
 	expect(anomalies, 'les seules erreurs console sont celles que le scénario vient de vérifier').toEqual(

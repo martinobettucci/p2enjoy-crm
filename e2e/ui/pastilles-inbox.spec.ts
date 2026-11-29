@@ -15,7 +15,7 @@
 import { type APIRequestContext } from '@playwright/test'
 import { URL_API, enTetesService } from '../api/jetons'
 import { PALIERS, capturer } from './captures'
-import { connecterAvecLeLabs, consommerTraceCadreIsole, expect, test } from './fixtures'
+import { connecterAvecLeLabs, consommerTraceCadreIsoleApresRendu, expect, test } from './fixtures'
 
 const UNITE = 'CRM-141'
 const ESPACE = '5eed0000-0000-4000-8000-000000000001'
@@ -195,7 +195,7 @@ test.describe('les pastilles dans l’inbox (docs/DESIGN_SYSTEM.md §5.103)', ()
 			ouvert.getByTestId('inbox-pastilles-message').getByRole('img', { name: 'Newsletter, pastille archivée, posée à la main' }),
 		).toBeVisible()
 		// Le corps HTML de l'invitation est servi dans le cadre isolé ; la trace de Playwright y fait naître ce message (CRM-140).
-		consommerTraceCadreIsole(page)
+		await consommerTraceCadreIsoleApresRendu(page)
 	})
 
 	test('la lectrice : « Réévaluer » éteinte, le panneau s’ouvre avec le motif, ses cases éteintes', async ({ page, request }) => {

@@ -19,7 +19,7 @@
 import { type APIRequestContext, type Page } from '@playwright/test'
 import { URL_API, enTetesAuthentifies, enTetesService, jetonDe } from '../api/jetons'
 import { PALIERS, capturer } from './captures'
-import { connecterAvecLeLabs, consommerTraceCadreIsole, expect, test } from './fixtures'
+import { connecterAvecLeLabs, consommerTraceCadreIsoleApresRendu, expect, test } from './fixtures'
 
 const UNITE = 'CRM-155'
 const ESPACE = '5eed0000-0000-4000-8000-000000000001'
@@ -203,7 +203,7 @@ test.describe('les filtres rapides de l’inbox (docs/DESIGN_SYSTEM.md §5.108)'
 		await expect(bascule(page, 'Newsletter, pastille archivée')).toHaveAttribute('aria-pressed', 'true')
 		await expect(liste(page).getByTestId('inbox-message').filter({ hasText: 'Invitation — journée partenaires' })).toBeVisible()
 		await capturer(page, 'filtres-rapides-archivee-1440', UNITE)
-		consommerTraceCadreIsole(page)
+		await consommerTraceCadreIsoleApresRendu(page)
 		// Le premier geste réécrit l'adresse avec les seules valeurs reconnues.
 		await bascule(page, 'Lead').click()
 		expect(valeursAdresse(page)).toEqual([ids['Newsletter'], ids['Lead']])

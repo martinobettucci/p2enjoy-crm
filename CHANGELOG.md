@@ -18,6 +18,11 @@ d'exécuter le code attendu.
 - Les migrations `0106`, `0125`, `0132`, `0134`, `0148`, `0152`, `0174`, `0176`, `0178`, `0179`, `0180`, `0183`, `0185`, `0197`, `0201` et `0208` se rejouent désormais sans erreur sur l'état qu'elles produisent ; ce qu'elles posent au premier passage ne change pas, aucun effet de schéma. `verify-migrations.sh` n'a plus d'exemption et ses copies à transaction propre sont jouées sans leurs instructions de transaction.
 - **À la livraison** : la réinscription des seize empreintes au registre de production, **avant** tout `--migrate` (contrat de déploiement `docs/PROD_MIGRATIONS.md` §2.91). Aucune migration nouvelle, aucune variable, aucun service à redéployer.
 
+### Preuves d'interface des couloirs et du cadre isolé — `CRM-130` T4, `INC-382` (décisions 1069 et 1071)
+
+- **Les E2E des couloirs sur le channel du jeu** : `couloirs-board` lit le channel « Couloirs » (quatre bandes, « Hors couloir », repli de la lectrice) sans y écrire ; replier, déplier et les gestes (créer, importer, ordonner, supprimer, refus) travaillent sur un channel jetable de `studio-web`, retiré avec ses couloirs après chaque test ; `maintenance` n'est plus employé par ces preuves ; `verify-couloirs.sh` constate qu'aucune preuve n'a laissé de reste (38 contrôles). Outillage de développement : rien ne change dans le produit livré.
+- **Le message de trace du cadre isolé n'est plus consommé avant la naissance du cadre** : un scénario qui ouvre un mail à image intégrée attend le rendu du cadre avant de consommer le message nommé de Playwright (`pastilles-inbox`, `filtres-rapides-pastilles`) ; un scénario déterministe (`cadre-isole-tardif`, stockage retardé) le prouve. Outillage de développement : rien ne change dans le produit livré.
+
 ## [Publié]
 
 ### Déployé en production, 2026-11-29 au soir — la migration 210, la webapp, l'image `mcp` et le manuel
