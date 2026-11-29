@@ -531,6 +531,11 @@ compter() {
 TOTAL_TRACKS=$(psql_db -c "select count(*) from public.tracks;")
 TOTAL_CHANNELS=$(psql_db -c "select count(*) from public.channels;")
 TOTAL_CARDS=$(psql_db -c "select count(*) from public.cards;")
+# INC-339 (1) (docs/SPEC-test-harness.md §3.20 a) : « tout ce que la base porte » se dit POUR CHAQUE RÔLE. L'administratrice administre aussi « Studio Lumen » (docs/SPEC-seed.md §55) et lit la CORBEILLE
+# (docs/SPEC-corbeille.md §8.4) : elle lit le total. Le business developer ne lit que le workspace du seed et ses lignes VIVANTES : `legacy-2023` et ses suites, en corbeille, ne lui sont pas lisibles.
+VIVANT_TRACKS=$(psql_db -c "select count(*) from public.tracks where workspace_id = '5eed0000-0000-4000-8000-000000000001' and deleted_at is null;")
+VIVANT_CHANNELS=$(psql_db -c "select count(*) from public.channels where workspace_id = '5eed0000-0000-4000-8000-000000000001' and deleted_at is null;")
+VIVANT_CARDS=$(psql_db -c "select count(*) from public.cards where workspace_id = '5eed0000-0000-4000-8000-000000000001' and deleted_at is null;")
 
 declare -A LU_TRACKS LU_CHANNELS LU_CARDS
 for mail in admin@p2enjoy.test bizdev@p2enjoy.test viewer@p2enjoy.test; do
@@ -546,12 +551,17 @@ done
 
 # Les deux rôles d'écriture lisent TOUT ce que la base porte : aucun droit fin ne les restreint.
 for mail in admin@p2enjoy.test bizdev@p2enjoy.test; do
-	if [ "${LU_TRACKS[$mail]:-}" = "$TOTAL_TRACKS" ] \
-	   && [ "${LU_CHANNELS[$mail]:-}" = "$TOTAL_CHANNELS" ] \
-	   && [ "${LU_CARDS[$mail]:-}" = "$TOTAL_CARDS" ]; then
-		ok "$mail lit l'INTÉGRALITÉ de ce que la base porte — $TOTAL_TRACKS/$TOTAL_CHANNELS/$TOTAL_CARDS tracks/channels/cards"
+	if [ "$mail" = admin@p2enjoy.test ]; then
+		ATTENDU_TRACKS=$TOTAL_TRACKS; ATTENDU_CHANNELS=$TOTAL_CHANNELS; ATTENDU_CARDS=$TOTAL_CARDS
 	else
-		fail "$mail lit ${LU_TRACKS[$mail]:-?}/${LU_CHANNELS[$mail]:-?}/${LU_CARDS[$mail]:-?} là où la base porte $TOTAL_TRACKS/$TOTAL_CHANNELS/$TOTAL_CARDS"
+		ATTENDU_TRACKS=$VIVANT_TRACKS; ATTENDU_CHANNELS=$VIVANT_CHANNELS; ATTENDU_CARDS=$VIVANT_CARDS
+	fi
+	if [ "${LU_TRACKS[$mail]:-}" = "$ATTENDU_TRACKS" ] \
+	   && [ "${LU_CHANNELS[$mail]:-}" = "$ATTENDU_CHANNELS" ] \
+	   && [ "${LU_CARDS[$mail]:-}" = "$ATTENDU_CARDS" ]; then
+		ok "$mail lit l'INTÉGRALITÉ de ce que son rôle lui ouvre — $ATTENDU_TRACKS/$ATTENDU_CHANNELS/$ATTENDU_CARDS tracks/channels/cards"
+	else
+		fail "$mail lit ${LU_TRACKS[$mail]:-?}/${LU_CHANNELS[$mail]:-?}/${LU_CARDS[$mail]:-?} là où son rôle lui ouvre $ATTENDU_TRACKS/$ATTENDU_CHANNELS/$ATTENDU_CARDS"
 	fi
 done
 

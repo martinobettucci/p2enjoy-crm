@@ -179,11 +179,13 @@ for champ in name:"$WS_NAME" slug:"$WS_SLUG" inbound_domain:"$WS_DOMAIN"; do
 	fi
 done
 
-total_ws=$(rest "workspaces?select=id" | jq 'length')
-if [ "$total_ws" -eq 1 ]; then
-	ok "n° 1 — un seul workspace en base, conformément à CRM-005"
+# INC-339 (1) (docs/SPEC-test-harness.md §3.20 a) : les workspaces sont NOMMÉS, non comptés. Le seed SOCLE n'en pose qu'un (`p2enjoy`, CRM-005) ; le seed COMPLET en crée un second par la plateforme,
+# « Studio Lumen » (docs/SPEC-seed.md §54, §55, `CRM-161`) — ce que « 2 workspaces en base » prenait pour une anomalie.
+total_ws=$(rest "workspaces?select=slug" | jq -r 'map(.slug) | sort | join(",")')
+if [ "$total_ws" = "p2enjoy,studio-lumen" ]; then
+	ok "n° 1 — deux workspaces nommés en base : le socle (p2enjoy, CRM-005) et « Studio Lumen », que le seed complet crée par la plateforme"
 else
-	fail "n° 1 — $total_ws workspaces en base, or le seed socle n'en pose qu'un"
+	fail "n° 1 — workspaces en base : « $total_ws », attendu « p2enjoy,studio-lumen »"
 fi
 
 # --- 2 et 3. Comptes et profils (preuves n° 2 et n° 3) -----------------------------------------
@@ -374,10 +376,16 @@ done
 
 jeton_admin=$(sso_jeton_interne "$API" "$ANON_KEY" admin@p2enjoy.test 2>/dev/null || true)
 
+# INC-339 (1) : l'administratrice administre AUSSI « Studio Lumen » : ses lignes se lisent DANS le workspace du seed (le filtre dit lequel), non toutes celles que la route lui rend.
 for contrat in profiles:3 workspaces:1 workspace_members:3; do
 	table=${contrat%%:*}
 	attendu=${contrat#*:}
-	code=$(http GET "$API/rest/v1/$table?select=*" -H "apikey: $ANON_KEY" -H "Authorization: Bearer $jeton_admin")
+	filtre=""
+	case "$table" in
+		workspaces) filtre="&id=eq.$WS_ID" ;;
+		workspace_members) filtre="&workspace_id=eq.$WS_ID" ;;
+	esac
+	code=$(http GET "$API/rest/v1/$table?select=*$filtre" -H "apikey: $ANON_KEY" -H "Authorization: Bearer $jeton_admin")
 	n=$(jq 'length' "$CORPS" 2>/dev/null || echo -1)
 	if [ "$code" = "200" ] && [ "$n" = "$attendu" ]; then
 		ok "n° 11 — l'administratrice lit exactement $attendu ligne(s) consentie(s) sur $table"
@@ -393,6 +401,8 @@ echo "9. Garde de profil d'environnement — docs/SPEC-seed.md §5"
 
 FAUX_ENV=$(mktemp)
 sed 's/^P2ENJOY_ENV_PROFILE=.*/P2ENJOY_ENV_PROFILE=prod/' .env > "$FAUX_ENV"
+# INC-339 (1) : « aucune écriture pendant le refus » se mesure par la COMPARAISON du compte avant et après, non par un littéral que l'ajout d'un workspace au seed périme.
+nb_ws_avant=$(rest "workspaces?select=id" | jq 'length')
 
 if P2ENJOY_ENV_FILE="$FAUX_ENV" supabase/seed/apply-seed.sh >/dev/null 2>&1; then
 	fail "n° 12 — le seed s'est appliqué sur un profil « prod » : la garde ne protège rien"
@@ -402,10 +412,10 @@ fi
 
 # La garde doit refuser AVANT d'écrire : on le vérifie, plutôt que de le supposer.
 nb_ws=$(rest "workspaces?select=id" | jq 'length')
-if [ "$nb_ws" -eq 1 ]; then
-	ok "n° 12 — aucune écriture n'a eu lieu pendant le refus"
+if [ "$nb_ws" -eq "$nb_ws_avant" ]; then
+	ok "n° 12 — aucune écriture n'a eu lieu pendant le refus ($nb_ws workspaces avant et après)"
 else
-	fail "n° 12 — $nb_ws workspaces après le refus : la garde a laissé passer une écriture"
+	fail "n° 12 — $nb_ws workspaces après le refus, $nb_ws_avant avant : la garde a laissé passer une écriture"
 fi
 rm -f "$FAUX_ENV"
 

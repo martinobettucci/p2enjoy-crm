@@ -142,6 +142,15 @@ lire() {
 	fi
 	jq -r 'length' < "$CORPS"
 }
+# INC-339 (1) (docs/SPEC-test-harness.md §3.20 a) : les tracks sont NOMMÉS, non comptés. `legacy-2023` est EN CORBEILLE dans le seed, et la dixième tranche de `CRM-077` (docs/SPEC-corbeille.md §8.4)
+# ne la rend lisible qu'à l'administratrice et à l'auteur du retrait : la lectrice et le business developer lisent QUATRE tracks, l'administratrice CINQ.
+# `$1` = chemin REST (`tracks?select=slug&…`), `$2` = jeton.
+lire_noms() {
+	http GET "$API/rest/v1/$1" -H "apikey: $ANON_KEY" -H "Authorization: Bearer $2" >/dev/null
+	jq -r 'map(.slug) | sort | join(",")' < "$CORPS"
+}
+TRACKS_HORS_CORBEILLE="conseil-ia,formation,pipeline-2024,studio-web"
+TRACKS_AVEC_CORBEILLE="conseil-ia,formation,legacy-2023,pipeline-2024,studio-web"
 
 # `CRM-092` T4 (docs/SPEC-session-sso.md §13) : le jeton est le jeton INTERNE, obtenu par la vraie
 # connexion LeLabs et l'échangeur de session (`scripts/lib/sso.sh`), comme celui de la webapp. Il vit
@@ -327,12 +336,12 @@ n_service=$(http GET "$API/rest/v1/tracks?select=id&workspace_id=eq.$WS_SEED" \
 # `prospection` le lui rouvre, et un track invisible rendrait ce channel injoignable —, mais il
 # masque toujours `grands-comptes`. Le refus se mesure donc au CHANNEL, et il y est plus strict
 # qu'un track manquant : six channels sur huit.
-[ "$(lire "tracks?select=id&workspace_id=eq.$WS_SEED" "$T_VIEWER")" = "5" ] \
-	&& ok "la lectrice voit les 5 tracks : son droit fin ferme \`conseil-ia\`, et son channel rouvert le rend de nouveau visible (migration 34)" \
-	|| fail "la lectrice voit $(lire "tracks?select=id&workspace_id=eq.$WS_SEED" "$T_VIEWER") tracks, attendu 5"
+[ "$(lire_noms "tracks?select=slug&workspace_id=eq.$WS_SEED" "$T_VIEWER")" = "$TRACKS_HORS_CORBEILLE" ] \
+	&& ok "la lectrice lit les quatre tracks hors corbeille : son droit fin ferme \`conseil-ia\`, et son channel rouvert le rend de nouveau visible (migration 34) ; \`legacy-2023\`, en corbeille, ne lui est pas lisible" \
+	|| fail "la lectrice lit « $(lire_noms "tracks?select=slug&workspace_id=eq.$WS_SEED" "$T_VIEWER") », attendu « $TRACKS_HORS_CORBEILLE »"
 
-[ "$(lire "tracks?select=id&workspace_id=eq.$WS_SEED" "$T_ADMIN")" = "5" ] \
-	&& ok "RÈGLE 2 — l'administratrice porte le **même** droit fin et voit les 5 : jamais restreinte" \
+[ "$(lire_noms "tracks?select=slug&workspace_id=eq.$WS_SEED" "$T_ADMIN")" = "$TRACKS_AVEC_CORBEILLE" ] \
+	&& ok "RÈGLE 2 — l'administratrice porte le **même** droit fin et voit les 5, la corbeille comprise : jamais restreinte" \
 	|| fail "l'administratrice est restreinte par un droit fin, ce que le §2.2 interdit"
 
 # PREUVE N° 4, à l'endroit où le refus est réellement opposable depuis la migration 34.
@@ -405,12 +414,13 @@ psql_db -c "
 	create policy tracks_lecture_membre on public.tracks for select to anon, authenticated
 		using (app.is_workspace_member(workspace_id));
 " >/dev/null
-# RÉVISÉ PAR `CRM-077` : quatre devient cinq. La dégradation DISCRIMINE toujours — le `viewer` en
-# voit 4 sous la politique des droits fins et 5 sous `is_workspace_member` —, et ce contrôle prouve
-# donc bien que celui du §4 aurait échoué.
-[ "$(lire "tracks?select=id&workspace_id=eq.$WS_SEED" "$T_VIEWER")" = "5" ] \
-	&& ok "DÉGRADATION 1 — la politique revenue à \`is_workspace_member\` rouvre le track masqué : "\
-"le contrôle du §4 aurait donc bien échoué" \
+# INC-339 (1), MESURÉ le 2026-11-29 (transaction annulée, rôle `authenticated`, lectrice) : sous la politique réelle la lectrice lit `conseil-ia, formation, pipeline-2024, studio-web` ; sous
+# `is_workspace_member` elle lit ces quatre ET `legacy-2023`. La dégradation DISCRIMINE donc — mais ce qu'elle rouvre est le track EN CORBEILLE, non « le track masqué » : depuis la migration 34 son channel
+# rouvert rend `conseil-ia` visible dans les deux états. Elle prouve que la politique des tracks porte le filtre de corbeille (docs/SPEC-corbeille.md §8.4) ; le masque du droit fin se prouve par
+# la DÉGRADATION 2 (le business developer, sans droit fin, tombe à zéro) et, au niveau des channels, par les six sur huit du §4.
+[ "$(lire_noms "tracks?select=slug&workspace_id=eq.$WS_SEED" "$T_VIEWER")" = "$TRACKS_AVEC_CORBEILLE" ] \
+	&& ok "DÉGRADATION 1 — la politique revenue à \`is_workspace_member\` rouvre \`legacy-2023\`, en corbeille : "\
+"le contrôle du §4 (quatre tracks hors corbeille) aurait donc bien échoué" \
 	|| fail "la dégradation 1 n'a rien changé : le contrôle du §4 ne prouve pas ce qu'il annonce"
 
 # La politique des tracks est rétablie avant la dégradation suivante : sans cela, la dégradation 2
@@ -486,8 +496,8 @@ restaure=$(psql_db -c "
 # lit **cinq** : le seed lui ferme `conseil-ia` au niveau du track, puis lui ROUVRE le channel
 # `prospection`, et la migration 34 rend alors le track visible — sans quoi un channel joignable
 # vivrait dans un track invisible.
-[ "$(lire "tracks?select=id&workspace_id=eq.$WS_SEED" "$T_VIEWER")" = "5" ] \
-	&& ok "et la lectrice lit de nouveau les cinq tracks : son channel rouvert rend son track visible (migration 34)" \
+[ "$(lire_noms "tracks?select=slug&workspace_id=eq.$WS_SEED" "$T_VIEWER")" = "$TRACKS_HORS_CORBEILLE" ] \
+	&& ok "et la lectrice lit de nouveau les quatre tracks hors corbeille : son channel rouvert rend son track visible (migration 34)" \
 	|| fail "après restauration, la lectrice ne retrouve pas la lecture transitive de son track"
 
 # LE REFUS N'EST PAS PERDU AU PASSAGE, IL EST MESURÉ LÀ OÙ IL TIENT ENCORE — et il y est plus
@@ -499,8 +509,8 @@ restaure=$(psql_db -c "
 	&& ok "et le refus reste opposé à la lectrice là où il tient : 6 channels sur 8, \`grands-comptes\` et \`appels-offres\` masqués" \
 	|| fail "après restauration, le droit fin de la lectrice ne masque plus ses deux channels"
 
-[ "$(lire "tracks?select=id&workspace_id=eq.$WS_SEED" "$T_BIZDEV")" = "5" ] \
-	&& ok "et le \`business_developer\`, qu'aucun droit fin ne ferme, voit de nouveau les cinq" \
+[ "$(lire_noms "tracks?select=slug&workspace_id=eq.$WS_SEED" "$T_BIZDEV")" = "$TRACKS_HORS_CORBEILLE" ] \
+	&& ok "et le \`business_developer\`, qu'aucun droit fin ne ferme, voit de nouveau les quatre tracks hors corbeille" \
 	|| fail "après restauration, le business_developer reste fermé"
 
 titre "8. Non-régression des unités précédentes"
