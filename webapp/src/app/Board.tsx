@@ -1,3 +1,5 @@
+// @spec CRM-130 (docs/BACKLOG.md) — tranches T2 et T3 : les couloirs du board — bandes, « Hors couloir », repli (T2) ; menu, formulaire, mode sélection, import,
+//       confirmation (T3) (docs/SPEC-couloirs.md §6 et §6.4, §7 et §7.6 ; docs/DESIGN_SYSTEM.md §5.118, §5.119)
 // @spec CRM-161 (docs/BACKLOG.md) tranche T2.a — les liens des cartes mènent dans l'espace courant (§15.3) ; docs/SPEC-espace-courant.md
 // @spec CRM-093 (docs/BACKLOG.md) tranche T4 — les gestes d'écriture lisent le refus du channel (docs/DESIGN_SYSTEM.md
 // @spec CRM-066 (docs/BACKLOG.md) — tranche 4 : les deux pastilles de santé sur la carte — docs/DESIGN_SYSTEM.md §5.65,
@@ -42,8 +44,30 @@
 
 import { PastilleAussiRattachee } from '../components/ui/AussiRattachee'
 import { PastillesEtiquettes } from '../components/ui/PastilleEtiquette'
-import { CalendarClock, ChevronDown, ChevronRight, Clock, Filter, GripVertical, Link2, ListChecks, Moon, SquareCheck, Sun, TriangleAlert } from 'lucide-react'
-import { useCallback, useId, useMemo, useState } from 'react'
+import {
+	ArrowDown,
+	ArrowUp,
+	CalendarClock,
+	ChevronDown,
+	ChevronRight,
+	Clock,
+	Filter,
+	GripVertical,
+	Link2,
+	ListChecks,
+	Moon,
+	Ellipsis,
+	Minus,
+	Pencil,
+	Plus,
+	Rows3,
+	SquareCheck,
+	Sun,
+	Trash2,
+	TriangleAlert,
+	Unlink,
+} from 'lucide-react'
+import { createContext, useCallback, useContext, useEffect, useId, useMemo, useState, type ReactNode } from 'react'
 // `CRM-161` T2.a (docs/SPEC-espace-courant.md §15.3) : les liens et la navigation de cet écran d'un espace mènent dans
 // l'espace courant.
 import { LienEspace as Link } from './LienEspace'
@@ -91,10 +115,23 @@ import {
 	ecrireInversions,
 	estReplie,
 	lireInversions,
+	rattachementDeLaCarte,
 	repartirParCouloir,
 	type BandeBoard,
 	type ContenuCouloirs,
 } from '../lib/couloirs'
+import {
+	creerCouloir,
+	deplacementDescendre,
+	deplacementMonter,
+	effectifExclusivite,
+	placerAffaires,
+	reordonnerCouloir,
+	retirerCouloir,
+	sortirAffaires,
+	supprimerCouloir,
+	type RefusCouloir,
+} from '../lib/couloirs-ecriture'
 import type { EtatAsync } from '../lib/async'
 import type { ClientCrm } from '../lib/supabase'
 import {
@@ -105,6 +142,11 @@ import {
 	type CreationAffaire,
 } from './NouvelleAffaire'
 import { useRefus } from '../components/ui/RefusCommandes'
+import { BarreSelection, type ModeSelection } from './BarreSelection'
+import { ConfirmationArchivage } from './ConfirmationArchivage'
+import { FormulaireCouloir, type IssueFormulaire, type ModeFormulaireCouloir } from './FormulaireCouloir'
+import { ImportCouloir } from './ImportCouloir'
+import { MenuCouloirs, type LigneMenuCouloirs } from './MenuCouloirs'
 
 /**
  * Liseré supérieur de 3 px à la couleur du nœud (docs/DESIGN_SYSTEM.md §5.1).
@@ -209,7 +251,54 @@ export type ProprietesBoard = {
 	 * exactement comme avant ; en échec, il se rend sans couloir et dit pourquoi (un défaut de couloirs ne prive jamais du board).
 	 */
 	readonly couloirs?: ProprietesCouloirs
+	/**
+	 * `CRM-130` T3 (docs/SPEC-couloirs.md §7.6) : ce que les gestes de l'écran demandent en plus — le track et l'espace où naît un couloir
+	 * général, et si la personne administre l'espace (une aide d'interface : la base décide, §8). Absent, le board ne montre aucun geste
+	 * sur les couloirs (il les lit, les rend et les replie, T2).
+	 */
+	readonly gestes?: ProprietesGestesCouloirs
 }
+
+export type ProprietesGestesCouloirs = {
+	readonly idTrack: string
+	readonly idWorkspace: string
+	readonly estAdmin: boolean
+}
+
+/**
+ * `CRM-130` T3 (§7.6) : UNE SEULE surface ouverte à la fois — formulaire, import, confirmation ou mode sélection. En ouvrir une referme
+ * l'autre, sans rien perdre qui n'ait été validé. `ouvreur` est l'identifiant de la commande qui l'a ouverte : le focus lui revient.
+ */
+type SurfaceCouloirs =
+	| { readonly genre: 'aucune' }
+	| { readonly genre: 'formulaire'; readonly mode: ModeFormulaireCouloir; readonly ouvreur: string }
+	| { readonly genre: 'import'; readonly ouvreur: string }
+	| { readonly genre: 'confirmation'; readonly couloir: CouloirBoard; readonly pourTous: boolean; readonly ouvreur: string }
+	| { readonly genre: 'selection'; readonly mode: ModeSelection; readonly ouvreur: string }
+
+/** Ce que chaque carte lit du mode sélection (§7.6) : sa case, cochée ou éteinte. `null` hors du mode. */
+type ControleSelection = {
+	readonly genre: ModeSelection['genre']
+	/** Les rattachements déjà dans le couloir cible (mode « ajouter » : cochés et éteints ; mode « sortir » : les seuls à porter une case). */
+	readonly dansLeCouloir: ReadonlySet<string>
+	readonly coches: ReadonlySet<string>
+	readonly basculer: (rattachement: string) => void
+}
+
+const ContexteSelection = createContext<ControleSelection | null>(null)
+
+const ID_BOUTON_BARRE_COULOIRS = 'couloirs-menu-barre'
+
+/** Le bouton « Couloirs » de la barre : un secondaire du §5.5, 40 px, icône Lucide `Rows3` (docs/DESIGN_SYSTEM.md §5.119). */
+const CLASSES_BOUTON_MENU = [
+	'inline-flex items-center justify-center gap-2 min-h-[var(--size-target)] px-4 rounded-sm font-medium',
+	'bg-surface text-ink border border-border hover:bg-hover',
+	'transition-colors duration-[var(--transition-duration-fast)]',
+].join(' ')
+
+/** Le bouton d'actions d'une bande : 40 × 40, `shrink-0` — sous 768 px le nom cède la place avant lui (§7.6). */
+const CLASSES_BOUTON_ICONE =
+	'inline-flex size-[var(--size-target)] shrink-0 items-center justify-center rounded-sm text-text-2 transition-colors duration-[var(--transition-duration-fast)] hover:bg-hover'
 
 export type ProprietesCouloirs = {
 	readonly etat: EtatAsync<ContenuCouloirs>
@@ -237,6 +326,7 @@ export function Board({
 	modeSommeil,
 	onModeSommeil,
 	couloirs,
+	gestes,
 }: ProprietesBoard) {
 	const creation = useCreationAffaire()
 	const droitReplier = useRefus()
@@ -266,6 +356,303 @@ export function Board({
 	} | null>(null)
 
 	const cardsParId = useMemo(() => new Map(cards.map((card) => [card.id, card])), [cards])
+
+	// --- `CRM-130` T3 (docs/SPEC-couloirs.md §7.6) : les gestes de l'écran sur les couloirs -------------------------------------------
+	// Le board ne porte que le MODE (une surface à la fois) et la case sous la carte : la logique est dans `lib/couloirs-ecriture.ts`,
+	// les surfaces sont `FormulaireCouloir`, `ImportCouloir`, `BarreSelection` et `MenuCouloirs`. Le droit d'écrire que l'écran lit
+	// (`useRefus`, `estAdmin`) est une aide d'interface : la base applique le §8 (CLAUDE.md §10).
+	const [surface, setSurface] = useState<SurfaceCouloirs>({ genre: 'aucune' })
+	const [coches, setCoches] = useState<ReadonlySet<string>>(new Set())
+	const [enGeste, setEnGeste] = useState(false)
+	const [refusSelection, setRefusSelection] = useState<RefusCouloir | null>(null)
+	const [refusConfirmation, setRefusConfirmation] = useState<string | null>(null)
+	const [refusGeste, setRefusGeste] = useState<RefusCouloir | null>(null)
+	const gestesActifs = gestes !== undefined && couloirs !== undefined && client !== null && contenuCouloirs !== null
+
+	/** La sélection que les cartes du board portent encore : un rattachement disparu à la relecture n'est plus envoyé. */
+	const cochesValides = useMemo(() => {
+		const presents = new Set(cards.flatMap((card) => (card.card_placements ?? []).map((rattachement) => rattachement.id)))
+		return new Set([...coches].filter((rattachement) => presents.has(rattachement)))
+	}, [cards, coches])
+
+	const ouvrirSurface = useCallback((suivante: SurfaceCouloirs) => {
+		setSurface(suivante)
+		setCoches(new Set())
+		setRefusSelection(null)
+		setRefusConfirmation(null)
+		setRefusGeste(null)
+	}, [])
+
+	/** Referme la surface ; le focus revient à la commande qui l'a ouverte, ou à `versBarre` quand celle-ci va disparaître avec le geste. */
+	const fermerSurface = useCallback(
+		(rendreLeFocus: boolean, versBarre = false) => {
+			const ouvreur = surface.genre === 'aucune' ? null : surface.ouvreur
+			setSurface({ genre: 'aucune' })
+			setCoches(new Set())
+			setRefusSelection(null)
+			setRefusConfirmation(null)
+			if (rendreLeFocus && ouvreur !== null) {
+				;(versBarre ? document.getElementById(ID_BOUTON_BARRE_COULOIRS) : (document.getElementById(ouvreur) ?? document.getElementById(ID_BOUTON_BARRE_COULOIRS)))?.focus()
+			}
+		},
+		[surface],
+	)
+
+	/** Un succès : la base le dit à la relecture, la région vivante l'annonce, la surface se referme. */
+	const termine = useCallback(
+		(texte: string, versBarre = false) => {
+			setAnnonce(texte)
+			couloirs?.relire()
+			fermerSurface(true, versBarre)
+		},
+		[couloirs, fermerSurface],
+	)
+
+	/** Un refus d'un geste sans surface (monter, descendre, retirer) : visible, annoncé, et la relecture suit si la base l'indique. */
+	const refuser = useCallback(
+		(refus: RefusCouloir) => {
+			setRefusGeste(refus)
+			setAnnonce(t(refus.cle, refus.valeurs))
+			couloirs?.relire()
+		},
+		[couloirs],
+	)
+
+	const deplacer = useCallback(
+		async (couloir: CouloirBoard, sens: 'monter' | 'descendre') => {
+			if (client === null || contenuCouloirs === null) return
+			const deplacement =
+				sens === 'monter' ? deplacementMonter(contenuCouloirs.couloirs, couloir.id) : deplacementDescendre(contenuCouloirs.couloirs, couloir.id)
+			if (!deplacement.possible) return
+			setRefusGeste(null)
+			const issue = await reordonnerCouloir(client, idChannel, couloir.id, deplacement.apres)
+			if (issue.statut === 'refus') return refuser(issue.refus)
+			setAnnonce(t(sens === 'monter' ? 'live.lanes.up' : 'live.lanes.down', { nom: couloir.nom, rang: String(deplacement.rang), total: String(deplacement.total) }))
+			couloirs?.relire()
+		},
+		[client, contenuCouloirs, couloirs, idChannel, refuser],
+	)
+
+	const retirer = useCallback(
+		async (couloir: CouloirBoard) => {
+			if (client === null) return
+			setRefusGeste(null)
+			const issue = await retirerCouloir(client, idChannel, couloir.id)
+			if (issue.statut === 'refus') return refuser(issue.refus)
+			setAnnonce(t('live.lanes.unlinked', { nom: couloir.nom }))
+			couloirs?.relire()
+			// La bande qui portait la commande disparaît à la relecture : le focus passe au bouton « Couloirs ».
+			document.getElementById(ID_BOUTON_BARRE_COULOIRS)?.focus()
+		},
+		[client, couloirs, idChannel, refuser],
+	)
+
+	const confirmerSuppression = useCallback(async () => {
+		if (surface.genre !== 'confirmation' || client === null) return
+		setEnGeste(true)
+		setRefusConfirmation(null)
+		const issue = await supprimerCouloir(client, surface.couloir.id)
+		setEnGeste(false)
+		if (issue.statut === 'ok') return termine(t('live.lanes.deleted', { nom: surface.couloir.nom }), true)
+		setRefusConfirmation(t(issue.refus.cle, issue.refus.valeurs))
+		if (issue.refus.relire) couloirs?.relire()
+	}, [client, couloirs, surface, termine])
+
+	const confirmerSelection = useCallback(
+		async (nom: string | null) => {
+			if (surface.genre !== 'selection' || client === null) return
+			const mode = surface.mode
+			const rattachements = [...cochesValides]
+			setEnGeste(true)
+			setRefusSelection(null)
+			const issue =
+				mode.genre === 'creer'
+					? await creerCouloir(client, { portee: 'channel', cible: idChannel, nature: 'manual', nom: nom ?? '', rattachements })
+					: mode.genre === 'ajouter'
+						? await placerAffaires(client, mode.couloir.id, rattachements)
+						: await sortirAffaires(client, rattachements)
+			setEnGeste(false)
+			if (issue.statut === 'refus') {
+				// Tout ou rien : un refus dit son motif dans la barre, et la sélection est conservée si elle est toujours valable.
+				setRefusSelection(issue.refus)
+				setAnnonce(t(issue.refus.cle, issue.refus.valeurs))
+				if (!issue.refus.garderSelection) setCoches(new Set())
+				if (issue.refus.relire) couloirs?.relire()
+				return
+			}
+			const n = rattachements.length
+			const compte = String(n)
+			termine(
+				mode.genre === 'creer'
+					? n === 0
+						? t('live.lanes.created', { nom: nom ?? '' })
+						: t(n === 1 ? 'live.lanes.createdWith.one' : 'live.lanes.createdWith.other', { nom: nom ?? '', n: compte })
+					: mode.genre === 'ajouter'
+						? t(n === 1 ? 'live.lanes.placed.one' : 'live.lanes.placed.other', { nom: mode.couloir.nom, n: compte })
+						: t(n === 1 ? 'live.lanes.unplaced.one' : 'live.lanes.unplaced.other', { nom: mode.couloir.nom, n: compte }),
+			)
+		},
+		[client, couloirs, cochesValides, idChannel, surface, termine],
+	)
+
+	// `Échap` quitte le mode sélection de n'importe où dans la page (le focus peut être sur une case) et rend le focus à la commande ouvrante.
+	useEffect(() => {
+		if (surface.genre !== 'selection') return
+		const surTouche = (evenement: KeyboardEvent) => {
+			if (evenement.key !== 'Escape' || enGeste) return
+			evenement.preventDefault()
+			fermerSurface(true)
+		}
+		document.addEventListener('keydown', surTouche)
+		return () => document.removeEventListener('keydown', surTouche)
+	}, [enGeste, fermerSurface, surface.genre])
+
+	// « Ajouter » et « sortir » : le focus entre sur la première case atteignable ; « par sélection » : dans le champ « Nom » (la barre le fait).
+	const modeSelection = surface.genre === 'selection' ? surface.mode.genre : null
+	useEffect(() => {
+		if (modeSelection === null || modeSelection === 'creer') return
+		const cases = [...document.querySelectorAll<HTMLInputElement>('[data-testid="case-selection"]')]
+		cases.find((c) => !c.disabled && c.closest('[hidden]') === null)?.focus()
+	}, [modeSelection])
+
+	const controleSelection = useMemo<ControleSelection | null>(() => {
+		if (surface.genre !== 'selection' || contenuCouloirs === null) return null
+		const cible = surface.mode.genre === 'creer' ? null : surface.mode.couloir.id
+		const dansLeCouloir = new Set(cible === null ? [] : [...contenuCouloirs.affectation].filter(([, lane]) => lane === cible).map(([rattachement]) => rattachement))
+		return {
+			genre: surface.mode.genre,
+			dansLeCouloir,
+			coches: cochesValides,
+			basculer: (rattachement) =>
+				setCoches((precedentes) => {
+					const suivantes = new Set(precedentes)
+					if (!suivantes.delete(rattachement)) suivantes.add(rattachement)
+					return suivantes
+				}),
+		}
+	}, [surface, contenuCouloirs, cochesValides])
+
+	const quittent =
+		surface.genre === 'selection' && contenuCouloirs !== null && surface.mode.genre !== 'sortir'
+			? effectifExclusivite([...cochesValides], contenuCouloirs, surface.mode.genre === 'creer' ? null : surface.mode.couloir.id)
+			: 0
+
+	const lignesBarre: readonly LigneMenuCouloirs[] = [
+		{
+			cle: 'regle',
+			libelle: t('lanes.menu.nouveauRegle'),
+			icone: <Filter size={16} />,
+			eteinte: !peutReplier,
+			onChoisir: () => ouvrirSurface({ genre: 'formulaire', mode: { genre: 'creer' }, ouvreur: ID_BOUTON_BARRE_COULOIRS }),
+		},
+		{
+			cle: 'selection',
+			libelle: t('lanes.menu.nouveauSelection'),
+			icone: <ListChecks size={16} />,
+			eteinte: !peutReplier,
+			onChoisir: () => ouvrirSurface({ genre: 'selection', mode: { genre: 'creer' }, ouvreur: ID_BOUTON_BARRE_COULOIRS }),
+		},
+		{
+			cle: 'importer',
+			libelle: t('lanes.menu.importer'),
+			icone: <Link2 size={16} />,
+			eteinte: !peutReplier,
+			onChoisir: () => ouvrirSurface({ genre: 'import', ouvreur: ID_BOUTON_BARRE_COULOIRS }),
+		},
+	]
+
+	/** Le menu d'une bande (§7.6) : les lignes selon la nature et la portée du couloir ; une ligne éteinte reste, `aria-disabled`. */
+	const menuBande = (couloir: CouloirBoard, bande: BandeBoard) => {
+		if (!gestesActifs || contenuCouloirs === null || gestes === undefined) return null
+		const idBouton = `couloir-menu-${couloir.id}`
+		const generale = couloir.portee !== 'channel'
+		const reservee = generale && !gestes.estAdmin
+		const monter = deplacementMonter(contenuCouloirs.couloirs, couloir.id)
+		const descendre = deplacementDescendre(contenuCouloirs.couloirs, couloir.id)
+		const lignes: LigneMenuCouloirs[] = [
+			{
+				cle: 'modifier',
+				libelle: t('lanes.action.modifier'),
+				icone: <Pencil size={16} />,
+				eteinte: !peutReplier || reservee,
+				onChoisir: () => ouvrirSurface({ genre: 'formulaire', mode: { genre: 'modifier', couloir }, ouvreur: idBouton }),
+			},
+			{
+				cle: 'monter',
+				libelle: t('lanes.action.monter'),
+				icone: <ArrowUp size={16} />,
+				eteinte: !peutReplier || !monter.possible,
+				onChoisir: () => void deplacer(couloir, 'monter'),
+			},
+			{
+				cle: 'descendre',
+				libelle: t('lanes.action.descendre'),
+				icone: <ArrowDown size={16} />,
+				eteinte: !peutReplier || !descendre.possible,
+				onChoisir: () => void deplacer(couloir, 'descendre'),
+			},
+			...(couloir.nature === 'manual'
+				? [
+						{
+							cle: 'ajouter',
+							libelle: t('lanes.action.ajouter'),
+							icone: <Plus size={16} />,
+							eteinte: !peutReplier,
+							onChoisir: () => ouvrirSurface({ genre: 'selection', mode: { genre: 'ajouter', couloir }, ouvreur: idBouton }),
+						},
+						{
+							cle: 'sortir',
+							libelle: t('lanes.action.sortir'),
+							icone: <Minus size={16} />,
+							eteinte: !peutReplier || bande.nombre === 0,
+							onChoisir: () => ouvrirSurface({ genre: 'selection', mode: { genre: 'sortir', couloir }, ouvreur: idBouton }),
+						},
+					]
+				: []),
+			...(couloir.importe
+				? [
+						{
+							cle: 'retirer',
+							libelle: t('lanes.action.retirer'),
+							icone: <Unlink size={16} />,
+							eteinte: !peutReplier,
+							onChoisir: () => void retirer(couloir),
+						},
+						{
+							cle: 'supprimer-tous',
+							libelle: t('lanes.action.supprimerTous'),
+							icone: <Trash2 size={16} />,
+							danger: true,
+							eteinte: !gestes.estAdmin,
+							onChoisir: () => ouvrirSurface({ genre: 'confirmation', couloir, pourTous: true, ouvreur: idBouton }),
+						},
+					]
+				: [
+						{
+							cle: 'supprimer',
+							libelle: t('lanes.action.supprimer'),
+							icone: <Trash2 size={16} />,
+							danger: true,
+							eteinte: !peutReplier,
+							onChoisir: () => ouvrirSurface({ genre: 'confirmation', couloir, pourTous: false, ouvreur: idBouton }),
+						},
+					]),
+		]
+		const motif = !peutReplier ? t('rights.readonly.channel') : reservee ? t('lanes.menu.motif.admin') : null
+		return (
+			<MenuCouloirs
+				idBouton={idBouton}
+				testId="couloir-menu"
+				libelleBouton={t('lanes.bande.menu', { nom: couloir.nom })}
+				titrePanneau={t('lanes.bande.menu', { nom: couloir.nom })}
+				contenuBouton={<Ellipsis aria-hidden="true" size={16} />}
+				classeBouton={CLASSES_BOUTON_ICONE}
+				lignes={lignes}
+				motif={motif}
+				{...(droitReplier['aria-describedby'] === undefined ? {} : { idMotifPage: droitReplier['aria-describedby'] })}
+			/>
+		)
+	}
 
 	/**
 	 * Replier ou déplier un couloir (§6.4). Qui écrit les affaires du channel le fait POUR TOUT LE MONDE (`lane_set_collapsed`, refusé
@@ -439,6 +826,26 @@ export function Board({
 				>
 					<BasculeSommeil mode={modeSommeil} onMode={onModeSommeil} />
 				</div>
+				{/* `CRM-130` T3 (§7.6) : « Couloirs », après la commande et la bascule, rendu à tous les rôles — un lecteur l'ouvre et lit ses
+				    trois lignes éteintes avec le motif de lecture seule de la page ; la base refuse (§8). */}
+				{!gestesActifs ? null : (
+					<MenuCouloirs
+						idBouton={ID_BOUTON_BARRE_COULOIRS}
+						testId="couloirs-menu"
+						libelleBouton={t('lanes.menu.bouton')}
+						titrePanneau={t('lanes.menu.panneau')}
+						contenuBouton={
+							<>
+								<Rows3 aria-hidden="true" size={16} />
+								<span>{t('lanes.menu.bouton')}</span>
+							</>
+						}
+						classeBouton={CLASSES_BOUTON_MENU}
+						lignes={lignesBarre}
+						motif={peutReplier ? null : t('rights.readonly.channel')}
+						{...(droitReplier['aria-describedby'] === undefined ? {} : { idMotifPage: droitReplier['aria-describedby'] })}
+					/>
+				)}
 			</div>
 			{/* Le formulaire s'ouvre SOUS la barre, sur toute la largeur utile (§5.50). */}
 			{!creation.ouvert ? null : (
@@ -449,6 +856,62 @@ export function Board({
 					slugTrack={slugTrack}
 					slugChannel={slugChannel}
 				/>
+			)}
+			{/* `CRM-130` T3 (§7.6) : une seule surface à la fois, dans le flux sous la barre — jamais une modale. */}
+			{!gestesActifs || gestes === undefined || client === null ? null : surface.genre === 'formulaire' ? (
+				<FormulaireCouloir
+					key={surface.mode.genre === 'modifier' ? surface.mode.couloir.id : 'nouveau'}
+					mode={surface.mode}
+					client={client}
+					idChannel={idChannel}
+					idTrack={gestes.idTrack}
+					idWorkspace={gestes.idWorkspace}
+					etapes={modele.colonnes.map((colonne) => colonne.etape)}
+					estAdmin={gestes.estAdmin}
+					onTermine={(issue: IssueFormulaire) =>
+						termine(t(issue.genre === 'cree' ? 'live.lanes.created' : 'live.lanes.saved', { nom: issue.nom }))
+					}
+					onAnnuler={() => fermerSurface(true)}
+					onRelire={() => couloirs?.relire()}
+				/>
+			) : surface.genre === 'import' ? (
+				<ImportCouloir
+					client={client}
+					idChannel={idChannel}
+					onImporte={(nom) => termine(t('live.lanes.imported', { nom }))}
+					onFermer={() => fermerSurface(true)}
+					onRelire={() => couloirs?.relire()}
+				/>
+			) : surface.genre === 'confirmation' ? (
+				<ConfirmationArchivage
+					question={t(surface.pourTous ? 'lanes.delete.tous.question' : 'lanes.delete.question', { nom: surface.couloir.nom })}
+					corps={
+						surface.pourTous
+							? t(surface.couloir.nombreChannels === 1 ? 'lanes.delete.tous.corps.one' : 'lanes.delete.tous.corps.other', { n: String(surface.couloir.nombreChannels) })
+							: t('lanes.delete.corps')
+					}
+					refus={refusConfirmation}
+					enCours={enGeste}
+					onConfirmer={() => void confirmerSuppression()}
+					onAnnuler={() => fermerSurface(true)}
+					fermerParEchap
+					libelleAction={t('lanes.delete.action')}
+				/>
+			) : null}
+			{/* Le refus d'un geste sans surface (monter, descendre, retirer) : visible, jamais le code de la base. */}
+			{refusGeste === null ? null : (
+				<div
+					role="alert"
+					data-testid="refus-geste-couloir"
+					data-refus={refusGeste.cle}
+					className="flex items-start gap-2 rounded-sm bg-danger-soft text-danger-on-soft p-3 text-sm"
+				>
+					<TriangleAlert aria-hidden="true" size={16} strokeWidth={2} className="shrink-0 mt-1" />
+					<p className="min-w-0 grow">{t(refusGeste.cle, refusGeste.valeurs)}</p>
+					<Button variante="discret" taille="compacte" onClick={() => setRefusGeste(null)} data-testid="fermer-refus-geste-couloir">
+						{t('lanes.form.fermer')}
+					</Button>
+				</div>
 			)}
 			{refus === null ? null : (
 				<BandeauRefus
@@ -487,6 +950,7 @@ export function Board({
 					</Button>
 				</div>
 			)}
+			<ContexteSelection.Provider value={controleSelection}>
 			<section
 				aria-label={t('board.aria')}
 				data-testid="board"
@@ -547,11 +1011,25 @@ export function Board({
 								onDeposer={deposer}
 								onTransition={demander}
 								onSommeil={gesteSommeil}
+								actions={menuBande}
 							/>
 						))}
 					</div>
 				)}
 			</section>
+			</ContexteSelection.Provider>
+			{surface.genre !== 'selection' ? null : (
+				<BarreSelection
+					key={surface.mode.genre === 'creer' ? 'creer' : `${surface.mode.genre}-${surface.mode.couloir.id}`}
+					mode={surface.mode}
+					nombre={cochesValides.size}
+					quittent={quittent}
+					enCours={enGeste}
+					refus={refusSelection}
+					onConfirmer={(nom) => void confirmerSelection(nom)}
+					onAnnuler={() => fermerSurface(true)}
+				/>
+			)}
 		</div>
 	)
 }
@@ -746,7 +1224,10 @@ function BandeCouloir({
 	onDeposer,
 	onTransition,
 	onSommeil,
+	actions,
 }: {
+	/** `CRM-130` T3 : le menu d'actions du couloir (§7.6), rendu après ses icônes ; absent, l'en-tête est celui de T2. */
+	readonly actions?: (couloir: CouloirBoard, bande: BandeBoard) => ReactNode
 	readonly bande: BandeBoard
 	readonly replie: boolean
 	readonly modele: ModeleBoard
@@ -826,6 +1307,7 @@ function BandeCouloir({
 						<Link2 aria-hidden="true" size={16} />
 					</span>
 				)}
+				{actions === undefined || couloir === null ? null : actions(couloir, bande)}
 			</div>
 			<div id={idZone} hidden={replie}>
 				{bande.nombre === 0 ? (
@@ -886,12 +1368,16 @@ function CarteDeCard({
 	const { card } = carte
 	// `CRM-093` — refusée par la base, la carte ne se glisse pas : son menu porte les mêmes gestes, éteints avec le motif.
 	const droit = useRefus()
+	// `CRM-130` T3 (§7.6) : le mode sélection SUSPEND le glisser-déposer d'étape (poignées masquées) pour qu'un clic sur une case ne parte
+	// jamais en glissement, et pose une case sous chaque carte.
+	const selection = useContext(ContexteSelection)
+	const rattachement = rattachementDeLaCarte(carte)
 	return (
 		<li
 			data-testid="carte-card"
 			data-card={card.id}
 			data-en-cours={enCours ? 'oui' : 'non'}
-			draggable={droit.disabled !== true}
+			draggable={droit.disabled !== true && selection === null}
 			onDragStart={(evenement) => {
 				evenement.dataTransfer.effectAllowed = 'move'
 				evenement.dataTransfer.setData('text/plain', card.id)
@@ -907,7 +1393,7 @@ function CarteDeCard({
 			<span aria-hidden="true" className={['block h-[3px]', LISERES[couleur]].join(' ')} />
 			<div className="flex flex-col gap-2 p-3 min-w-0">
 				<div className="flex items-start gap-2 min-w-0">
-					<GripVertical aria-hidden="true" size={16} strokeWidth={2} className="text-text-3 shrink-0" />
+					{selection === null ? <GripVertical aria-hidden="true" size={16} strokeWidth={2} className="text-text-3 shrink-0" /> : null}
 					{/* La description de l'affaire en infobulle sur son titre — `CRM-105`, §5.58. */}
 					<Infobulle titre={card.title} description={card.description}>
 						{({ idDescription }) => (
@@ -1001,8 +1487,44 @@ function CarteDeCard({
 					onTransition={onTransition}
 					onSommeil={onSommeil}
 				/>
+				{selection === null || rattachement === null ? null : (
+					<CaseSelection selection={selection} rattachement={rattachement} titre={card.title} />
+				)}
 			</div>
 		</li>
+	)
+}
+
+/**
+ * La case du mode sélection, SOUS la carte (§7.6) : un `input type="checkbox"` natif (`Tab`, `Espace`), nommé « Sélectionner « titre » ».
+ * Mode « ajouter » : une carte déjà dans le couloir est cochée et éteinte, « Déjà dans ce couloir » ; mode « sortir » : seules les cartes
+ * du couloir portent une case.
+ */
+function CaseSelection({
+	selection,
+	rattachement,
+	titre,
+}: {
+	readonly selection: ControleSelection
+	readonly rattachement: string
+	readonly titre: string
+}) {
+	const dedans = selection.dansLeCouloir.has(rattachement)
+	if (selection.genre === 'sortir' && !dedans) return null
+	const dejaLa = selection.genre === 'ajouter' && dedans
+	return (
+		<label className="flex items-center gap-2 min-h-[var(--size-target)] border-t border-border pt-2 text-sm text-text-2">
+			<input
+				type="checkbox"
+				data-testid="case-selection"
+				checked={dejaLa || selection.coches.has(rattachement)}
+				disabled={dejaLa}
+				aria-label={dejaLa ? t('lanes.select.dejaLa') : t('lanes.select.case', { titre })}
+				onChange={() => selection.basculer(rattachement)}
+				className="size-6 shrink-0"
+			/>
+			<span aria-hidden="true">{dejaLa ? t('lanes.select.dejaLa') : t('lanes.select.court')}</span>
+		</label>
 	)
 }
 

@@ -1,3 +1,5 @@
+// @spec CRM-130 (docs/BACKLOG.md) — tranches T2 et T3 : la route lit les couloirs avec le board et lui donne ce que les gestes demandent — le track, l'espace, et si la
+//       personne administre l'espace, une aide d'interface (docs/SPEC-couloirs.md §6.4, §7.6, §8 ; docs/DESIGN_SYSTEM.md §5.118, §5.119)
 // @spec CRM-162 (docs/BACKLOG.md) tranche T3 — un track introuvable dans l'espace de l'adresse, s'il a été déplacé, mène à
 //       son adresse actuelle, sans entrée d'historique (docs/SPEC-deplacement-track.md §12 ; docs/SPEC-espace-courant.md §8.2)
 // @spec CRM-161 (docs/BACKLOG.md) tranche T2.a — les liens et la navigation de la vue d'un track mènent dans l'espace courant (§15.3) ; docs/SPEC-espace-courant.md
@@ -54,6 +56,7 @@
 import { lireEtiquettes, type Etiquette } from '../lib/etiquettes'
 import { colonnesCommunes, lireChampsCommunsEspace, type ChampCommun } from '../lib/champs-communs'
 import { champsFiltrables, filtresActifs } from '../lib/filtres-communs'
+import { useAuthentification } from './Authentification'
 import { useContexteEspace } from './ContexteEspace'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useLocation, useNavigate as useNavigateAbsolu, useParams, useSearchParams } from 'react-router'
@@ -91,9 +94,10 @@ import {
 	type ModeSommeil,
 	type ParametresListe,
 } from '../lib/liste-cards'
+import { estAdministrateur, useRoleWorkspace } from '../lib/roles'
 import { clientCrm, type ClientCrm } from '../lib/supabase'
 import { AppShell } from './AppShell'
-import { Board, type ProprietesCouloirs } from './Board'
+import { Board, type ProprietesCouloirs, type ProprietesGestesCouloirs } from './Board'
 import { CHEMIN_ADMIN_WORKFLOWS } from './chemins'
 import { BasculeVue, ListeCards } from './ListeCards'
 import { CommandesVues, PanneauVue, useVuesSauvegardees } from './VuesSauvegardees'
@@ -409,7 +413,7 @@ function ContenuTrack({
 				{vue === 'liste' ? (
 					<ZoneListe channel={channelOuvert} slugTrack={slugTrack} />
 				) : (
-					<ZoneBoard channel={channelOuvert} slugTrack={slugTrack} />
+					<ZoneBoard channel={channelOuvert} slugTrack={slugTrack} idTrack={track?.id ?? null} />
 				)}
 			</DroitChannel>
 		</div>
@@ -468,7 +472,7 @@ function DroitChannel({ idChannel, children }: { readonly idChannel: string; rea
 	)
 }
 
-function ZoneBoard({ channel, slugTrack }: { readonly channel: Channel; readonly slugTrack: string }) {
+function ZoneBoard({ channel, slugTrack, idTrack }: { readonly channel: Channel; readonly slugTrack: string; readonly idTrack: string | null }) {
 	const { etat, recharger } = useContenuBoard(
 		clientCrm,
 		channel.id,
@@ -477,6 +481,16 @@ function ZoneBoard({ channel, slugTrack }: { readonly channel: Channel; readonly
 	// `CRM-130` T2 (docs/SPEC-couloirs.md §6.4) : les couloirs, lus EN MÊME TEMPS que le contenu du board — le board attend les deux
 	// pour se rendre, sans quoi les couloirs le feraient sauter à leur arrivée ; leur échec ne le met pas en erreur.
 	const couloirs = useCouloirs(clientCrm, channel.workflow_id === null ? undefined : channel.id)
+	// `CRM-130` T3 (docs/SPEC-couloirs.md §7.6) : ce que les gestes de l'écran demandent en plus — le track et l'espace où naît un couloir général,
+	// et si la personne administre l'espace. UNE AIDE D'INTERFACE : la base applique le §8 (CLAUDE.md §10), l'écran éteint ce qu'elle refuserait.
+	const { idWorkspace: espaceDesCouloirs } = useContexteEspace()
+	const authentification = useAuthentification()
+	const idUtilisateur = authentification.etat.statut === 'authentifie' ? authentification.etat.utilisateur.id : null
+	const roleDesCouloirs = useRoleWorkspace(clientCrm, espaceDesCouloirs, idUtilisateur)
+	const gestes: ProprietesGestesCouloirs | undefined =
+		idTrack === null || espaceDesCouloirs === null
+			? undefined
+			: { idTrack, idWorkspace: espaceDesCouloirs, estAdmin: estAdministrateur(roleDesCouloirs.etat) }
 		const [cards, setCards] = useState<readonly CardBoard[]>([])
 	// LE BOARD LIT LUI AUSSI L'ADRESSE DEPUIS LA TRANCHE 2 b DE `CRM-081` (§16.12.4) : c'est le même
 	// paramètre `sommeil` que la vue liste, et c'est ce qui fait que la bascule board ↔ liste le
@@ -594,6 +608,7 @@ function ZoneBoard({ channel, slugTrack }: { readonly channel: Channel; readonly
 					modeSommeil={modeSommeil}
 					onModeSommeil={changerSommeil}
 					couloirs={couloirs}
+					{...(gestes === undefined ? {} : { gestes })}
 				/>
 			</div>
 		)
@@ -612,6 +627,7 @@ function ZoneBoard({ channel, slugTrack }: { readonly channel: Channel; readonly
 				modeSommeil={modeSommeil}
 				onModeSommeil={changerSommeil}
 				couloirs={couloirs}
+				{...(gestes === undefined ? {} : { gestes })}
 			/>
 		</div>
 	)
@@ -629,8 +645,10 @@ function BoardRendu({
 	modeSommeil,
 	onModeSommeil,
 	couloirs,
+	gestes,
 }: {
 	readonly couloirs: ProprietesCouloirs
+	readonly gestes?: ProprietesGestesCouloirs
 	readonly modele: ReturnType<typeof composerBoard>
 	readonly cards: readonly CardBoard[]
 	readonly onCards: (cards: readonly CardBoard[]) => void
@@ -655,6 +673,7 @@ function BoardRendu({
 			modeSommeil={modeSommeil}
 			onModeSommeil={onModeSommeil}
 			couloirs={couloirs}
+			{...(gestes === undefined ? {} : { gestes })}
 		/>
 	)
 }

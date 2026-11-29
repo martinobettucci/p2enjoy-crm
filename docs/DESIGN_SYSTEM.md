@@ -9410,3 +9410,74 @@ spécifié par `docs/SPEC-couloirs.md` ; ceci dit à quoi l'écran ressemble.
 - **TEXTES** : clés `lanes.*` et `live.lanes.*` de `webapp/src/i18n/fr.ts`, jamais en dur ; les pluriels sont deux clés (`lanes.count.one`, `lanes.count.other`), jamais une concaténation (`CLAUDE.md` §23). Un texte 40 % plus long que le français tient (`truncate`).
 - **Aucune couleur, aucun jeton, aucune icône nouveaux hors Lucide** : `Filter`, `ListChecks`, `Link2`, `ChevronDown`, `ChevronRight` rejoignent les icônes du board. Les couleurs de la charte ne portent jamais seules l'information.
 - **Preuves** : unitaires (`Board.test.tsx`, `couloirs.test.ts`), E2E souris, clavier, lectrice, échec de lecture et quatre paliers (`e2e/ui/couloirs-board.spec.ts`), captures `docs/captures/CRM-130/couloirs-board-*.jpg`.
+
+### 5.119 Les gestes de l'écran sur les couloirs : le menu, le formulaire, le mode sélection, l'import, la confirmation — `CRM-130` T3
+
+*Écrit le 2026-11-29, avec le code de la tranche T3 (`docs/SPEC-couloirs.md` §7 et §7.6, spécifiés avant le code, décision 1031), après lecture ciblée de ce
+document — lus : §1 à §4, §5.1 à §5.8, la tête du §5.9, §5.13, §5.50, §5.51, §5.59, §5.84, §5.92, §5.109, §5.113, la tête du §5.116, §5.118, §6 à §11, la tête du §12 et la position du guide flottant (§5.49) ; cherchés par mots-clés dans le reste : icônes, couches, barres fixes et collantes — **et non intégrale** :
+neuf mille lignes ne tiennent pas dans le contexte d'une session, et le contrôle des classes du §11 (`scripts/lib/classes-css.mjs`) a été joué sur le rendu
+construit. Le diff UI a été confronté à ces sections ; il a trouvé trois défauts avant le commit — `size-5` et `w-40`, hors de l'échelle close du §3, que le contrôle
+des classes aurait relevés, et une ligne éteinte rendue en opacité réduite, que le §5.59 interdit.* Ce que chaque geste envoie et refuse est spécifié par
+`docs/SPEC-couloirs.md` §5.4 et §7.6 ; ces règles ne disent que de quoi l'écran a l'air. Tout ce que les §5.13, §5.50 et §5.59 posent vaut sans être répété :
+surfaces dans le flux, aucune modale, focus entrant et rendu à la commande, refus lu dans la surface concernée.
+
+- **« COULOIRS » EST UN BOUTON SECONDAIRE** (§5.5), 40 px, icône Lucide **`Rows3`** avant le libellé, dans la barre du board, **après** « Nouvelle affaire » et la bascule
+  du sommeil (§5.50 : créer précède filtrer ; ce bouton ouvre des gestes sur la structure, il vient en dernier). Il est **rendu à tous les rôles** : la base refuse (§5.59,
+  `docs/SPEC-couloirs.md` §8). Il porte `aria-haspopup="menu"`, `aria-expanded`, `aria-controls`.
+- **LE MENU EST LE PATRON DU §5.113**, partagé entre ce bouton et celui d'une bande : panneau `role="menu"` aux lignes `role="menuitem"`, `--color-surface`, bordure
+  `--color-border`, `--radius-lg`, `--shadow-card-hover`, largeur de 288 px bornée à la fenêtre moins 16 px, lignes de 40 px. `Entrée`, `Espace` ou `↓` ouvre et porte le
+  focus sur la première ligne **active** ; `↑` `↓` `Début` `Fin` parcourent et bouclent ; `Échap` referme et rend le focus au bouton ; `Tab` referme et laisse le focus
+  suivre ; un clic hors du panneau le referme sans déplacer le focus. **Le panneau est posé en `fixed`** à la position de sa commande : l'en-tête d'une bande vit dans le
+  conteneur de défilement du board, qui rognerait un panneau absolu. Il **tient toujours dans la fenêtre** — sous sa commande, au-dessus si la place manque, borné et
+  défilant à l'intérieur si la fenêtre est plus basse que lui —, et **se replace** quand la page défile ou se redimensionne ; il ne se referme que si la commande sort de
+  la fenêtre. *Trouvé en exécutant l'E2E : un menu qui se refermait sur « tout défilement » se refermait aussi sur celui que le navigateur fait pour amener la commande sous
+  le pointeur, et une ligne hors de la fenêtre était inatteignable.*
+- **UNE LIGNE ÉTEINTE RESTE DANS LE MENU** (§5.13 : jamais masquée ; §5.59), `aria-disabled="true"`, **lisible** : texte `--color-text-3` (4,8:1 sur la surface), jamais une
+  opacité réduite. Le menu ne change pas de forme selon le rôle. **Le motif est en tête du panneau** — « Vous consultez ce channel… » (`rights.readonly.channel`, celui de
+  la page) pour la lecture seule, « Un couloir du track ou de l'espace ne se modifie que par les administrateurs de l'espace… » pour les lignes réservées —, et chaque ligne
+  éteinte le cite par `aria-describedby`. Activer une ligne éteinte ne fait rien.
+- **LE MENU D'UNE BANDE** : un bouton « Actions du couloir {nom} », 40 × 40, `shrink-0` (sous 768 px le nom cède la place avant lui), icône **`Ellipsis`** — celle du repli
+  « … » du fil (§5.62), pour le même sens : « d'autres commandes » —, **après** les icônes de nature et d'import. Lignes dans l'ordre : « Modifier… » (`Pencil`, §5.13),
+  « Monter » (`ArrowUp`) et « Descendre » (`ArrowDown`) — **éteints aux extrémités, jamais masqués** (§5.13) —, pour un couloir manuel « Ajouter des affaires… » (`Plus`) et
+  « Sortir des affaires… » (`Minus`), pour un couloir importé « Retirer de ce channel » (`Unlink`, comme « Retirer » d'un rattachement, §5.84) et « Supprimer pour tous les
+  channels… » (`Trash2`), sinon « Supprimer… » (`Trash2`, en `--color-danger`). **« Retirer de ce channel » n'a aucune confirmation** : le couloir reste défini ailleurs.
+- **LE FORMULAIRE « PAR RÈGLE » VIT DANS LE FLUX, SOUS LA BARRE** (§5.50) : carte `--color-surface`, `--radius-lg`, bordure `--color-border`, 16 px de marge. Le focus entre
+  dans « Nom » (60 caractères au plus : c'est le champ qui est borné). **Les contrôles sont ceux de la barre de filtres de la vue liste** (§5.9, §5.92) — « Étape »,
+  « Étiquette » (rendue si l'espace en a), « Rechercher une affaire », mêmes libellés, mêmes `label`, mêmes 40 px — et le panneau « Champs de l'affaire » du §5.92 y est
+  **réemployé tel quel** (bouton secondaire, icône `SlidersHorizontal`) ; « Sans activité depuis… jours » est un champ de 16 caractères, aide sous lui, refus « Indiquez un
+  nombre entier de 1 à 3 650. » en `--color-danger` avec `aria-invalid`. La portée (« Ce channel », « Tout le track », « Tout l'espace ») est un `fieldset` de trois boutons
+  radio ; les deux dernières sont éteintes aux non-administrateurs, avec leur motif sous le groupe ; en modification, **elle est dite, non éditable**.
+- **LA RÈGLE VIDE EST REFUSÉE DÈS L'ÉCRAN**, motif visible sous le formulaire, « Créer le couloir » éteint — **un champ requis, non un droit calculé** (§5.50), comme le titre
+  d'une affaire. **L'aperçu** est une région `role="status"` en 13 px `--color-text-2` : « Cette règle retient N affaires de ce channel. », relu à chaque changement d'un
+  critère, mais **à `Entrée` ou en quittant le champ** pour la recherche et « sans activité » (aucune temporisation) ; une réponse périmée est ignorée ; un échec le dit sans
+  empêcher d'enregistrer. Pendant l'envoi le bouton dit « Création… » ou « Enregistrement… » et est éteint ; **un refus** s'écrit sous le formulaire, `role="alert"`, aux
+  jetons de danger, la saisie conservée (§5.7 ter) ; **un succès** referme, relit, annonce et rend le focus à la commande ouvrante.
+- **LE MODE SÉLECTION** (« par sélection », « ajouter », « sortir ») **SUSPEND le glisser-déposer d'étape** — poignées masquées, `draggable="false"` — et pose **une case sous
+  chaque carte visible** : la case native de **24 px** (`size-6`, §5.7 bis — `size-5` n'est pas engendré, §11), dans une ligne de `--size-target` dont le libellé
+  « Sélectionner » sert de cible étendue ; son nom accessible est « Sélectionner « {titre} » ». En mode « ajouter », une carte déjà dans le couloir est **cochée et éteinte**,
+  « Déjà dans ce couloir » ; en mode « sortir », seules les cartes du couloir portent une case. **L'exclusivité est dite avant le geste** : « 2 de ces affaires quitteront leur
+  couloir actuel. ».
+- **LA BARRE DU MODE EST COLLÉE AU BAS DE LA FENÊTRE, EN `fixed`, ET NON EN `sticky`.** *Trouvé en regardant une capture (`CLAUDE.md` §16) :* écrite d'abord en `sticky bottom-0`
+  comme le §7.6 le disait, elle restait au bas du CONTENU, sous trente cartes, hors de vue — le `<main>` de la coquille est un conteneur de défilement (`overflow-x-auto`) qui ne
+  défile pas verticalement, la fenêtre seule le fait, et un `sticky` s'y colle à son bord à lui. La barre est donc `fixed`, à 8 px du bas, **alignée sur la colonne de contenu**
+  par un **emplacement dans le flux** — même largeur, même hauteur, mesurés —, qui lui réserve sa place : elle ne recouvre jamais la dernière carte. Elle est `role="region"`
+  nommée « Sélection d'affaires », `--color-surface`, bordure `--color-border`, `--radius-lg`, `--shadow-card-hover`, en `z-10` — **sous le guide flottant (`z-20`, §5.49)**, dont
+  la pastille passe devant son extrémité droite, qui ne porte aucune commande. Elle porte : le compte (`role="status"`, 14 px `font-medium`), le champ « Nom » et « Créer le couloir »
+  (« par sélection »), « Ajouter N affaires au couloir X » ou « Sortir N affaires du couloir X », « Annuler », l'exclusivité, « Le couloir sera créé vide. » et la phrase qui dit le
+  glisser suspendu. **Sous 768 px elle se replie en colonne**, sans défilement horizontal. Un refus s'écrit dans la barre, `role="alert"`, **la sélection est conservée**.
+  `Échap`, de n'importe où dans la page, quitte le mode et rend le focus à la commande ouvrante ; « par sélection » met le focus dans « Nom », les deux autres sur la première case.
+- **L'IMPORT** est une liste dans le flux : une ligne par couloir — le nom, l'icône et le texte de **nature** (« Par règle », « Par sélection »), la **portée** (« Du track »,
+  « De l'espace », icône `Link2`, § 5.118), « Utilisé dans N channels » (« aucun channel » à zéro : un couloir qu'aucun channel n'emploie encore —, **jamais un nom de channel**)
+  et un bouton « Importer », **un geste par ligne**, sans case ni validation d'ensemble. Un conflit laisse le panneau ouvert et s'écrit sous la ligne, `role="alert"`, avec le nombre
+  d'affaires. États : squelette de trois lignes, vide qui dit pourquoi, échec avec « Réessayer ». Le focus entre sur la première ligne, `Échap` referme.
+- **LA CONFIRMATION DE SUPPRESSION** est celle du §5.13 (`ConfirmationArchivage`), dans le flux, jamais en modale : le focus entre sur le bouton destructif « Supprimer », `Échap` et
+  « Annuler » referment et rendent le focus. Elle **nomme le couloir** et ce que le geste fait — « Les affaires ne sont pas touchées : elles reviennent hors couloir ou dans un
+  autre couloir. Une sélection manuelle est perdue. » —, et pour un couloir importé supprimé pour tous, **le nombre de channels** qui l'emploient. Le refus s'y écrit.
+- **ANNONCES ET TEXTES** : chaque geste, et chaque refus, est dit dans la région vivante du board (`live.lanes.*`) ; les textes sont les clés `lanes.menu.*`, `lanes.action.*`,
+  `lanes.form.*`, `lanes.select.*`, `lanes.import.*`, `lanes.delete.*`, `lanes.error.*` de `webapp/src/i18n/fr.ts` (§10), les pluriels et le zéro sont des clés, **les guillemets
+  français encadrent leur contenu d'espaces insécables** (§5.51). Un refus de la base est traduit en une phrase ; jamais son code ni son message.
+- **Aucune couleur, aucun jeton nouveaux.** Une icône Lucide nouvelle, **`Rows3`**, réservée au bouton « Couloirs » ; `Ellipsis`, `Pencil`, `ArrowUp`, `ArrowDown`, `Plus`, `Minus`,
+  `Unlink`, `Trash2`, `SlidersHorizontal` sont réemployées pour leur sens existant.
+- **Preuves** : unitaires (`couloirs-ecriture.test.ts`, `MenuCouloirs.test.tsx`, `FormulaireCouloir.test.tsx`, `ImportCouloir.test.tsx`, `BarreSelection.test.tsx`,
+  `BoardCouloirsGestes.test.tsx`), E2E souris, clavier, refus par requête directe et quatre paliers (`e2e/ui/couloirs-gestes.spec.ts`), captures
+  `docs/captures/CRM-130/couloirs-{menu,formulaire,selection,menu-bande,confirmation}-*.jpg`.

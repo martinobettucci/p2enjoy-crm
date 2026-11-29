@@ -346,6 +346,29 @@ La règle est **en base** (`CLAUDE.md` §10) ; l'écran n'en est que le miroir (
 
 **Preuves de T3** : unitaires — `couloirs-ecriture.test.ts` (règle depuis le formulaire, bornes de `inactive_for_days` 0 / 1 / 3650 / 3651, règle vide, `p_after` aux extrémités, effectif d'exclusivité, chaque refus traduit), `FormulaireCouloir.test.tsx`, `MenuCouloirs.test.tsx` (clavier complet, lignes éteintes), `BarreSelection.test.tsx`, `Board.test.tsx` étendu — ; **E2E** `e2e/ui/couloirs-gestes.spec.ts` — **souris** : créer par règle avec son aperçu, créer par sélection, ajouter, sortir, importer (et le conflit), modifier, monter, descendre, retirer, supprimer un couloir de channel, supprimer un couloir général après sa confirmation nommant les channels ; **clavier** : le menu entier, le formulaire, le mode sélection par `Espace`, `Échap` à chaque niveau ; **refus d'autorisation directs, jetons réels** — une lectrice qui crée, un business developer qui crée un couloir de portée `workspace`, ce même business developer qui supprime un couloir général, une personne d'un autre espace qui importe — **et la même chose à l'écran** (lignes éteintes avec leur motif) ; captures aux quatre paliers du formulaire, de la barre de sélection, du menu ouvert et de la confirmation, **observées** (`CLAUDE.md` §16). **Les couloirs de ces preuves** sont créés et retirés par les fonctions du §5.2, **sur `maintenance`, sous des noms préfixés « ZZ 130 » retirés après chaque test et sous le verrou de campagne**, comme pour T2 (§6.4) ; le seed est la tranche T4, qui y reporte les preuves du board (`docs/SPEC-seed.md` §59.4). Un couloir **général** créé par une preuve est retiré avec ses liens (`lane_delete`), et le second channel d'un import est un channel **existant** de `studio-web`, jamais un channel créé pour l'essai.
 
+### 7.7 La tranche T3 telle que livrée — ce que l'écriture a changé (2026-11-29, décision 1047)
+
+*Ce qui suit ne révise ni le §5 ni le §7.1 à §7.6 : il dit ce que le code a dû trancher en les lisant, et pourquoi.*
+- **La barre du mode sélection est `fixed`, non `sticky`** (§7.6 disait « collante, `sticky bottom-0` »). Constaté sur la capture : le `<main>` de la coquille est un conteneur de
+  défilement (`overflow-x-auto`) qui ne défile pas verticalement, et un `sticky` s'y colle au bas du contenu, hors de vue sous trente cartes. La barre est `fixed` au bas de la
+  fenêtre, alignée sur la colonne de contenu par un **emplacement dans le flux** qui lui réserve sa place ; elle ne recouvre jamais la dernière carte. En `z-10`, sous le guide
+  flottant (`docs/DESIGN_SYSTEM.md` §5.49).
+- **Icônes** : le menu d'une bande porte `Ellipsis` (le « … » du fil, §5.62 du design system — `MoreHorizontal` en est l'ancien nom), « Sortir des affaires » `Minus` (paire de `Plus`),
+  « Retirer de ce channel » `Unlink` (comme le retrait d'un rattachement). `Rows3` est la seule icône nouvelle.
+- **Le nom accessible du bouton d'une bande est « Actions du couloir {nom} »**, sans guillemets (le nom d'un couloir peut en porter).
+- **« Utilisé dans aucun channel »** à zéro : un couloir de track ou d'espace qu'aucun channel n'emploie encore (`channel_count` vaut le nombre **total**, §5.4) ; jamais « 0 channels ».
+- **La règle enregistrée se lit sous la RLS de la personne** (`lanes.rule`), pour pré-remplir la modification d'un couloir de règle ; un couloir qu'on ne lit plus rend `lane_not_found`.
+- **Le fuseau de l'espace** (`workspaces.timezone`) est lu avec le formulaire. S'il ne peut pas l'être, un critère « champs de l'affaire » ne peut pas s'envoyer — le formulaire le dit
+  (« Le fuseau de l'espace n'a pas pu être lu… ») au lieu de deviner « Europe/Paris ».
+- **Un geste sans surface** (monter, descendre, retirer) écrit son refus dans un bandeau `role="alert"` sous la barre, et relit les couloirs dans tous les cas ; **supprimer et retirer**
+  rendent le focus au bouton « Couloirs » (la bande qui portait la commande disparaît à la relecture).
+- **Découpage** : `lib/couloirs-ecriture.ts`, `MenuCouloirs.tsx`, `FormulaireCouloir.tsx`, `ImportCouloir.tsx`, `BarreSelection.tsx` ; `Board.tsx` ne porte que le mode et la case sous la carte, et
+  reçoit de la route (`ProprietesGestesCouloirs`) le track, l'espace et si la personne administre — **une aide d'interface** : la base décide (§8). Sans ces propriétés, le board d'avant T3
+  est inchangé.
+- **Preuves** : 161 tests unitaires propres à T3 (49 + 34 + 10 + 36 + 32), `e2e/ui/couloirs-gestes.spec.ts` (14 : souris, clavier, refus par requête directe avec les jetons de la lectrice et du
+  business developer, quatre paliers), captures `docs/captures/CRM-130/couloirs-{menu,formulaire,selection,menu-bande,confirmation}-*.jpg` observées. **Non prouvé par l'E2E** : « une personne
+  d'un autre espace qui importe » — la preuve d'API de T1 (`e2e/api/couloirs.spec.ts`) et pgTAP `0194` le prouvent, hors interface, là où le refus est appliqué.
+
 ## 8. Qui lit, qui écrit — en base
 
 *Réponses du responsable du 2026-11-26 (décision 1009, points 2, 3 et 5) : toutes les recommandations sont retenues ; la dernière colonne dit ce que la base applique.*

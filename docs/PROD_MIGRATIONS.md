@@ -1878,7 +1878,7 @@ d'où le constat du responsable ci-dessous.
 
 **Retour arrière** : `supabase/rollback/0209_couloirs.inverse.sql` (hors du runner), avec la webapp de la révision d'avant. **Risque connu** : aucun couloir n'existe à la livraison ; le déplacement d'un track garde son comportement tant qu'il n'en porte pas.
 
-### 2.90 `CRM-130` T2 et T5, décisions 861, 1032, 1045 et 1046 — le board à couloirs (la webapp) et les six outils `crm_lane_*` (l'image `mcp`), ENSEMBLE (À LIVRER ; aucune migration)
+### 2.90 `CRM-130` T2, T3 et T5, décisions 861, 1031, 1032, 1045, 1046 et 1047 — le board à couloirs et ses gestes (la webapp) et les six outils `crm_lane_*` (l'image `mcp`), ENSEMBLE, avec le manuel de T4 (À LIVRER ; aucune migration)
 
 `docs/SPEC-couloirs.md` §6 et §6.4 (le board), §9 (le connecteur) ; `docs/SPEC-mcp.md` §9.2 « Les couloirs du board » ; `docs/DESIGN_SYSTEM.md` §5.118. **Aucune migration, aucune variable, aucun secret** : le board et les outils s'appuient sur les treize fonctions de la `0209` (§2.89), déjà en production, et sur la famille `structure`, déjà dans la liste fermée. Deux choses partent, **dans la même fenêtre** (décision de la session de livraison, 2026-11-29 : des outils qui créent des couloirs que le board ne montre pas encore seraient déroutants) : **la webapp** (T2) et **l'image `mcp`** (T5). **Après la `0209`** (§2.89) — sans elle, le board lirait des fonctions absentes et les outils répondraient « fonction introuvable ».
 
@@ -1890,7 +1890,7 @@ d'où le constat du responsable ci-dessous.
 | 4 | Constater (usage) | le responsable | depuis son assistant, avec « Structure » ouverte (ajouter, modifier, supprimer) : demander « les affaires froides depuis plus de six mois dans <un channel> » — l'assistant chiffre la règle (`crm_lane_rule_preview`), crée le couloir, que **le board montre aussitôt comme une bande** ; replier la bande à l'écran ; puis supprimer le couloir de test |
 
 **Retour arrière** : redéployer la webapp et l'image `mcp` de la révision d'avant ; les couloirs créés restent en base, rien à défaire, et le board d'avant les ignore.
-**Risques connus** : `crm_lane_delete` **détruit** un couloir (aucune corbeille) : un couloir manuel perd sa sélection, les affaires ne bougent pas ; l'outil porte `destructiveHint`, son texte le dit, et l'assistant demande confirmation. Les gestes de l'écran pour créer, modifier ou importer un couloir sont la tranche T3, non livrée : jusque-là, **seul le connecteur crée un couloir**, et l'écran les montre et les replie.
+**Risques connus** : `crm_lane_delete` **détruit** un couloir (aucune corbeille) : un couloir manuel perd sa sélection, les affaires ne bougent pas ; l'outil porte `destructiveHint`, son texte le dit, et l'assistant demande confirmation. Les gestes de l'écran (T3) créent, modifient, rangent, importent et suppriment un couloir sous les droits de la base : un business developer crée un couloir de channel, **seul l'administrateur de l'espace** crée, modifie ou supprime un couloir de track ou d'espace ; l'écran éteint ce que la base refuserait, et la base refuse aussi les requêtes directes.
 
 ## 3. Migrations en attente
 
