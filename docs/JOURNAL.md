@@ -43012,3 +43012,7 @@ et §8, changelog, backlog à jour ; le constat d'usage du responsable (§2.88 g
 ### décision 1038 — Lot G : `INC-312` close
 
 *2026-11-29, session `p2enjoy-crm-dd`.* Le seed attend 150 s l'envoi de démonstration (le premier délai de reprise du worker, 60 s, plus une période de sa boucle, 30 s, avec marge) et cite l'état de l'envoi à son échec. **Preuve** : un contrôle qui lit les deux constantes dans leurs sources (rouge avant, vert après) et une reconstruction complète verte (191 s). **Limite assumée** : la panne n'est pas rejouée — une course étroite ; l'arithmétique est tenue par le test.
+
+### décision 1039 — Lot G : `INC-298`, la sonde, et ce qu'elle n'a pas trouvé
+
+*2026-11-29, session `p2enjoy-crm-dd`.* Douze reconstructions enchaînées mesurées (5 958 échantillons) : une fenêtre de 31 s par reconstruction, attendue ; **aucune** page de Studio ; l'occurrence du 2026-11-28 n'est pas reproduite. **Décision** : ne pas conclure ni corriger — une série propre ne prouve pas l'absence d'une intermittence d'une sur douze ; livrer la sonde (`scripts/sonde-reconstruction.sh`, `scripts/lib/sonde-analyse.py`) et garder la fiche ouverte. **Rejeté** : poser l'attente sensible à la méthode comme un correctif (je ne sais pas qu'elle corrige quoi que ce soit). **Hypothèses à tester à la prochaine occurrence** : l'ancienneté de Kong ; le trafic concurrent pendant la fenêtre ; l'attribution des adresses du réseau après la recréation de `studio`.
