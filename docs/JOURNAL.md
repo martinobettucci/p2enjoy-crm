@@ -43008,3 +43008,7 @@ et §8, changelog, backlog à jour ; le constat d'usage du responsable (§2.88 g
 ### décision 1037 — Lot G : `INC-376` et `INC-377` closes
 
 *2026-11-29, session `p2enjoy-crm-dd`.* **INC-376** : `verify-tracks.sh` ne joue que les specs de son unité, sa dégradation du contraste que `tracks.spec.ts` ; rejoué (25 min 42 s), dégradation rouge, restaurations constatées. **INC-377** : l'ancien `verify-migrations.sh` laisse une base sans `public.profiles` après son premier échec ; le nouveau restaure par un piège de sortie et va jusqu'au bilan ; base intacte constatée. **Défaut de ma preuve, corrigé en route** : mon premier vert s'arrêtait encore après 2.1 (l'empreinte de la base doublée, lue sur une base à demi remontée, arrêtait le script) — la fiche promettait « jusqu'au bout » ; un `|| true` de plus, et la preuve rejouée.
+
+### décision 1038 — Lot G : `INC-312` close
+
+*2026-11-29, session `p2enjoy-crm-dd`.* Le seed attend 150 s l'envoi de démonstration (le premier délai de reprise du worker, 60 s, plus une période de sa boucle, 30 s, avec marge) et cite l'état de l'envoi à son échec. **Preuve** : un contrôle qui lit les deux constantes dans leurs sources (rouge avant, vert après) et une reconstruction complète verte (191 s). **Limite assumée** : la panne n'est pas rejouée — une course étroite ; l'arithmétique est tenue par le test.

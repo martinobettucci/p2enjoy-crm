@@ -3274,14 +3274,20 @@ except urllib.error.HTTPError as e:
     print(e.read().decode(), end="")
 ' 2>/dev/null)
 	# `CRM-158` (docs/SPEC-mail-subsystem.md §34.7, SPEC-seed §42 révisé) : la boucle d'envoi a pu le soumettre avant cette
-	# passe, qui reste un accélérateur ; le seed attend SA ligne `sent` (soixante secondes au plus), jamais les compteurs.
-	for _ in $(seq 1 60); do
-		etat_envoi_seed=$(curl -s "$API/rest/v1/mail_outbox?select=status&card_id=eq.$CARD_ENVOI_SEED&subject=eq.$(jq -rn --arg s "$OBJET_ENVOI_SEED" '$s|@uri')" \
+	# passe, qui reste un accélérateur ; le seed attend SA ligne `sent`, jamais les compteurs.
+	# INC-312 (docs/SPEC-test-harness.md §3.20) : JUSQU'À 150 SECONDES, et non soixante. Juste après une reconstruction, le worker peut trouver le stockage
+	# injoignable et reprogrammer l'envoi : son premier délai de reprise vaut 60 s (`mail-sync/src/mail_sync/backoff.py`, `DELAI_INITIAL_SECONDES`), plus une
+	# période de la boucle d'envoi — la reprise tombait au plus tôt à la limite de l'ancienne attente, et le seed mourait sans rapport avec son sujet.
+	# À l'échec, il CITE l'état de l'envoi (statut, dernière erreur, essais) : la cause se lit, elle n'est plus à deviner.
+	url_envoi_seed="$API/rest/v1/mail_outbox?select=status,last_error,attempts&card_id=eq.$CARD_ENVOI_SEED&subject=eq.$(jq -rn --arg s "$OBJET_ENVOI_SEED" '$s|@uri')"
+	for _ in $(seq 1 150); do
+		etat_envoi_seed=$(curl -s "$url_envoi_seed" \
 			-H "apikey: $SERVICE_ROLE_KEY" -H "Authorization: Bearer $SERVICE_ROLE_KEY" | jq -r '.[0].status // empty')
 		[ "$etat_envoi_seed" = sent ] && break
 		sleep 1
 	done
-	[ "$etat_envoi_seed" = sent ] || die "le worker n'a pas soumis l'envoi de démonstration (« $etat_envoi_seed ») : $passe"
+	[ "$etat_envoi_seed" = sent ] || die "le worker n'a pas soumis l'envoi de démonstration en 150 s (« $etat_envoi_seed ») : $passe
+        état de l'envoi : $(curl -s "$url_envoi_seed" -H "apikey: $SERVICE_ROLE_KEY" -H "Authorization: Bearer $SERVICE_ROLE_KEY" | jq -c '.[0] // "aucune ligne"')"
 fi
 archive_envoi=$(curl -s "$API/rest/v1/mail_messages?select=bcc_addresses,mail_attachments(filename)&direction=eq.outbound&card_id=eq.$CARD_ENVOI_SEED&subject=eq.$(jq -rn --arg s "$OBJET_ENVOI_SEED" '$s|@uri')" \
 	-H "apikey: $SERVICE_ROLE_KEY" -H "Authorization: Bearer $SERVICE_ROLE_KEY")
