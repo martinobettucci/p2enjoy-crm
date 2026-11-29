@@ -42978,3 +42978,20 @@ application à la base de développement (« 3 compte(s), 5 droit(s), 4 appel(s)
 ### décision 1034 — `CRM-130` T4 : où vit le chapitre du manuel, et ce qu'il écrit (précisé avant le code)
 
 *2026-11-29, session `p2enjoy-crm-06` (ex-7a).* **Constat.** `docs/SPEC-couloirs.md` §10 disait « une section du chapitre du board » sans le nommer ; le plan public du manuel (`docs/SPEC-manual.md` §10 bis) range le tableau kanban dans le **chapitre 9**, section 9.10, et le §12 de ce document exige qu'une unité visible ajoute sa ligne **avec** sa section (la preuve du §16 refuse un identifiant absent). **Décision.** Une section nouvelle **après** 9.10, « Les couloirs d'un tableau » ; neuf points (ce qu'est un couloir et ce qu'il ne change pas, lire le tableau, plier, par règle, par sélection, importer, ordonner et supprimer, qui peut quoi, le départage) ; la ligne du §12 posée **dans le même changement** ; une puce « Couloirs » au chapitre 33 avec la tranche T5. **Rejeté.** Un chapitre à part (le lecteur cherche les couloirs dans le tableau) ; poser la ligne du §12 avant la section (`verify-manual` la refuserait). **Vérifications.** Lecture du plan du manuel, du §12, de la section 9.10 et du chapitre 33 ; aucune ligne de code ni de manuel écrite.
+
+### décision 1035 — livrer le lot INC-286 lot 1 et CRM-130 T1 à la révision `ef9922a3` (migrations 0208 et 0209, image `mcp`, webapp)
+
+*2026-11-29, session 4522fa9c (p2enjoy-crm-c2, session de livraison), sous l'objectif du responsable : livrer chaque lot stable
+sans demander (un `pg_dump` est gardé avant).*
+**Le lot** : `INC-286` lot 1 (le connecteur MCP en anglais : migration 0208, l'image `mcp`, la webapp — décision 1030 ; complété
+par `3286625e`, le bit exécutable de deux harnais, et `70bf3608`, trois clés de libellé restées hors du commit) ; `CRM-130` T1
+(les couloirs en base : migration 0209, sans écran — décision 1028) ; `INC-311` a (la reprise unique de `session/prolonger`,
+décision 1018) ; l'outillage (INC-375, INC-376, INC-298 sortie du seed gardée, INC-339 (2)(3)) ; verrou `a4c9f22c`.
+**La campagne** : complète à `70bf3608` sur base remise à zéro — types, unitaires, manuel 172/172, pgTAP 183 fichiers / 5945
+assertions, board 73, scripts 124, rendu 32, restart 7 verts ; ui 1393/1395, api 1445/1448, mail 56/57, mcp 131/133 (deux tests
+d'intégration des vues, après la campagne d'interface). **Rejeu seul sur base remise à zéro** : mcp 133/133, `mails-prepares` et
+`saisie-temps` 14/14, `demarrage` et `webhooks-remise` 8/8, `corbeille` (mail) 1/1 — intermittences et dépendance à l'état
+accumulé (les vues du connecteur : fiche à ouvrir, 30), **aucun défaut du lot**. **À la révision livrée `ef9922a3`** (`ef9922a3` et
+des documents) : types verts, unitaires 286 fichiers / 6630 tests ; manuel committé construit sans écart, garde 170 contrôles ;
+API manuel 9/9 ; captures 125 changées, observées, committées `ef9922a3`. Résidus : seulement `mail_folder_map` (4), retirés
+par les specs de dossiers (consigné par dd).
