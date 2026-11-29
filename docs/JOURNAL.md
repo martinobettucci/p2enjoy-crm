@@ -42995,3 +42995,8 @@ accumulé (les vues du connecteur : fiche à ouvrir, 30), **aucun défaut du lot
 des documents) : types verts, unitaires 286 fichiers / 6630 tests ; manuel committé construit sans écart, garde 170 contrôles ;
 API manuel 9/9 ; captures 125 changées, observées, committées `ef9922a3`. Résidus : seulement `mail_folder_map` (4), retirés
 par les specs de dossiers (consigné par dd).
+**Exécutée** le 2026-11-29 à la révision `ce1a65d6` (documents au-dessus d'`ef9922a3`) : `pg_dump` `avant-0208-20261129T013341Z.dump`
+(7,8 Mo, 3 645 entrées) ; lectures du §2.88 avant et après égales par la table de correspondance (26 droits, journal 16 158 / 71 /
+108, 2 comptes) ; migrations 208 puis 209 (registre à 206) ; image `mcp` reconstruite, saine, `/sante` 200 ; webapp
+(`index-CS_klJR8.js`) ; manuel publié (609 fichiers) ; `verifier.sh --revision` 35/36 (`realtime`, INC-277). Contrat §2.88, §2.89
+et §8, changelog, backlog à jour ; le constat d'usage du responsable (§2.88 geste 7) reste à faire.

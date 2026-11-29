@@ -13,6 +13,16 @@ d'exécuter le code attendu.
 
 ## [Non publié]
 
+_Rien à publier pour le moment._
+
+## [Publié]
+
+### Déployé en production, 2026-11-29 — les migrations 208 et 209, l'image `mcp`, la webapp et le manuel
+
+Cellule Spark `crm`, révision `ce1a65d6` (décision 1035, un `pg_dump -Fc` avant). **Vérifié** : registre à 206 lignes ; droits et
+journal du connecteur égaux avant et après par la table de correspondance ; `mcp` reconstruite, saine ; `index-CS_klJR8.js` servi ;
+`verifier.sh` 35/36 (`realtime`) ; manuel publié (609 fichiers). Le constat d'usage du responsable reste à faire (contrat §2.88).
+
 - **CRM-130 T1, les couloirs du board en base** (migration `0209`, décisions 860 à 864, 1007, 1009 et 1028) : trois tables et treize fonctions ; l'appartenance d'une affaire à un couloir est calculée en base, une fois, pour l'écran et pour le connecteur ; l'exclusivité d'un rattachement dans un seul couloir manuel d'un channel est tenue par un déclencheur ; un couloir de portée `channel` ou `track` suit son track quand le super-administrateur le déplace. Aucun écran avant la tranche T2 : le board se rend comme avant.
 - **Lot G, les harnais gardent la sortie du seed et nomment leurs listes** : sept harnais citent la fin du journal du seed à son échec (au lieu de la jeter) ; `verify-catalogue.sh` et `verify-channels.sh` nomment leurs déclencheurs et leurs channels. Outillage de preuve : rien ne change dans le produit livré.
 - **INC-339 (3), le contrôle des jetons suit les fonctions qui reconstruisent** : `verify-cards.sh`, `verify-channels.sh`, `verify-copie-workflow.sh` et `verify-droits-fins.sh` redemandent leurs jetons (300 s) après une reconstruction. Outillage de preuve : rien ne change dans le produit livré.
@@ -21,8 +31,6 @@ d'exécuter le code attendu.
 - **`INC-286` lot 1 — le connecteur MCP en anglais** (décisions 992, 1004 et 1030). Les trois tables du registre (`mcp_accounts`, `mcp_grants`, `mcp_calls`), leurs colonnes, huit fonctions, les familles (`cards`, `revenues`, `time`, `goals`, `mail`), les actions (`read`, `create`, `update`, `delete`)
   et les issues du journal passent à l'anglais, **sans alias** ; les droits déjà accordés et les lignes du journal sont convertis, aucun n'est perdu. Le service `mcp`, la webapp, le seed et les tests suivent dans le même changement. Aucun changement visible : l'écran « Connecteur MCP »
   est le même. Les codes d'erreur et le journal de la plateforme restent (lots suivants). Contrat §2.88.
-
-## [Publié]
 
 ### Déployé en production, 2026-11-28 au soir — la migration 207, `functions` recréée, la webapp et le manuel
 
