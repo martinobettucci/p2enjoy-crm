@@ -1902,9 +1902,9 @@ d'où le constat du responsable ci-dessous.
 | `0106_envoi_cci_pieces_jointes.sql` | `b9782ea5eaa7e4abfca0fd0b2207490e0692582e9efb0a253bac272ad3f3699b` | `4d102f339068ecbf51f8ddb48911847afebedacb9eaa94b5b8f0ec4a349e63e6` |
 | `0125_checklists.sql` | `5fb11784064ecd52b7b3c4f78497210d22a9bf7d4bbd4230f5f97d31b418a3b2` | `e1a16be811c25fba623805dd8651e771a2a9480d8e9bc54651dab9fa819bbc3b` |
 | `0132_etiquettes.sql` | `925cb80daafc066165c4a658ba612fdc6c02cd0bacf79e0a61c6d2f9bdd45618` | `8760f76305bef10edcc158d79def3a15e3aa18d2544293fb6ad1dee0a9d12686` |
-| `0134_retrait_colonnes_rattachement_cards.sql` | `83852c2b230d5af414fe5b877b3221f299270900c2175ab25fad947407b516f2` | `9755f6f159f2783a338d399f3752404d518d301d6d3c5f2a3bc0f7a2dfbe9978` |
+| `0134_retrait_colonnes_rattachement_cards.sql` | `83852c2b230d5af414fe5b877b3221f299270900c2175ab25fad947407b516f2` | `0f221e5b6a383d942d64cbdd3f756c585e59724e7dd045749482f681ec814984` |
 | `0148_rattacher_retirer.sql` | `b560d9626bc7c448fb5cc5d56cda733a66b6a50388ad68943fc308596a2ad380` | `c3538ff9b006ce8f854736d63101767a68ac3f4d7f7e5c3a9833f21d8ce42afa` |
-| `0152_champs_communs.sql` | `3da58fefd232548411f735e15acee0f049af411d941fcf79e516992162129a7a` | `64facd17cb06362aec1a67366b5e2a97fe3aeb49dde235ec5063d93682e59500` |
+| `0152_champs_communs.sql` | `3da58fefd232548411f735e15acee0f049af411d941fcf79e516992162129a7a` | `3664ebb8f05ec65e878e8738c0cdfd4c10f3a2fb148a9a5f871b53cd932974fd` |
 | `0174_description_noeuds_etapes.sql` | `7157d02044b55f6d91d462a67ff7677b500beac3b86f130df95b89df925b6507` | `c51a1a4ab53a41e5a3ddce41e076cfdf04b1fb27c18a9527b2a91ce720d636d0` |
 | `0176_outbox_annuler_reessayer.sql` | `e8e6f6b6f5a82e033cd5bfd153c3151809ad723d3115e3c358a2272a03789c2b` | `031e9900c5777bf9d6816064c25158fdec31e091e1c853b96253a17c67fa96d7` |
 | `0178_quota_identite_effacable.sql` | `13df22854d91d4288245cc94798a2638f71ec1ca949aae462b9b475346073c00` | `b026b5825c410c663ac57c5a754ef63006c66eb3668f5c6b3994394c884aad74` |
@@ -1914,9 +1914,9 @@ d'où le constat du responsable ci-dessous.
 | `0185_prompts_connecteur.sql` | `92ec328848bd6b75d482b090bcb6458c9e8277d2f6a2fa8281698c31191a0203` | `6cf06c783c86736a63c284575650f36b14f8bf557410ec13ecdbc126b0b47155` |
 | `0197_deplacement_track.sql` | `a8b300dc95a97f47c2e13b2a681d5c7fe872954be98574f12e2f2417a9359053` | `4ce5458a9a1074f1a2372bfac59bdaad0c79c5ff1bc91b1cd4c5167f2d39d6bf` |
 | `0201_organisations_plusieurs_espaces.sql` | `d366a676078154b00726f66d5b94bbb3ab29c3324f8d63b13a1650be8e4e226a` | `c9a8f2d9b1b804cd9830bc8291dd090aa86374fdd1c9d16ec61b0bfbf70bde4c` |
-| `0208_connecteur_mcp_anglais.sql` | `3cd2edef4fb735fa5c9daa401ce309f2f393a10313ec022da949ecb57c08a08d` | `1c893f324342577abed1578aac0c8702a5480afae38846efccadb1f5e6b8512c` |
+| `0208_connecteur_mcp_anglais.sql` | `3cd2edef4fb735fa5c9daa401ce309f2f393a10313ec022da949ecb57c08a08d` | `6103e1a7c178901b7d60017553d4d35d218aecae4adb20982c9af60dd9f122a7` |
 
-*Les empreintes « nouvelles » sont celles de la réécriture préparée le 2026-11-29 ; le commit qui livre les fichiers confirme cette table ou la remplace, et le contrat est alors mis à jour dans le même changement.*
+*Les empreintes « nouvelles » sont celles de la réécriture préparée le 2026-11-29 ; le commit qui livre les fichiers confirme cette table ou la remplace, et le contrat est alors mis à jour dans le même changement. **Mise à jour du 2026-11-29 (décision 1066)** : la décision d'`INC-374` a été renumérotée de 1059 à 1066 ; les trois fichiers structurels (`0134`, `0152`, `0208`) la citent dans leur en-tête, leur texte et donc leur empreinte « nouvelle » ont changé — les neuf occurrences (tableau, geste, inverse) sont recalculées ; les treize autres lignes, et les seize empreintes « actuelles », sont inchangées.*
 
 | # | Geste | Qui | Comment |
 |---|---|---|---|
@@ -1939,9 +1939,9 @@ begin
 		('0106_envoi_cci_pieces_jointes.sql', 'b9782ea5eaa7e4abfca0fd0b2207490e0692582e9efb0a253bac272ad3f3699b', '4d102f339068ecbf51f8ddb48911847afebedacb9eaa94b5b8f0ec4a349e63e6'),
 		('0125_checklists.sql', '5fb11784064ecd52b7b3c4f78497210d22a9bf7d4bbd4230f5f97d31b418a3b2', 'e1a16be811c25fba623805dd8651e771a2a9480d8e9bc54651dab9fa819bbc3b'),
 		('0132_etiquettes.sql', '925cb80daafc066165c4a658ba612fdc6c02cd0bacf79e0a61c6d2f9bdd45618', '8760f76305bef10edcc158d79def3a15e3aa18d2544293fb6ad1dee0a9d12686'),
-		('0134_retrait_colonnes_rattachement_cards.sql', '83852c2b230d5af414fe5b877b3221f299270900c2175ab25fad947407b516f2', '9755f6f159f2783a338d399f3752404d518d301d6d3c5f2a3bc0f7a2dfbe9978'),
+		('0134_retrait_colonnes_rattachement_cards.sql', '83852c2b230d5af414fe5b877b3221f299270900c2175ab25fad947407b516f2', '0f221e5b6a383d942d64cbdd3f756c585e59724e7dd045749482f681ec814984'),
 		('0148_rattacher_retirer.sql', 'b560d9626bc7c448fb5cc5d56cda733a66b6a50388ad68943fc308596a2ad380', 'c3538ff9b006ce8f854736d63101767a68ac3f4d7f7e5c3a9833f21d8ce42afa'),
-		('0152_champs_communs.sql', '3da58fefd232548411f735e15acee0f049af411d941fcf79e516992162129a7a', '64facd17cb06362aec1a67366b5e2a97fe3aeb49dde235ec5063d93682e59500'),
+		('0152_champs_communs.sql', '3da58fefd232548411f735e15acee0f049af411d941fcf79e516992162129a7a', '3664ebb8f05ec65e878e8738c0cdfd4c10f3a2fb148a9a5f871b53cd932974fd'),
 		('0174_description_noeuds_etapes.sql', '7157d02044b55f6d91d462a67ff7677b500beac3b86f130df95b89df925b6507', 'c51a1a4ab53a41e5a3ddce41e076cfdf04b1fb27c18a9527b2a91ce720d636d0'),
 		('0176_outbox_annuler_reessayer.sql', 'e8e6f6b6f5a82e033cd5bfd153c3151809ad723d3115e3c358a2272a03789c2b', '031e9900c5777bf9d6816064c25158fdec31e091e1c853b96253a17c67fa96d7'),
 		('0178_quota_identite_effacable.sql', '13df22854d91d4288245cc94798a2638f71ec1ca949aae462b9b475346073c00', 'b026b5825c410c663ac57c5a754ef63006c66eb3668f5c6b3994394c884aad74'),
@@ -1951,7 +1951,7 @@ begin
 		('0185_prompts_connecteur.sql', '92ec328848bd6b75d482b090bcb6458c9e8277d2f6a2fa8281698c31191a0203', '6cf06c783c86736a63c284575650f36b14f8bf557410ec13ecdbc126b0b47155'),
 		('0197_deplacement_track.sql', 'a8b300dc95a97f47c2e13b2a681d5c7fe872954be98574f12e2f2417a9359053', '4ce5458a9a1074f1a2372bfac59bdaad0c79c5ff1bc91b1cd4c5167f2d39d6bf'),
 		('0201_organisations_plusieurs_espaces.sql', 'd366a676078154b00726f66d5b94bbb3ab29c3324f8d63b13a1650be8e4e226a', 'c9a8f2d9b1b804cd9830bc8291dd090aa86374fdd1c9d16ec61b0bfbf70bde4c'),
-		('0208_connecteur_mcp_anglais.sql', '3cd2edef4fb735fa5c9daa401ce309f2f393a10313ec022da949ecb57c08a08d', '1c893f324342577abed1578aac0c8702a5480afae38846efccadb1f5e6b8512c')
+		('0208_connecteur_mcp_anglais.sql', '3cd2edef4fb735fa5c9daa401ce309f2f393a10313ec022da949ecb57c08a08d', '6103e1a7c178901b7d60017553d4d35d218aecae4adb20982c9af60dd9f122a7')
 	  ) as v(fichier, ancienne, nouvelle)
 	 where m.fichier = v.fichier and m.empreinte = v.ancienne;
 	get diagnostics n = row_count;
@@ -1975,9 +1975,9 @@ begin
 		('0106_envoi_cci_pieces_jointes.sql', 'b9782ea5eaa7e4abfca0fd0b2207490e0692582e9efb0a253bac272ad3f3699b', '4d102f339068ecbf51f8ddb48911847afebedacb9eaa94b5b8f0ec4a349e63e6'),
 		('0125_checklists.sql', '5fb11784064ecd52b7b3c4f78497210d22a9bf7d4bbd4230f5f97d31b418a3b2', 'e1a16be811c25fba623805dd8651e771a2a9480d8e9bc54651dab9fa819bbc3b'),
 		('0132_etiquettes.sql', '925cb80daafc066165c4a658ba612fdc6c02cd0bacf79e0a61c6d2f9bdd45618', '8760f76305bef10edcc158d79def3a15e3aa18d2544293fb6ad1dee0a9d12686'),
-		('0134_retrait_colonnes_rattachement_cards.sql', '83852c2b230d5af414fe5b877b3221f299270900c2175ab25fad947407b516f2', '9755f6f159f2783a338d399f3752404d518d301d6d3c5f2a3bc0f7a2dfbe9978'),
+		('0134_retrait_colonnes_rattachement_cards.sql', '83852c2b230d5af414fe5b877b3221f299270900c2175ab25fad947407b516f2', '0f221e5b6a383d942d64cbdd3f756c585e59724e7dd045749482f681ec814984'),
 		('0148_rattacher_retirer.sql', 'b560d9626bc7c448fb5cc5d56cda733a66b6a50388ad68943fc308596a2ad380', 'c3538ff9b006ce8f854736d63101767a68ac3f4d7f7e5c3a9833f21d8ce42afa'),
-		('0152_champs_communs.sql', '3da58fefd232548411f735e15acee0f049af411d941fcf79e516992162129a7a', '64facd17cb06362aec1a67366b5e2a97fe3aeb49dde235ec5063d93682e59500'),
+		('0152_champs_communs.sql', '3da58fefd232548411f735e15acee0f049af411d941fcf79e516992162129a7a', '3664ebb8f05ec65e878e8738c0cdfd4c10f3a2fb148a9a5f871b53cd932974fd'),
 		('0174_description_noeuds_etapes.sql', '7157d02044b55f6d91d462a67ff7677b500beac3b86f130df95b89df925b6507', 'c51a1a4ab53a41e5a3ddce41e076cfdf04b1fb27c18a9527b2a91ce720d636d0'),
 		('0176_outbox_annuler_reessayer.sql', 'e8e6f6b6f5a82e033cd5bfd153c3151809ad723d3115e3c358a2272a03789c2b', '031e9900c5777bf9d6816064c25158fdec31e091e1c853b96253a17c67fa96d7'),
 		('0178_quota_identite_effacable.sql', '13df22854d91d4288245cc94798a2638f71ec1ca949aae462b9b475346073c00', 'b026b5825c410c663ac57c5a754ef63006c66eb3668f5c6b3994394c884aad74'),
@@ -1987,7 +1987,7 @@ begin
 		('0185_prompts_connecteur.sql', '92ec328848bd6b75d482b090bcb6458c9e8277d2f6a2fa8281698c31191a0203', '6cf06c783c86736a63c284575650f36b14f8bf557410ec13ecdbc126b0b47155'),
 		('0197_deplacement_track.sql', 'a8b300dc95a97f47c2e13b2a681d5c7fe872954be98574f12e2f2417a9359053', '4ce5458a9a1074f1a2372bfac59bdaad0c79c5ff1bc91b1cd4c5167f2d39d6bf'),
 		('0201_organisations_plusieurs_espaces.sql', 'd366a676078154b00726f66d5b94bbb3ab29c3324f8d63b13a1650be8e4e226a', 'c9a8f2d9b1b804cd9830bc8291dd090aa86374fdd1c9d16ec61b0bfbf70bde4c'),
-		('0208_connecteur_mcp_anglais.sql', '3cd2edef4fb735fa5c9daa401ce309f2f393a10313ec022da949ecb57c08a08d', '1c893f324342577abed1578aac0c8702a5480afae38846efccadb1f5e6b8512c')
+		('0208_connecteur_mcp_anglais.sql', '3cd2edef4fb735fa5c9daa401ce309f2f393a10313ec022da949ecb57c08a08d', '6103e1a7c178901b7d60017553d4d35d218aecae4adb20982c9af60dd9f122a7')
 	  ) as v(fichier, ancienne, nouvelle)
 	 where m.fichier = v.fichier and m.empreinte = v.nouvelle;
 	get diagnostics n = row_count;
