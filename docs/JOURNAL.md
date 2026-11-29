@@ -43033,3 +43033,7 @@ et §8, changelog, backlog à jour ; le constat d'usage du responsable (§2.88 g
 ### décision 1043 — `INC-379` close : le témoin de reconstruction inachevée, et ce que la preuve réelle a corrigé
 
 *2026-11-29, session `p2enjoy-crm-dd`, plan validé par la session de livraison (le message de refus nomme la commande qui répare ; `./runDev.sh` le voit).* **Rouge avant** mesuré sur la vraie pile (une reconstruction tuée après son `rm -sf`) ; **vert après** ; `verify-campagne.sh` 63 contrôles. **La preuve réelle a trouvé deux défauts de ma première version** que les tests de source n'avaient pas vus : la réparation s'interdisait elle-même (garde « seed » refusée), puis `ouvrir` était refusé. **Coût de ma preuve** : la base est restée vide et le témoin posé ≈ 4 minutes, la session 3c a été bloquée (code 76) avant que je répare ; réparé sous verrou, 3c prévenue. **Rejeté** : une remontée automatique dans un piège ; exiger un seul passage de preuve (la base de développement est partagée, un second passage détruit à nouveau).
+
+### décision 1044 — Lot G : `INC-339` (5), `verify-stack.sh` non reproduit
+
+*2026-11-29, session `p2enjoy-crm-dd`.* Rejoué : 64 vérifications, aucune anomalie, 21 s. L'anomalie d'origine (2026-11-01) n'a pas de cause relevée ; je ne conclus pas à une correction. **Il ne reste d'`INC-339` que** : le rejeu entier de `verify-droits-fins.sh` (campagne de la session de livraison) et le point (4), `INC-374`, qui attend l'arbitrage du responsable.
