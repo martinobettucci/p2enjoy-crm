@@ -2006,7 +2006,7 @@ $$;
 
 **Fenêtre du 2026-11-29** : la 208 (`INC-286` lot 1, §2.88) et la 209 (`CRM-130` T1, §2.89) ont été appliquées par elle, dans cet ordre (révision `ce1a65d6`, décision 1035) ; registre à **206** lignes.
 
-**En attente : la 210** (`CRM-130` T4, `INC-381`, décision 1054), *non appliquée en production* : la lecture des couloirs par ensemble — une fonction de plus, trois réécrites, aucune signature changée (§2.90, `docs/SCHEMA.md` « Migration `0210` »). **Après la 209** (appliquée par la fenêtre ci-dessus). Compatible avec la webapp et l'image `mcp` livrées : elle peut partir seule ; **elle part avant la webapp de T2, jamais après**. Aucun geste préalable du responsable. Retour arrière : l'inverse, hors du runner (§2.90). *(La mention « En attente : la 209 », devenue fausse après la fenêtre du 2026-11-29, est retirée dans ce changement.)*
+**La 210** (`CRM-130` T4, `INC-381`, décision 1054), *appliquée le 2026-11-29 au soir (décision 1068)* : la lecture des couloirs par ensemble — une fonction de plus, trois réécrites, aucune signature changée (§2.90, `docs/SCHEMA.md` « Migration `0210` »). **Après la 209** (appliquée par la fenêtre ci-dessus). Compatible avec la webapp et l'image `mcp` livrées : elle peut partir seule ; **elle part avant la webapp de T2, jamais après**. Aucun geste préalable du responsable. Retour arrière : l'inverse, hors du runner (§2.90). *(La mention « En attente : la 209 », devenue fausse après la fenêtre du 2026-11-29, est retirée dans ce changement.)*
 
 **Aucune migration en attente depuis la fenêtre du 2026-11-28 au soir** : la 207 (`CRM-166`, §2.87) a été appliquée par elle (révision `a297907d`, décision 1015) ; registre à **204** lignes.
 
