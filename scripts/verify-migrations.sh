@@ -322,6 +322,11 @@ for migration in supabase/migrations/*.sql; do
 done
 nombre_migrations=$(find supabase/migrations -maxdepth 1 -name '*.sql' | wc -l | tr -d ' ')
 
+# INC-377 (docs/SPEC-test-harness.md §3.20 g) : la section 2.1 laisse « la pile à demi remontée et le registre sur DIR » ; un harnais qui dégrade la base la RESTAURE même quand il
+# échoue. Ce piège rétablit la reconstruction ordinaire à toute sortie tant que la section 2.3 n'a pas joué la sienne — avant, le premier échec de 2.1 arrêtait le script (set -e) sans
+# restauration, et les sous-harnais suivants de `verify-droits-fins.sh` mesuraient une base cassée.
+trap 'reconstruire_base_dev >/dev/null 2>&1 || true' EXIT
+
 # 2.1 Chaque fichier, rejoué aussitôt sur l'état qu'il vient de produire.
 if reconstruire_base_dev --migrations "$DOUBLE" >$P2ENJOY_TMP/p2enjoy-runner-double.log 2>&1 \
 	&& grep -q "$((2 * nombre_migrations)) fichier(s) appliqué(s) avec succès" $P2ENJOY_TMP/p2enjoy-runner-double.log
@@ -329,9 +334,11 @@ then
 	ok "base neuve, répertoire doublé : le runner applique les $((2 * nombre_migrations)) fichiers en 0 — chaque migration se rejoue sur l'état qu'elle produit"
 else
 	fail "une migration ne se rejoue pas sur l'état qu'elle vient de produire (voir $P2ENJOY_TMP/p2enjoy-runner-double.log)"
-	grep -E 'application de|ERROR' $P2ENJOY_TMP/p2enjoy-runner-double.log | tail -3 | sed 's/^/        /'
+	# INC-377 : `|| true` — un journal sans « application de » ni « ERROR » (un refus avant le runner) ne doit pas arrêter le script.
+	{ grep -E 'application de|ERROR' $P2ENJOY_TMP/p2enjoy-runner-double.log || tail -3 $P2ENJOY_TMP/p2enjoy-runner-double.log; } | tail -3 | sed 's/^/        /' || true
 fi
-empreinte_doublee=$(empreinte_structure)
+# INC-377 : si 2.1 a échoué, la base est à demi remontée et la lecture de l'empreinte échoue ; elle ne doit pas arrêter le script avant la reconstruction ordinaire de 2.3 (la comparaison plus bas dira l'écart).
+empreinte_doublee=$(empreinte_structure 2>/dev/null || true)
 
 # 2.2 Non-complaisance : une migration NON idempotente, doublée de même, doit arrêter le runner sur sa copie.
 printf -- '-- sentinelle de verify-migrations.sh : crée une table sans « if not exists »\ncreate table public.sentinelle_rejeu (id int);\n' \
@@ -359,6 +366,8 @@ else
 	fail "la construction d'une base neuve échoue, ou n'inscrit pas chaque fichier"
 	tail -5 $P2ENJOY_TMP/p2enjoy-reconstruction.log | sed 's/^/        /'
 fi
+# INC-377 : la reconstruction ordinaire de 2.3 a eu lieu (réussie ou non, son échec est nommé ci-dessus) : le piège de restauration a fait son office.
+trap - EXIT
 
 # 2.4 Les copies n'ont rien changé : la base doublée a exactement la structure de la base ordinaire.
 empreinte_ordinaire=$(empreinte_structure)

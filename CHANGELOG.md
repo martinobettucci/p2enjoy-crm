@@ -13,6 +13,7 @@ d'exécuter le code attendu.
 
 ## [Non publié]
 
+- **INC-376 et INC-377, deux harnais qui n'abîment plus la base ni le verrou** : `verify-tracks.sh` ne rejoue que les specs de son unité ; `verify-migrations.sh` restaure la base même quand il échoue. Outillage de preuve : rien ne change dans le produit livré.
 _Rien à publier pour le moment._
 
 ## [Publié]

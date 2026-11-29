@@ -33,6 +33,7 @@
 # Usage :
 #   scripts/verify-tracks.sh
 #   scripts/verify-tracks.sh --rapide   n'exécute pas les suites Playwright ni le build
+#   scripts/verify-tracks.sh --suites-completes   rejoue `e2e:api` et `e2e:ui` ENTIERS (INC-376), au lieu des seules specs de l'unité
 
 set -euo pipefail
 
@@ -95,10 +96,17 @@ MAIL_ADMIN=admin@p2enjoy.test
 MAIL_VIEWER=viewer@p2enjoy.test
 
 RAPIDE=false
+# INC-376 (docs/SPEC-test-harness.md §3.17) : ce harnais, sous-harnais de `verify-droits-fins.sh`, ne rejoue que les specs Playwright de SON unité ; la dégradation du contraste (section 7)
+# ne joue que `e2e/ui/tracks.spec.ts` — elle rejouait `npm run e2e:ui` EN ENTIER (≈ 50 min sous le verrou) pour constater un échec que cette seule spec produit.
+# `--suites-completes` rétablit `e2e:api` et `e2e:ui` entiers, pour un jeu isolé sur base fraîche.
+SUITES_COMPLETES=false
+SPECS_API_UNITE=(e2e/api/tracks.spec.ts)
+SPECS_UI_UNITE=(e2e/ui/tracks.spec.ts)
 while [ $# -gt 0 ]; do
 	case "$1" in
 		--rapide) RAPIDE=true ;;
-		--help|-h) sed -n '2,32p' "$0"; exit 0 ;;
+		--suites-completes) SUITES_COMPLETES=true ;;
+		--help|-h) sed -n '2,36p' "$0"; exit 0 ;;
 		*) echo "option inconnue « $1 »." >&2; exit 1 ;;
 	esac
 	shift
@@ -353,13 +361,16 @@ fi
 # La restriction n'a pas disparu, elle se mesure désormais au niveau des CHANNELS : c'est ce que
 # `scripts/verify-droits-fins.sh` et `e2e/api/tracks.spec.ts` établissent, et ce contrôle-ci ne
 # prétend plus le mesurer ici.
-code=$(http GET "$API/rest/v1/tracks?select=id" -H "apikey: $ANON_KEY" \
+# INC-339 (1) (docs/SPEC-test-harness.md §3.20 a) : RÉVISÉ PAR LA DIXIÈME TRANCHE DE `CRM-077` (docs/SPEC-corbeille.md §8.4) — une ligne en corbeille n'est lisible que par l'administratrice et l'auteur du retrait :
+# `legacy-2023`, en corbeille dans le seed, n'est plus lue par le viewer, qui lit les QUATRE autres. Les tracks sont NOMMÉS, non comptés, et lus dans le workspace du seed.
+code=$(http GET "$API/rest/v1/tracks?select=slug&workspace_id=eq.$WS_SEED" -H "apikey: $ANON_KEY" \
 	-H "Authorization: Bearer $JETON_VIEWER")
-nb=$(jq 'length' "$CORPS" 2>/dev/null || echo 0)
-if [ "$code" = "200" ] && [ "$nb" = "5" ]; then
-	ok "ligne d — le viewer lit les cinq tracks : sa restriction se mesure sur les channels"
+lus=$(jq -r 'map(.slug) | sort | join(",")' "$CORPS" 2>/dev/null || echo "")
+ATTENDUS_VIEWER="conseil-ia,formation,pipeline-2024,studio-web"
+if [ "$code" = "200" ] && [ "$lus" = "$ATTENDUS_VIEWER" ]; then
+	ok "ligne d — le viewer lit les quatre tracks hors corbeille : sa restriction se mesure sur les channels, et la corbeille ne lui est pas lisible"
 else
-	fail "ligne d — le viewer obtient $code et $nb ligne(s), attendu 5"
+	fail "ligne d — le viewer obtient $code et « $lus », attendu « $ATTENDUS_VIEWER »"
 fi
 
 code=$(http POST "$API/rest/v1/tracks" -H "apikey: $ANON_KEY" \
@@ -405,8 +416,13 @@ lancer "npm run types:check — le fichier généré suit le schéma" npm run --
 
 if [ "$RAPIDE" = false ]; then
 	lancer "npm run build" npm run --silent build
-	lancer "npm run e2e:api" npm run --silent e2e:api
-	lancer "npm run e2e:ui" npm run --silent e2e:ui
+	if [ "$SUITES_COMPLETES" = true ]; then
+		lancer "npm run e2e:api" npm run --silent e2e:api
+		lancer "npm run e2e:ui" npm run --silent e2e:ui
+	else
+		lancer "e2e:api, specs de l'unité (${#SPECS_API_UNITE[@]})" env E2E_PROJETS=api npx playwright test --config e2e/playwright.config.ts --project=api "${SPECS_API_UNITE[@]}"
+		lancer "e2e:ui, specs de l'unité (${#SPECS_UI_UNITE[@]})" env E2E_PROJETS=ui npx playwright test --config e2e/playwright.config.ts --project=ui "${SPECS_UI_UNITE[@]}"
+	fi
 else
 	echo "  (--rapide : build et Playwright non exécutés)"
 fi
@@ -521,7 +537,8 @@ else
 	fail "la dégradation du jeton n'a pas été appliquée — le contrôle suivant serait sans valeur"
 fi
 
-if npm run --silent e2e:ui >/dev/null 2>&1; then
+# INC-376 : la spec de l'unité seule — le contraste se mesure dans `e2e/ui/tracks.spec.ts` ; le build est refait à chaque exécution du projet `ui`.
+if E2E_PROJETS=ui npx playwright test --config e2e/playwright.config.ts --project=ui "${SPECS_UI_UNITE[@]}" >/dev/null 2>&1; then
 	fail "dégradation « contraste du jeton success » : le projet « ui » reste vert — le harnais est complaisant"
 else
 	ok "dégradation « contraste du jeton success » : le projet « ui » échoue bien"
