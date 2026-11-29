@@ -65,6 +65,7 @@ from crm_mcp.outils import (
     budgets,
     champs_communs,
     contacts,
+    couloirs,
     messagerie,
     messagerie_corbeille,
     messagerie_pastilles,
@@ -221,6 +222,8 @@ def construire(reglages: Reglages, *, transport_crm: httpx2.AsyncBaseTransport |
     vues.ajouter(serveur, moteur, crm)
     # `CRM-104` T1 : la structure et la recherche globale (docs/SPEC-mcp.md §9.2 quater).
     structure.ajouter(serveur, moteur, crm)
+    # `CRM-130` T5 : les couloirs du board d'un channel (docs/SPEC-mcp.md §9.2 « Les couloirs du board »).
+    couloirs.ajouter(serveur, moteur, crm)
     # `CRM-118` T2.a : la famille `workflows`, le workflow, ses étapes et ses transitions (docs/SPEC-mcp.md §9.2 undecies).
     workflows.ajouter(serveur, moteur, crm)
     # `CRM-118` T2.b : le formulaire, la visibilité et les exigences d'un workflow (docs/SPEC-mcp.md §9.2 undecies).

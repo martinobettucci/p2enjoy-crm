@@ -125,6 +125,8 @@ RESOLUTIONS: dict[str, tuple[str, str, tuple[str, ...]]] = {
     "card_checklist_item": ("card_checklist_items", "workspace_id", ("workspace_id",)),
     # `CRM-141` T5 : une pastille de mail porte son espace (docs/SPEC-mcp.md §9.2 duovicies).
     "mail_label": ("mail_labels", "workspace_id", ("workspace_id",)),
+    # `CRM-130` T5 : un couloir du board porte son espace (docs/SPEC-mcp.md §9.2 « Les couloirs du board », décision 1032).
+    "lane": ("lanes", "workspace_id", ("workspace_id",)),
     # Une occurrence de budget, résolue par son budget puis son track : tout identifiant passé à un outil est une ancre.
     "occurrence": (
         "budget_occurrences",
@@ -170,6 +172,7 @@ LIBELLES = {
     "outbox": "envoi",
     "card_checklist_item": "point de checklist",
     "mail_label": "pastille de mail",
+    "lane": "couloir",
 }
 
 _UUID = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")

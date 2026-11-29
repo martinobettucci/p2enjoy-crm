@@ -269,7 +269,7 @@
 							},
 							{
 								"type": "text",
-								"text": " : tracks, channels, lecture des workflows ;"
+								"text": " : tracks, channels, couloirs du board, lecture des workflows ;"
 							}
 						]
 					}
@@ -2401,7 +2401,46 @@
 										},
 										{
 											"type": "text",
-											"text": " — ses étapes, les déplacements qu'il déclare, le motif ou les questions qu'ils exigent ;"
+											"text": " — ses étapes, les déplacements qu'il déclare, le motif ou les questions qu'ils exigent ; les "
+										},
+										{
+											"type": "strong",
+											"content": [
+												{
+													"type": "text",
+													"text": "couloirs\ndu board"
+												}
+											]
+										},
+										{
+											"type": "text",
+											"text": " d'un channel, dans l'ordre du board, chacun avec sa règle dite en clair (« étape « Négociation », sans\nactivité depuis 180 jours »), son effectif et la portée où il est défini, avec le nombre d'affaires "
+										},
+										{
+											"type": "strong",
+											"content": [
+												{
+													"type": "text",
+													"text": "hors couloir"
+												}
+											]
+										},
+										{
+											"type": "text",
+											"text": " ;\net "
+										},
+										{
+											"type": "strong",
+											"content": [
+												{
+													"type": "text",
+													"text": "l'aperçu d'une règle"
+												}
+											]
+										},
+										{
+											"type": "text",
+											"text": " — combien d'affaires du channel elle retiendrait —, que l'assistant demande avant de créer\nun couloir ;"
 										}
 									]
 								}
@@ -2421,7 +2460,33 @@
 										},
 										{
 											"type": "text",
-											"text": " : créer un track, ou un channel avec son workflow ;"
+											"text": " : créer un track, ou un channel avec son workflow ; créer un "
+										},
+										{
+											"type": "strong",
+											"content": [
+												{
+													"type": "text",
+													"text": "couloir"
+												}
+											]
+										},
+										{
+											"type": "text",
+											"text": " — par règle, comme « les affaires\nfroides depuis plus de six mois », ou manuel, avec ses premières affaires — dans un channel, un track ou l'espace ;\n"
+										},
+										{
+											"type": "strong",
+											"content": [
+												{
+													"type": "text",
+													"text": "importer"
+												}
+											]
+										},
+										{
+											"type": "text",
+											"text": " dans un channel un couloir défini au niveau du track ou de l'espace ;"
 										}
 									]
 								}
@@ -2441,7 +2506,20 @@
 										},
 										{
 											"type": "text",
-											"text": " : renommer un track ou un channel, changer sa description, la couleur ou l'icône d'un track. Le slug\n— l'adresse — ne change jamais ; changer le workflow d'un channel relève de la famille « Workflows », et choisir la\ncouleur d'un channel reste un geste de l'écran ;"
+											"text": " : renommer un track ou un channel, changer sa description, la couleur ou l'icône d'un track. Le slug\n— l'adresse — ne change jamais ; changer le workflow d'un channel relève de la famille « Workflows », et choisir la\ncouleur d'un channel reste un geste de l'écran ; "
+										},
+										{
+											"type": "strong",
+											"content": [
+												{
+													"type": "text",
+													"text": "modifier un couloir"
+												}
+											]
+										},
+										{
+											"type": "text",
+											"text": " : son nom, sa règle, les affaires d'un couloir\nmanuel — une affaire ajoutée à un couloir manuel quitte celui qu'elle occupait dans ce channel, et l'assistant le dit —,\nsa place dans l'ordre du channel. Un couloir importé se modifie pour tous les channels qui l'emploient, et l'assistant\nvous en prévient ;"
 										}
 									]
 								}
@@ -2468,6 +2546,32 @@
 											"content": [
 												{
 													"type": "text",
+													"text": "supprimer un couloir"
+												}
+											]
+										},
+										{
+											"type": "text",
+											"text": " — ce qu'il retenait redevient\n« hors couloir », aucune affaire n'est touchée, mais la sélection d'un couloir manuel est perdue —, ou le "
+										},
+										{
+											"type": "strong",
+											"content": [
+												{
+													"type": "text",
+													"text": "retirer\nd'un channel"
+												}
+											]
+										},
+										{
+											"type": "text",
+											"text": " quand il y est importé, sans le supprimer ailleurs ; supprimer un couloir importé pour tous les\nchannels, l'assistant ne le fait que si vous le lui demandez ainsi ; "
+										},
+										{
+											"type": "strong",
+											"content": [
+												{
+													"type": "text",
 													"text": "archiver un channel"
 												}
 											]
@@ -2486,7 +2590,7 @@
 						"content": [
 							{
 								"type": "text",
-								"text": "Le CRM réserve ces écritures aux administrateurs de l'espace : pour un autre membre, l'assistant reçoit un refus."
+								"text": "Le CRM réserve ces écritures aux administrateurs de l'espace : pour un autre membre, l'assistant reçoit un refus. Pour\nles couloirs, il réserve ceux d'un track ou de l'espace aux administrateurs, et ceux d'un channel à qui écrit les\naffaires de ce channel. L'assistant ne replie ni ne déplie un couloir : c'est un état d'écran, partagé par le channel."
 							}
 						]
 					}

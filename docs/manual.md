@@ -7181,7 +7181,7 @@ l'espace du mail : il ouvre la relecture dans le bon espace, même si vous en av
 
 Les dix familles, et ce que chacune couvre :
 
-- **Structure** : tracks, channels, lecture des workflows ;
+- **Structure** : tracks, channels, couloirs du board, lecture des workflows ;
 - **Workflows** : créer, modifier et archiver les workflows, leurs étapes, leurs transitions et leur formulaire, le
   catalogue de nœuds ; leurs versions, leur copie vers un track, le workflow d'un channel ; la lecture d'un workflow
   reste à « Structure » ;
@@ -7378,16 +7378,30 @@ L'assistant ne voit que les outils que vos droits ouvrent : un outil fermé n'ap
   l'ouvre pas.
 - **Structure** :
   - *Consulter* : les tracks d'un espace, un track et ses channels, un channel et son nombre d'affaires actives, et un
-    **workflow** — ses étapes, les déplacements qu'il déclare, le motif ou les questions qu'ils exigent ;
-  - *Ajouter* : créer un track, ou un channel avec son workflow ;
+    **workflow** — ses étapes, les déplacements qu'il déclare, le motif ou les questions qu'ils exigent ; les **couloirs
+    du board** d'un channel, dans l'ordre du board, chacun avec sa règle dite en clair (« étape « Négociation », sans
+    activité depuis 180 jours »), son effectif et la portée où il est défini, avec le nombre d'affaires **hors couloir** ;
+    et **l'aperçu d'une règle** — combien d'affaires du channel elle retiendrait —, que l'assistant demande avant de créer
+    un couloir ;
+  - *Ajouter* : créer un track, ou un channel avec son workflow ; créer un **couloir** — par règle, comme « les affaires
+    froides depuis plus de six mois », ou manuel, avec ses premières affaires — dans un channel, un track ou l'espace ;
+    **importer** dans un channel un couloir défini au niveau du track ou de l'espace ;
   - *Modifier* : renommer un track ou un channel, changer sa description, la couleur ou l'icône d'un track. Le slug
     — l'adresse — ne change jamais ; changer le workflow d'un channel relève de la famille « Workflows », et choisir la
-    couleur d'un channel reste un geste de l'écran ;
-  - *Supprimer* : mettre un track ou un channel à la corbeille ; **archiver un channel**, ou le désarchiver. Archivé, il
+    couleur d'un channel reste un geste de l'écran ; **modifier un couloir** : son nom, sa règle, les affaires d'un couloir
+    manuel — une affaire ajoutée à un couloir manuel quitte celui qu'elle occupait dans ce channel, et l'assistant le dit —,
+    sa place dans l'ordre du channel. Un couloir importé se modifie pour tous les channels qui l'emploient, et l'assistant
+    vous en prévient ;
+  - *Supprimer* : mettre un track ou un channel à la corbeille ; **supprimer un couloir** — ce qu'il retenait redevient
+    « hors couloir », aucune affaire n'est touchée, mais la sélection d'un couloir manuel est perdue —, ou le **retirer
+    d'un channel** quand il y est importé, sans le supprimer ailleurs ; supprimer un couloir importé pour tous les
+    channels, l'assistant ne le fait que si vous le lui demandez ainsi ; **archiver un channel**, ou le désarchiver. Archivé, il
     quitte les onglets de son track pour tout l'espace et se retrouve sous « Archivés », ses affaires intactes. Comme à
     l'écran, le CRM le réserve aux administrateurs de l'espace, et votre assistant vous demande confirmation.
 
-  Le CRM réserve ces écritures aux administrateurs de l'espace : pour un autre membre, l'assistant reçoit un refus.
+  Le CRM réserve ces écritures aux administrateurs de l'espace : pour un autre membre, l'assistant reçoit un refus. Pour
+  les couloirs, il réserve ceux d'un track ou de l'espace aux administrateurs, et ceux d'un channel à qui écrit les
+  affaires de ce channel. L'assistant ne replie ni ne déplie un couloir : c'est un état d'écran, partagé par le channel.
 
 - **Workflows** :
   - *Consulter* : la liste des workflows d'un espace, le workflow par défaut en tête, avec leur portée (tout l'espace ou

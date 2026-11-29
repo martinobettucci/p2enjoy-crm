@@ -26,6 +26,8 @@ PANNES = {
     ("temps.py", "Your identity is unknown to the connector."),
     ("workflows_versions.py", "The CRM did not return the published version."),
     ("workflows_formulaire.py", "The CRM could not measure the effect."),
+    # `CRM-130` T5 : la base a répondu 2xx sans rendre l'identifiant du couloir créé — une panne, pas un refus.
+    ("couloirs.py", "Le CRM n'a pas rendu le couloir créé."),
 }
 
 
