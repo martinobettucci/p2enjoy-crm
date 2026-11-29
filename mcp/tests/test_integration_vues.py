@@ -9,20 +9,58 @@
 """Joué par `scripts/verify-mcp.sh` dans l'image `dev`, sur le réseau Compose (`CRM_MCP_INTEGRATION=1`) ; ignoré sinon.
 
 Les vues sont celles du jeu (« Mes négociations », privée de Driss ; « Secteur public, par échéance », de l'espace) : la
-preuve n'en écrit aucune. Les cases de la matrice posées pour la preuve sont retirées."""
+preuve n'en écrit aucune. Les cases de la matrice posées pour la preuve sont retirées.
+
+*Révisé le 2026-11-29 (`INC-378`)* : les affaires que les deux preuves lisent ne sont PLUS celles du jeu — les campagnes d'interface déplacent, endorment
+et archivent les affaires de « Refonte de site », et la preuve rougissait après elles. Chacune POSE SES AFFAIRES DE SONDE (par la vraie fonction `creer_affaire`,
+sous le jeton de Driss frappé comme le connecteur le frappe), les compare à la base, et les retire."""
 
 from __future__ import annotations
 
+import os
+import time
+
+import httpx2
 import pytest
 from fastmcp import Client
 from fastmcp.exceptions import ToolError
 
+from crm_mcp.jeton_interne import Identite, frapper
+
+from .parcours_oauth import API
 from .test_integration_oauth import ESPACE_SEEDE, FARIDA, MCP, _service, pytestmark  # noqa: F401
 from .test_integration_recettes import DRISS, _attendre_outils, _attendre_visible, _dernier_journal, _jeton
 
 REFONTE = "5eed0000-0000-4000-8000-000000000034"
 NEGOCIATION = "5eed0000-0000-4000-8000-000000000063"
 CASE = ("cards", "read")
+SONDE = "tst-vues-sonde"
+
+
+async def _poser_sondes(combien: int) -> list[str]:
+    """`combien` affaires éveillées dans « Refonte de site », créées par la vraie fonction sous le jeton de Driss ; rendues par identifiant, dans l'ordre."""
+    await _retirer_sondes()
+    jeton = frapper(os.environ["JWT_SECRET"], Identite(DRISS[1], None, None, True, False, None), int(time.time()))
+    identifiants: list[str] = []
+    async with httpx2.AsyncClient(timeout=10) as http:
+        for rang in range(combien):
+            reponse = await http.post(f"{API}/rest/v1/rpc/creer_affaire", json={"p_channel": REFONTE, "p_titre": f"{SONDE} {rang}"}, headers={
+                "apikey": os.environ["SUPABASE_ANON_KEY"], "Authorization": f"Bearer {jeton}"})
+            assert reponse.status_code == 200, reponse.text
+            identifiants.append(reponse.json())
+    return identifiants
+
+
+async def _a_l_etape(sondes: list[str], etape: str) -> None:
+    """Place les affaires de sonde à l'étape voulue : une ÉCRITURE DE SERVICE sur leur rattachement, la sonde n'éprouve pas les transitions du workflow."""
+    for sonde in sondes:
+        reponse = await _service("PATCH", "/card_placements", params={"card_id": f"eq.{sonde}", "channel_id": f"eq.{REFONTE}"}, json={"current_step_id": etape})
+        assert reponse.status_code in (200, 204), reponse.text
+
+
+async def _retirer_sondes() -> None:
+    # La cascade emporte les lignes satellites (rattachement, événements).
+    await _service("DELETE", "/cards", params={"title": f"like.{SONDE}*"})
 
 
 async def _poser(qui) -> None:
@@ -42,6 +80,8 @@ async def test_sans_la_case_consulter_les_vues_n_existent_pas():
 
 
 async def test_driss_lit_sa_vue_et_celle_de_l_espace_et_liste_les_affaires_de_sa_vue():
+    sondes = await _poser_sondes(1)
+    await _a_l_etape(sondes, NEGOCIATION)
     await _poser(DRISS)
     try:
         async with Client(f"{MCP}/mcp", auth=await _jeton(DRISS)) as client:
@@ -62,12 +102,13 @@ async def test_driss_lit_sa_vue_et_celle_de_l_espace_et_liste_les_affaires_de_sa
                 "snoozed_until": "is.null", "select": "card_id",
             })).json()
             assert sorted(c["id"] for c in liste["cards"]) == sorted(a["card_id"] for a in attendues)
-            assert liste["cards"], "le jeu porte au moins une affaire en négociation sur « Refonte de site »"
+            assert sondes[0] in [c["id"] for c in liste["cards"]], "l'affaire de sonde, posée en négociation, est dans la vue"
 
             with pytest.raises(ToolError, match="No saved view named 'Revue du lundi'"):
                 await client.call_tool("crm_card_list", {"workspace": "p2enjoy", "view": "Revue du lundi"})
     finally:
         await _retirer(DRISS)
+        await _retirer_sondes()
 
 
 async def test_la_lectrice_ne_lit_jamais_la_vue_privee_de_driss():
@@ -98,6 +139,7 @@ async def _ranger_filtres_communs() -> None:
 
 async def test_une_vue_aux_filtres_de_champ_rend_les_memes_affaires_que_la_base():
     await _ranger_filtres_communs()
+    sondes = await _poser_sondes(2)
     await _poser(DRISS)
     try:
         creation = (await _service("POST", "/card_common_fields", json=[
@@ -109,11 +151,7 @@ async def test_une_vue_aux_filtres_de_champ_rend_les_memes_affaires_que_la_base(
         champs = (await _service("GET", "/card_common_fields", params={"key": f"like.{PREFIXE}*", "select": "id,key"})).json()
         secteur = next(c["id"] for c in champs if c["key"].endswith("secteur"))
         signe = next(c["id"] for c in champs if c["key"].endswith("signe"))
-        affaires = sorted({p["card_id"] for p in (await _service("GET", "/card_placements", params={
-            "channel_id": f"eq.{REFONTE}", "archived_at": "is.null", "snoozed_until": "is.null", "select": "card_id",
-        })).json()})
-        assert len(affaires) >= 2, "le jeu porte au moins deux affaires éveillées sur « Refonte de site »"
-        a, b = affaires[0], affaires[1]
+        a, b = sondes
         # A : BTP, sans case ; B : BTP, signé — la vue retient BTP ET case vide : A seule.
         reponse = await _service("POST", "/card_common_field_values", json=[
             {"card_id": a, "field_id": secteur, "workspace_id": ESPACE_SEEDE, "value": "btp"},
@@ -143,4 +181,5 @@ async def test_une_vue_aux_filtres_de_champ_rend_les_memes_affaires_que_la_base(
     finally:
         await _retirer(DRISS)
         await _ranger_filtres_communs()
+        await _retirer_sondes()
 
