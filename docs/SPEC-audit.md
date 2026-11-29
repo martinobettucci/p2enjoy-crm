@@ -5,7 +5,7 @@ Contrat exécutable de `CRM-072` (`docs/BACKLOG.md`).
 - Unité de backlog : `CRM-072` — journal d'audit consultable et conformité RGPD.
 - Arbitrages : `docs/JOURNAL.md` décision 708, point 5 (périmètre produit, tous en option A) ; décision 707 (connecteur
   MCP : non) ; décision 658 (noms anglais pour ce qui est stocké ou exposé).
-- Journaux existants : `docs/SPEC-plateforme.md` §5.2 (`plateforme_journal`), `docs/SPEC-mcp.md` §7.1 (`mcp_calls`).
+- Journaux existants : `docs/SPEC-plateforme.md` §5.2 (`platform_events`), `docs/SPEC-mcp.md` §7.1 (`mcp_calls`).
 - Sessions : `docs/SPEC-session-sso.md` (`sessions_sso`, migrations `0076`, `0079`, `0089`).
 - Contacts : `docs/SPEC-contacts.md`. Corbeille : `docs/SPEC-corbeille.md`.
 - Droits : `docs/SPEC-permissions-rls.md` §4 (ligne `audit_log`), preuve de refus n° 8.
@@ -47,9 +47,9 @@ Cette unité **ne livre pas** :
 
 1. **Aucune table `audit_log`.** `docs/SCHEMA.md` §8 la prévoit en une ligne. `docs/SPEC-permissions-rls.md` §4 la
    ferme à toute écriture cliente, et sa preuve de refus n° 8 reste « à moitié acquise » faute de table.
-2. **`plateforme_journal`** (migration `0089`) journalise les gestes de la plateforme : superadministrateurs, espaces,
+2. **`platform_events`** (migration `0089`) journalise les gestes de la plateforme : superadministrateurs, espaces,
    appartenances posées par la plateforme, attentes et droits du connecteur. Il est lu par
-   `plateforme_journal_liste()`. Il est dit « ajout seul », mais **aucun déclencheur ne le garantit** : seuls les
+   `platform_list_events()`. Il est dit « ajout seul », mais **aucun déclencheur ne le garantit** : seuls les
    privilèges retirés le ferment. Rien ne le purge ; sa rétention est confiée à `CRM-072` (`docs/SPEC-plateforme.md` §5.2).
 3. **`mcp_calls`** compte les appels d'outils du connecteur. Lui non plus n'a ni déclencheur ni purge.
 4. **`card_events`** est en ajout seul, tenu par le déclencheur `card_events_refuser_maj`, qui refuse toute
@@ -112,8 +112,8 @@ et deux seulement :
    `app.audit_purge` vaut `on` **et** `occurred_at < now() - interval '1 year'`. Même en posant la variable, on ne peut
    effacer qu'une entrée de plus d'un an.
 
-Le même déclencheur, avec les mêmes deux exceptions, est posé sur **`plateforme_journal`** (acteur : `acteur`, date :
-`cree_le`) et sur **`mcp_calls`** (date : `cree_le`, pas d'acteur nullable). Les trois journaux obéissent ainsi à la
+Le même déclencheur, avec les mêmes deux exceptions, est posé sur **`platform_events`** (acteur : `actor_id`, date :
+`created_at`) et sur **`mcp_calls`** (date : `created_at`, pas d'acteur nullable). Les trois journaux obéissent ainsi à la
 même règle.
 
 ## 4. Les gestes journalisés
@@ -216,8 +216,8 @@ comptées par `admission_refus` (CRM-092).
 1. elle pose `app.audit_purge = on` pour la transaction ;
 2. elle efface de `audit_log` les entrées de plus d'un an, **espace par espace**, et pour chaque espace où elle a effacé
    au moins une entrée, elle écrit `audit_log` / `purged` avec `{count, before}` ;
-3. elle efface de `plateforme_journal` et de `mcp_calls` les entrées de plus d'un an, et si elle en a effacé, elle
-   écrit dans `plateforme_journal` le geste **`logs_purged`**, avec `cible = {platform: n, connector: m, before}` ;
+3. elle efface de `platform_events` et de `mcp_calls` les entrées de plus d'un an, et si elle en a effacé, elle
+   écrit dans `platform_events` le geste **`logs_purged`**, avec `details = {platform: n, connector: m, before}` ;
 4. elle rend le nombre total d'entrées effacées.
 
 Une purge qui n'efface rien n'écrit rien : pas d'entrée quotidienne vide. L'entrée `purged` vieillit comme les autres,
@@ -225,14 +225,13 @@ et sera elle-même effacée un an plus tard.
 
 ### 6.2 Le geste nouveau de la plateforme
 
-La liste fermée de `plateforme_journal.geste` reçoit `logs_purged`. Elle est en français pour les gestes existants ;
-la valeur nouvelle suit la décision 658, et l'existant reste recensé par INC-286.
+La liste fermée de `platform_events.action` reçoit `logs_purged`. *Elle était en français pour les gestes existants ; `INC-286` lot 2 (migration `0211`, `docs/SPEC-plateforme.md` §13) les a convertis en anglais, comme la valeur nouvelle l'était déjà (décision 658).*
 
 ### 6.3 La suppression d'un espace
 
 Les entrées d'un espace supprimé restent dans `audit_log` (pas de clé étrangère), illisibles par quiconque puisque
 plus personne n'en est administrateur, et la purge les efface au bout d'un an. La suppression de l'espace elle-même est
-journalisée par la plateforme (`espace_supprime`). Les déclencheurs n'écrivent rien pendant la cascade (§3.3).
+journalisée par la plateforme (`workspace_deleted`). Les déclencheurs n'écrivent rien pendant la cascade (§3.3).
 
 ## 7. Le volet RGPD d'un contact
 

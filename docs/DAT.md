@@ -582,7 +582,7 @@ réponse :
 | `mcp` (uvicorn) | 5,0 s | Caddy (production) | 2 min |
 
 PostgREST n'offre aucun réglage de ce délai (`postgrest --example` n'en porte aucun). **Reproduit** : des requêtes
-`POST /rest/v1/rpc/est_superadmin` envoyées à travers Kong à l'instant du tick de Warp, sur des connexions que Kong
+`POST /rest/v1/rpc/is_superadmin` envoyées à travers Kong à l'instant du tick de Warp, sur des connexions que Kong
 garde depuis 60 s, rendent **11 `502` sur 96**, avec la ligne de journal relevée en campagne par INC-299.
 
 **Le réglage : 3 secondes, partout.** Un seul délai, inférieur au plus court mesuré (5 s) :
@@ -1047,7 +1047,7 @@ Le modèle complet, colonne par colonne, est décrit dans **`docs/SCHEMA.md`**. 
 | Cards | `cards` (livrée, `CRM-040`) ; `card_placements` (`CRM-111` T2.1, migration `0108` — le rattachement d'une affaire à un channel ; pendant la transition, un par affaire, **miroir à sens unique** de `cards` écrit par déclencheur, lu sous la forme optimisée `app.readable_channel_ids()`, décision 667 ; depuis T2.2, migration `0109`, les valeurs de bloc, les inscriptions aux cadences et les événements de rattachement désignent leur rattachement, et les droits et lectures d'une affaire se jugent par ses rattachements ; depuis T2.3.0, migration `0110`, la timeline d'un rattachement est écrite par sa table, un miroir inverse tient `cards` égale, et un client écrit les sept colonnes ouvertes du rattachement s'il écrit son channel ; **depuis T2.4.5, migration `0134`, les treize colonnes ont quitté `cards`, les miroirs sont retirés, une affaire naît par `creer_affaire` avec son premier rattachement sous un invariant différé « au moins un rattachement », et ses scores de santé se calculent sur le rattachement**, décisions 768 et 770) ; `card_comments` (livrée, `CRM-043`) ; `card_comment_mentions` (livrée, `CRM-064` tranche 1 — **relation** remplaçant un `uuid[]` sans intégrité ni règle, et le seul endroit du produit où une règle d'accès juge un **tiers** : la chaîne `app.*_pour` généralise les quatre fonctions historiques, qui deviennent des délégations d'une ligne) ; `card_events` (livrée, `CRM-044` — **append-only**, alimentée par cinq triggers, aucune écriture cliente) ; `card_activities` et `card_activity_participants` (`CRM-067`, migration `0100` — activités réalisées d'une affaire, politiques d'un commentaire, pierre tombale au retrait, participants jugés par trigger ; **troisième source du fil**, lue par sa propre requête et rangée à `occurred_at`, `docs/SPEC-activites.md`) ; `card_tags`, `card_watchers`, `card_checklists`, `card_templates` — ces quatre dernières ne sont rattachées à aucune unité |
 | Relations | `organizations`, `contacts`, `card_contacts` (livrées, `CRM-060` tranche 1 — modèle et RLS ; cloisonnement `workspace_id` **structurel** par FK composites, aucun trigger de cohérence ; écriture ouverte au `business_developer` **et** à l'`admin` ; `card_contacts` compose `app.can_read_card` / `app.can_write_card`) |
 | Messagerie | `mail_inbound_accounts`, `mail_outbound_identities`, `mail_messages`, `mail_message_occurrences`, `mail_message_reads` (lectures personnelles, `CRM-057` tranche 2), `mail_attachments`, `mail_outbox` (copie cachée et pièces citées par chemin, `CRM-058` tranche 2 ; bucket privé `mail-outbound-attachments`), `mail_folder_map`, `mail_templates`, `mail_sequences`, `card_sequence_enrollments` |
-| Transverse | `notifications` (**livrée**, `CRM-064` tranche 2 — **produite** par un trigger `AFTER INSERT` sur la mention, `SECURITY DEFINER` par nécessité mesurée ; aucun rôle applicatif n'a de privilège `INSERT` ni `DELETE`, et la mise à jour est bornée à `read_at` par un privilège de **colonne** ; sa lecture **délègue** à `app.can_read_card`, si bien qu'une perte d'accès la masque sans détruire aucune ligne) ; `notification_preferences` (`CRM-064` tranche 4), `audit_log` (**livrée**, `CRM-072` T1, migration `0115` — **écrite par la base seule**, par des déclencheurs `SECURITY DEFINER` sur les tables de droits, de configuration, de corbeille et sur `sessions_sso` ; lue par les administrateurs de l'espace ; **ajout seul** tenu par déclencheur, propriétaire compris, sur elle, `plateforme_journal` et `mcp_calls` ; purge d'un an par pg_cron, journalisée — `docs/SPEC-audit.md` ; le volet RGPD d'un contact, `export_contact` et `anonymize_contact` (`CRM-072` T3, migration `0118`), `SECURITY DEFINER` gardées pour les administrateurs de l'espace), `api_tokens` (**abandonnée**, décision 779 : le connecteur MCP suffit), `webhook_endpoints`, `webhook_deliveries`, `saved_views` |
+| Transverse | `notifications` (**livrée**, `CRM-064` tranche 2 — **produite** par un trigger `AFTER INSERT` sur la mention, `SECURITY DEFINER` par nécessité mesurée ; aucun rôle applicatif n'a de privilège `INSERT` ni `DELETE`, et la mise à jour est bornée à `read_at` par un privilège de **colonne** ; sa lecture **délègue** à `app.can_read_card`, si bien qu'une perte d'accès la masque sans détruire aucune ligne) ; `notification_preferences` (`CRM-064` tranche 4), `audit_log` (**livrée**, `CRM-072` T1, migration `0115` — **écrite par la base seule**, par des déclencheurs `SECURITY DEFINER` sur les tables de droits, de configuration, de corbeille et sur `sessions_sso` ; lue par les administrateurs de l'espace ; **ajout seul** tenu par déclencheur, propriétaire compris, sur elle, `platform_events` et `mcp_calls` ; purge d'un an par pg_cron, journalisée — `docs/SPEC-audit.md` ; le volet RGPD d'un contact, `export_contact` et `anonymize_contact` (`CRM-072` T3, migration `0118`), `SECURITY DEFINER` gardées pour les administrateurs de l'espace), `api_tokens` (**abandonnée**, décision 779 : le connecteur MCP suffit), `webhook_endpoints`, `webhook_deliveries`, `saved_views` |
 
 Les preuves rejouables des quatre surfaces du chunk 3 sont nommées avec leur architecture :
 `scripts/verify-formulaire.sh`, `scripts/verify-commentaires.sh`, `scripts/verify-timeline.sh` et
@@ -1078,14 +1078,14 @@ restauration).
   par `docs/SPEC-session-sso.md`, prouvée par `scripts/verify-session-sso.sh` et
   `e2e/api/session.spec.ts`. GoTrue, ses gabarits et Inbucket ont quitté la pile (T6, décision 589) ;
   `docs/SPEC-auth.md` n'est plus qu'un renvoi.
-- **Superadministrateur de la plateforme** — `CRM-101`, décision 627 : `app.est_superadmin()`, vraie pour un porteur
+- **Superadministrateur de la plateforme** — `CRM-101`, décision 627 : `app.is_superadmin()`, vraie pour un porteur
   de `lelabs_admin` **ou** une ligne de `public.superadmins`.
   - **Amorçage :** une seule fois, par `CRM_SUPERADMINS_INITIAUX`, à la première connexion admise d'une adresse
     vérifiée listée, tant qu'aucune ligne n'existe.
-  - **Ce qu'il ouvre :** les fonctions `public.plateforme_*` (espaces, appartenances, attentes, superadministrateurs,
+  - **Ce qu'il ouvre :** les fonctions `public.platform_*` (espaces, appartenances, attentes, superadministrateurs,
     journal) et l'administration du connecteur. Aucune politique RLS des données métier n'est élargie : un
     superadministrateur en base sans appartenance ne lit aucune donnée commerciale — *une exception, par des fonctions
-    `SECURITY DEFINER` gardées par le drapeau* (`CRM-162`, décision 964) : `plateforme_tracks` nomme les tracks d'un espace et
+    `SECURITY DEFINER` gardées par le drapeau* (`CRM-162`, décision 964) : `platform_list_tracks` nomme les tracks d'un espace et
     compte leurs channels et leurs affaires, et `track_move_preview` nomme ce qu'un track emploie et ce qui l'empêche de
     partir (affaires, personnes, objets de mail), avec la valeur des temps saisis (§7 quinquies).
   - **Admission :** il est admis à une session sans appartenance (`docs/SPEC-session-sso.md` §6.1, révisé).
@@ -1331,7 +1331,7 @@ l'écran traduit alors le refus comme avant. Garde de source : `commandes-refuse
   l'écran reste en chargement le temps de la lecture. Qui ne lit pas le track à l'arrivée n'obtient aucune ligne, et reste
   sur « introuvable ».
 - **L'écran** (T2, *écrit le 2026-11-21*) : le bloc « Tracks » de la fiche d'un espace (`webapp/src/app/PlateformeTracks.tsx`)
-  lit `public.plateforme_tracks` (migration `0198`), puis l'aperçu, puis envoie `move_track` ; il ne calcule aucun droit
+  lit `public.platform_list_tracks` (migration `0198`), puis l'aperçu, puis envoie `move_track` ; il ne calcule aucun droit
   (`webapp/src/lib/deplacement-track.ts`) — la base tranche, et ses refus sont classés par un dictionnaire fermé. Le journal
   de la plateforme et l'historique d'une affaire lisent les noms des deux espaces dans la ligne écrite, sans relire les
   espaces.

@@ -173,47 +173,51 @@ aussi superadministrateur, mais par son jeton (`lelabs_admin`) : il n'a pas de l
 | Colonne | Type | Contraintes |
 |---|---|---|
 | `sub` | `uuid` | PK, FK `profiles` `ON DELETE CASCADE` |
-| `accorde_par` | `uuid` | FK `profiles` `ON DELETE SET NULL` ; `null` pour l'amorçage |
-| `accorde_le` | `timestamptz` | non nul, `now()` |
+| `granted_by` | `uuid` | FK `profiles` `ON DELETE SET NULL` ; `null` pour l'amorçage *(ex-`accorde_par`, migration `0211`)* |
+| `granted_at` | `timestamptz` | non nul, `now()` *(ex-`accorde_le`)* |
 
 **Contrat :**
 
 - **Personne ne la lit par l'API** : RLS activée sans politique, privilèges retirés nommément à `anon` et
   `authenticated`.
-- **Une seule écriture hors produit** : `app.amorcer_superadmin`, sous verrou consultatif, quand la table est vide et
+- **Une seule écriture hors produit** : `app.bootstrap_superadmin`, sous verrou consultatif, quand la table est vide et
   que l'adresse vérifiée figure dans `CRM_SUPERADMINS_INITIAUX`.
 - **Le reste passe par les fonctions gardées** du §6 de la spécification. La dernière ligne ne se retire pas.
 
-### `plateforme_journal`
+### `platform_events` *(ex-`plateforme_journal`, migration `0211`)*
 Le journal des gestes de la plateforme et du connecteur, en ajout seul.
 
 | Colonne | Type | Contraintes |
 |---|---|---|
 | `id` | `bigint` | PK, identité |
-| `acteur` | `uuid` | FK `profiles` `ON DELETE SET NULL` ; `null` pour l'amorçage |
-| `geste` | `text` | non nul, `check` fermé (`docs/SPEC-plateforme.md` §5.2) |
+| `actor_id` | `uuid` | FK `profiles` `ON DELETE SET NULL` ; `null` pour l'amorçage *(ex-`acteur`)* |
+| `action` | `text` | non nul, `check` fermé (`docs/SPEC-plateforme.md` §5.2, §13.2) *(ex-`geste`)* |
 | `workspace_id` | `uuid` | sans clé étrangère : l'entrée survit à l'espace supprimé |
-| `cible` | `jsonb` | non nul, `'{}'` |
-| `cree_le` | `timestamptz` | non nul, `now()` ; indexée |
+| `details` | `jsonb` | non nul, `'{}'` *(ex-`cible`)* |
+| `created_at` | `timestamptz` | non nul, `now()` ; indexée *(ex-`cree_le`)* |
 
-**Contrat :** même fermeture que `superadmins`, lecture par `plateforme_journal_liste()` seulement.
+**Contrat :** même fermeture que `superadmins`, lecture par `platform_list_events()` seulement. **Ajout seul par déclencheur** (`platform_events_refuse_change`, `platform_events_refuse_truncate`,
+`app.journal_refuse_change('created_at', 'actor_id')` : le déclencheur lit les colonnes **par leur nom**).
 
 ### Fonctions
 
 **Fonctions d'appui** (schéma `app`) :
 
-- `app.est_superadmin()` ;
-- `app.exiger_superadmin()` ;
-- `app.amorcer_superadmin(p_sub, p_email, p_nom, p_liste)` ;
-- `app.est_superadmin_pour(p_sub, p_admin_lelabs)`, pour le registre du connecteur.
+- `app.is_superadmin()` ;
+- `app.require_superadmin()` ;
+- `app.bootstrap_superadmin(p_sub, p_email, p_name, p_list)` ;
+- `app.is_superadmin_for(p_sub, p_admin_lelabs)`, pour le registre du connecteur ;
+- `app.log_platform_event(p_action, p_ws, p_details)`, `app.platform_domain`, `app.platform_workspace_exists`, `app.platform_name`, `app.platform_workspace_name`, `app.platform_profile_name`, `app.platform_role`.
 
 **Fonctions exposées :**
 
-- `public.est_superadmin()`, une aide d'interface ;
-- les fonctions `public.plateforme_*` (`docs/SPEC-plateforme.md` §6). Elles sont `SECURITY DEFINER`, gardées,
-  `EXECUTE` à `authenticated` seul. **Depuis `CRM-101` T6, migration `0093`** : `public.plateforme_utilisateurs(p_recherche,
-  p_limite)`, une lecture de même forme, qui rend les profils avec leurs appartenances (`jsonb`), le drapeau et la
-  dernière activité au connecteur lue dans `mcp_comptes` (arbitrage A6).
+- `public.is_superadmin()`, une aide d'interface ;
+- les fonctions `public.platform_*` (`docs/SPEC-plateforme.md` §6, §13.2) : `platform_list_workspaces`, `platform_create_workspace`, `platform_update_workspace`, `platform_delete_workspace`, `platform_list_members`,
+  `platform_set_member`, `platform_remove_member`, `platform_list_invitations`, `platform_create_invitation`, `platform_remove_invitation`, `platform_list_profiles`, `platform_list_superadmins`,
+  `platform_set_superadmin`, `platform_list_events`, `platform_list_users`, `platform_list_tracks`. Elles sont `SECURITY DEFINER`, gardées,
+  `EXECUTE` à `authenticated` seul. **Depuis `CRM-101` T6, migration `0093`** : `public.platform_list_users(p_search,
+  p_limit)`, une lecture de même forme, qui rend les profils avec leurs appartenances (`jsonb`), le drapeau et la
+  dernière activité au connecteur lue dans `mcp_accounts` (arbitrage A6).
 
 **Admission révisée.** `public.ouvrir_session_sso` admet un superadministrateur en base sans appartenance.
 `public.ouvrir_session_serveur` et `public.renouveler_session_serveur` reçoivent
@@ -2036,6 +2040,29 @@ personnelle par conception : une proposition est une structure de configuration.
 - **`card_placements`** gagne `card_placements_lane_members_channel` : un rattachement qui change de channel perd ses affectations. **`public.move_track`** est redéfinie à l'identique, plus les couloirs : ceux de portée `channel` et `track` suivent le track ; ceux de portée `workspace` restent et leurs liens vers les channels déplacés sont retirés (`docs/SPEC-couloirs.md` §5.5).
 - **Preuves** : pgTAP `0194_couloirs` (96 assertions) et `0195_couloirs_deplacement_track` (14) ; API `e2e/api/couloirs.spec.ts` ; les guards de comptes de `0016`, `0099` et `0133` révisés (225 politiques, sept déclencheurs, 55 levées « introuvable »).
 - **Retour arrière** : `supabase/rollback/0209_couloirs.inverse.sql` — hors du runner ; ce qui a été rangé dans des couloirs est perdu, aucune affaire.
+
+### Migration `0211` — `INC-286` lot 2 : la plateforme en anglais (`0211_plateforme_anglais.sql` ; spécifiée le 2026-11-29, avant le code)
+
+`docs/SPEC-plateforme.md` §13 ; décisions 1050, 1053 et 1071. **Rejouable** : la garde d'ensemble R3 de `docs/SPEC-test-harness.md` §3.24 (`select to_regclass('public.plateforme_journal') is not null as a_appliquer \gset`, puis le corps entre `\if :a_appliquer` et `\endif`) la rend sans effet sur une base où elle est acquise, comme la `0208`. **Une transaction, aucune donnée perdue** : la table du journal, ses colonnes, index, contraintes, séquence et déclencheurs sont renommés ; les **actions** et les **clés du détail**
+déjà écrites sont **converties** (bijection, comptes et empreinte des colonnes intactes vérifiés avant et après) ; les deux colonnes de `superadmins` sont renommées ; les vingt-huit fonctions sont **remplacées** (aucun alias), leurs privilèges repris un par un ;
+seize fonctions qui gardent leur nom sont reprises (la référence seule change).
+
+| Avant | Après |
+|---|---|
+| `plateforme_journal` (`acteur`, `geste`, `cible`, `cree_le`) | `platform_events` (`actor_id`, `action`, `details`, `created_at`) |
+| `superadmins` (`accorde_par`, `accorde_le`) | `superadmins` (`granted_by`, `granted_at`) |
+| seize `plateforme_*` + `est_superadmin` | `platform_list_*`, `platform_create_*`, `platform_update_workspace`, `platform_delete_workspace`, `platform_set_*`, `platform_remove_*`, `is_superadmin` |
+| onze fonctions d'appui `app.*` (`exiger_superadmin`, `est_superadmin`, `est_superadmin_pour`, `amorcer_superadmin`, `journaliser_plateforme`, `plateforme_*`) | `require_superadmin`, `is_superadmin`, `is_superadmin_for`, `bootstrap_superadmin`, `log_platform_event`, `platform_*` |
+
+- **Actions** : `superadmin_amorce`→`superadmin_bootstrapped`, `superadmin_accorde`→`superadmin_granted`, `superadmin_retire`→`superadmin_revoked`, `espace_cree`→`workspace_created`, `espace_modifie`→`workspace_updated`, `espace_supprime`→`workspace_deleted`,
+  `membre_pose`→`member_set`, `membre_retire`→`member_removed`, `attente_inscrite`→`invitation_created`, `attente_retiree`→`invitation_removed`, `mcp_droits_poses`→`mcp_grants_set` ; les quatre déjà anglaises restent.
+- **Clés du détail** : `nom`→`name` (ou `user_name` pour une personne), `espace`→`workspace_name`, `avant`/`apres`→`before`/`after`, `domaine_entrant`→`inbound_domain`, `membres`→`members`, `affaires`→`cards` ; les paires `[famille, action]` du connecteur écrites avant le lot 1 passent aux valeurs de `docs/SPEC-mcp.md` §19.2.
+- **Le journal est en ajout seul** : la conversion retire ses deux déclencheurs le temps de la transaction (la seule écriture permise), puis **les repose avec les colonnes nouvelles en arguments** — sans quoi la purge d'un an et l'effacement d'un profil (`ON DELETE SET NULL`) casseraient.
+- **Reprises** (`create or replace`, la référence seule changeant) : `app.purge_audit_logs`, `public.move_track`, `public.track_move_preview`, `public.workspace_set_timezone`, `public.platform_connector_instructions`, `public.platform_set_connector_instructions`, `public.platform_regenerate_card_addresses`,
+  les sept `mcp_*` du lot 1 (`mcp_account`, `mcp_account_state`, `mcp_is_allowed`, `mcp_list_accounts`, `mcp_list_calls`, `mcp_register_account`, `mcp_set_grants`), `public.ouvrir_session_serveur`, `public.renouveler_session_serveur`. **Une dernière vérification de la migration lève** si un corps cite encore un ancien nom.
+- **Inchangés** (lots suivants) : les codes d'erreur (lot 7), les noms et paramètres des fonctions de session (lot 5), le booléen `superadmin` des réponses (comme dans le lot 1), le verrou consultatif `p2enjoy-crm/superadmins`.
+- **Preuves** : pgTAP `0197_plateforme_anglais` (51 assertions) et `0084`, `0085`, `0090`, `0111`, `0134`, `0183`, `0184`, `0186` mis à jour ; la conversion, sur une copie jetable posée dans l'ancien état avec une ligne de chacune des onze actions anciennes ; **le rejeu** (empreinte du schéma et des données identiques avant et après, sur la copie puis sur la base partagée) ; la migration inverse rend l'état d'avant.
+- **Retour arrière** : `supabase/rollback/0211_plateforme_anglais.inverse.sql` (hors du runner), avec la webapp et le seed précédents.
 
 ### Migration `0208` — `INC-286` lot 1 : le connecteur MCP en anglais (`0208_connecteur_mcp_anglais.sql` ; spécifiée le 2026-11-26, avant le code)
 

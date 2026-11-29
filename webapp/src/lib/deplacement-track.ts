@@ -1,7 +1,7 @@
 // @spec CRM-162 (docs/BACKLOG.md) — tranche T3 : l'adresse d'un track déplacé, résolue par `track_current_address` et
 //       réécrite vers l'espace d'arrivée (docs/SPEC-deplacement-track.md §12 ; docs/SPEC-espace-courant.md §8.2)
 // @spec CRM-162 (docs/BACKLOG.md) — tranche T2 : ce que l'écran du déplacement d'un track lit et envoie — les tracks d'un
-//       espace (`plateforme_tracks`), l'aperçu chiffré (`track_move_preview`), le déplacement confirmé par le nom
+//       espace (`platform_list_tracks`), l'aperçu chiffré (`track_move_preview`), le déplacement confirmé par le nom
 //       (`move_track`) et ses refus, classés par un dictionnaire fermé
 // @spec docs/SPEC-deplacement-track.md §4, §5, §6, §13 ; docs/DESIGN_SYSTEM.md §5.112 ; CLAUDE.md §10 — ce module ne décide
 //       AUCUN droit : il envoie, et la base tranche (super-administrateur seul)
@@ -182,7 +182,7 @@ async function appeler(client: ClientCrm, fonction: string, args: Record<string,
 /** Les tracks d'un espace, pour le super-administrateur (§13). */
 export async function lireTracksEspace(client: ClientCrm, idEspace: string): Promise<EtatAsync<readonly TrackEspace[]>> {
 	try {
-		const reponse = await appeler(client, 'plateforme_tracks', { p_ws: idEspace })
+		const reponse = await appeler(client, 'platform_list_tracks', { p_ws: idEspace })
 		if (reponse.error !== null) return enErreur(classerErreur(reponse.status, reponse.error.message))
 		return pret(
 			liste(reponse.data).map((l) => {

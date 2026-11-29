@@ -54,13 +54,13 @@ async function nettoyer(request: APIRequestContext): Promise<void> {
 		await request.delete(rest(`tracks?id=eq.${t.id}`), { headers: enTetesService() })
 	}
 	const [espace] = (await (await request.get(rest(`workspaces?slug=eq.${SLUG_ARRIVEE}&select=id`), { headers: enTetesService() })).json()) as { id: string }[]
-	if (espace !== undefined) await rpc(request, sabine, 'plateforme_supprimer_espace', { p_id: espace.id, p_slug_confirme: SLUG_ARRIVEE })
+	if (espace !== undefined) await rpc(request, sabine, 'platform_delete_workspace', { p_id: espace.id, p_confirm_slug: SLUG_ARRIVEE })
 }
 
 test.beforeAll(async ({ request }) => {
 	await nettoyer(request)
 	const sabine = await jetonDe(SABINE)
-	const creation = await rpc(request, sabine, 'plateforme_creer_espace', { p_nom: NOM_ARRIVEE, p_slug: SLUG_ARRIVEE, p_domaine_entrant: null })
+	const creation = await rpc(request, sabine, 'platform_create_workspace', { p_name: NOM_ARRIVEE, p_slug: SLUG_ARRIVEE, p_inbound_domain: null })
 	expect(creation.ok(), await creation.text()).toBe(true)
 	arrivee = ((await (await request.get(rest(`workspaces?slug=eq.${SLUG_ARRIVEE}&select=id`), { headers: enTetesService() })).json()) as { id: string }[])[0]!.id
 	const service = json({ ...enTetesService(), Prefer: 'return=representation' })
@@ -107,7 +107,7 @@ test.describe('déplacer un track vers un autre espace (docs/DESIGN_SYSTEM.md §
 	})
 
 	test('à la souris : l’aperçu chiffré, la saisie du nom, le déplacement, le track à l’arrivée', async ({ page, request }) => {
-		const membre = await rpc(request, await jetonDe(SABINE), 'plateforme_poser_membre', { p_ws: arrivee, p_user: CAMILLE.id, p_role: 'admin' })
+		const membre = await rpc(request, await jetonDe(SABINE), 'platform_set_member', { p_ws: arrivee, p_user: CAMILLE.id, p_role: 'admin' })
 		expect(membre.ok(), await membre.text()).toBe(true)
 		await connecterAvecLeLabs(page, SABINE)
 		await ouvrirLeDeplacement(page)

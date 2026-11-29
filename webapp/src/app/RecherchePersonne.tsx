@@ -1,6 +1,6 @@
 // @spec CRM-101 (docs/BACKLOG.md) — tranche T3 : chercher une personne connue, pour l'ajouter à un espace ou lui
 //       accorder le drapeau
-// @spec docs/SPEC-plateforme.md §6.3 (« Qui peut être posé comme membre ? »), §6.5 (`plateforme_profils`) ;
+// @spec docs/SPEC-plateforme.md §6.3 (« Qui peut être posé comme membre ? »), §6.5 (`platform_list_profiles`) ;
 //       docs/DESIGN_SYSTEM.md §5.56, §5.22 (`select` natif, option vide en tête, quatre états), §5.21 (la liste n'offre
 //       que ce qui n'aboutirait pas à un refus certain)
 //

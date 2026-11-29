@@ -53,8 +53,8 @@ test.describe('Le préfixe des adresses d’affaire (docs/SPEC-cards.md §3.6)',
 			['l’administratrice d’espace', `admin@${DOMAINE}`],
 		] as const) {
 			const enTetes = enTetesAuthentifies(await jetonDe(adresse))
-			const reglage = await appeler('plateforme_modifier_espace', enTetes, {
-				p_id: ESPACE_SEED, p_nom: 'P2Enjoy SAS', p_domaine_entrant: 'crm.p2enjoy.test', p_card_address_prefix: 'app-',
+			const reglage = await appeler('platform_update_workspace', enTetes, {
+				p_id: ESPACE_SEED, p_name: 'P2Enjoy SAS', p_inbound_domain: 'crm.p2enjoy.test', p_card_address_prefix: 'app-',
 			})
 			expect(reglage.statut, `${qui} : réglage refusé`).toBe(403)
 			expect(messageDe(reglage.corps)).toBe('reserve_aux_superadministrateurs')
@@ -95,19 +95,19 @@ test.describe('Le préfixe des adresses d’affaire (docs/SPEC-cards.md §3.6)',
 		expect(avant.every((carte) => /^c-/u.test(carte.email_local_part))).toBe(true)
 
 		const sabine = enTetesAuthentifies(await jetonDe(SABINE))
-		const refuse = await appeler('plateforme_modifier_espace', sabine, {
-			p_id: espace!.id, p_nom: 'Sonde 123', p_domaine_entrant: 'crm.sonde-123.test', p_card_address_prefix: 'app*',
+		const refuse = await appeler('platform_update_workspace', sabine, {
+			p_id: espace!.id, p_name: 'Sonde 123', p_inbound_domain: 'crm.sonde-123.test', p_card_address_prefix: 'app*',
 		})
 		expect(refuse.statut, 'un préfixe hors forme est refusé').toBe(400)
 		expect(messageDe(refuse.corps)).toBe('invalid_card_address_prefix')
 
-		const regle = await appeler('plateforme_modifier_espace', sabine, {
-			p_id: espace!.id, p_nom: 'Sonde 123', p_domaine_entrant: 'crm.sonde-123.test', p_card_address_prefix: ' APP- ',
+		const regle = await appeler('platform_update_workspace', sabine, {
+			p_id: espace!.id, p_name: 'Sonde 123', p_inbound_domain: 'crm.sonde-123.test', p_card_address_prefix: ' APP- ',
 		})
 		expect(regle.statut, 'le superadministrateur règle le préfixe').toBe(204)
 		expect(await prefixeDe(espace!.id), 'le préfixe est rangé normalisé').toBe('app-')
 
-		const liste = await appeler('plateforme_espaces', sabine, {})
+		const liste = await appeler('platform_list_workspaces', sabine, {})
 		const ligne = (liste.corps as { id: string; card_address_prefix: string; card_addresses_to_regenerate: number }[]).find((l) => l.id === espace!.id)
 		expect(ligne).toMatchObject({ card_address_prefix: 'app-', card_addresses_to_regenerate: 3 })
 
@@ -125,11 +125,11 @@ test.describe('Le préfixe des adresses d’affaire (docs/SPEC-cards.md §3.6)',
 		const relues = (await (await fetch(rest(`cards?workspace_id=eq.${espace!.id}&select=id,email_local_part&order=id`), { headers: enTetesService() })).json()) as unknown[]
 		expect(relues).toEqual([...apres].sort((a, b) => a.id.localeCompare(b.id)))
 
-		const journal = await fetch(rest(`plateforme_journal?workspace_id=eq.${espace!.id}&geste=eq.card_addresses_regenerated&select=cible`), {
+		const journal = await fetch(rest(`platform_events?workspace_id=eq.${espace!.id}&action=eq.card_addresses_regenerated&select=details`), {
 			headers: enTetesService(),
 		})
 		expect(await journal.json(), 'une seule entrée de journal : le rejeu sans effet ne journalise rien').toEqual([
-			{ cible: { card_address_prefix: 'app-', count: 3 } },
+			{ details: { card_address_prefix: 'app-', count: 3 } },
 		])
 	})
 })

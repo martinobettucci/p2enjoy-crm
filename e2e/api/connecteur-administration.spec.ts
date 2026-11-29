@@ -199,12 +199,12 @@ test.describe('Poser une matrice, aux vrais jetons (docs/SPEC-mcp.md §8.2)', ()
 			const lignes = await droitsDeFarida()
 			expect(lignes.map((l) => l.granted_by), 'l’auteur est la superadministratrice').toEqual([SABINE.sub, SABINE.sub])
 
-			const journal = await rpc(jeton, 'plateforme_journal_liste', { p_limite: 1 })
-			const [entree] = journal.corps as { id: number; geste: string; workspace_id: string; cible: Record<string, unknown> }[]
+			const journal = await rpc(jeton, 'platform_list_events', { p_limit: 1 })
+			const [entree] = journal.corps as { id: number; action: string; workspace_id: string; details: Record<string, unknown> }[]
 			expect(entree).toMatchObject({
-				geste: 'mcp_droits_poses',
+				action: 'mcp_grants_set',
 				workspace_id: ESPACE,
-				cible: { nom: 'Farida Nowak', avant: [], apres: [['cards', 'read'], ['contacts', 'read']] },
+				details: { user_name: 'Farida Nowak', before: [], after: [['cards', 'read'], ['contacts', 'read']] },
 			})
 
 			const identique = await rpc(jeton, 'mcp_set_grants', {
@@ -213,7 +213,7 @@ test.describe('Poser une matrice, aux vrais jetons (docs/SPEC-mcp.md §8.2)', ()
 				p_grants: [['contacts', 'read'], ['cards', 'read']],
 			})
 			expect(identique.statut).toBe(204)
-			const ensuite = await rpc(jeton, 'plateforme_journal_liste', { p_limite: 1 })
+			const ensuite = await rpc(jeton, 'platform_list_events', { p_limit: 1 })
 			expect((ensuite.corps as { id: number }[])[0]?.id, 'à l’identique : aucune ligne de plus').toBe(entree?.id)
 			expect((await droitsDeFarida()).map((l) => l.granted_at), 'les cases inchangées gardent leur date').toEqual(
 				lignes.map((l) => l.granted_at),

@@ -49,10 +49,10 @@ const APERCU = {
 }
 
 describe('la lecture des tracks d’un espace (§13)', () => {
-	it('appelle `plateforme_tracks` avec l’espace, et projette chaque ligne', async () => {
+	it('appelle `platform_list_tracks` avec l’espace, et projette chaque ligne', async () => {
 		const { c, appels } = client({ data: [{ id: 't1', name: 'Formation', slug: 'formation', channels: 1, cards: 3, trashed: false }], error: null, status: 200 })
 		const etat = await lireTracksEspace(c, 'w1')
-		expect(appels).toEqual([{ nom: 'plateforme_tracks', args: { p_ws: 'w1' } }])
+		expect(appels).toEqual([{ nom: 'platform_list_tracks', args: { p_ws: 'w1' } }])
 		expect(etat.statut === 'pret' && etat.donnees).toEqual([
 			{ id: 't1', nom: 'Formation', slug: 'formation', channels: 1, affaires: 3, corbeille: false },
 		])

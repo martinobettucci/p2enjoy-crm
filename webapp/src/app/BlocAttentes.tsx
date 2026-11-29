@@ -10,7 +10,7 @@
 // @spec CLAUDE.md §10 — le bloc ne décide aucun droit : ses deux gestes sont fournis par l'écran, qui parle à la base
 //
 // COMME `TableauMembres`, LE BLOC NE CONNAÎT NI LA PLATEFORME NI LA RLS : la fiche de la plateforme branche ses gestes
-// sur `plateforme_inviter` et `plateforme_retirer_attente`, l'écran des réglages sur `inscrire_attente` et
+// sur `platform_create_invitation` et `platform_remove_invitation`, l'écran des réglages sur `inscrire_attente` et
 // `workspace_invitations`. Les libellés restent sous `platform.attentes.*` (§5.61).
 
 import { MailMinus, MailPlus } from 'lucide-react'

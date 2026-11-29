@@ -60,7 +60,7 @@ empreinte() {
 	                || (select string_agg(r || ':' || has_function_privilege(r, p.oid, 'execute')::text, ',' order by r)
 	                      from unnest(array['anon', 'authenticated', 'service_role']) r), '|' order by p.oid::regprocedure::text))
 	                from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-	               where (n.nspname = 'public' and p.proname in ('plateforme_espaces', 'plateforme_modifier_espace', 'platform_regenerate_card_addresses'))
+	               where (n.nspname = 'public' and p.proname in ('platform_list_workspaces', 'platform_update_workspace', 'platform_regenerate_card_addresses'))
 	                  or (n.nspname = 'app' and (p.proname like 'card\_address\_%' or p.proname = 'cards_generer_email_local_part'))"
 }
 
@@ -83,10 +83,10 @@ titre '2. Le catalogue, mesuré'
 	&& ok 'la contrainte de forme du préfixe est posée' || fail 'la contrainte de forme du préfixe manque'
 [ "$(psql_base -c "select pg_get_constraintdef(oid) from pg_constraint where conname = 'cards_email_local_part_check'")" = "CHECK ((email_local_part ~ '^[a-z0-9][a-z0-9._+-]{0,23}[0-9abcdefghjkmnpqrstvwxyz]{8}\$'::text))" ] \
 	&& ok 'la contrainte de la card admet tout préfixe conforme, suivi du jeton' || fail 'la contrainte de la card n’est pas celle de 0144'
-[ "$(psql_base -c "select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname in ('plateforme_espaces', 'plateforme_modifier_espace', 'platform_regenerate_card_addresses') and p.prosecdef and p.proconfig @> array['search_path=\"\"'] and has_function_privilege('authenticated', p.oid, 'execute') and not has_function_privilege('anon', p.oid, 'execute')")" = 3 ] \
+[ "$(psql_base -c "select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname in ('platform_list_workspaces', 'platform_update_workspace', 'platform_regenerate_card_addresses') and p.prosecdef and p.proconfig @> array['search_path=\"\"'] and has_function_privilege('authenticated', p.oid, 'execute') and not has_function_privilege('anon', p.oid, 'execute')")" = 3 ] \
 	&& ok 'trois fonctions : SECURITY DEFINER, search_path vide, authenticated sans anon' || fail 'une des trois fonctions s’écarte de sa forme'
-[ "$(psql_base -c "select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'plateforme_modifier_espace'")" = 1 ] \
-	&& ok 'une seule signature de plateforme_modifier_espace : l’ancienne est retirée' || fail 'deux signatures de plateforme_modifier_espace coexistent'
+[ "$(psql_base -c "select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'platform_update_workspace'")" = 1 ] \
+	&& ok 'une seule signature de platform_update_workspace : l’ancienne est retirée' || fail 'deux signatures de platform_update_workspace coexistent'
 [ "$(psql_base -c "select bool_or(has_column_privilege(r, 'public.workspaces', 'card_address_prefix', 'update'))::text from unnest(array['anon','authenticated']) r")" = false ] \
 	&& ok 'aucun rôle client n’écrit la colonne' || fail 'un rôle client écrit la colonne du préfixe'
 
@@ -114,19 +114,19 @@ titre '5. Dégradations réelles, puis restauration constatée'
 AVANT=$(empreinte)
 TRAVAIL=$(mktemp -d)
 appliquer_strict() { psql_base -q -v ON_ERROR_STOP=1 --single-transaction <"$1" >/dev/null 2>&1; }
-# Le seul bloc `create or replace function` de `0144` qui porte le motif : jamais la migration entière, dont le rejeu
-# retirerait et recréerait `plateforme_espaces` (docs/SPEC-test-harness.md §3.6).
+# Le seul bloc de fonction qui porte le motif : jamais la migration entière, dont le rejeu retirerait et recréerait
+# `platform_list_workspaces` (docs/SPEC-test-harness.md §3.6). RÉVISÉ PAR `INC-286` lot 2 (`0211`, décision 1071) : le bloc se prend dans le
+# CATALOGUE (`pg_get_functiondef`), non dans `0144` — la fonction de régénération cite `app.require_superadmin` (ex-`app.exiger_superadmin`) depuis la
+# `0211`, et le bloc de `0144` réappliqué en restauration appellerait une fonction qui n'existe plus. Ce qui est restauré est ce qui a été trouvé.
+# $1 : motif ; $2 : fichier où écrire le bloc d'origine ; $3 : la SIGNATURE de la fonction au catalogue.
 bloc_de_fonction() {
-	python3 - "$MIGRATION" "$1" "$2" <<'PY'
+	psql_base -c "select pg_catalog.pg_get_functiondef('$3'::regprocedure) || ';'" >"$2" || return 1
+	python3 - "$2" "$1" <<'PY'
 import sys
-source, motif, cible = sys.argv[1:4]
-texte = open(source, encoding='utf-8').read()
+fichier, motif = sys.argv[1:3]
+texte = open(fichier, encoding='utf-8').read()
 if texte.count(motif) != 1:
     sys.exit(f"motif introuvable ou ambigu : {motif[:60]}")
-position = texte.index(motif)
-debut = texte.rfind('create or replace function', 0, position)
-fin = texte.index('\n$$;\n', position) + len('\n$$;\n')
-open(cible, 'w', encoding='utf-8').write(texte[debut:fin])
 PY
 }
 BLOCS_ORIGINE=()
@@ -134,8 +134,8 @@ restaurer_blocs() { local bloc; for bloc in "${BLOCS_ORIGINE[@]}"; do appliquer_
 trap 'restaurer_blocs; rm -rf "$TRAVAIL"' EXIT
 
 degrader() {
-	local nom=$1 avant=$2 apres=$3 origine="$TRAVAIL/origine-$((${#BLOCS_ORIGINE[@]} + 1)).sql"
-	if ! bloc_de_fonction "$avant" "$origine"; then
+	local nom=$1 avant=$2 apres=$3 signature=$4 origine="$TRAVAIL/origine-$((${#BLOCS_ORIGINE[@]} + 1)).sql"
+	if ! bloc_de_fonction "$avant" "$origine" "$signature"; then
 		fail "$nom : le motif ne désigne pas un seul bloc de fonction — contrôle non concluant"
 		return
 	fi
@@ -155,14 +155,17 @@ PY
 }
 
 degrader 'garde levée sur la régénération' \
-	$'begin\n\tperform app.exiger_superadmin();\n\tperform app.plateforme_espace_existe(p_workspace_id);' \
-	$'begin\n\tperform app.plateforme_espace_existe(p_workspace_id);'
+	$'begin\n\tperform app.require_superadmin();\n\tperform app.platform_workspace_exists(p_workspace_id);' \
+	$'begin\n\tperform app.platform_workspace_exists(p_workspace_id);' \
+	'public.platform_regenerate_card_addresses(uuid)'
 degrader 'préfixe de l’espace ignoré à la génération' \
 	'(select w.card_address_prefix from public.workspaces w where w.id = new.workspace_id)' \
-	'null::text'
+	'null::text' \
+	'app.cards_generer_email_local_part()'
 degrader 'régénération qui réécrit aussi les adresses conformes' \
 	$'\t\t   and not app.card_address_has_prefix(c.email_local_part, prefixe)\n' \
-	''
+	'' \
+	'public.platform_regenerate_card_addresses(uuid)'
 
 APRES=$(empreinte)
 [ "$AVANT" = "$APRES" ] && ok "restauration constatée : empreinte du catalogue identique ($APRES)" || fail 'la restauration n’a pas rendu le catalogue d’avant'

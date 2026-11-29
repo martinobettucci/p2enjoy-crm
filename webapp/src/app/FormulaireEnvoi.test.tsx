@@ -66,7 +66,7 @@ const client = {
 		}
 	},
 	rpc: (nom: string, args: unknown) => {
-		if (nom === 'est_superadmin') return Promise.resolve({ data: injecte.superadmin, error: null, status: 200 })
+		if (nom === 'is_superadmin') return Promise.resolve({ data: injecte.superadmin, error: null, status: 200 })
 		injecte.appels.push(['rpc', nom, args])
 		if (injecte.refusFile !== null) return Promise.resolve({ data: null, error: injecte.refusFile, status: 400 })
 		return Promise.resolve({ data: 'file-1', error: null, status: 200 })

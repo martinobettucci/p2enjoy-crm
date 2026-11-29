@@ -389,7 +389,7 @@ apprend seulement ce que sa matrice lui accorde.
 
 - **Forme :** `SECURITY DEFINER` (elle lit `mcp_grants`, fermée), `STABLE`, `search_path` vide.
   `EXECUTE` est accordé à `authenticated` seul, et révoqué nommément à `anon`.
-- **Ce qu'elle rend :** `app.est_superadmin() or exists(select 1 from public.mcp_grants where sub =
+- **Ce qu'elle rend :** `app.is_superadmin() or exists(select 1 from public.mcp_grants where sub =
   auth.uid() and workspace_id = p_ws and family = p_family and action = p_action)`.
 - **Validation :** une famille ou une action hors liste rend `22023`, jamais `false` ; une erreur de
   déclaration se voit ainsi au lieu de se confondre avec un refus.
@@ -451,12 +451,12 @@ default '{}', p_admin_lelabs boolean default false) returns jsonb`.** Elle est r
 1. insère le compte ou met à jour son adresse (normalisée), son nom (resserré, borné à 120 caractères,
    avec la chaîne de repli du profil) et sa `last_active_at`. Une adresse mal formée ou un `sub`
    absent lèvent `22023`. L'inscription seule **ne crée pas de profil** ;
-2. appelle `app.amorcer_superadmin(p_sub, p_email, p_name, p_initial_superadmins)`
+2. appelle `app.bootstrap_superadmin(p_sub, p_email, p_name, p_initial_superadmins)`
    (`docs/SPEC-plateforme.md` §3) ;
-3. rend `{"superadmin": <app.est_superadmin pour ce sub>, "grants": <nombre de lignes>}`.
+3. rend `{"superadmin": <app.is_superadmin pour ce sub>, "grants": <nombre de lignes>}`.
 
 La vérification ne passe pas par `auth.uid()` : l'appel est fait sous la clé de service. Elle est
-faite par une variante interne, `app.est_superadmin_pour(p_sub, p_admin_lelabs boolean)`, qui
+faite par une variante interne, `app.is_superadmin_for(p_sub, p_admin_lelabs boolean)`, qui
 reçoit le drapeau LeLabs du jeton vérifié par le service.
 
 ### 7.3 RPC réservées au service
@@ -491,7 +491,7 @@ se posent donc à l'avance, et valent dès la première connexion.
 
 - **Comptes** : les comptes venus au connecteur — nom, adresse, première connexion, dernière activité, nombre d'espaces
   ouverts, drapeau superadministrateur —, plus **« Accorder des droits à un utilisateur »**, qui cherche par nom parmi
-  **tous** les utilisateurs du CRM (`plateforme_utilisateurs`, `docs/SPEC-plateforme.md` §6.5) et ouvre sa fiche.
+  **tous** les utilisateurs du CRM (`platform_list_users`, `docs/SPEC-plateforme.md` §6.5) et ouvre sa fiche.
   Un compte sans profil y porte la mention « Sans profil dans le CRM ». L'onglet « Utilisateurs » de la plateforme mène
   aussi à la fiche d'un utilisateur.
 - **Fiche d'un compte**, `/plateforme/mcp/:sub`, pour un utilisateur venu ou non au connecteur ; jamais venu, elle dit
@@ -517,27 +517,27 @@ se posent donc à l'avance, et valent dès la première connexion.
 - **Adresses.** `/plateforme/mcp` porte les comptes, « Accorder des droits à un utilisateur » et le journal des appels,
   filtré par issue. `/plateforme/mcp/:sub` porte la fiche, avec son propre journal (filtre par compte) ; l'espace choisi
   vit dans `?espace=<slug>`, le premier par défaut.
-- **La recherche d'un utilisateur** emploie `plateforme_utilisateurs` (`docs/SPEC-plateforme.md` §6.5). L'onglet
+- **La recherche d'un utilisateur** emploie `platform_list_users` (`docs/SPEC-plateforme.md` §6.5). L'onglet
   « Utilisateurs » de la plateforme porte, par ligne, un lien « Droits du connecteur » vers la fiche.
 - **L'enregistrement** envoie la matrice entière de l'espace choisi à `mcp_set_grants`, puis relit la fiche.
 - **Les refus** `droit_invalide` et `issue_invalide` rejoignent le dictionnaire fermé de la webapp, avec un texte chacun.
-- **Le détail du journal de la plateforme** pour `mcp_grants_poses` nomme la personne, l'espace, et le nombre de cases
+- **Le détail du journal de la plateforme** pour `mcp_grants_set` nomme la personne, l'espace, et le nombre de cases
   avant et après.
 
 ### 8.2 RPC
 
-Toutes sont gardées par `app.exiger_superadmin()`, mêmes formes que `docs/SPEC-plateforme.md` §6.
+Toutes sont gardées par `app.require_superadmin()`, mêmes formes que `docs/SPEC-plateforme.md` §6.
 
 | Fonction | Rôle |
 |---|---|
 | `mcp_list_accounts(p_limit integer default 200) returns table(sub, name, email, first_connected_at, last_active_at, open_workspaces, superadmin, has_profile)` | la liste des comptes |
 | `mcp_account(p_sub uuid) returns jsonb` | le compte, sa matrice par espace, son rôle dans chaque espace (`app.workspace_role_pour`, appartenances enregistrées seulement), son drapeau |
-| `mcp_set_grants(p_sub uuid, p_ws uuid, p_grants jsonb) returns void` | **remplace** la matrice d'un espace par `[["cards","read"], …]` ; valide chaque couple ; journalise `mcp_grants_poses` à `plateforme_journal`, avec l'avant et l'après |
+| `mcp_set_grants(p_sub uuid, p_ws uuid, p_grants jsonb) returns void` | **remplace** la matrice d'un espace par `[["cards","read"], …]` ; valide chaque couple ; journalise `mcp_grants_set` à `platform_events`, avec l'avant et l'après |
 | `mcp_list_calls(p_sub uuid default null, p_outcome text default null, p_before bigint default null, p_limit int default 50)` | le journal des appels, paginé, borné à 200 |
 
 **Précisé le 2026-10-21, avant le code de T1, après les arbitrages A5 et D9.** Le tableau ci-dessus fixe les noms ; voici
 le contrat exact. Chaque fonction est `SECURITY DEFINER`, à `search_path` vide, gardée **en premier** par
-`app.exiger_superadmin()`, exécutable par `authenticated` seul et révoquée nommément à `public` et `anon`, comme les
+`app.require_superadmin()`, exécutable par `authenticated` seul et révoquée nommément à `public` et `anon`, comme les
 fonctions de la plateforme.
 
 - **`mcp_list_accounts(p_limit integer default 200)`** rend `table(sub, name, email, first_connected_at,
@@ -559,7 +559,7 @@ fonctions de la plateforme.
     effet) ; espace exigé (`P0002` `espace_introuvable`) ; `p_grants` doit être un tableau de couples de deux chaînes,
     famille et action du §6.1 (`22023` `droit_invalide`). Les doublons se confondent.
   - **Écriture.** `granted_by` reçoit `auth.uid()`.
-  - **Journal.** Un remplacement qui change l'ensemble inscrit `mcp_grants_poses` à `plateforme_journal`, avec l'espace
+  - **Journal.** Un remplacement qui change l'ensemble inscrit `mcp_grants_set` à `platform_events`, avec l'espace
     et `cible = {nom, espace, avant, apres}`, deux listes triées. Un remplacement à l'identique n'écrit et ne journalise
     rien.
 - **`mcp_list_calls(…)`** rend `table(id, sub, name, tool, workspace_id, workspace_name, outcome, duration_ms, created_at)`, le
@@ -1988,7 +1988,7 @@ environ 4 000. RLS activée, **aucune politique, aucun privilège client** : tou
 
 | Fonction | Qui | Effet |
 |---|---|---|
-| `public.platform_connector_instructions()` → `table (body text, updated_at timestamptz, updated_by_name text, base text, base_published_at timestamptz)` | super-administrateur (`app.exiger_superadmin`) | lit la ligne ; le nom de l'auteur vient de `profiles` |
+| `public.platform_connector_instructions()` → `table (body text, updated_at timestamptz, updated_by_name text, base text, base_published_at timestamptz)` | super-administrateur (`app.require_superadmin`) | lit la ligne ; le nom de l'auteur vient de `profiles` |
 | `public.platform_set_connector_instructions(p_body text)` → `void` | super-administrateur | écrit le texte (ci-dessous) |
 | `public.connector_instructions_text()` → `text` | `service_role` seul | le texte, lu par le service `mcp` à chaque initialisation |
 | `public.connector_instructions_publish_base(p_base text)` → `void` | `service_role` seul | publie le socle : `base`, `base_published_at = now()` |

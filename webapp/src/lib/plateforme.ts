@@ -3,10 +3,10 @@
 // @spec CRM-162 (docs/BACKLOG.md) tranche T2 — le geste `track_moved` du journal ; docs/SPEC-deplacement-track.md §10
 // @spec CRM-161 (docs/BACKLOG.md) tranche T2.a — le refus `identifiant_reserve` dans le dictionnaire fermé (§15.1) ; docs/SPEC-espace-courant.md
 // @spec CRM-101 (docs/BACKLOG.md) — tranche T3 : les appels de l'écran de la plateforme et leurs refus
-// @spec docs/SPEC-plateforme.md §5.3 (`public.est_superadmin`, aide d'interface), §6 (les fonctions et le dictionnaire
+// @spec docs/SPEC-plateforme.md §5.3 (`public.is_superadmin`, aide d'interface), §6 (les fonctions et le dictionnaire
 //       des refus), §7 (l'écran) ; docs/DESIGN_SYSTEM.md §5.56 ; docs/SCHEMA.md §1 bis
 // @spec docs/SPEC-webapp.md §6.4 (contrat asynchrone) ; CLAUDE.md §10 — ce module ne décide AUCUN droit
-// @spec CRM-101 tranche T6 — docs/SPEC-plateforme.md §6.5 (`plateforme_utilisateurs`), arbitrage A6
+// @spec CRM-101 tranche T6 — docs/SPEC-plateforme.md §6.5 (`platform_list_users`), arbitrage A6
 // @spec CRM-103 tranche T2 — docs/SPEC-mcp.md §8.1 (écrans), §8.2 (les quatre RPC d'administration, leurs refus), §6.1
 //       (familles et actions), §7.1 (issues du journal) ; arbitrages A3, A5 et D9
 // @spec CRM-108 tranche T3 — docs/SPEC-recettes.md §7 (la huitième famille, `recettes`) ; docs/SPEC-mcp.md §6.1
@@ -14,13 +14,13 @@
 //       docs/SPEC-mcp.md §6.1, §9.2 sexies
 // @spec CRM-118 tranche T2.a — docs/SPEC-mcp.md §9.2 undecies, §6.1 (la dixième famille, `workflows`, après `structure`) ;
 //       décisions 752, 754 et 756
-// @spec CRM-109 tranche T3 — docs/SPEC-refus-admission.md §3, §5 : `plateforme_attentes` rend la trace du dernier refus
+// @spec CRM-109 tranche T3 — docs/SPEC-refus-admission.md §3, §5 : `platform_list_invitations` rend la trace du dernier refus
 // @spec CRM-123 tranche T3 — docs/SPEC-cards.md §3.6 (points 5, 7 et 9) : le préfixe des adresses d'affaire, le décompte
 //       des affaires hors préfixe, la régénération, le refus `invalid_card_address_prefix` et le geste
 //       `card_addresses_regenerated` ; docs/SPEC-plateforme.md §6.2 ; docs/JOURNAL.md décision 804
 //
 // Toutes les lectures et écritures passent par les fonctions `public.plateforme_*`, gardées en base par
-// `app.exiger_superadmin()`. L'écran n'en déduit rien : il envoie, et traduit ce que la base rend. Un refus est
+// `app.require_superadmin()`. L'écran n'en déduit rien : il envoie, et traduit ce que la base rend. Un refus est
 // reconnu par son CODE — le message que la fonction lève, et qu'un dictionnaire fermé traduit —, jamais par une
 // déduction de rôle.
 
@@ -129,7 +129,7 @@ export function roleConnu(valeur: unknown): RoleEspace | null {
 
 /** Aide d'interface : `true` seulement quand la base l'a dit (`docs/DESIGN_SYSTEM.md` §5.56, frontière du §5.29 ter). */
 export async function lireEstSuperadmin(client: ClientCrm): Promise<EtatAsync<boolean>> {
-	return await lire(client, 'est_superadmin', {}, (data) => data === true)
+	return await lire(client, 'is_superadmin', {}, (data) => data === true)
 }
 
 /**
@@ -171,15 +171,15 @@ export type EspacePlateforme = {
 }
 
 export async function lireEspaces(client: ClientCrm): Promise<EtatAsync<readonly EspacePlateforme[]>> {
-	return await lire(client, 'plateforme_espaces', {}, (data) =>
+	return await lire(client, 'platform_list_workspaces', {}, (data) =>
 		tableau(data).map((ligne) => ({
 			id: texte(ligne['id']),
-			nom: texte(ligne['nom']),
+			nom: texte(ligne['name']),
 			slug: texte(ligne['slug']),
-			domaineEntrant: texteOuNul(ligne['domaine_entrant']),
-			membres: entier(ligne['membres']),
-			administrateurs: entier(ligne['administrateurs']),
-			attentes: entier(ligne['attentes']),
+			domaineEntrant: texteOuNul(ligne['inbound_domain']),
+			membres: entier(ligne['members']),
+			administrateurs: entier(ligne['administrators']),
+			attentes: entier(ligne['invitations']),
 			prefixeAdresses: texte(ligne['card_address_prefix']),
 			adressesARegenerer: entier(ligne['card_addresses_to_regenerate']),
 		})),
@@ -187,10 +187,10 @@ export async function lireEspaces(client: ClientCrm): Promise<EtatAsync<readonly
 }
 
 export async function creerEspace(client: ClientCrm, nom: string, slug: string, domaine: string): Promise<Issue<string | null>> {
-	const issue = await ecrire(client, 'plateforme_creer_espace', {
-		p_nom: nom,
+	const issue = await ecrire(client, 'platform_create_workspace', {
+		p_name: nom,
 		p_slug: slug,
-		p_domaine_entrant: domaine.trim() === '' ? null : domaine,
+		p_inbound_domain: domaine.trim() === '' ? null : domaine,
 	})
 	return issue.statut === 'ok' ? { statut: 'ok', valeur: typeof issue.valeur === 'string' ? issue.valeur : null } : issue
 }
@@ -200,10 +200,10 @@ export async function creerEspace(client: ClientCrm, nom: string, slug: string, 
  * double aucune contrainte (`docs/DESIGN_SYSTEM.md` §5.3 ter).
  */
 export async function modifierEspace(client: ClientCrm, id: string, nom: string, domaine: string, prefixe: string): Promise<Issue<unknown>> {
-	return await ecrire(client, 'plateforme_modifier_espace', {
+	return await ecrire(client, 'platform_update_workspace', {
 		p_id: id,
-		p_nom: nom,
-		p_domaine_entrant: domaine.trim() === '' ? null : domaine,
+		p_name: nom,
+		p_inbound_domain: domaine.trim() === '' ? null : domaine,
 		p_card_address_prefix: prefixe,
 	})
 }
@@ -225,7 +225,7 @@ export function exempleAdresse(prefixe: string, domaine: string): string {
 }
 
 export async function supprimerEspace(client: ClientCrm, id: string, slugConfirme: string): Promise<Issue<unknown>> {
-	return await ecrire(client, 'plateforme_supprimer_espace', { p_id: id, p_slug_confirme: slugConfirme })
+	return await ecrire(client, 'platform_delete_workspace', { p_id: id, p_confirm_slug: slugConfirme })
 }
 
 /**
@@ -247,23 +247,23 @@ export type MembrePlateforme = {
 }
 
 export async function lireMembres(client: ClientCrm, idEspace: string): Promise<EtatAsync<readonly MembrePlateforme[]>> {
-	return await lire(client, 'plateforme_membres', { p_ws: idEspace }, (data) =>
+	return await lire(client, 'platform_list_members', { p_ws: idEspace }, (data) =>
 		tableau(data).map((ligne) => ({
 			idUtilisateur: texte(ligne['user_id']),
-			nom: texte(ligne['nom']),
+			nom: texte(ligne['name']),
 			role: roleConnu(ligne['role']),
 			superadmin: ligne['superadmin'] === true,
-			depuis: texte(ligne['depuis']),
+			depuis: texte(ligne['created_at']),
 		})),
 	)
 }
 
 export async function poserMembre(client: ClientCrm, idEspace: string, idUtilisateur: string, role: RoleEspace): Promise<Issue<unknown>> {
-	return await ecrire(client, 'plateforme_poser_membre', { p_ws: idEspace, p_user: idUtilisateur, p_role: role })
+	return await ecrire(client, 'platform_set_member', { p_ws: idEspace, p_user: idUtilisateur, p_role: role })
 }
 
 export async function retirerMembre(client: ClientCrm, idEspace: string, idUtilisateur: string): Promise<Issue<unknown>> {
-	return await ecrire(client, 'plateforme_retirer_membre', { p_ws: idEspace, p_user: idUtilisateur })
+	return await ecrire(client, 'platform_remove_member', { p_ws: idEspace, p_user: idUtilisateur })
 }
 
 // --- Attentes (§6.4) ---------------------------------------------------------------------------------------------
@@ -278,13 +278,13 @@ export type AttentePlateforme = {
 }
 
 export async function lireAttentes(client: ClientCrm, idEspace: string): Promise<EtatAsync<readonly AttentePlateforme[]>> {
-	return await lire(client, 'plateforme_attentes', { p_ws: idEspace }, (data) =>
+	return await lire(client, 'platform_list_invitations', { p_ws: idEspace }, (data) =>
 		tableau(data).map((ligne) => ({
 			email: texte(ligne['email']),
 			role: roleConnu(ligne['role']),
-			invitePar: texteOuNul(ligne['invite_par']),
-			depuis: texte(ligne['depuis']),
-			refus: refusAdmissionDe(ligne['refus_motif'], ligne['refus_premier'], ligne['refus_dernier'], ligne['refus_nombre']),
+			invitePar: texteOuNul(ligne['invited_by_name']),
+			depuis: texte(ligne['created_at']),
+			refus: refusAdmissionDe(ligne['refusal_reason'], ligne['first_refused_at'], ligne['last_refused_at'], ligne['refusal_count']),
 		})),
 	)
 }
@@ -299,11 +299,11 @@ export function attenteEnSuspens(attente: AttentePlateforme, administrateurs: nu
 }
 
 export async function inviter(client: ClientCrm, idEspace: string, email: string, role: RoleEspace): Promise<Issue<unknown>> {
-	return await ecrire(client, 'plateforme_inviter', { p_ws: idEspace, p_email: email, p_role: role })
+	return await ecrire(client, 'platform_create_invitation', { p_ws: idEspace, p_email: email, p_role: role })
 }
 
 export async function retirerAttente(client: ClientCrm, idEspace: string, email: string): Promise<Issue<unknown>> {
-	return await ecrire(client, 'plateforme_retirer_attente', { p_ws: idEspace, p_email: email })
+	return await ecrire(client, 'platform_remove_invitation', { p_ws: idEspace, p_email: email })
 }
 
 // --- Personnes et superadministrateurs (§6.5) ---------------------------------------------------------------------
@@ -322,10 +322,10 @@ export function rechercheEmissible(terme: string): boolean {
 }
 
 export async function lireProfils(client: ClientCrm, terme: string): Promise<EtatAsync<readonly ProfilPlateforme[]>> {
-	return await lire(client, 'plateforme_profils', { p_recherche: terme.trim(), p_limite: 50 }, (data) =>
+	return await lire(client, 'platform_list_profiles', { p_search: terme.trim(), p_limit: 50 }, (data) =>
 		tableau(data).map((ligne) => ({
 			id: texte(ligne['id']),
-			nom: texte(ligne['nom']),
+			nom: texte(ligne['name']),
 			superadmin: ligne['superadmin'] === true,
 		})),
 	)
@@ -333,7 +333,7 @@ export async function lireProfils(client: ClientCrm, terme: string): Promise<Eta
 
 // --- Utilisateurs (§6.5, `CRM-101` T6, arbitrage A6) -----------------------------------------------------------
 
-/** La borne de `plateforme_utilisateurs` : au-delà, la troncature est écrite (`docs/DESIGN_SYSTEM.md` §5.56). */
+/** La borne de `platform_list_users` : au-delà, la troncature est écrite (`docs/DESIGN_SYSTEM.md` §5.56). */
 export const BORNE_UTILISATEURS = 200
 
 export type AppartenanceUtilisateur = {
@@ -355,18 +355,18 @@ export type UtilisateurPlateforme = {
 
 /** Les utilisateurs du CRM — les profils —, filtrés par nom ; un terme vide les rend tous, dans la borne. */
 export async function lireUtilisateurs(client: ClientCrm, terme: string): Promise<EtatAsync<readonly UtilisateurPlateforme[]>> {
-	return await lire(client, 'plateforme_utilisateurs', { p_recherche: terme.trim(), p_limite: BORNE_UTILISATEURS }, (data) =>
+	return await lire(client, 'platform_list_users', { p_search: terme.trim(), p_limit: BORNE_UTILISATEURS }, (data) =>
 		tableau(data).map((ligne) => ({
 			id: texte(ligne['id']),
-			nom: texte(ligne['nom']),
-			creeLe: texte(ligne['cree_le']),
+			nom: texte(ligne['name']),
+			creeLe: texte(ligne['created_at']),
 			superadmin: ligne['superadmin'] === true,
-			espaces: tableau(ligne['espaces']).map((espace) => ({
+			espaces: tableau(ligne['workspaces']).map((espace) => ({
 				slug: texte(espace['slug']),
-				nom: texte(espace['nom']),
+				nom: texte(espace['name']),
 				role: roleConnu(espace['role']),
 			})),
-			connecteurDerniereActivite: texteOuNul(ligne['connecteur_derniere_activite']),
+			connecteurDerniereActivite: texteOuNul(ligne['mcp_last_active_at']),
 		})),
 	)
 }
@@ -380,35 +380,35 @@ export type SuperadminPlateforme = {
 }
 
 export async function lireSuperadmins(client: ClientCrm): Promise<EtatAsync<readonly SuperadminPlateforme[]>> {
-	return await lire(client, 'plateforme_superadmins', {}, (data) =>
+	return await lire(client, 'platform_list_superadmins', {}, (data) =>
 		tableau(data).map((ligne) => ({
 			sub: texte(ligne['sub']),
-			nom: texte(ligne['nom']),
-			accordePar: texteOuNul(ligne['accorde_par_nom']),
-			accordeLe: texte(ligne['accorde_le']),
+			nom: texte(ligne['name']),
+			accordePar: texteOuNul(ligne['granted_by_name']),
+			accordeLe: texte(ligne['granted_at']),
 		})),
 	)
 }
 
 export async function poserSuperadmin(client: ClientCrm, idUtilisateur: string, actif: boolean): Promise<Issue<unknown>> {
-	return await ecrire(client, 'plateforme_poser_superadmin', { p_user: idUtilisateur, p_actif: actif })
+	return await ecrire(client, 'platform_set_superadmin', { p_user: idUtilisateur, p_active: actif })
 }
 
 // --- Journal -----------------------------------------------------------------------------------------------------
 
 /** Les gestes du journal (`docs/SPEC-plateforme.md` §5.2) ; un geste inconnu n'est jamais affiché brut. */
 export const GESTES_JOURNAL = [
-	'superadmin_amorce',
-	'superadmin_accorde',
-	'superadmin_retire',
-	'espace_cree',
-	'espace_modifie',
-	'espace_supprime',
-	'membre_pose',
-	'membre_retire',
-	'attente_inscrite',
-	'attente_retiree',
-	'mcp_droits_poses',
+	'superadmin_bootstrapped',
+	'superadmin_granted',
+	'superadmin_revoked',
+	'workspace_created',
+	'workspace_updated',
+	'workspace_deleted',
+	'member_set',
+	'member_removed',
+	'invitation_created',
+	'invitation_removed',
+	'mcp_grants_set',
 	// `CRM-072` T1 (migration 115) : la purge d'un an des journaux de la plateforme et du connecteur (docs/SPEC-audit.md §6).
 	'logs_purged',
 	// `CRM-123` (migration 0144) : la régénération des adresses d'affaire d'un espace (docs/SPEC-cards.md §3.6 point 7).
@@ -432,13 +432,13 @@ export type EntreeJournal = {
 export const PAGE_JOURNAL = 50
 
 export async function lireJournal(client: ClientCrm, avant: number | null): Promise<EtatAsync<readonly EntreeJournal[]>> {
-	return await lire(client, 'plateforme_journal_liste', { p_avant: avant, p_limite: PAGE_JOURNAL }, (data) =>
+	return await lire(client, 'platform_list_events', { p_before: avant, p_limit: PAGE_JOURNAL }, (data) =>
 		tableau(data).map((ligne) => ({
 			id: entier(ligne['id']),
-			acteur: texteOuNul(ligne['acteur_nom']),
-			geste: (GESTES_JOURNAL as readonly unknown[]).includes(ligne['geste']) ? (ligne['geste'] as GesteJournal) : null,
-			cible: typeof ligne['cible'] === 'object' && ligne['cible'] !== null ? (ligne['cible'] as Record<string, unknown>) : {},
-			creeLe: texte(ligne['cree_le']),
+			acteur: texteOuNul(ligne['actor_name']),
+			geste: (GESTES_JOURNAL as readonly unknown[]).includes(ligne['action']) ? (ligne['action'] as GesteJournal) : null,
+			cible: typeof ligne['details'] === 'object' && ligne['details'] !== null ? (ligne['details'] as Record<string, unknown>) : {},
+			creeLe: texte(ligne['created_at']),
 		})),
 	)
 }

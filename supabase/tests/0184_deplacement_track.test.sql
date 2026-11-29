@@ -4,7 +4,7 @@
 --           suivent ; les référentiels réutilisés ou créés) ; l'ancienne adresse qui aboutit (règle 1 bis) ; le mail déjà
 --           présent à l'arrivée ; la redirection d'une adresse ; l'aller-retour qui rend l'état de départ
 -- @verifies CRM-162 (docs/BACKLOG.md) — tranche T2 : les tracks d'un espace lus par le seul super-administrateur
---           (`plateforme_tracks`), et les noms des deux espaces dans l'événement et le journal (migration `0198`)
+--           (`platform_list_tracks`), et les noms des deux espaces dans l'événement et le journal (migration `0198`)
 -- @verifies docs/SPEC-deplacement-track.md §2 à §13 ; docs/SCHEMA.md « Migration — `CRM-162` T1 » ; docs/JOURNAL.md
 --           décisions 964, 966, 968, 969 et 972 ; CLAUDE.md §10 (le refus par requête directe)
 --
@@ -201,7 +201,7 @@ select is((select count(*)::int from public.card_address_aliases where workspace
 -- Bornés à la transaction de la preuve (`now()` est son instant) : un déplacement joué par une autre preuve en laisse.
 select is((select count(*)::int from public.track_moves where track_id = pg_temp.id('track') and moved_at = now()), 1,
 	'26 — la trace du déplacement');
-select is((select count(*)::int from public.plateforme_journal where geste = 'track_moved' and cree_le = now()), 1,
+select is((select count(*)::int from public.platform_events where action = 'track_moved' and created_at = now()), 1,
 	'27 — le journal de la plateforme');
 select is((select count(*)::int from public.card_events where card_id = pg_temp.id('c7') and type = 'track_moved' and created_at >= now()), 1,
 	'28 — l''événement de l''affaire');
@@ -211,8 +211,8 @@ select is((select count(*)::int from public.card_common_field_values v
 select is((select payload ->> 'from_name' || ' → ' || (payload ->> 'to_name') from public.card_events
             where card_id = pg_temp.id('c7') and type = 'track_moved' and created_at >= now()),
 	'P2Enjoy SAS → Sonde 162', '29 bis — l''événement porte le nom des deux espaces (migration 0198)');
-select is((select cible ->> 'from_name' || ' → ' || (cible ->> 'to_name') from public.plateforme_journal
-            where geste = 'track_moved' and cree_le = now()),
+select is((select details ->> 'from_name' || ' → ' || (details ->> 'to_name') from public.platform_events
+            where action = 'track_moved' and created_at = now()),
 	'P2Enjoy SAS → Sonde 162', '29 ter — le journal aussi');
 
 -- =============================================================================================
@@ -239,11 +239,11 @@ select is((select count(*)::int from public.track_current_address('p2enjoy', 'fo
 select pg_temp.redevenir_proprietaire();
 
 select pg_temp.endosser(pg_temp.id('camille'));
-select throws_ok(format($$select * from public.plateforme_tracks(%L)$$, pg_temp.ref('arrivee')), '42501', null,
+select throws_ok(format($$select * from public.platform_list_tracks(%L)$$, pg_temp.ref('arrivee')), '42501', null,
 	'33 bis — les tracks d''un espace, par la plateforme : super-administrateur seul');
 select pg_temp.redevenir_proprietaire();
 select pg_temp.endosser(pg_temp.id('sabine'));
-select results_eq(format($$select name, channels, cards from public.plateforme_tracks(%L) where id = %L$$,
+select results_eq(format($$select name, channels, cards from public.platform_list_tracks(%L) where id = %L$$,
                          pg_temp.ref('arrivee'), pg_temp.ref('track')),
 	$$values ('Formation'::text, 1, 3)$$,
 	'33 ter — la super-administratrice lit le track déplacé, ses channels et ses affaires');

@@ -103,7 +103,7 @@ test.describe('La plateforme (docs/DESIGN_SYSTEM.md §5.56)', () => {
 		expect(await espaceEnBase(request, `${PREFIXE}-souris`)).toBeUndefined()
 
 		await page.getByRole('link', { name: 'Journal' }).click()
-		await expect(page.getByTestId('ligne-journal').first()).toHaveAttribute('data-geste', 'espace_supprime')
+		await expect(page.getByTestId('ligne-journal').first()).toHaveAttribute('data-geste', 'workspace_deleted')
 	})
 
 	test('au clavier seul : créer, refermer par Échap avec le focus rendu, supprimer', async ({ page, request }) => {

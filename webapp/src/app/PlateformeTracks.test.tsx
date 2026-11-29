@@ -38,7 +38,7 @@ function client(options: { refus?: unknown[]; deplacement?: unknown } = {}) {
 	const c = {
 		rpc: (nom: string) => {
 			appels.push(nom)
-			if (nom === 'plateforme_tracks') {
+			if (nom === 'platform_list_tracks') {
 				return Promise.resolve({ data: [{ id: 't1', name: 'Formation', slug: 'formation', channels: 1, cards: 3, trashed: false }], error: null, status: 200 })
 			}
 			if (nom === 'track_move_preview') return Promise.resolve({ data: apercu(options.refus), error: null, status: 200 })

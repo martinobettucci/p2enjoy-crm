@@ -5854,7 +5854,7 @@ focus entrant dans le premier champ et rendu à la commande qui l'a ouvert (diff
 - **L'ENTRÉE DE BARRE LATÉRALE « Plateforme », icône `ShieldCheck`, vient APRÈS « Réglages », en dernier.**
   La plateforme est au-dessus des espaces, qu'elle crée. Les autres entrées portent le travail ou la structure d'un
   espace. `ShieldCheck` ne sert aucun autre objet (§9).
-  - **Elle n'est rendue que si la base dit `public.est_superadmin() = true`.** C'est la frontière du §5.29 ter, et
+  - **Elle n'est rendue que si la base dit `public.is_superadmin() = true`.** C'est la frontière du §5.29 ter, et
     non une extinction selon le rôle : l'écran ne lit aucun rôle dans le jeton, il rend une capacité que la base
     lui consent. Pendant la lecture, et en cas d'échec, l'entrée est absente : rendue « en attendant », elle
     proposerait une destination refusée.
@@ -6060,7 +6060,7 @@ focus entrant dans le premier champ et rendu à la commande qui l'a ouvert (diff
       avec leur valeur — la frontière du §5.29 ter : c'est la base qui rend le drapeau sur la fiche, jamais un rôle lu.
     - **L'issue d'un enregistrement** se lit sous la commande : « Droits enregistrés. » en `role="status"`, ou le refus
       traduit en `role="alert"`, la saisie conservée (§5.7 ter). La matrice est relue après un succès.
-  - **Le journal de la plateforme détaille `mcp_droits_poses`** : « Droits de {nom} dans {espace} : {avant} → {après} »,
+  - **Le journal de la plateforme détaille `mcp_grants_set`** : « Droits de {nom} dans {espace} : {avant} → {après} »,
     les deux comptes de cases accordés par clé (« aucune case », « 1 case », « n cases », §10).
   - **Aucune couleur, aucun jeton nouveau ; aucune icône nouvelle** : `Search`, `TriangleAlert` et `Eye` sont reprises
     pour les mêmes objets.

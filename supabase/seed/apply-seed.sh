@@ -5171,7 +5171,7 @@ fi
 #
 # Sabine Plateforme (`plateforme@`, `5eed…0018`) est le compte que l'overlay de développement liste dans
 # `CRM_SUPERADMINS_INITIAUX`. Sa première connexion admise l'amorce — la fonction `session` appelle
-# `app.amorcer_superadmin` avant l'admission —, crée son profil et inscrit l'amorçage au journal. Le seed ne pose
+# `app.bootstrap_superadmin` avant l'admission —, crée son profil et inscrit l'amorçage au journal. Le seed ne pose
 # AUCUNE ligne lui-même : il se connecte, et constate.
 #
 # AUCUN ESPACE DE DÉMONSTRATION N'EST CRÉÉ, et c'est délibéré : de nombreuses preuves tiennent pour acquis que le seed
@@ -5184,7 +5184,7 @@ JETON_PLATEFORME=$(sso_jeton_interne "$API" "$ANON_KEY" 'plateforme@p2enjoy.test
 if [ -z "$JETON_PLATEFORME" ]; then
 	die "Sabine Plateforme ne se connecte pas : la plateforme ne peut pas être amorcée (docs/SPEC-seed.md §19)."
 fi
-EST_SUPERADMIN=$(curl -sS -X POST "$API/rest/v1/rpc/est_superadmin" \
+EST_SUPERADMIN=$(curl -sS -X POST "$API/rest/v1/rpc/is_superadmin" \
 	-H "apikey: $ANON_KEY" -H "Authorization: Bearer $JETON_PLATEFORME" -H 'Content-Type: application/json' -d '{}')
 if [ "$EST_SUPERADMIN" != "true" ]; then
 	die "Sabine Plateforme s'est connectée sans être superadministratrice (rendu : $EST_SUPERADMIN). Une autre adresse a-t-elle été amorcée avant elle ? Voir docs/SPEC-seed.md §19."
@@ -6957,14 +6957,14 @@ JETON_LUMEN_PLATEFORME=$(sso_jeton_interne "$API" "$ANON_KEY" 'plateforme@p2enjo
 [ -n "$JETON_LUMEN_PLATEFORME" ] || die "connexion du super-administrateur impossible : le §55 crée « Studio Lumen » sous son jeton."
 LUMEN_ID=$(lumen_id)
 if [ -z "$LUMEN_ID" ]; then
-	attendu "$(api_jeton "$JETON_LUMEN_PLATEFORME" POST /rest/v1/rpc/plateforme_creer_espace \
-		-d "$(jq -nc --arg s "$LUMEN_SLUG" '{p_nom: "Studio Lumen", p_slug: $s, p_domaine_entrant: null}')")" \
+	attendu "$(api_jeton "$JETON_LUMEN_PLATEFORME" POST /rest/v1/rpc/platform_create_workspace \
+		-d "$(jq -nc --arg s "$LUMEN_SLUG" '{p_name: "Studio Lumen", p_slug: $s, p_inbound_domain: null}')")" \
 		"création de « Studio Lumen » par la plateforme (§55)" 200
 	LUMEN_ID=$(lumen_id)
 fi
 [ -n "$LUMEN_ID" ] || die "« Studio Lumen » est introuvable après sa création (§55)."
 if [ "$(psql_seed -c "select role from public.workspace_members where workspace_id = '$LUMEN_ID' and user_id = '$CAMILLE_ID'")" != "admin" ]; then
-	attendu "$(api_jeton "$JETON_LUMEN_PLATEFORME" POST /rest/v1/rpc/plateforme_poser_membre \
+	attendu "$(api_jeton "$JETON_LUMEN_PLATEFORME" POST /rest/v1/rpc/platform_set_member \
 		-d "$(jq -nc --arg w "$LUMEN_ID" --arg u "$CAMILLE_ID" '{p_ws: $w, p_user: $u, p_role: "admin"}')")" \
 		"Camille administratrice de « Studio Lumen » (§55)" 200 204
 fi

@@ -50,7 +50,7 @@ async function nettoyer(request: APIRequestContext): Promise<void> {
 		await request.delete(rest(`tracks?id=eq.${t.id}`), { headers: enTetesService() })
 	}
 	if (espace !== undefined) {
-		const suppression = await rpc(request, sabine, 'plateforme_supprimer_espace', { p_id: espace.id, p_slug_confirme: SLUG_ARRIVEE })
+		const suppression = await rpc(request, sabine, 'platform_delete_workspace', { p_id: espace.id, p_confirm_slug: SLUG_ARRIVEE })
 		expect(suppression.ok(), await suppression.text()).toBe(true)
 	}
 }
@@ -69,11 +69,11 @@ async function cartesDuTrack(request: APIRequestContext, idTrack: string): Promi
 test.beforeAll(async ({ request }) => {
 	await nettoyer(request)
 	const sabine = await jetonDe(SABINE)
-	const creation = await rpc(request, sabine, 'plateforme_creer_espace', { p_nom: 'Sonde 162 — arrivée', p_slug: SLUG_ARRIVEE, p_domaine_entrant: null })
+	const creation = await rpc(request, sabine, 'platform_create_workspace', { p_name: 'Sonde 162 — arrivée', p_slug: SLUG_ARRIVEE, p_inbound_domain: null })
 	expect(creation.ok(), await creation.text()).toBe(true)
 	const lu = await request.get(rest(`workspaces?slug=eq.${SLUG_ARRIVEE}&select=id`), { headers: enTetesService() })
 	arrivee = ((await lu.json()) as { id: string }[])[0]!.id
-	const membre = await rpc(request, sabine, 'plateforme_poser_membre', { p_ws: arrivee, p_user: CAMILLE.id, p_role: 'admin' })
+	const membre = await rpc(request, sabine, 'platform_set_member', { p_ws: arrivee, p_user: CAMILLE.id, p_role: 'admin' })
 	expect(membre.ok(), await membre.text()).toBe(true)
 
 	const service = json({ ...enTetesService(), Prefer: 'return=representation' })

@@ -1,5 +1,5 @@
 // @spec CRM-103 (docs/BACKLOG.md) — tranche T2 : l'onglet « Connecteur MCP » de la plateforme
-// @spec docs/SPEC-mcp.md §8.1 (comptes, « Accorder des droits à un utilisateur » par `plateforme_utilisateurs`, journal
+// @spec docs/SPEC-mcp.md §8.1 (comptes, « Accorder des droits à un utilisateur » par `platform_list_users`, journal
 //       des appels), §8.2 (`mcp_list_accounts`) ; docs/DESIGN_SYSTEM.md §5.56 (onglet « Connecteur MCP » : trois blocs
 //       dans l'ordre, nom en lien, « Sans profil dans le CRM » en pilule `accent`, recherche reprise de l'onglet
 //       « Utilisateurs »), §5.9, §5.8, §5.46 ; arbitrages A3 et A5

@@ -40,7 +40,7 @@ $$;
 -- Espace seedé « p2enjoy » (…001) ; Camille …011 administratrice, Farida …013 lectrice. Le porteur de `lelabs_admin`
 -- est superadministrateur (docs/SPEC-plateforme.md §2).
 create temporary table depart_journal on commit drop as
-	select coalesce(max(id), 0) as id from public.plateforme_journal;
+	select coalesce(max(id), 0) as id from public.platform_events;
 grant select on depart_journal to authenticated;
 
 -- Un second espace, avec une affaire, pour constater que la régénération ne déborde pas.
@@ -96,7 +96,7 @@ select ok(not app.card_address_has_prefix('c-abcdefgh', 'app-'), '« c-abcdefgh 
 select pg_temp.endosser('5eed0000-0000-4000-8000-000000000013');
 select throws_ok($$select public.platform_regenerate_card_addresses('5eed0000-0000-4000-8000-000000000001')$$,
 	'42501', 'reserve_aux_superadministrateurs', 'la lectrice ne régénère pas');
-select throws_ok($$select public.plateforme_modifier_espace('5eed0000-0000-4000-8000-000000000001', 'P2Enjoy SAS', null, 'app-')$$,
+select throws_ok($$select public.platform_update_workspace('5eed0000-0000-4000-8000-000000000001', 'P2Enjoy SAS', null, 'app-')$$,
 	'42501', 'reserve_aux_superadministrateurs', 'la lectrice ne règle pas le préfixe');
 select pg_temp.redevenir_proprietaire();
 
@@ -104,18 +104,18 @@ select pg_temp.endosser('5eed0000-0000-4000-8000-000000000011');
 select throws_ok($$select public.platform_regenerate_card_addresses('5eed0000-0000-4000-8000-000000000001')$$,
 	'42501', 'reserve_aux_superadministrateurs',
 	'l''administratrice d''espace ne régénère pas : un pouvoir d''espace n''est pas de plateforme');
-select throws_ok($$select public.plateforme_modifier_espace('5eed0000-0000-4000-8000-000000000001', 'P2Enjoy SAS', null, 'app-')$$,
+select throws_ok($$select public.platform_update_workspace('5eed0000-0000-4000-8000-000000000001', 'P2Enjoy SAS', null, 'app-')$$,
 	'42501', 'reserve_aux_superadministrateurs', 'l''administratrice d''espace ne règle pas le préfixe');
 select throws_ok($$update public.workspaces set card_address_prefix = 'app-' where id = '5eed0000-0000-4000-8000-000000000001'$$,
 	'42501', null, 'aucune écriture directe de la colonne par un client');
 select pg_temp.redevenir_proprietaire();
 
 select ok(not has_function_privilege('anon', 'public.platform_regenerate_card_addresses(uuid)', 'execute')
-	and not has_function_privilege('anon', 'public.plateforme_modifier_espace(uuid, text, text, text)', 'execute')
+	and not has_function_privilege('anon', 'public.platform_update_workspace(uuid, text, text, text)', 'execute')
 	and has_function_privilege('authenticated', 'public.platform_regenerate_card_addresses(uuid)', 'execute'),
 	'l''anonyme n''exécute aucune des deux fonctions ; authenticated les atteint, et la garde tranche');
 select is((select pg_catalog.count(*)::integer from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace
-	 where n.nspname = 'public' and p.proname = 'plateforme_modifier_espace'),
+	 where n.nspname = 'public' and p.proname = 'platform_update_workspace'),
 	1, 'l''ancienne signature à trois arguments est retirée');
 
 -- =============================================================================================
@@ -123,29 +123,29 @@ select is((select pg_catalog.count(*)::integer from pg_catalog.pg_proc p join pg
 -- =============================================================================================
 
 select pg_temp.endosser('5eed0000-0000-4000-8000-000000000013', true);
-select lives_ok($$select public.plateforme_modifier_espace('5eed0000-0000-4000-8000-000000000001',
+select lives_ok($$select public.platform_update_workspace('5eed0000-0000-4000-8000-000000000001',
 	(select name from public.workspaces where id = '5eed0000-0000-4000-8000-000000000001'),
 	(select inbound_domain from public.workspaces where id = '5eed0000-0000-4000-8000-000000000001'), ' APP- ')$$,
 	'le superadministrateur règle le préfixe');
-select is((select card_address_prefix from public.plateforme_espaces() where id = '5eed0000-0000-4000-8000-000000000001'),
+select is((select card_address_prefix from public.platform_list_workspaces() where id = '5eed0000-0000-4000-8000-000000000001'),
 	'app-', 'le préfixe est enregistré normalisé, et la liste des espaces le rend');
 select pg_temp.redevenir_proprietaire();
 
-select is((select (cible -> 'avant' ->> 'card_address_prefix') || '>' || (cible -> 'apres' ->> 'card_address_prefix')
-	  from public.plateforme_journal where id > (select id from depart_journal) and geste = 'espace_modifie'
+select is((select (details -> 'before' ->> 'card_address_prefix') || '>' || (details -> 'after' ->> 'card_address_prefix')
+	  from public.platform_events where id > (select id from depart_journal) and action = 'workspace_updated'
 	 order by id desc limit 1),
-	'c->app-', 'le journal « espace_modifie » porte le préfixe avant et après');
+	'c->app-', 'le journal « workspace_updated » porte le préfixe avant et après');
 
 select pg_temp.endosser('5eed0000-0000-4000-8000-000000000013', true);
-select lives_ok($$select public.plateforme_modifier_espace('5eed0000-0000-4000-8000-000000000001',
+select lives_ok($$select public.platform_update_workspace('5eed0000-0000-4000-8000-000000000001',
 	(select name from public.workspaces where id = '5eed0000-0000-4000-8000-000000000001'),
 	(select inbound_domain from public.workspaces where id = '5eed0000-0000-4000-8000-000000000001'))$$,
 	'un appel à trois arguments résout toujours');
-select is((select card_address_prefix from public.plateforme_espaces() where id = '5eed0000-0000-4000-8000-000000000001'),
+select is((select card_address_prefix from public.platform_list_workspaces() where id = '5eed0000-0000-4000-8000-000000000001'),
 	'app-', 'sans préfixe transmis, le préfixe est laissé tel quel');
-select throws_ok($$select public.plateforme_modifier_espace('5eed0000-0000-4000-8000-000000000001', 'P2Enjoy SAS', null, 'app*')$$,
+select throws_ok($$select public.platform_update_workspace('5eed0000-0000-4000-8000-000000000001', 'P2Enjoy SAS', null, 'app*')$$,
 	'22023', 'invalid_card_address_prefix', 'un préfixe hors forme est refusé par son code');
-select is((select card_address_prefix from public.plateforme_espaces() where id = '5eed0000-0000-4000-8000-000000000001'),
+select is((select card_address_prefix from public.platform_list_workspaces() where id = '5eed0000-0000-4000-8000-000000000001'),
 	'app-', 'le refus laisse le préfixe inchangé');
 
 -- =============================================================================================
@@ -165,13 +165,13 @@ select matches((select email_local_part from public.cards where id = 'a0123000-0
 	'^app-[0-9abcdefghjkmnpqrstvwxyz]{8}$', 'une affaire créée après le réglage reçoit une adresse au nouveau préfixe');
 
 select pg_temp.endosser('5eed0000-0000-4000-8000-000000000013', true);
-select is((select card_addresses_to_regenerate from public.plateforme_espaces() where id = '5eed0000-0000-4000-8000-000000000001'),
+select is((select card_addresses_to_regenerate from public.platform_list_workspaces() where id = '5eed0000-0000-4000-8000-000000000001'),
 	(select pg_catalog.count(*)::integer from avant_regeneration where email_local_part like 'c-%'),
 	'le décompte nomme les affaires hors du préfixe courant, et elles seules');
 select is(public.platform_regenerate_card_addresses('5eed0000-0000-4000-8000-000000000001'),
 	(select pg_catalog.count(*)::integer from avant_regeneration where email_local_part like 'c-%'),
 	'la régénération rend le nombre d''affaires réécrites');
-select is((select card_addresses_to_regenerate from public.plateforme_espaces() where id = '5eed0000-0000-4000-8000-000000000001'),
+select is((select card_addresses_to_regenerate from public.platform_list_workspaces() where id = '5eed0000-0000-4000-8000-000000000001'),
 	0, 'plus aucune affaire hors du préfixe après la régénération');
 select is(public.platform_regenerate_card_addresses('5eed0000-0000-4000-8000-000000000001'), 0,
 	'le rejeu ne réécrit rien');
@@ -188,8 +188,8 @@ select is((select email_local_part from public.cards where id = 'a0123000-0000-4
 	'une affaire qui portait déjà le préfixe garde son adresse');
 select is((select email_local_part from public.cards where id = 'a0123000-0000-4000-8000-0000000000c1'),
 	(select email_local_part from temoin), 'l''affaire d''un autre espace est intacte');
-select is((select pg_catalog.count(*)::integer || '|' || max(cible ->> 'card_address_prefix') || '|' || max(cible ->> 'count')
-	  from public.plateforme_journal where id > (select id from depart_journal) and geste = 'card_addresses_regenerated'),
+select is((select pg_catalog.count(*)::integer || '|' || max(details ->> 'card_address_prefix') || '|' || max(details ->> 'count')
+	  from public.platform_events where id > (select id from depart_journal) and action = 'card_addresses_regenerated'),
 	'1|app-|' || (select pg_catalog.count(*) from avant_regeneration where email_local_part like 'c-%'),
 	'une seule entrée « card_addresses_regenerated » — le rejeu sans effet ne journalise rien —, avec préfixe et nombre');
 

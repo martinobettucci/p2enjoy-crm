@@ -406,9 +406,9 @@ except urllib.error.HTTPError as e:
 		const sabine = { ...enTetesAuthentifies(await jetonDe('plateforme@p2enjoy.test')), 'Content-Type': 'application/json' }
 
 		try {
-			const regle = await request.post(`${URL_API}/rest/v1/rpc/plateforme_modifier_espace`, {
+			const regle = await request.post(`${URL_API}/rest/v1/rpc/platform_update_workspace`, {
 				headers: sabine,
-				data: { p_id: ESPACE, p_nom: espaceAvant[0]!.name, p_domaine_entrant: espaceAvant[0]!.inbound_domain, p_card_address_prefix: 'app-' },
+				data: { p_id: ESPACE, p_name: espaceAvant[0]!.name, p_inbound_domain: espaceAvant[0]!.inbound_domain, p_card_address_prefix: 'app-' },
 			})
 			expect(regle.status(), 'la superadministratrice règle le préfixe').toBe(204)
 			const regeneration = await request.post(`${URL_API}/rest/v1/rpc/platform_regenerate_card_addresses`, {

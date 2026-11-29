@@ -63,7 +63,7 @@ test.describe('Plateforme ▸ Connecteur MCP ▸ Consignes aux assistants (docs/
 		expect(titres.indexOf('Consignes aux assistants')).toBe(titres.indexOf('Journal des appels') - 1)
 		await capturer(page, 'consignes-seed-xl-1440', UNITE)
 
-		const lignesAvant = Number(sql("select count(*) from public.plateforme_journal where geste = 'connector_instructions_set'"))
+		const lignesAvant = Number(sql("select count(*) from public.platform_events where action = 'connector_instructions_set'"))
 		await champ.fill('  Preuve CRM-165 : citez toujours l’affaire concernée.\r\n')
 		await expect(bloc.getByTestId('consignes-compteur')).toHaveText(/^5\d \/ 4\s000 caractères$/)
 		await bloc.getByRole('button', { name: 'Enregistrer' }).click()
@@ -78,8 +78,8 @@ test.describe('Plateforme ▸ Connecteur MCP ▸ Consignes aux assistants (docs/
 		expect(sql("select body || '|' || updated_by from public.connector_instructions")).toBe(
 			'Preuve CRM-165 : citez toujours l’affaire concernée.|5eed0000-0000-4000-8000-000000000018',
 		)
-		expect(Number(sql("select count(*) from public.plateforme_journal where geste = 'connector_instructions_set'"))).toBe(lignesAvant + 1)
-		const cible = sql("select cible::text from public.plateforme_journal where geste = 'connector_instructions_set' order by id desc limit 1")
+		expect(Number(sql("select count(*) from public.platform_events where action = 'connector_instructions_set'"))).toBe(lignesAvant + 1)
+		const cible = sql("select details::text from public.platform_events where action = 'connector_instructions_set' order by id desc limit 1")
 		expect(JSON.parse(cible)).toEqual({ length_before: texteDOrigine.length, length_after: 52 })
 
 		// Le journal de la plateforme le dit en mots.

@@ -178,7 +178,7 @@ export function FormulaireEnvoi({
 			setDomaine(lu)
 			// SANS ESPACE, « Joindre des fichiers » reste offert et le dépôt est refusé sur sa ligne : le refus est dit.
 			setIdEspace(lu.idEspace)
-			// LE LIEN VERS LE RÉGLAGE n'est offert qu'à qui peut le suivre : la base le dit (`est_superadmin`), jamais un rôle lu.
+			// LE LIEN VERS LE RÉGLAGE n'est offert qu'à qui peut le suivre : la base le dit (`is_superadmin`), jamais un rôle lu.
 			if (lu.statut === 'absent' && clientCrm !== null) {
 				const drapeau = await lireEstSuperadmin(clientCrm)
 				if (vivant) setSuperadmin(drapeau.statut === 'pret' && drapeau.donnees)

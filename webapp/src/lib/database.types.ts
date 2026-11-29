@@ -4147,35 +4147,35 @@ export type Database = {
           },
         ]
       }
-      plateforme_journal: {
+      platform_events: {
         Row: {
-          acteur: string | null
-          cible: Json
-          cree_le: string
-          geste: string
+          action: string
+          actor_id: string | null
+          created_at: string
+          details: Json
           id: number
           workspace_id: string | null
         }
         Insert: {
-          acteur?: string | null
-          cible?: Json
-          cree_le?: string
-          geste: string
+          action: string
+          actor_id?: string | null
+          created_at?: string
+          details?: Json
           id?: never
           workspace_id?: string | null
         }
         Update: {
-          acteur?: string | null
-          cible?: Json
-          cree_le?: string
-          geste?: string
+          action?: string
+          actor_id?: string | null
+          created_at?: string
+          details?: Json
           id?: never
           workspace_id?: string | null
         }
         Relationships: [
           {
-            foreignKeyName: "plateforme_journal_acteur_fkey"
-            columns: ["acteur"]
+            foreignKeyName: "platform_events_actor_id_fkey"
+            columns: ["actor_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -4589,24 +4589,24 @@ export type Database = {
       }
       superadmins: {
         Row: {
-          accorde_le: string
-          accorde_par: string | null
+          granted_at: string
+          granted_by: string | null
           sub: string
         }
         Insert: {
-          accorde_le?: string
-          accorde_par?: string | null
+          granted_at?: string
+          granted_by?: string | null
           sub: string
         }
         Update: {
-          accorde_le?: string
-          accorde_par?: string | null
+          granted_at?: string
+          granted_by?: string | null
           sub?: string
         }
         Relationships: [
           {
-            foreignKeyName: "superadmins_accorde_par_fkey"
-            columns: ["accorde_par"]
+            foreignKeyName: "superadmins_granted_by_fkey"
+            columns: ["granted_by"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -5914,7 +5914,6 @@ export type Database = {
           workspace_id: string
         }[]
       }
-      est_superadmin: { Args: never; Returns: boolean }
       etat_messagerie: {
         Args: never
         Returns: {
@@ -6137,6 +6136,7 @@ export type Database = {
           error: true
         } & "the function public.is_read with parameter or with a single unnamed json/jsonb parameter, but no matches were found in the schema cache"
       }
+      is_superadmin: { Args: never; Returns: boolean }
       journaliser_refus_admission: {
         Args: { p_email: string; p_motif: string }
         Returns: undefined
@@ -6539,133 +6539,6 @@ export type Database = {
         }
         Returns: Json
       }
-      plateforme_attentes: {
-        Args: { p_ws: string }
-        Returns: {
-          depuis: string
-          email: string
-          invite_par: string
-          refus_dernier: string
-          refus_motif: string
-          refus_nombre: number
-          refus_premier: string
-          role: string
-        }[]
-      }
-      plateforme_creer_espace: {
-        Args: { p_domaine_entrant?: string; p_nom: string; p_slug: string }
-        Returns: string
-      }
-      plateforme_espaces: {
-        Args: never
-        Returns: {
-          administrateurs: number
-          attentes: number
-          card_address_prefix: string
-          card_addresses_to_regenerate: number
-          cree_le: string
-          domaine_entrant: string
-          id: string
-          membres: number
-          nom: string
-          slug: string
-        }[]
-      }
-      plateforme_inviter: {
-        Args: { p_email: string; p_role: string; p_ws: string }
-        Returns: undefined
-      }
-      plateforme_journal_liste: {
-        Args: { p_avant?: number; p_limite?: number }
-        Returns: {
-          acteur_nom: string
-          cible: Json
-          cree_le: string
-          geste: string
-          id: number
-          workspace_id: string
-        }[]
-      }
-      plateforme_membres: {
-        Args: { p_ws: string }
-        Returns: {
-          depuis: string
-          nom: string
-          role: string
-          superadmin: boolean
-          user_id: string
-        }[]
-      }
-      plateforme_modifier_espace: {
-        Args: {
-          p_card_address_prefix?: string
-          p_domaine_entrant: string
-          p_id: string
-          p_nom: string
-        }
-        Returns: undefined
-      }
-      plateforme_poser_membre: {
-        Args: { p_role: string; p_user: string; p_ws: string }
-        Returns: undefined
-      }
-      plateforme_poser_superadmin: {
-        Args: { p_actif: boolean; p_user: string }
-        Returns: undefined
-      }
-      plateforme_profils: {
-        Args: { p_limite?: number; p_recherche?: string }
-        Returns: {
-          cree_le: string
-          espaces: number
-          id: string
-          nom: string
-          superadmin: boolean
-        }[]
-      }
-      plateforme_retirer_attente: {
-        Args: { p_email: string; p_ws: string }
-        Returns: undefined
-      }
-      plateforme_retirer_membre: {
-        Args: { p_user: string; p_ws: string }
-        Returns: undefined
-      }
-      plateforme_superadmins: {
-        Args: never
-        Returns: {
-          accorde_le: string
-          accorde_par_nom: string
-          nom: string
-          sub: string
-        }[]
-      }
-      plateforme_supprimer_espace: {
-        Args: { p_id: string; p_slug_confirme: string }
-        Returns: undefined
-      }
-      plateforme_tracks: {
-        Args: { p_ws: string }
-        Returns: {
-          cards: number
-          channels: number
-          id: string
-          name: string
-          slug: string
-          trashed: boolean
-        }[]
-      }
-      plateforme_utilisateurs: {
-        Args: { p_limite?: number; p_recherche?: string }
-        Returns: {
-          connecteur_derniere_activite: string
-          cree_le: string
-          espaces: Json
-          id: string
-          nom: string
-          superadmin: boolean
-        }[]
-      }
       platform_connector_instructions: {
         Args: never
         Returns: {
@@ -6676,12 +6549,139 @@ export type Database = {
           updated_by_name: string
         }[]
       }
+      platform_create_invitation: {
+        Args: { p_email: string; p_role: string; p_ws: string }
+        Returns: undefined
+      }
+      platform_create_workspace: {
+        Args: { p_inbound_domain?: string; p_name: string; p_slug: string }
+        Returns: string
+      }
+      platform_delete_workspace: {
+        Args: { p_confirm_slug: string; p_id: string }
+        Returns: undefined
+      }
+      platform_list_events: {
+        Args: { p_before?: number; p_limit?: number }
+        Returns: {
+          action: string
+          actor_name: string
+          created_at: string
+          details: Json
+          id: number
+          workspace_id: string
+        }[]
+      }
+      platform_list_invitations: {
+        Args: { p_ws: string }
+        Returns: {
+          created_at: string
+          email: string
+          first_refused_at: string
+          invited_by_name: string
+          last_refused_at: string
+          refusal_count: number
+          refusal_reason: string
+          role: string
+        }[]
+      }
+      platform_list_members: {
+        Args: { p_ws: string }
+        Returns: {
+          created_at: string
+          name: string
+          role: string
+          superadmin: boolean
+          user_id: string
+        }[]
+      }
+      platform_list_profiles: {
+        Args: { p_limit?: number; p_search?: string }
+        Returns: {
+          created_at: string
+          id: string
+          name: string
+          superadmin: boolean
+          workspaces: number
+        }[]
+      }
+      platform_list_superadmins: {
+        Args: never
+        Returns: {
+          granted_at: string
+          granted_by_name: string
+          name: string
+          sub: string
+        }[]
+      }
+      platform_list_tracks: {
+        Args: { p_ws: string }
+        Returns: {
+          cards: number
+          channels: number
+          id: string
+          name: string
+          slug: string
+          trashed: boolean
+        }[]
+      }
+      platform_list_users: {
+        Args: { p_limit?: number; p_search?: string }
+        Returns: {
+          created_at: string
+          id: string
+          mcp_last_active_at: string
+          name: string
+          superadmin: boolean
+          workspaces: Json
+        }[]
+      }
+      platform_list_workspaces: {
+        Args: never
+        Returns: {
+          administrators: number
+          card_address_prefix: string
+          card_addresses_to_regenerate: number
+          created_at: string
+          id: string
+          inbound_domain: string
+          invitations: number
+          members: number
+          name: string
+          slug: string
+        }[]
+      }
       platform_regenerate_card_addresses: {
         Args: { p_workspace_id: string }
         Returns: number
       }
+      platform_remove_invitation: {
+        Args: { p_email: string; p_ws: string }
+        Returns: undefined
+      }
+      platform_remove_member: {
+        Args: { p_user: string; p_ws: string }
+        Returns: undefined
+      }
       platform_set_connector_instructions: {
         Args: { p_body: string }
+        Returns: undefined
+      }
+      platform_set_member: {
+        Args: { p_role: string; p_user: string; p_ws: string }
+        Returns: undefined
+      }
+      platform_set_superadmin: {
+        Args: { p_active: boolean; p_user: string }
+        Returns: undefined
+      }
+      platform_update_workspace: {
+        Args: {
+          p_card_address_prefix?: string
+          p_id: string
+          p_inbound_domain: string
+          p_name: string
+        }
         Returns: undefined
       }
       prepare_email: {

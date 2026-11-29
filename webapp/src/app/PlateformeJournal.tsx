@@ -1,5 +1,5 @@
 // @spec CRM-101 (docs/BACKLOG.md) — tranche T3 : le journal de la plateforme, en lecture seule
-// @spec docs/SPEC-plateforme.md §5.2 (gestes), §6.5 (`plateforme_journal_liste`, curseur) ; docs/DESIGN_SYSTEM.md §5.56
+// @spec docs/SPEC-plateforme.md §5.2 (gestes), §6.5 (`platform_list_events`, curseur) ; docs/DESIGN_SYSTEM.md §5.56
 //       (geste en MOT, détail par clé, « Entrées plus anciennes »), §5.9, §5.29 tranche 2 c (la relecture garde ce
 //       qu'elle a lu), §5.8
 

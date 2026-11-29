@@ -1,5 +1,5 @@
 // @spec CRM-101 (docs/BACKLOG.md) — tranche T6 : l'onglet « Utilisateurs » de la plateforme, en lecture seule
-// @spec docs/SPEC-plateforme.md §6.5 (`plateforme_utilisateurs`), §7.2 (qui est un utilisateur) ; docs/DESIGN_SYSTEM.md
+// @spec docs/SPEC-plateforme.md §6.5 (`platform_list_users`), §7.2 (qui est un utilisateur) ; docs/DESIGN_SYSTEM.md
 //       §5.56 (onglet « Utilisateurs » : recherche, tableau, espaces en liste de liens, « Jamais connecté », troncature
 //       écrite), §5.46 (la liste précédente reste affichée pendant la lecture suivante), §5.9, §5.8 ; arbitrage A6
 // @spec CRM-103 tranche T2 — chaque ligne mène aux droits du connecteur de la personne (docs/SPEC-mcp.md §8.1, A5)

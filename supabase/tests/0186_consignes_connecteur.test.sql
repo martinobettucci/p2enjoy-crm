@@ -31,7 +31,7 @@ $$;
 
 -- L'état de départ de la preuve : un texte vide, jamais écrit.
 update public.connector_instructions set body = '', updated_at = null, updated_by = null;
-create temporary table pg_temp.journal_avant as select coalesce(max(id), 0) as id from public.plateforme_journal;
+create temporary table pg_temp.journal_avant as select coalesce(max(id), 0) as id from public.platform_events;
 grant select on pg_temp.journal_avant to authenticated;
 
 -- 1. La forme.
@@ -74,18 +74,18 @@ select is((select body from public.platform_connector_instructions()), E'Cherche
 select is((select updated_by_name from public.platform_connector_instructions()), 'Sabine Plateforme',
 	'12 — l''auteur est nommé');
 select pg_temp.redevenir_proprietaire();
-select is((select geste || '|' || (cible ->> 'length_before') || '|' || (cible ->> 'length_after')
-             from public.plateforme_journal where id > (select id from pg_temp.journal_avant) order by id desc limit 1),
+select is((select action || '|' || (details ->> 'length_before') || '|' || (details ->> 'length_after')
+             from public.platform_events where id > (select id from pg_temp.journal_avant) order by id desc limit 1),
 	'connector_instructions_set|0|42', '13 — une ligne au journal : le geste et les longueurs');
-select ok(not exists (select 1 from public.plateforme_journal where id > (select id from pg_temp.journal_avant)
-                       and cible::text like '%Cherchez%'),
+select ok(not exists (select 1 from public.platform_events where id > (select id from pg_temp.journal_avant)
+                       and details::text like '%Cherchez%'),
 	'14 — le journal ne recopie jamais le texte');
 
 -- 4. Identique : rien n'est écrit ; trop long : refusé ; vide : permis.
 select pg_temp.endosser('5eed0000-0000-4000-8000-000000000018');
 select public.platform_set_connector_instructions(E'Cherchez avant de créer.\nDonnez la devise.\n');
 select pg_temp.redevenir_proprietaire();
-select is((select count(*)::integer from public.plateforme_journal where id > (select id from pg_temp.journal_avant)), 1,
+select is((select count(*)::integer from public.platform_events where id > (select id from pg_temp.journal_avant)), 1,
 	'15 — une écriture identique (après normalisation) ne laisse aucune ligne de plus');
 select pg_temp.endosser('5eed0000-0000-4000-8000-000000000018');
 select throws_ok(format('select public.platform_set_connector_instructions(%L)', repeat('a', 4001)), '22023',

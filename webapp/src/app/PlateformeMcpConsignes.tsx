@@ -3,7 +3,7 @@
 // @spec docs/SPEC-mcp.md §18.1 (le socle, puis l'ajout), §18.3 (les deux fonctions, leurs refus), §18.5 (l'écran) ;
 //       docs/DESIGN_SYSTEM.md §5.114 (la place, le champ, le compteur, l'annonce, l'auteur, le socle replié, les refus),
 //       §5.56, §5.34 (aucune garde de saisie de plus que la base), §5.8 (états) ; décisions 980 et 983
-// @spec CLAUDE.md §10 — l'écran ne décide aucun droit : `app.exiger_superadmin()` garde la lecture et l'écriture en base, et
+// @spec CLAUDE.md §10 — l'écran ne décide aucun droit : `app.require_superadmin()` garde la lecture et l'écriture en base, et
 //       son refus est traduit sous le champ
 
 import { ChevronDown, ChevronRight, TriangleAlert } from 'lucide-react'

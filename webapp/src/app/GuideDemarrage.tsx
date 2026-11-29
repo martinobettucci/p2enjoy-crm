@@ -197,7 +197,7 @@ export function descriptionMesuree(
 	domaine: { readonly slugEspace: string | null; readonly superadmin: boolean } = { slugEspace: null, superadmin: false },
 ): DescriptionEtape {
 	// `CRM-157` (§11.2, décision 953) : le domaine mène à la fiche de l'espace pour le SEUL super-administrateur ; les
-	// autres lisent qui le règle. La règle reste celle de la base (`plateforme_modifier_espace`).
+	// autres lisent qui le règle. La règle reste celle de la base (`platform_update_workspace`).
 	if (description.cle === 'domaine') {
 		return domaine.superadmin && domaine.slugEspace !== null
 			? { ...description, destination: cheminFicheEspace(domaine.slugEspace), cleAction: 'onboarding.step.domaine.action' }

@@ -287,7 +287,7 @@ echo "2. Base de développement reconstruite : la chaîne 0074 à 0079, puis la 
 # RÉVISÉ PAR `CRM-111` T1 bis (décision 682, INC-289). Cette section rejouait deux fois, sur la base PEUPLÉE,
 # les migrations 0074 à 0079 puis la 89. Ce rejeu n'est plus un invariant (décision 675), et il est rouge :
 # MESURÉ le 2026-10-24, « 0089 refusée : Row type defined by OUT parameters is different » — la 99 a recréé
-# `plateforme_attentes` avec un type de retour élargi, que le `create or replace` de la 89 ne peut plus
+# `platform_list_invitations` avec un type de retour élargi, que le `create or replace` de la 89 ne peut plus
 # rejoindre. L'idempotence de chaque fichier sur l'état qu'il vient de produire est prouvée une fois pour tout
 # le dépôt par `scripts/verify-migrations.sh` §2 (le vrai runner sur un répertoire doublé). Ce qui reste prouvé
 # ici est la propriété qui comptait pour cette unité : sur une base construite dans l'ordre, la chaîne ne

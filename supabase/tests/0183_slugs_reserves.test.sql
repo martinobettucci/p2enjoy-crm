@@ -1,6 +1,6 @@
 -- @verifies CRM-161 (docs/BACKLOG.md) — tranche T2.a : un espace ne prend pas pour slug un premier segment d'une route globale
 --           de la webapp (`workspaces_slug_not_reserved`), parce que l'espace est en tête du chemin des pages d'un espace
--- @verifies docs/SPEC-espace-courant.md §15.1 (et le refus nommé `identifiant_reserve` de `plateforme_creer_espace`) ; docs/SCHEMA.md « Migration `0196` » ; docs/JOURNAL.md décision 967
+-- @verifies docs/SPEC-espace-courant.md §15.1 (et le refus nommé `identifiant_reserve` de `platform_create_workspace`) ; docs/SCHEMA.md « Migration `0196` » ; docs/JOURNAL.md décision 967
 --
 -- LES ESSAIS SONT ÉCRITS EN PROPRIÉTAIRE, DANS LA TRANSACTION DE LA PREUVE, QUI EST ANNULÉE.
 
@@ -44,10 +44,10 @@ begin
 	execute 'set local role authenticated';
 end;
 $$;
-select pg_temp.endosser((select sub from public.superadmins order by accorde_le limit 1));
-select throws_ok($$select public.plateforme_creer_espace('Contacts', 'contacts')$$, '23514', 'identifiant_reserve',
+select pg_temp.endosser((select sub from public.superadmins order by granted_at limit 1));
+select throws_ok($$select public.platform_create_workspace('Contacts', 'contacts')$$, '23514', 'identifiant_reserve',
 	'6 — la plateforme nomme le refus d''un slug réservé : `identifiant_reserve`');
-select throws_ok($$select public.plateforme_creer_espace('Suite', 'p2enjoy')$$, '23505', 'identifiant_pris',
+select throws_ok($$select public.platform_create_workspace('Suite', 'p2enjoy')$$, '23505', 'identifiant_pris',
 	'7 — le slug déjà employé garde son refus');
 reset role;
 

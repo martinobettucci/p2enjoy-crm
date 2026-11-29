@@ -294,7 +294,7 @@ select is(
 insert into public.profiles (id, full_name) values ('a0940000-0000-4000-8000-000000000001', 'Yannick Témoin');
 insert into public.mcp_accounts (sub, email, name) values ('a0940000-0000-4000-8000-000000000002', 'sans-profil@exemple.test', 'Sans Profil');
 create temporary table depart_plateforme_journal on commit drop as
-	select coalesce(max(id), 0) as id from public.plateforme_journal;
+	select coalesce(max(id), 0) as id from public.platform_events;
 create temporary table nb_espaces on commit drop as select pg_catalog.count(*)::integer as n from public.workspaces;
 grant select on nb_espaces, depart_mcp_journal to authenticated;
 
@@ -398,8 +398,8 @@ select lives_ok(
 	'un remplacement à l''identique passe');
 select pg_temp.redevenir_proprietaire();
 select is(
-	(select pg_catalog.count(*)::integer from public.plateforme_journal
-	  where geste = 'mcp_droits_poses' and id > (select id from depart_plateforme_journal)),
+	(select pg_catalog.count(*)::integer from public.platform_events
+	  where action = 'mcp_grants_set' and id > (select id from depart_plateforme_journal)),
 	1, 'un remplacement à l''identique n''écrit rien au journal de la plateforme');
 
 select pg_temp.endosser('5eed0000-0000-4000-8000-000000000011', true);
@@ -413,10 +413,10 @@ select is(
 	'[["cards", "create"]]'::jsonb, 'les cases retirées partent, la nouvelle est posée');
 select pg_temp.redevenir_proprietaire();
 select is(
-	(select cible from public.plateforme_journal
-	  where geste = 'mcp_droits_poses' and id > (select id from depart_plateforme_journal) order by id desc limit 1)
-	 - 'espace',
-	'{"nom": "Yannick Témoin", "avant": [["structure", "read"], ["cards", "read"]], "apres": [["cards", "create"]]}'::jsonb,
+	(select details from public.platform_events
+	  where action = 'mcp_grants_set' and id > (select id from depart_plateforme_journal) order by id desc limit 1)
+	 - 'workspace_name',
+	'{"user_name": "Yannick Témoin", "before": [["structure", "read"], ["cards", "read"]], "after": [["cards", "create"]]}'::jsonb,
 	'le journal nomme la personne et dit l''avant et l''après');
 select ok(
 	(select pg_catalog.bool_and(granted_by = '5eed0000-0000-4000-8000-000000000011') from public.mcp_grants

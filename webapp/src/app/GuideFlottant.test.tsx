@@ -186,8 +186,8 @@ describe('ouvrir, suivre un lien, revenir — le défaut relevé par le responsa
 			from: (table: string) =>
 				(client(apres ? 'jamais' : NEUF) as unknown as { from: (nom: string) => unknown }).from(table),
 			rpc: async (nom: string) => {
-				// `CRM-157` : la mesure lit aussi `est_superadmin` ; seul le geste compte ici.
-				if (nom === 'est_superadmin') return { data: false, error: null, status: 200 }
+				// `CRM-157` : la mesure lit aussi `is_superadmin` ; seul le geste compte ici.
+				if (nom === 'is_superadmin') return { data: false, error: null, status: 200 }
 				appels += 1
 				apres = true
 				return { data: 'w', error: null, status: 200 }

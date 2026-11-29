@@ -230,8 +230,8 @@ select lives_ok($$ update public.audit_log set actor_id = null where id = (
 select throws_ok($$ update public.audit_log set actor_id = null, entity_label = 'x' where id = (
 		select max(id) from public.audit_log where actor_id is not null) $$,
 	'P0001', 'audit_log_immutable', '36 — … mais rien d''autre avec lui');
-select throws_ok($$ update public.plateforme_journal set cible = '{}' where id = (select max(id) from public.plateforme_journal) $$,
-	'P0001', 'audit_log_immutable', '37 — plateforme_journal : même règle');
+select throws_ok($$ update public.platform_events set details = '{}' where id = (select max(id) from public.platform_events) $$,
+	'P0001', 'audit_log_immutable', '37 — platform_events : même règle');
 insert into public.mcp_calls (sub, tool, workspace_id, outcome, duration_ms) values (:camille, 'crm_card_get', :ws, 'ok', 3);
 select throws_ok($$ delete from public.mcp_calls where id = (select max(id) from public.mcp_calls) $$,
 	'P0001', 'audit_log_immutable', '38 — mcp_calls : même règle');
@@ -246,7 +246,7 @@ insert into public.audit_log (workspace_id, family, action, entity_type, entity_
 values (:ws, 'configuration', 'created', 'track', 'Très ancien', now() - interval '400 days'),
        (:ws, 'configuration', 'created', 'track', 'Ancien aussi', now() - interval '370 days'),
        (:ws, 'configuration', 'created', 'track', 'Récent', now() - interval '300 days');
-insert into public.plateforme_journal (geste, cible, cree_le) values ('espace_modifie', '{}', now() - interval '400 days');
+insert into public.platform_events (action, details, created_at) values ('workspace_updated', '{}', now() - interval '400 days');
 insert into public.mcp_calls (sub, tool, outcome, duration_ms, created_at)
 values (:camille, 'crm_search', 'ok', 1, now() - interval '400 days');
 
@@ -256,7 +256,7 @@ select is((select array_agg(entity_label order by entity_label) from public.audi
 	array['Récent'], '40 — … et garde celle de 300 jours');
 select is(array[pg_temp.derniere() ->> 'family', pg_temp.derniere() ->> 'action', pg_temp.derniere() -> 'details' ->> 'count'],
 	array['retention', 'purged', '2'], '41 — l''effacement est journalisé dans l''espace, avec son compte');
-select is((select cible - 'before' from public.plateforme_journal where geste = 'logs_purged' order by id desc limit 1),
+select is((select details - 'before' from public.platform_events where action = 'logs_purged' order by id desc limit 1),
 	jsonb_build_object('platform', 1, 'connector', 1), '42 — et à la plateforme, pour ses deux journaux');
 insert into pg_temp_compte values ('avant_purge_vide', pg_temp.n());
 select is(app.purge_audit_logs(), 0, '43 — une purge sans rien à effacer rend 0 …');

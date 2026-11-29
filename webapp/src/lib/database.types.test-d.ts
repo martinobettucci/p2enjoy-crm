@@ -354,11 +354,11 @@ type _tables = Expect<
     | 'organization_category_links'
     | 'organization_comments'
     | 'organization_comment_mentions'
-    // `0089` de `CRM-101` TRANCHE T1 ajoute `plateforme_journal` et `superadmins` (docs/SPEC-plateforme.md §5, décision
+    // `0089` de `CRM-101` TRANCHE T1 ajoute `plateforme_journal` (devenu `platform_events` par la `0211`, `INC-286` lot 2) et `superadmins` (docs/SPEC-plateforme.md §5, décision
     // 627). CE QUI ÉCHAPPE AU GÉNÉRATEUR : les deux tables sont FERMÉES à l'API — RLS sans politique, aucun privilège
     // client —, et `Row`, `Insert`, `Update` décrivent des gestes qu'aucun jeton de la webapp ne peut faire ; tout passe
     // par les fonctions `plateforme_*`, gardées.
-    | 'plateforme_journal'
+    | 'platform_events'
     // `0090` de `CRM-102` TRANCHE T1 ajoute `mcp_accounts`, `mcp_grants` et `mcp_calls` — le registre du connecteur MCP
     // (docs/SPEC-mcp.md §7.1, décision 627). CE QUI ÉCHAPPE AU GÉNÉRATEUR : les trois tables sont FERMÉES à l'API — RLS
     // sans politique, aucun privilège client — ; seul le service `mcp`, sous la clé de service, les touche par ses RPC.
@@ -1194,9 +1194,9 @@ type _vueDerivationColonnes = Expect<
 // `0087` de `CRM-098` TRANCHE T1 ajoute `temps_valorise` — le temps et son coût sur une période, par personne × cible
 // × devise (docs/SPEC-temps.md §6.2, décision 621). SECURITY INVOKER : un montant que l'appelant ne lit pas est `null`,
 // comme celui d'une saisie sans version, ce que le type ne distingue pas. Soixante devient SOIXANTE ET UNE.
-// `0089` de `CRM-101` TRANCHE T1 ajoute `est_superadmin` et les quatorze fonctions `plateforme_*` — la gestion des
+// `0089` de `CRM-101` TRANCHE T1 ajoute `is_superadmin` et les quatorze fonctions `plateforme_*` — la gestion des
 // espaces, des appartenances, des attentes et des superadministrateurs (docs/SPEC-plateforme.md §6, décision 627).
-// SECURITY DEFINER, gardées par `app.exiger_superadmin()` : chacune compile pour tout jeton de la webapp, et le serveur
+// SECURITY DEFINER, gardées par `app.require_superadmin()` : chacune compile pour tout jeton de la webapp, et le serveur
 // la refuse en `42501 reserve_aux_superadministrateurs` à qui n'est pas superadministrateur, ce que le type ne dit pas.
 // Les deux fonctions de session serveur y gagnent `p_superadmins_initiaux`, facultatif. Soixante et une devient
 // SOIXANTE-SEIZE.
@@ -1207,7 +1207,7 @@ type _vueDerivationColonnes = Expect<
 // `ecriture_permise`, déjà comptée. `0092` ajoute `administration_permise` et `edition_permise`, les capacités de
 // l'espace (docs/SPEC-droits-interface.md §2.2, décision 628). SECURITY INVOKER : une colonne CALCULÉE que PostgREST
 // rend avec la ligne de `workspaces`, jamais une RPC qu'un écran appellerait. Quatre-vingts devient QUATRE-VINGT-DEUX.
-// `0093` de `CRM-101` TRANCHE T6 ajoute `plateforme_utilisateurs` — la liste des utilisateurs de la plateforme, leurs
+// `0093` de `CRM-101` TRANCHE T6 ajoute `platform_list_users` — la liste des utilisateurs de la plateforme, leurs
 // espaces, leur drapeau et leur dernière activité au connecteur (docs/SPEC-plateforme.md §6.5, décision 627, A6).
 // SECURITY DEFINER, gardée comme les autres `plateforme_*` : le type ne dit pas le refus `42501` à qui n'est pas
 // superadministrateur. Quatre-vingt-deux devient QUATRE-VINGT-TROIS.
@@ -1279,7 +1279,7 @@ type _vueDerivationColonnes = Expect<
 // (docs/SPEC-pieces-jointes.md §3). CE QUI ÉCHAPPE AU GÉNÉRATEUR : `p_status` est une liste fermée — `extracted`, `empty`,
 // `unsupported`, `failed`, `retry` (`22023 invalid_text_status`) —, une pièce non prise rend `P0002 attachment_not_found`.
 // Le compte s'accroît de trois. `0144` de `CRM-123` TRANCHE T2 ajoute `platform_regenerate_card_addresses` (superadministrateur
-// seul, `42501 reserve_aux_superadministrateurs`) et recrée `plateforme_espaces` et `plateforme_modifier_espace` sous leur nom
+// seul, `42501 reserve_aux_superadministrateurs`) et recrée `platform_list_workspaces` et `platform_update_workspace` sous leur nom
 // (docs/SPEC-cards.md §3.6). Le compte s'accroît de un.
 // La migration de `CRM-125` TRANCHE T2 ajoute `render_mail_template_sample` — l'aperçu d'un modèle sur un jeu d'exemple
 // (docs/SPEC-modeles-emails.md §14.2). CE QUI ÉCHAPPE AU GÉNÉRATEUR : `signature_text` est nulle quand l'identité n'a pas
@@ -1373,7 +1373,7 @@ type _vueDerivationColonnes = Expect<
 // seul, et `track_current_address`, SECURITY INVOKER (docs/SPEC-deplacement-track.md §5, §6, §12). CE QUI ÉCHAPPE AU
 // GÉNÉRATEUR : la forme des `jsonb` rendus ; les refus `forbidden`, `track_not_found`, `workspace_not_found`,
 // `confirmation_mismatch` et `track_move_refused` (sa liste dans `details`). Le compte s'accroît de trois.
-// `0198` de CRM-162, TRANCHE T2, ajoute `plateforme_tracks`, SECURITY DEFINER, au super-administrateur seul : les tracks d'un
+// `0198` de CRM-162, TRANCHE T2, ajoute `platform_list_tracks`, SECURITY DEFINER, au super-administrateur seul : les tracks d'un
 // espace dont il n'est pas membre (docs/SPEC-deplacement-track.md §13). Le compte s'accroît d'une.
 // `0199` de CRM-163 ajoute `release_label_pass`, réservée à la clé de service : la passe des pastilles rend son bail
 // (docs/SPEC-ia.md §16.3). Le compte s'accroît d'une.
@@ -1419,7 +1419,7 @@ type _lesQuatreVingtsFonctions = Expect<
     | 'connector_instructions_text'
     | 'connector_instructions_publish_base'
     | 'release_label_pass'
-    | 'plateforme_tracks'
+    | 'platform_list_tracks'
     | 'track_move_preview'
     | 'move_track'
     | 'track_current_address'
@@ -1477,22 +1477,22 @@ type _lesQuatreVingtsFonctions = Expect<
     | 'mcp_account'
     | 'mcp_set_grants'
     | 'mcp_list_calls'
-    | 'est_superadmin'
-    | 'plateforme_espaces'
-    | 'plateforme_creer_espace'
-    | 'plateforme_modifier_espace'
-    | 'plateforme_supprimer_espace'
-    | 'plateforme_membres'
-    | 'plateforme_poser_membre'
-    | 'plateforme_retirer_membre'
-    | 'plateforme_attentes'
-    | 'plateforme_inviter'
-    | 'plateforme_retirer_attente'
-    | 'plateforme_profils'
-    | 'plateforme_superadmins'
-    | 'plateforme_poser_superadmin'
-    | 'plateforme_journal_liste'
-    | 'plateforme_utilisateurs'
+    | 'is_superadmin'
+    | 'platform_list_workspaces'
+    | 'platform_create_workspace'
+    | 'platform_update_workspace'
+    | 'platform_delete_workspace'
+    | 'platform_list_members'
+    | 'platform_set_member'
+    | 'platform_remove_member'
+    | 'platform_list_invitations'
+    | 'platform_create_invitation'
+    | 'platform_remove_invitation'
+    | 'platform_list_profiles'
+    | 'platform_list_superadmins'
+    | 'platform_set_superadmin'
+    | 'platform_list_events'
+    | 'platform_list_users'
     | 'temps_valorise'
     | 'accepter_suggestion_ia'
     | 'proposition_du_workflow'

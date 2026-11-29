@@ -2289,7 +2289,7 @@ journal de la plateforme porte l'entrée « Superadministrateur amorcé ».
 
 Le seed **se connecte** comme Sabine par la vraie page du SSO de développement (`sso_jeton_interne`). La fonction
 `session`, qui reçoit `CRM_SUPERADMINS_INITIAUX` de l'overlay de développement, amorce le drapeau avant l'admission.
-Le seed ne pose aucune ligne lui-même : il **constate** par `public.est_superadmin()`, sous le jeton de Sabine, que le
+Le seed ne pose aucune ligne lui-même : il **constate** par `public.is_superadmin()`, sous le jeton de Sabine, que le
 drapeau est posé, et s'arrête en nommant la cause sinon.
 
 ### 19.3 Convergence
@@ -3399,7 +3399,7 @@ répond à un envoi d'une personne : ils ne montrent que la règle (ii).
 un second.
 
 - **L'espace** : « Studio Lumen », adresse `studio-lumen` — il trie après « P2Enjoy SAS », l'espace par défaut ne change pas ;
-  **créé par la fonction de la plateforme** (`plateforme_creer_espace`, qui tire son identifiant), sous le jeton du
+  **créé par la fonction de la plateforme** (`platform_create_workspace`, qui tire son identifiant), sous le jeton du
   super-administrateur du seed, comme l'écran Plateforme ▸ Espaces, puis **retrouvé par son adresse** — aucun identifiant figé
   (décision 972) ; `admin@p2enjoy.test` en est l'administratrice ; la première section poussée (§54 ou §55) le crée, de
   façon idempotente, l'autre l'enrichit.
@@ -3431,9 +3431,9 @@ un second.
 deux espaces, Camille (`admin@p2enjoy.test`), doit voir dans chacun SES tracks, SES mails, ses non-lus dans le menu des espaces,
 et sur les pages globales deux espaces de provenance.
 
-- **L'espace**, s'il manque — par son slug `studio-lumen` : **créé par `plateforme_creer_espace`** sous le jeton du
+- **L'espace**, s'il manque — par son slug `studio-lumen` : **créé par `platform_create_workspace`** sous le jeton du
   super-administrateur du seed (`plateforme@p2enjoy.test`), comme Plateforme ▸ Espaces, puis **Camille administratrice** par
-  `plateforme_poser_membre`. Le §54 l'enrichit sans le recréer (décision 972 : l'identifiant figé est abandonné ; l'espace se
+  `platform_set_member`. Le §54 l'enrichit sans le recréer (décision 972 : l'identifiant figé est abandonné ; l'espace se
   retrouve par son slug).
 - **Sa boîte système** : une boîte Stalwart propre, `lumen@<domaine personnel>`, ajoutée à `stalwart/provision.sh` (le vrai
   provisionnement, §11.4 de `docs/SPEC-mail-subsystem.md`), déclarée par `upsert_mail_inbound_account` sous le jeton de Camille,

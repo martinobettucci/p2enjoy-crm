@@ -489,8 +489,8 @@ describe('le workflow de départ, en un geste — docs/SPEC-onboarding.md §10.3
 		const client_ = {
 			from: (table: string) => lire(apres && table === 'workflows' ? { ...NEUF, workflows: ok(1) } : NEUF, table),
 			rpc: async (nom: string) => {
-				// `CRM-157` : la mesure lit aussi `est_superadmin` ; seul le geste compte ici.
-				if (nom === 'est_superadmin') return { data: false, error: null, status: 200 }
+				// `CRM-157` : la mesure lit aussi `is_superadmin` ; seul le geste compte ici.
+				if (nom === 'is_superadmin') return { data: false, error: null, status: 200 }
 				appelsRpc += 1
 				const reponse = await reponseRpc
 				if (reponse.error === null) apres = true
@@ -559,7 +559,7 @@ describe('le workflow de départ, en un geste — docs/SPEC-onboarding.md §10.3
 		const client_ = {
 			from: (table: string) => lire(apres && table === 'workflows' ? { ...NEUF, workflows: ok(1) } : NEUF, table),
 			rpc: async (nom: string) => {
-				if (nom === 'est_superadmin') return { data: false, error: null, status: 200 }
+				if (nom === 'is_superadmin') return { data: false, error: null, status: 200 }
 				apres = true
 				return { data: null, error: { code: 'P0001', message: 'workflow existant' }, status: 400 }
 			},

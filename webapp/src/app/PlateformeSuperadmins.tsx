@@ -1,6 +1,6 @@
 // @spec CRM-101 (docs/BACKLOG.md) — tranche T3 : les superadministrateurs en base, l'octroi et le retrait du drapeau
-// @spec docs/SPEC-plateforme.md §2 (les deux sources du drapeau), §6.5 (`plateforme_superadmins`,
-//       `plateforme_poser_superadmin`, dernier superadministrateur), §10 (les porteurs d'`admin` LeLabs ne sont pas
+// @spec docs/SPEC-plateforme.md §2 (les deux sources du drapeau), §6.5 (`platform_list_superadmins`,
+//       `platform_set_superadmin`, dernier superadministrateur), §10 (les porteurs d'`admin` LeLabs ne sont pas
 //       listés) ; docs/DESIGN_SYSTEM.md §5.56, §5.9, §5.16 (« Amorçage » est un fait à nommer), §5.27
 // @spec CLAUDE.md §10 — le dernier superadministrateur est gardé par la base ; l'écran traduit son refus
 

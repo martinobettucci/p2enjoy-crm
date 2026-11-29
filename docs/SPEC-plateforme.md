@@ -11,6 +11,8 @@ administrateur), `docs/SPEC-mcp.md` (le connecteur, qui s'appuie sur ce document
 
 Écrite le 2026-10-20 **avant la première ligne de code**.
 
+**Noms en anglais depuis la migration `0211`** (`INC-286` lot 2, §13) : les §5 à §10 de ce document emploient les noms **d'aujourd'hui** ; le §13 dit les correspondances avec les noms d'avant.
+
 ---
 
 ## 1. Objet, et ce que cette unité ne livre pas
@@ -39,7 +41,7 @@ L'invitation d'un membre appartient à `CRM-070`, qui n'est pas commencée.
 
 ## 2. Qui est superadministrateur — arbitrage A1
 
-**Est superadministrateur** la personne dont l'appel satisfait `app.est_superadmin()`, c'est-à-dire :
+**Est superadministrateur** la personne dont l'appel satisfait `app.is_superadmin()`, c'est-à-dire :
 
 1. **ou bien** le jeton interne porte `lelabs_admin: true`, c'est-à-dire le rôle de realm `admin`
    de LeLabs (règle 2 du domaine, `docs/SSO.md` ; décision 597) ;
@@ -67,14 +69,14 @@ appartenance, et ce geste est journalisé (§5.2).
 figure dans `CRM_SUPERADMINS_INITIAUX` devient superadministratrice à sa connexion admise. Dès qu'une
 ligne existe, la variable **n'a plus aucun effet**. Le produit ne vide jamais la table : le dernier
 superadministrateur ne se retire pas (§6.5). Seule une opération hors produit pourrait la vider, et
-l'amorçage redeviendrait alors possible ; `plateforme_journal` garde la trace de chaque amorçage
+l'amorçage redeviendrait alors possible ; `platform_events` garde la trace de chaque amorçage
 (§5.2).
 
 - **Format de la variable :** des adresses séparées par des virgules ; les espaces de bord sont
   ignorés ; la comparaison se fait en minuscules. Une liste vide, l'absence de variable ou une
   adresse mal formée n'amorcent rien, sans erreur de démarrage : l'amorçage est facultatif, un
   porteur d'`admin` LeLabs gérant déjà la plateforme.
-- **L'unique point d'écriture :** `app.amorcer_superadmin(p_sub uuid, p_email text, p_nom text,
+- **L'unique point d'écriture :** `app.bootstrap_superadmin(p_sub uuid, p_email text, p_name text,
   p_liste text[]) returns boolean`.
   - **Forme :** `SECURITY DEFINER`, `search_path` vide, propriétaire `postgres`, aucun privilège
     public (le schéma `app` n'est pas exposé).
@@ -82,7 +84,7 @@ l'amorçage redeviendrait alors possible ; `plateforme_journal` garde la trace d
     puis vérifie que la table est vide et que l'adresse normalisée figure dans la liste normalisée.
     Si c'est le cas, elle crée le profil s'il manque (même chaîne de repli du nom que
     `ouvrir_session_sso`, `docs/SPEC-session-sso.md` §6.2, point 3), insère la ligne
-    (`accorde_par = null`), journalise `superadmin_amorce` et rend `true`. Sinon, elle rend `false`
+    (`granted_by = null`), journalise `superadmin_bootstrapped` et rend `true`. Sinon, elle rend `false`
     sans rien écrire.
   - **Concurrence :** deux premières connexions simultanées de deux adresses listées n'amorcent
     qu'**une** personne. Le verrou sérialise, et la seconde trouve la table non vide.
@@ -117,7 +119,7 @@ Mise en œuvre dans la migration `0089` :
   signature. Elle admet la personne et crée son profil quand une ligne `superadmins` existe pour
   `p_sub`, comme pour le porteur d'`admin`.
 - `public.ouvrir_session_serveur` et `public.renouveler_session_serveur` reçoivent
-  `p_superadmins_initiaux text[] default '{}'` et appellent `app.amorcer_superadmin` avant
+  `p_superadmins_initiaux text[] default '{}'` et appellent `app.bootstrap_superadmin` avant
   `ouvrir_session_sso`. Les anciennes signatures sont retirées dans la même migration, comme l'a fait
   `0079`.
 - **Le retrait** du drapeau agit à la prolongation suivante, donc au plus tard 300 s après. Sans
@@ -135,50 +137,50 @@ Ordinaire, non élevée, idempotente. Aucune donnée existante n'est modifiée.
 | Colonne | Type | Règle |
 |---|---|---|
 | `sub` | `uuid` | PK, FK `profiles` `ON DELETE CASCADE` |
-| `accorde_par` | `uuid` | FK `profiles` `ON DELETE SET NULL` ; `null` pour l'amorçage |
-| `accorde_le` | `timestamptz` | non nul, `now()` |
+| `granted_by` | `uuid` | FK `profiles` `ON DELETE SET NULL` ; `null` pour l'amorçage |
+| `granted_at` | `timestamptz` | non nul, `now()` |
 
 **Personne ne la lit par l'API.** La RLS est activée **sans politique**, et tous les privilèges sont
 retirés **nommément** à `anon` et `authenticated` (`docs/SCHEMA.md` §9, « un `revoke … from public` ne
-suffit pas »). La lecture passe par `plateforme_superadmins()` et l'écriture par
-`plateforme_poser_superadmin()`, toutes deux gardées.
+suffit pas »). La lecture passe par `platform_list_superadmins()` et l'écriture par
+`platform_set_superadmin()`, toutes deux gardées.
 
-### 5.2 `public.plateforme_journal`
+### 5.2 `public.platform_events`
 
 | Colonne | Type | Règle |
 |---|---|---|
 | `id` | `bigint` | PK, identité |
-| `acteur` | `uuid` | FK `profiles` `ON DELETE SET NULL` ; `null` pour l'amorçage |
-| `geste` | `text` | non nul, `check` fermé (liste ci-dessous) |
+| `actor_id` | `uuid` | FK `profiles` `ON DELETE SET NULL` ; `null` pour l'amorçage |
+| `action` | `text` | non nul, `check` fermé (liste ci-dessous) |
 | `workspace_id` | `uuid` | sans clé étrangère : l'entrée survit à la suppression de l'espace |
-| `cible` | `jsonb` | non nul, `'{}'` par défaut : identifiants et libellés **nécessaires**, jamais de jeton |
-| `cree_le` | `timestamptz` | non nul, `now()` ; indexée en ordre décroissant |
+| `details` | `jsonb` | non nul, `'{}'` par défaut : identifiants et libellés **nécessaires**, jamais de jeton |
+| `created_at` | `timestamptz` | non nul, `now()` ; indexée en ordre décroissant |
 
 **Les gestes :**
 
-- superadministrateurs : `superadmin_amorce`, `superadmin_accorde`, `superadmin_retire` ;
-- espaces : `espace_cree`, `espace_modifie`, `espace_supprime` ;
-- appartenances : `membre_pose`, `membre_retire` ;
-- attentes : `attente_inscrite`, `attente_retiree` ;
-- connecteur : `mcp_droits_poses` (`docs/SPEC-mcp.md` §8).
-- adresses d'affaire : `card_addresses_regenerated`, cible `{card_address_prefix, count}` — `CRM-123`, migration `0144`
+- superadministrateurs : `superadmin_bootstrapped`, `superadmin_granted`, `superadmin_revoked` ;
+- espaces : `workspace_created`, `workspace_updated`, `workspace_deleted` ;
+- appartenances : `member_set`, `member_removed` ;
+- attentes : `invitation_created`, `invitation_removed` ;
+- connecteur : `mcp_grants_set` (`docs/SPEC-mcp.md` §8).
+- adresses d'affaire : `card_addresses_regenerated`, détail `{card_address_prefix, count}` — `CRM-123`, migration `0144`
   (`docs/SPEC-cards.md` §3.6 point 7). *La purge `logs_purged` de `CRM-072` figure aussi dans le `check`.*
 
 **Règles de la table :** ajout seul. Même fermeture que `superadmins` ; la lecture passe par
-`plateforme_journal_liste()`. Rien ne la purge dans cette unité. La rétention fait partie de
+`platform_list_events()`. Rien ne la purge dans cette unité. La rétention fait partie de
 `CRM-072`, journal d'audit et RGPD.
 
 ### 5.3 Fonctions d'appui
 
-- **`app.est_superadmin() returns boolean`** : `STABLE`, `SECURITY DEFINER` (il lit `superadmins`,
+- **`app.is_superadmin() returns boolean`** : `STABLE`, `SECURITY DEFINER` (il lit `superadmins`,
   fermée à l'appelant), `search_path` vide. Elle rend `app.est_admin_lelabs() or exists(select 1 from
   public.superadmins where sub = auth.uid())`. Elle est exécutable par `authenticated` et
   `service_role`, et révoquée à `anon`.
-- **`public.est_superadmin() returns boolean`** : `SECURITY INVOKER`, `EXECUTE` à `authenticated`
-  seul. Elle rend `app.est_superadmin()`, et l'interface s'en sert pour afficher l'entrée de
+- **`public.is_superadmin() returns boolean`** : `SECURITY INVOKER`, `EXECUTE` à `authenticated`
+  seul. Elle rend `app.is_superadmin()`, et l'interface s'en sert pour afficher l'entrée de
   navigation (§7). C'est une aide d'interface, jamais une protection.
-- **`app.exiger_superadmin()`** : elle lève `42501 reserve_aux_superadministrateurs` si
-  `app.est_superadmin()` est faux. Chaque fonction du §6 l'appelle **en premier**, avant toute
+- **`app.require_superadmin()`** : elle lève `42501 reserve_aux_superadministrateurs` si
+  `app.is_superadmin()` est faux. Chaque fonction du §6 l'appelle **en premier**, avant toute
   lecture.
 
 ## 6. Les fonctions de la plateforme
@@ -187,7 +189,7 @@ suffit pas »). La lecture passe par `plateforme_superadmins()` et l'écriture p
 
 - `SECURITY DEFINER`, `search_path` vide, propriétaire `postgres` ;
 - `EXECUTE` révoqué à `public` et **nommément** à `anon`, accordé à `authenticated` seul ;
-- garde `app.exiger_superadmin()` en premier ;
+- garde `app.require_superadmin()` en premier ;
 - chaque écriture journalise son geste dans la même transaction.
 
 `SECURITY DEFINER` est nécessaire : un superadministrateur en base n'est membre d'aucun espace, et la
@@ -219,19 +221,19 @@ code `P0002` et le message ; en base, le refus se lit `SQLSTATE = 'PGRST'`. Avan
 
 | Fonction | Effet |
 |---|---|
-| `plateforme_espaces() returns table(id, nom, slug, domaine_entrant, membres, administrateurs, attentes, cree_le, card_address_prefix, card_addresses_to_regenerate)` | **Tous** les espaces, triés par nom puis par slug, avec leurs compteurs. *Depuis `CRM-123`* : le préfixe des adresses d'affaire et le nombre d'affaires hors de ce préfixe |
+| `platform_list_workspaces() returns table(id, name, slug, inbound_domain, members, administrators, invitations, created_at, card_address_prefix, card_addresses_to_regenerate)` | **Tous** les espaces, triés par nom puis par slug, avec leurs compteurs. *Depuis `CRM-123`* : le préfixe des adresses d'affaire et le nombre d'affaires hors de ce préfixe |
 | `platform_regenerate_card_addresses(p_workspace_id uuid) returns integer` | `CRM-123`, migration `0144` : tire une nouvelle adresse au préfixe courant pour chaque affaire de l'espace qui ne le porte pas, corbeille comprise ; rend leur nombre. Journal : `card_addresses_regenerated`, seulement si une adresse a changé (`docs/SPEC-cards.md` §3.6 point 7) |
-| `plateforme_creer_espace(p_nom text, p_slug text, p_domaine_entrant text default null) returns uuid` | Crée l'espace, `settings = '{}'`. **Aucun membre ni workflow** : le premier administrateur, inscrit ensuite (§6.3, §6.4), est accueilli par le guide de démarrage (`CRM-094`), qui pose le workflow de départ. Journal : `espace_cree` |
-| `plateforme_modifier_espace(p_id uuid, p_nom text, p_domaine_entrant text, p_card_address_prefix text default null) returns void` | Renomme l'espace, ou change ou retire son domaine entrant. **Le slug ne se modifie pas** : il nomme les dossiers IMAP et les adresses d'amorçage. C'est le même motif que `docs/SPEC-administration-arborescence.md` §5.3. Journal : `espace_modifie`, avant et après. *Depuis `CRM-123` (migration `0144`)* : règle aussi le préfixe des adresses d'affaire — `null` le laisse tel quel —, et le journal porte le préfixe avant et après |
-| `plateforme_supprimer_espace(p_id uuid, p_slug_confirme text) returns void` | Exige `p_slug_confirme = slug`, puis supprime l'espace. La cascade et l'ajournement des contraintes viennent de `0085` (décision 619). Journal : `espace_supprime` avec nom, slug et compteurs. **Irréversible** : seule la restauration d'une sauvegarde le défait (`CRM-080`), et l'écran le dit (§7.4) |
+| `platform_create_workspace(p_name text, p_slug text, p_inbound_domain text default null) returns uuid` | Crée l'espace, `settings = '{}'`. **Aucun membre ni workflow** : le premier administrateur, inscrit ensuite (§6.3, §6.4), est accueilli par le guide de démarrage (`CRM-094`), qui pose le workflow de départ. Journal : `workspace_created` |
+| `platform_update_workspace(p_id uuid, p_name text, p_inbound_domain text, p_card_address_prefix text default null) returns void` | Renomme l'espace, ou change ou retire son domaine entrant. **Le slug ne se modifie pas** : il nomme les dossiers IMAP et les adresses d'amorçage. C'est le même motif que `docs/SPEC-administration-arborescence.md` §5.3. Journal : `workspace_updated`, avant et après. *Depuis `CRM-123` (migration `0144`)* : règle aussi le préfixe des adresses d'affaire — `null` le laisse tel quel —, et le journal porte le préfixe avant et après |
+| `platform_delete_workspace(p_id uuid, p_confirm_slug text) returns void` | Exige `p_confirm_slug = slug`, puis supprime l'espace. La cascade et l'ajournement des contraintes viennent de `0085` (décision 619). Journal : `workspace_deleted` avec nom, slug et compteurs. **Irréversible** : seule la restauration d'une sauvegarde le défait (`CRM-080`), et l'écran le dit (§7.4) |
 
 ### 6.3 Appartenances
 
 | Fonction | Effet |
 |---|---|
-| `plateforme_membres(p_ws uuid) returns table(user_id, nom, role, superadmin, depuis)` | Les membres, administrateurs d'abord puis par nom |
-| `plateforme_poser_membre(p_ws uuid, p_user uuid, p_role text) returns void` | Insère l'appartenance ou change son rôle. Le profil doit exister. Le premier membre d'un espace doit être `admin` : l'invariant de `0021` le refuse sinon, et le refus remonte. Journal : `membre_pose`, ancien et nouveau rôle |
-| `plateforme_retirer_membre(p_ws uuid, p_user uuid) returns void` | Retire l'appartenance, sans effet si elle n'existe pas. Le dernier administrateur est refusé par l'invariant (`last_workspace_admin`). Les droits fins de la personne dans l'espace sont retirés par les cascades existantes, ou à défaut retirés explicitement dans la même transaction ; la règle est mesurée en T1 avant d'être écrite. Journal : `membre_retire` |
+| `platform_list_members(p_ws uuid) returns table(user_id, name, role, superadmin, created_at)` | Les membres, administrateurs d'abord puis par nom |
+| `platform_set_member(p_ws uuid, p_user uuid, p_role text) returns void` | Insère l'appartenance ou change son rôle. Le profil doit exister. Le premier membre d'un espace doit être `admin` : l'invariant de `0021` le refuse sinon, et le refus remonte. Journal : `member_set`, ancien et nouveau rôle |
+| `platform_remove_member(p_ws uuid, p_user uuid) returns void` | Retire l'appartenance, sans effet si elle n'existe pas. Le dernier administrateur est refusé par l'invariant (`last_workspace_admin`). Les droits fins de la personne dans l'espace sont retirés par les cascades existantes, ou à défaut retirés explicitement dans la même transaction ; la règle est mesurée en T1 avant d'être écrite. Journal : `member_removed` |
 
 **Qui peut être posé comme membre ?** Une personne qui a déjà un **profil** : elle s'est connectée
 au moins une fois et a été admise. Une personne jamais venue s'inscrit comme **attente** à son
@@ -242,9 +244,9 @@ de personnes porte donc sur les noms.
 
 | Fonction | Effet |
 |---|---|
-| `plateforme_attentes(p_ws uuid) returns table(email, role, invite_par, depuis)` | Les attentes de l'espace |
-| `plateforme_inviter(p_ws uuid, p_email text, p_role text) returns void` | Inscrit l'attente, adresse normalisée, `invited_by = auth.uid()`. Une attente existante pour la même adresse est **remplacée** : changer le rôle d'une attente, c'est la retirer puis la réinscrire (`docs/SPEC-session-sso.md` §7.2), et la fonction le fait en une transaction. Journal : `attente_inscrite` |
-| `plateforme_retirer_attente(p_ws uuid, p_email text) returns void` | Retire l'attente, sans effet si elle n'existe pas. Journal : `attente_retiree` |
+| `platform_list_invitations(p_ws uuid) returns table(email, role, invited_by_name, created_at, refusal_reason, first_refused_at, last_refused_at, refusal_count)` | Les attentes de l'espace |
+| `platform_create_invitation(p_ws uuid, p_email text, p_role text) returns void` | Inscrit l'attente, adresse normalisée, `invited_by = auth.uid()`. Une attente existante pour la même adresse est **remplacée** : changer le rôle d'une attente, c'est la retirer puis la réinscrire (`docs/SPEC-session-sso.md` §7.2), et la fonction le fait en une transaction. Journal : `invitation_created` |
+| `platform_remove_invitation(p_ws uuid, p_email text) returns void` | Retire l'attente, sans effet si elle n'existe pas. Journal : `invitation_removed` |
 
 Une attente `admin` dans un espace sans administrateur se consomme à la première connexion. Une
 attente non administratrice dans un tel espace **reste en suspens** jusqu'à l'arrivée d'un
@@ -254,11 +256,11 @@ administrateur (décision 593) : l'écran l'affiche comme telle (§7.3).
 
 | Fonction | Effet |
 |---|---|
-| `plateforme_profils(p_recherche text default null, p_limite int default 50) returns table(id, nom, espaces, superadmin, cree_le)` | Les profils, filtrés par nom (`ilike`, sans accent comme la recherche globale), bornés à 200 |
-| `plateforme_superadmins() returns table(sub, nom, accorde_par_nom, accorde_le)` | Les superadministrateurs **en base**. Les porteurs d'`admin` LeLabs n'y figurent pas : le CRM ne les connaît que par leur jeton (§10) |
-| `plateforme_poser_superadmin(p_user uuid, p_actif boolean) returns void` | Accorde le drapeau (profil exigé) ou le retire. La **dernière** ligne ne se retire pas (`dernier_superadministrateur`), même par un porteur d'`admin` LeLabs : la plateforme garde toujours un superadministrateur en base, indépendant du SSO. Journal : `superadmin_accorde` ou `superadmin_retire` |
-| `plateforme_journal_liste(p_avant bigint default null, p_limite int default 50) returns table(id, acteur_nom, geste, workspace_id, cible, cree_le)` | Le journal, pagination par curseur, le plus récent d'abord, borné à 200 |
-| `plateforme_utilisateurs(p_recherche text default null, p_limite int default 200) returns table(id, nom, cree_le, superadmin, espaces, connecteur_derniere_activite)` | **T6, arbitrage A6 (2026-10-21).** Les utilisateurs du CRM, c'est-à-dire les profils, filtrés par nom comme `plateforme_profils` (sans accent, métacaractères échappés), dans l'ordre des noms, bornés à 200. `espaces` est un tableau JSON `[{"slug", "nom", "role"}]` des appartenances, dans l'ordre des noms d'espace ; `connecteur_derniere_activite` vient de `mcp_accounts`, nulle pour qui n'est jamais venu au connecteur. Lecture seule, rien n'est journalisé. Migration propre à T6, prochain numéro libre au moment de l'écrire |
+| `platform_list_profiles(p_search text default null, p_limit int default 50) returns table(id, name, workspaces, superadmin, created_at)` | Les profils, filtrés par nom (`ilike`, sans accent comme la recherche globale), bornés à 200 |
+| `platform_list_superadmins() returns table(sub, name, granted_by_name, granted_at)` | Les superadministrateurs **en base**. Les porteurs d'`admin` LeLabs n'y figurent pas : le CRM ne les connaît que par leur jeton (§10) |
+| `platform_set_superadmin(p_user uuid, p_active boolean) returns void` | Accorde le drapeau (profil exigé) ou le retire. La **dernière** ligne ne se retire pas (`dernier_superadministrateur`), même par un porteur d'`admin` LeLabs : la plateforme garde toujours un superadministrateur en base, indépendant du SSO. Journal : `superadmin_granted` ou `superadmin_revoked` |
+| `platform_list_events(p_before bigint default null, p_limit int default 50) returns table(id, actor_name, action, workspace_id, details, created_at)` | Le journal, pagination par curseur, le plus récent d'abord, borné à 200 |
+| `platform_list_users(p_search text default null, p_limit int default 200) returns table(id, name, created_at, superadmin, workspaces, mcp_last_active_at)` | **T6, arbitrage A6 (2026-10-21).** Les utilisateurs du CRM, c'est-à-dire les profils, filtrés par nom comme `platform_list_profiles` (sans accent, métacaractères échappés), dans l'ordre des noms, bornés à 200. `workspaces` est un tableau JSON `[{"slug", "name", "role"}]` des appartenances, dans l'ordre des noms d'espace ; `mcp_last_active_at` vient de `mcp_accounts`, nulle pour qui n'est jamais venu au connecteur. Lecture seule, rien n'est journalisé. Migration propre à T6, prochain numéro libre au moment de l'écrire |
 
 ## 7. L'écran `/plateforme`
 
@@ -269,7 +271,7 @@ Ce qui suit fixe le contrat.
 ### 7.1 Accès
 
 - **L'entrée de navigation** « Plateforme » (icône `ShieldCheck`) apparaît dans la barre latérale,
-  après « Réglages », si et seulement si `public.est_superadmin()` rend vrai. La coquille fait
+  après « Réglages », si et seulement si `public.is_superadmin()` rend vrai. La coquille fait
   l'appel à son montage ; un retrait du drapeau la fait disparaître au rechargement suivant, et la
   base refuse dès l'appel suivant.
 - **Une adresse ouverte sans le drapeau** (`/plateforme` et ses sous-adresses) rend l'état de
@@ -283,7 +285,7 @@ L'écran porte trois onglets, sous forme de liens dans l'adresse :
 | Onglet | Adresse | Ce qu'il porte |
 |---|---|---|
 | **Espaces** | `/plateforme/espaces` | Le tableau des espaces (nom, slug, membres, administrateurs, attentes) et l'action « Nouvel espace ». Une ligne ouvre la fiche de l'espace (§7.3) |
-| **Superadministrateurs** | `/plateforme/superadmins` | La liste des superadministrateurs en base, « Ajouter » (recherche dans `plateforme_profils`) et « Retirer ». Une note rappelle que les porteurs d'`admin` LeLabs le sont aussi |
+| **Superadministrateurs** | `/plateforme/superadmins` | La liste des superadministrateurs en base, « Ajouter » (recherche dans `platform_list_profiles`) et « Retirer ». Une note rappelle que les porteurs d'`admin` LeLabs le sont aussi |
 | **Utilisateurs** | `/plateforme/utilisateurs` | **T6, arbitrage A6.** Tous les utilisateurs du CRM, avec une recherche par nom : leurs espaces et leurs rôles (chaque espace mène à sa fiche), le drapeau, leur dernière activité au connecteur ou « Jamais connecté », la date de leur profil. Lecture seule : les gestes restent dans la fiche d'un espace et dans l'onglet des superadministrateurs. Placé entre « Espaces » et « Superadministrateurs » |
 | **Journal** | `/plateforme/journal` | Le journal paginé, en lecture seule |
 
@@ -300,7 +302,7 @@ CRM ne le connaissant que par leur jeton (§10). Une phrase sous le titre le dit
   flux** — le design system n'admet aucune modale, §5.13) et « Supprimer l'espace » (zone de danger,
   en bas de fiche).
 - **`CRM-123`** (décision 804, `docs/SPEC-cards.md` §3.6 points 5, 7 et 9 ; forme au `docs/DESIGN_SYSTEM.md` §5.56) :
-  - « Modifier » reçoit le préfixe des adresses d'affaire, passé par `plateforme_modifier_espace(…,
+  - « Modifier » reçoit le préfixe des adresses d'affaire, passé par `platform_update_workspace(…,
     p_card_address_prefix)` ;
   - une section « Adresses des affaires » donne le décompte des affaires hors du préfixe courant ;
   - lorsque ce décompte est non nul, elle offre « Régénérer les adresses »
@@ -359,7 +361,7 @@ Aucune règle de droit n'est calculée dans le navigateur.
 - **Variable de développement.** L'overlay `docker-compose.dev.yml` donne à `CRM_SUPERADMINS_INITIAUX` cette adresse
   pour défaut ; `.env.example` la laisse vide, comme en production.
 - **L'amorçage passe par une vraie connexion** (`sso_jeton_interne`), jamais par une insertion directe
-  (`CLAUDE.md` §8). Le seed constate ensuite, par `public.est_superadmin()` sous le jeton de Sabine, que le drapeau
+  (`CLAUDE.md` §8). Le seed constate ensuite, par `public.is_superadmin()` sous le jeton de Sabine, que le drapeau
   est posé, et s'arrête sinon.
 - **Aucun espace de démonstration n'est créé** — *révisé le 2026-10-20 en écrivant la tranche T4, avant le code du
   seed*. La première rédaction prévoyait un espace « Atelier ». Mesuré : de nombreuses preuves tiennent pour acquis
@@ -412,7 +414,7 @@ Les opérations sont détaillées dans `docs/PROD_MIGRATIONS.md` §3, « en atte
 | T3 | L'écran `/plateforme` (Espaces, Superadministrateurs, Journal) ; `docs/DESIGN_SYSTEM.md` après lecture intégrale ; preuves unitaires |
 | T4 | Seed, E2E, captures observées, manuel (chapitre 10 du corps et ligne 17 *bis* du sommaire ; la ligne 17 est révisée, l'invitation n'étant plus une opération d'exploitation), `verify-plateforme.sh`, campagnes |
 | T5 | Livraison en production et constat |
-| T6 | **L'onglet « Utilisateurs »** (arbitrage A6, 2026-10-21) : `plateforme_utilisateurs` et sa migration, pgTAP (refus sans le drapeau, recherche, bornes, espaces et connecteur), types ; l'onglet, `docs/DESIGN_SYSTEM.md` §5.56 ; API aux jetons réels, E2E à la souris et au clavier, captures, manuel (chapitre 10), campagnes |
+| T6 | **L'onglet « Utilisateurs »** (arbitrage A6, 2026-10-21) : `platform_list_users` et sa migration, pgTAP (refus sans le drapeau, recherche, bornes, espaces et connecteur), types ; l'onglet, `docs/DESIGN_SYSTEM.md` §5.56 ; API aux jetons réels, E2E à la souris et au clavier, captures, manuel (chapitre 10), campagnes |
 
 ---
 

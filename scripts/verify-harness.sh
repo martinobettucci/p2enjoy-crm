@@ -719,7 +719,7 @@ FICHIERS_SQL_ATTENDUS=$(find supabase/tests -maxdepth 1 -name '*.test.sql' | wc 
 # **3703 depuis `CRM-093` T1, 2026-10-21**, MESURÉ (86 fichiers, aucune anomalie) : 3558 + 71 (`0084`) + 50 (`0085`)
 # + 2 (`0003_seed_socle`, 32 → 34, révisée par `CRM-101`) + 22 (`0086`) = 3703.
 # **3710**, même jour : `0086` gagne 7 assertions avec la migration 92 (les deux capacités de l'espace), 22 → 29.
-# **3719**, même jour, `CRM-101` T6 : `0084` gagne 9 assertions avec la migration 93 (`plateforme_utilisateurs`),
+# **3719**, même jour, `CRM-101` T6 : `0084` gagne 9 assertions avec la migration 93 (`platform_list_users`),
 # 71 → 80. MESURÉ — somme des `plan()` des 86 suites, et `0084` jouée verte à 80.
 # **3748**, même jour, `CRM-103` T1 : `0085` gagne 29 assertions avec la migration 94 (administration du connecteur, D9),
 # 50 → 79. MESURÉ — somme des `plan()` des 86 suites, et `0085` jouée verte à 79, trois mutations tuées.

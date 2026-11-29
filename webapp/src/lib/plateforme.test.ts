@@ -1,7 +1,7 @@
 // @verifies CRM-101 (docs/BACKLOG.md) — tranche T3 : les appels de la plateforme, leurs refus, et la logique de l'écran
 // @verifies docs/SPEC-plateforme.md §6 (fonctions, dictionnaire des refus §6.1), §7 (écran) ; docs/DESIGN_SYSTEM.md §5.56
 //           (dictionnaire fermé, confirmation par l'identifiant court, attente en suspens, journal paginé)
-// @verifies CRM-101 T6 — docs/SPEC-plateforme.md §6.5 (`plateforme_utilisateurs` : terme nettoyé, borne de 200, rôle
+// @verifies CRM-101 T6 — docs/SPEC-plateforme.md §6.5 (`platform_list_users` : terme nettoyé, borne de 200, rôle
 //           confronté à la liste, connecteur absent rendu `null`)
 // @verifies CRM-103 T2 — docs/SPEC-mcp.md §8.2 (lectures du connecteur, couples envoyés dans l'ordre du §6.1, refus
 //           `droit_invalide` et `issue_invalide` reconnus), §7.1 (issue inconnue rendue `null`)
@@ -107,7 +107,7 @@ describe('logique de l’écran', () => {
 	})
 
 	it('donne le curseur de la page suivante quand la page est pleine, et aucun sinon', () => {
-		const pleine = Array.from({ length: PAGE_JOURNAL }, (_, i) => ({ ...entree('espace_cree', {}), id: 100 - i }))
+		const pleine = Array.from({ length: PAGE_JOURNAL }, (_, i) => ({ ...entree('workspace_created', {}), id: 100 - i }))
 		expect(curseurSuivant(pleine)).toBe(100 - PAGE_JOURNAL + 1)
 		expect(curseurSuivant(pleine.slice(1))).toBeNull()
 	})
@@ -119,7 +119,7 @@ describe('appels', () => {
 			client(() => ({
 				data: [
 					{
-						id: 'w1', nom: 'Atelier', slug: 'atelier', domaine_entrant: null, membres: 0, administrateurs: 0, attentes: 1,
+						id: 'w1', name: 'Atelier', slug: 'atelier', inbound_domain: null, members: 0, administrators: 0, invitations: 1,
 						card_address_prefix: 'app-', card_addresses_to_regenerate: 12,
 					},
 				],
@@ -149,7 +149,7 @@ describe('appels', () => {
 			' APP* ',
 		)
 		expect(appels).toEqual([
-			{ nom: 'plateforme_modifier_espace', args: { p_id: 'w1', p_nom: 'Atelier', p_domaine_entrant: null, p_card_address_prefix: ' APP* ' } },
+			{ nom: 'platform_update_workspace', args: { p_id: 'w1', p_name: 'Atelier', p_inbound_domain: null, p_card_address_prefix: ' APP* ' } },
 		])
 		expect(issue).toEqual({ statut: 'refus', refus: 'invalid_card_address_prefix' })
 		expect(texteRefus('invalid_card_address_prefix')).toContain('minuscules')
@@ -164,13 +164,13 @@ describe('appels', () => {
 		).toEqual({ statut: 'refus', refus: 'reserve_aux_superadministrateurs' })
 	})
 
-	// `CRM-109` T3 (docs/SPEC-refus-admission.md §3, §5) : `plateforme_attentes` rend la trace du dernier refus.
+	// `CRM-109` T3 (docs/SPEC-refus-admission.md §3, §5) : `platform_list_invitations` rend la trace du dernier refus.
 	it('lit les attentes avec la trace de leur dernier refus, et `null` sans trace', async () => {
 		const etat = await lireAttentes(
 			client(() => ({
 				data: [
-					{ email: 'a@x.test', role: 'viewer', invite_par: 'Sabine', depuis: '2026-10-01', refus_motif: 'attente_verification', refus_premier: '2026-10-18', refus_dernier: '2026-10-21', refus_nombre: 3 },
-					{ email: 'b@x.test', role: 'admin', invite_par: null, depuis: '2026-10-02', refus_motif: null, refus_premier: null, refus_dernier: null, refus_nombre: null },
+					{ email: 'a@x.test', role: 'viewer', invited_by_name: 'Sabine', created_at: '2026-10-01', refusal_reason: 'attente_verification', first_refused_at: '2026-10-18', last_refused_at: '2026-10-21', refusal_count: 3 },
+					{ email: 'b@x.test', role: 'admin', invited_by_name: null, created_at: '2026-10-02', refusal_reason: null, first_refused_at: null, last_refused_at: null, refusal_count: null },
 				],
 				error: null,
 				status: 200,
@@ -191,7 +191,7 @@ describe('appels', () => {
 			'atelier',
 			'   ',
 		)
-		expect(appels).toEqual([{ nom: 'plateforme_creer_espace', args: { p_nom: 'Atelier', p_slug: 'atelier', p_domaine_entrant: null } }])
+		expect(appels).toEqual([{ nom: 'platform_create_workspace', args: { p_name: 'Atelier', p_slug: 'atelier', p_inbound_domain: null } }])
 		expect(issue).toEqual({ statut: 'refus', refus: 'identifiant_pris' })
 	})
 
@@ -214,14 +214,14 @@ describe('présentation', () => {
 	})
 
 	it('compose le détail par une clé par geste, sans jamais rendre `undefined`', () => {
-		expect(detailJournal(entree('membre_pose', { nom: 'Driss Lemoine', espace: 'Atelier', avant: null, apres: 'admin' }))).toBe(
+		expect(detailJournal(entree('member_set', { user_name: 'Driss Lemoine', workspace_name: 'Atelier', before: null, after: 'admin' }))).toBe(
 			'Driss Lemoine dans «\u00a0Atelier\u00a0»\u00a0: Administrateur',
 		)
-		expect(detailJournal(entree('membre_pose', { nom: 'Driss Lemoine', espace: 'Atelier', avant: 'viewer', apres: 'admin' }))).toBe(
+		expect(detailJournal(entree('member_set', { user_name: 'Driss Lemoine', workspace_name: 'Atelier', before: 'viewer', after: 'admin' }))).toBe(
 			'Driss Lemoine dans «\u00a0Atelier\u00a0»\u00a0: Lecteur → Administrateur',
 		)
-		expect(detailJournal(entree('espace_modifie', { avant: { nom: 'A' }, apres: { nom: 'B' } }))).toBe('A → B')
-		expect(detailJournal(entree('membre_retire', {}))).not.toContain('undefined')
+		expect(detailJournal(entree('workspace_updated', { before: { name: 'A' }, after: { name: 'B' } }))).toBe('A → B')
+		expect(detailJournal(entree('member_removed', {}))).not.toContain('undefined')
 		expect(detailJournal(entree(null, { nom: 'x' }))).toBe('')
 	})
 
@@ -230,8 +230,8 @@ describe('présentation', () => {
 	})
 
 	it('nomme l’acteur absent : « Amorçage » pour l’amorçage, « Compte supprimé » sinon', () => {
-		expect(libelleActeur(entree('superadmin_amorce', {}, null))).toBe('Amorçage')
-		expect(libelleActeur(entree('espace_cree', {}, null))).toBe('Compte supprimé')
+		expect(libelleActeur(entree('superadmin_bootstrapped', {}, null))).toBe('Amorçage')
+		expect(libelleActeur(entree('workspace_created', {}, null))).toBe('Compte supprimé')
 		expect(libelleGeste(null)).toBe('')
 	})
 })
@@ -245,11 +245,11 @@ describe('utilisateurs (T6)', () => {
 					data: [
 						{
 							id: 'u-12',
-							nom: 'Driss Lemoine',
-							cree_le: '2026-10-01T09:00:00Z',
+							name: 'Driss Lemoine',
+							created_at: '2026-10-01T09:00:00Z',
 							superadmin: false,
-							espaces: [{ slug: 'p2enjoy', nom: 'P2Enjoy', role: 'roi' }],
-							connecteur_derniere_activite: null,
+							workspaces: [{ slug: 'p2enjoy', name: 'P2Enjoy', role: 'roi' }],
+							mcp_last_active_at: null,
 						},
 					],
 					error: null,
@@ -259,7 +259,7 @@ describe('utilisateurs (T6)', () => {
 			),
 			'  Driss ',
 		)
-		expect(appels).toEqual([{ nom: 'plateforme_utilisateurs', args: { p_recherche: 'Driss', p_limite: 200 } }])
+		expect(appels).toEqual([{ nom: 'platform_list_users', args: { p_search: 'Driss', p_limit: 200 } }])
 		expect(etat.statut === 'pret' && etat.donnees).toEqual([
 			{
 				id: 'u-12',

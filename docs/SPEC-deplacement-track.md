@@ -18,7 +18,7 @@ champ à un autre (un homonyme d'un autre type refuse, décision 968).
 
 ## 2. Qui
 
-**Le super-administrateur seul** (décision 964). Les deux fonctions publiques (§5, §6) appellent `app.exiger_superadmin()`
+**Le super-administrateur seul** (décision 964). Les deux fonctions publiques (§5, §6) appellent `app.require_superadmin()`
 en premier : toute autre personne reçoit `42501 forbidden`, par l'API comme par l'écran (`CLAUDE.md` §10). Elles sont
 `SECURITY DEFINER` : le super-administrateur n'est pas membre de tous les espaces, et la RLS ne lui ouvrirait pas les lignes
 à déplacer.
@@ -78,7 +78,7 @@ réécrites selon §7.
 | `mail_inbound_accounts`, `mail_outbound_identities` | les boîtes et adresses par où un mail est passé ; les mails déplacés les citent encore (décision 968) |
 | `goal_boards` | le tableau d'objectifs ne suit pas un channel qu'il cite (décision 966) |
 | `couts_personnel` | le coût d'une personne est par espace (décision 965) ; les temps déplacés lisent celui de l'arrivée (§9) |
-| `audit_log`, `mcp_journal`, `plateforme_journal` | les journaux disent ce qui s'est passé où ; le déplacement y écrit sa ligne (§10) |
+| `audit_log`, `mcp_journal`, `platform_events` | les journaux disent ce qui s'est passé où ; le déplacement y écrit sa ligne (§10) |
 | `mail_blocked_senders`, `mail_templates`, `mcp_droits`, `mcp_prompts`, `digest_runs`, `digest_subscriptions`, `workspace_members`, `workspace_invitations`, `organization_categories`, `organization_category_links`, `organization_comments`, `organization_comment_mentions`, `admission_refus`, `mail_sequence_steps` des séquences de départ | propres à l'espace ou à une personne ; ils ne citent aucune ligne déplacée, ou la citent par une clé simple qui reste valide |
 
 **Une référence croisée est admise** là où la clé étrangère est simple (sans `workspace_id`) : un mail passé cite une boîte
@@ -131,7 +131,7 @@ Un compte supprimé (référence nulle) ne compte pas.
 
 `SECURITY DEFINER`, `search_path` vide, `authenticated` seulement, **une seule transaction**.
 
-1. `app.exiger_superadmin()` ; `p_confirm_name` égal au nom du track (après `btrim`), sinon `22023 confirmation_mismatch`.
+1. `app.require_superadmin()` ; `p_confirm_name` égal au nom du track (après `btrim`), sinon `22023 confirmation_mismatch`.
 2. **Les verrous** : le track, ses channels et ses affaires `for update`, dans cet ordre, pour qu'aucun geste concurrent ne
    crée entre l'aperçu et l'écriture ce que l'aperçu n'a pas vu.
 3. **Les refus** recalculés (§4) ; s'il en reste, `22023 track_move_refused` avec la liste, et rien n'est écrit.
@@ -225,7 +225,7 @@ qui ont des temps déplacés et pas de coût à l'arrivée.
 - `public.track_moves (id, track_id, track_slug, from_workspace_id, to_workspace_id, moved_by, moved_at)` : la trace de chaque
   déplacement, écrite par la seule fonction de déplacement ; elle sert la redirection des adresses (§12). Lisible par
   `SELECT` sous la RLS de son track : qui lit le track lit ses déplacements ;
-- `plateforme_journal` : une ligne `track_moved`, l'acteur, l'espace de départ, la cible `{track_id, track_name, from, to,
+- `platform_events` : une ligne `track_moved`, l'acteur, l'espace de départ, la cible `{track_id, track_name, from, to,
   counts, created}` ; *précisé au code de T2* (migration `0198`) : la cible porte aussi `from_name` et `to_name`, les noms des
   deux espaces au moment du geste ;
 - `card_events` : sur chaque affaire déplacée, `track_moved` (de l'espace, vers l'espace), qui paraît dans son historique ;
@@ -269,7 +269,7 @@ sur « Track introuvable ».
 L'apparence : `docs/DESIGN_SYSTEM.md` §5.112.
 
 - un bloc **« Tracks »** liste les tracks de l'espace (nom, nombre de channels et d'affaires) ; chaque ligne porte **« Déplacer
-  vers un autre espace »** ; *précisé au code de T2* : la liste est lue par `public.plateforme_tracks(p_ws)` (migration
+  vers un autre espace »** ; *précisé au code de T2* : la liste est lue par `public.platform_list_tracks(p_ws)` (migration
   `0198`), au super-administrateur seul, qui n'est pas membre de tous les espaces ; un track à la corbeille y paraît en
   dernier, et son aperçu le refuse (§4) ;
 - le geste ouvre **dans le flux** : le choix de l'**espace d'arrivée**, puis l'**aperçu** (§5) — ce qui part, les

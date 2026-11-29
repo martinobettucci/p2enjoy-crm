@@ -1,5 +1,5 @@
 // @spec CRM-109 (docs/BACKLOG.md) — tranche T3 : la trace du dernier refus d'admission d'une attente, telle que la base la
-//       rend — à l'administrateur de l'espace par `admission_refus`, au superadministrateur par `plateforme_attentes`
+//       rend — à l'administrateur de l'espace par `admission_refus`, au superadministrateur par `platform_list_invitations`
 // @spec docs/SPEC-refus-admission.md §2 (trois motifs), §3 (90 jours au plus, filtrés par la base), §5 (ce qu'on en voit)
 //
 // Ce module ne lit rien : il valide la forme rendue par l'une ou l'autre lecture. Un motif hors des trois est un défaut

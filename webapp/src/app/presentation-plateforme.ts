@@ -6,7 +6,7 @@
 // @spec CRM-161 (docs/BACKLOG.md) tranche T2.a — le refus `identifiant_reserve` (§15.1) ; docs/SPEC-espace-courant.md
 // @spec CRM-101 (docs/BACKLOG.md) — tranche T3 : ce que l'écran de la plateforme écrit, et comment
 // @spec CRM-103 tranche T2 — docs/DESIGN_SYSTEM.md §5.56 (onglet « Connecteur MCP » : familles, actions et issues en MOT,
-//       détail de `mcp_droits_poses` accordé par clé), docs/SPEC-mcp.md §8.1, §6.1, §7.1
+//       détail de `mcp_grants_set` accordé par clé), docs/SPEC-mcp.md §8.1, §6.1, §7.1
 // @spec CRM-108 tranche T3 — docs/DESIGN_SYSTEM.md §5.60 (la ligne « Recettes » de la matrice, après « Budgets »)
 // @spec CRM-114 tranche T4 — docs/DESIGN_SYSTEM.md §5.64 (la ligne « Organisations » de la matrice, après « Contacts » ;
 //       la portée de « Contacts » devient « Contacts du carnet »)
@@ -72,17 +72,17 @@ export function formaterDate(horodatage: string): string {
 }
 
 const CLES_GESTE: Readonly<Record<GesteJournal, CleTraduction>> = {
-	superadmin_amorce: 'platform.journal.geste.superadmin_amorce',
-	superadmin_accorde: 'platform.journal.geste.superadmin_accorde',
-	superadmin_retire: 'platform.journal.geste.superadmin_retire',
-	espace_cree: 'platform.journal.geste.espace_cree',
-	espace_modifie: 'platform.journal.geste.espace_modifie',
-	espace_supprime: 'platform.journal.geste.espace_supprime',
-	membre_pose: 'platform.journal.geste.membre_pose',
-	membre_retire: 'platform.journal.geste.membre_retire',
-	attente_inscrite: 'platform.journal.geste.attente_inscrite',
-	attente_retiree: 'platform.journal.geste.attente_retiree',
-	mcp_droits_poses: 'platform.journal.geste.mcp_droits_poses',
+	superadmin_bootstrapped: 'platform.journal.geste.superadmin_bootstrapped',
+	superadmin_granted: 'platform.journal.geste.superadmin_granted',
+	superadmin_revoked: 'platform.journal.geste.superadmin_revoked',
+	workspace_created: 'platform.journal.geste.workspace_created',
+	workspace_updated: 'platform.journal.geste.workspace_updated',
+	workspace_deleted: 'platform.journal.geste.workspace_deleted',
+	member_set: 'platform.journal.geste.member_set',
+	member_removed: 'platform.journal.geste.member_removed',
+	invitation_created: 'platform.journal.geste.invitation_created',
+	invitation_removed: 'platform.journal.geste.invitation_removed',
+	mcp_grants_set: 'platform.journal.geste.mcp_grants_set',
 	logs_purged: 'platform.journal.geste.logs_purged',
 	card_addresses_regenerated: 'platform.journal.geste.card_addresses_regenerated',
 	track_moved: 'platform.journal.geste.track_moved',
@@ -107,55 +107,55 @@ const sous = (cible: Readonly<Record<string, unknown>>, cle: string): Readonly<R
 export function detailJournal(entree: EntreeJournal): string {
 	const c = entree.cible
 	switch (entree.geste) {
-		case 'superadmin_amorce':
-		case 'superadmin_accorde':
-		case 'superadmin_retire':
-			return chaine(c['nom'])
-		case 'espace_cree':
-		case 'espace_supprime':
-			return t('platform.journal.detail.espace', { nom: chaine(c['nom']), slug: chaine(c['slug']) })
-		case 'espace_modifie':
+		case 'superadmin_bootstrapped':
+		case 'superadmin_granted':
+		case 'superadmin_revoked':
+			return chaine(c['user_name'])
+		case 'workspace_created':
+		case 'workspace_deleted':
+			return t('platform.journal.detail.espace', { nom: chaine(c['name']), slug: chaine(c['slug']) })
+		case 'workspace_updated':
 			return t('platform.journal.detail.espaceModifie', {
-				avant: chaine(sous(c, 'avant')['nom']),
-				apres: chaine(sous(c, 'apres')['nom']),
+				avant: chaine(sous(c, 'before')['name']),
+				apres: chaine(sous(c, 'after')['name']),
 			})
-		case 'membre_pose':
-			return c['avant'] === null || c['avant'] === undefined
+		case 'member_set':
+			return c['before'] === null || c['before'] === undefined
 				? t('platform.journal.detail.membreNouveau', {
-						nom: chaine(c['nom']),
-						espace: chaine(c['espace']),
-						apres: roleLu(c['apres']),
+						nom: chaine(c['user_name']),
+						espace: chaine(c['workspace_name']),
+						apres: roleLu(c['after']),
 					})
 				: t('platform.journal.detail.membreRole', {
-						nom: chaine(c['nom']),
-						espace: chaine(c['espace']),
-						avant: roleLu(c['avant']),
-						apres: roleLu(c['apres']),
+						nom: chaine(c['user_name']),
+						espace: chaine(c['workspace_name']),
+						avant: roleLu(c['before']),
+						apres: roleLu(c['after']),
 					})
-		case 'membre_retire':
+		case 'member_removed':
 			return t('platform.journal.detail.membreRetire', {
-				nom: chaine(c['nom']),
-				espace: chaine(c['espace']),
+				nom: chaine(c['user_name']),
+				espace: chaine(c['workspace_name']),
 				role: roleLu(c['role']),
 			})
-		case 'attente_inscrite':
+		case 'invitation_created':
 			return t('platform.journal.detail.attenteInscrite', {
 				email: chaine(c['email']),
-				espace: chaine(c['espace']),
-				apres: roleLu(c['apres']),
+				espace: chaine(c['workspace_name']),
+				apres: roleLu(c['after']),
 			})
-		case 'attente_retiree':
+		case 'invitation_removed':
 			return t('platform.journal.detail.attenteRetiree', {
 				email: chaine(c['email']),
-				espace: chaine(c['espace']),
+				espace: chaine(c['workspace_name']),
 				role: roleLu(c['role']),
 			})
-		case 'mcp_droits_poses':
+		case 'mcp_grants_set':
 			return t('platform.journal.detail.mcpDroits', {
-				nom: chaine(c['nom']),
-				espace: chaine(c['espace']),
-				avant: compter(Array.isArray(c['avant']) ? c['avant'].length : 0, CLES_CASES),
-				apres: compter(Array.isArray(c['apres']) ? c['apres'].length : 0, CLES_CASES),
+				nom: chaine(c['user_name']),
+				espace: chaine(c['workspace_name']),
+				avant: compter(Array.isArray(c['before']) ? c['before'].length : 0, CLES_CASES),
+				apres: compter(Array.isArray(c['after']) ? c['after'].length : 0, CLES_CASES),
 			})
 		case 'logs_purged':
 			return t('platform.journal.detail.logsPurged', {
@@ -237,7 +237,7 @@ export const CLES_ATTENTES = {
 /** L'acteur : son nom, « Amorçage » pour l'amorçage, « Compte supprimé » sinon (§5.56, §5.10). */
 export function libelleActeur(entree: EntreeJournal): string {
 	if (entree.acteur !== null) return entree.acteur
-	return entree.geste === 'superadmin_amorce' ? t('platform.amorcage') : t('platform.journal.acteurSupprime')
+	return entree.geste === 'superadmin_bootstrapped' ? t('platform.amorcage') : t('platform.journal.acteurSupprime')
 }
 
 // --- Le connecteur MCP (`CRM-103`) ------------------------------------------------------------------------------

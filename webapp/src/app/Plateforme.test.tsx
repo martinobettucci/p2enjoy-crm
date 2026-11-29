@@ -40,9 +40,9 @@ function client(gestionnaires: Readonly<Record<string, Gestionnaire>>, appels: s
 	} as unknown as ClientCrm
 }
 
-const ESPACE_ATELIER = { id: 'w-2', nom: 'Atelier', slug: 'atelier', domaine_entrant: null, membres: 1, administrateurs: 1, attentes: 0 }
-const ESPACE_VIDE = { id: 'w-3', nom: 'Neuf', slug: 'neuf', domaine_entrant: 'crm.neuf.test', membres: 0, administrateurs: 0, attentes: 1 }
-const DRISS = { user_id: 'u-12', nom: 'Driss Lemoine', role: 'admin', superadmin: false, depuis: '2026-10-20T09:00:00Z' }
+const ESPACE_ATELIER = { id: 'w-2', name: 'Atelier', slug: 'atelier', inbound_domain: null, members: 1, administrators: 1, invitations: 0 }
+const ESPACE_VIDE = { id: 'w-3', name: 'Neuf', slug: 'neuf', inbound_domain: 'crm.neuf.test', members: 0, administrators: 0, invitations: 1 }
+const DRISS = { user_id: 'u-12', name: 'Driss Lemoine', role: 'admin', superadmin: false, created_at: '2026-10-20T09:00:00Z' }
 
 function Lieu() {
 	const location = useLocation()
@@ -62,21 +62,21 @@ function rendre(vue: VuePlateforme, adresse: string, c: ClientCrm) {
 	)
 }
 
-const SUPERADMIN = { est_superadmin: () => ok(true) }
+const SUPERADMIN = { is_superadmin: () => ok(true) }
 
 describe('accès (§7.1)', () => {
 	it('rend le refus sans le drapeau, et n’émet AUCUNE lecture de la plateforme', async () => {
 		const appels: string[] = []
-		rendre('espaces', '/plateforme/espaces', client({ est_superadmin: () => ok(false) }, appels))
+		rendre('espaces', '/plateforme/espaces', client({ is_superadmin: () => ok(false) }, appels))
 		expect(await screen.findByTestId('etat-refus')).toBeTruthy()
-		expect(appels).toEqual(['est_superadmin'])
+		expect(appels).toEqual(['is_superadmin'])
 	})
 
 	it('marque l’onglet « Espaces » sur la fiche d’un espace, par `aria-current`', async () => {
 		rendre(
 			'espace',
 			'/plateforme/espaces/atelier',
-			client({ ...SUPERADMIN, plateforme_espaces: () => ok([ESPACE_ATELIER]), plateforme_membres: () => ok([DRISS]), plateforme_attentes: () => ok([]) }),
+			client({ ...SUPERADMIN, platform_list_workspaces: () => ok([ESPACE_ATELIER]), platform_list_members: () => ok([DRISS]), platform_list_invitations: () => ok([]) }),
 		)
 		const nav = await screen.findByRole('navigation', { name: 'Sections de la plateforme' })
 		expect(within(nav).getByRole('link', { name: 'Espaces' }).getAttribute('aria-current')).toBe('page')
@@ -86,7 +86,7 @@ describe('accès (§7.1)', () => {
 
 describe('espaces (§5.56)', () => {
 	it('liste les espaces et nomme celui qui n’a aucun administrateur, par un mot', async () => {
-		rendre('espaces', '/plateforme/espaces', client({ ...SUPERADMIN, plateforme_espaces: () => ok([ESPACE_ATELIER, ESPACE_VIDE]) }))
+		rendre('espaces', '/plateforme/espaces', client({ ...SUPERADMIN, platform_list_workspaces: () => ok([ESPACE_ATELIER, ESPACE_VIDE]) }))
 		const lignes = await screen.findAllByTestId('ligne-espace')
 		expect(lignes).toHaveLength(2)
 		expect(within(lignes[1] as HTMLElement).getByText('Aucun administrateur')).toBeTruthy()
@@ -94,7 +94,7 @@ describe('espaces (§5.56)', () => {
 	})
 
 	it('l’état vide porte le geste de création', async () => {
-		rendre('espaces', '/plateforme/espaces', client({ ...SUPERADMIN, plateforme_espaces: () => ok([]) }))
+		rendre('espaces', '/plateforme/espaces', client({ ...SUPERADMIN, platform_list_workspaces: () => ok([]) }))
 		const vide = await screen.findByTestId('etat-vide')
 		expect(within(vide).getByRole('button', { name: 'Nouvel espace' })).toBeTruthy()
 	})
@@ -104,7 +104,7 @@ describe('espaces (§5.56)', () => {
 		rendre(
 			'espaces',
 			'/plateforme/espaces',
-			client({ ...SUPERADMIN, plateforme_espaces: () => ok([ESPACE_ATELIER]), plateforme_creer_espace: () => refus('identifiant_pris', 409) }),
+			client({ ...SUPERADMIN, platform_list_workspaces: () => ok([ESPACE_ATELIER]), platform_create_workspace: () => refus('identifiant_pris', 409) }),
 		)
 		await utilisateur.click(await screen.findByRole('button', { name: 'Nouvel espace' }))
 		const creer = screen.getByRole('button', { name: 'Créer' })
@@ -122,7 +122,7 @@ describe('espaces (§5.56)', () => {
 		rendre(
 			'espaces',
 			'/plateforme/espaces',
-			client({ ...SUPERADMIN, plateforme_espaces: () => ok([ESPACE_ATELIER]), plateforme_creer_espace: () => refus('identifiant_reserve', 400) }),
+			client({ ...SUPERADMIN, platform_list_workspaces: () => ok([ESPACE_ATELIER]), platform_create_workspace: () => refus('identifiant_reserve', 400) }),
 		)
 		await utilisateur.click(await screen.findByRole('button', { name: 'Nouvel espace' }))
 		await utilisateur.type(screen.getByLabelText('Nom'), 'Atelier bis')
@@ -137,7 +137,7 @@ describe('espaces (§5.56)', () => {
 		rendre(
 			'espaces',
 			'/plateforme/espaces',
-			client({ ...SUPERADMIN, plateforme_espaces: () => ok([ESPACE_ATELIER]), plateforme_creer_espace: () => ok('w-9') }),
+			client({ ...SUPERADMIN, platform_list_workspaces: () => ok([ESPACE_ATELIER]), platform_create_workspace: () => ok('w-9') }),
 		)
 		await utilisateur.click(await screen.findByRole('button', { name: 'Nouvel espace' }))
 		await utilisateur.type(screen.getByLabelText('Nom'), 'Studio')
@@ -151,15 +151,15 @@ describe('fiche d’un espace (§5.56)', () => {
 	const fiche = (extra: Readonly<Record<string, Gestionnaire>> = {}, membres = [DRISS], attentes: unknown[] = [], espace = ESPACE_ATELIER) =>
 		client({
 			...SUPERADMIN,
-			plateforme_espaces: () => ok([espace]),
-			plateforme_membres: () => ok(membres),
-			plateforme_attentes: () => ok(attentes),
+			platform_list_workspaces: () => ok([espace]),
+			platform_list_members: () => ok(membres),
+			platform_list_invitations: () => ok(attentes),
 			...extra,
 		})
 
 	it('écrit le rôle au choix et lit le refus du dernier administrateur SOUS le tableau', async () => {
 		const utilisateur = userEvent.setup()
-		rendre('espace', '/plateforme/espaces/atelier', fiche({ plateforme_poser_membre: () => refus('last_workspace_admin') }))
+		rendre('espace', '/plateforme/espaces/atelier', fiche({ platform_set_member: () => refus('last_workspace_admin') }))
 		await utilisateur.selectOptions(await screen.findByLabelText('Rôle de Driss Lemoine'), 'viewer')
 		expect((await screen.findByTestId('message-membres')).textContent).toContain('au moins un administrateur')
 		await waitFor(() => expect((screen.getByLabelText('Rôle de Driss Lemoine') as HTMLSelectElement).value).toBe('admin'))
@@ -183,10 +183,10 @@ describe('fiche d’un espace (§5.56)', () => {
 		const c = client(
 			{
 				...SUPERADMIN,
-				plateforme_espaces: () => ok([ESPACE_VIDE]),
-				plateforme_membres: () => ok([]),
-				plateforme_attentes: () => ok([{ email: 'lea@exemple.test', role: 'viewer', invite_par: null, depuis: '2026-10-20T09:00:00Z' }]),
-				plateforme_retirer_attente: () => ok(null),
+				platform_list_workspaces: () => ok([ESPACE_VIDE]),
+				platform_list_members: () => ok([]),
+				platform_list_invitations: () => ok([{ email: 'lea@exemple.test', role: 'viewer', invited_by_name: null, created_at: '2026-10-20T09:00:00Z' }]),
+				platform_remove_invitation: () => ok(null),
 			},
 			appels,
 		)
@@ -195,13 +195,13 @@ describe('fiche d’un espace (§5.56)', () => {
 		expect(screen.getByTestId('bandeau-sans-admin')).toBeTruthy()
 		expect(screen.getByText('Auteur inconnu')).toBeTruthy()
 		await utilisateur.click(screen.getByRole('button', { name: 'Retirer l’attente de lea@exemple.test' }))
-		await waitFor(() => expect(appels).toContain('plateforme_retirer_attente'))
+		await waitFor(() => expect(appels).toContain('platform_remove_invitation'))
 		expect((await screen.findByTestId('message-attentes')).textContent).toContain('retirée')
 	})
 
 	it('la suppression reste éteinte jusqu’à la saisie exacte de l’identifiant, puis quitte la fiche pour la liste', async () => {
 		const utilisateur = userEvent.setup()
-		rendre('espace', '/plateforme/espaces/atelier', fiche({ plateforme_supprimer_espace: () => ok(null) }))
+		rendre('espace', '/plateforme/espaces/atelier', fiche({ platform_delete_workspace: () => ok(null) }))
 		await utilisateur.click(await screen.findByTestId('supprimer-espace'))
 		const confirmer = screen.getByRole('button', { name: 'Supprimer définitivement' })
 		expect((confirmer as HTMLButtonElement).disabled).toBe(true)
@@ -222,9 +222,9 @@ describe('fiche d’un espace (§5.56)', () => {
 })
 
 describe('adresses des affaires (§5.56, CRM-123)', () => {
-	const ESPACE_APP = { ...ESPACE_ATELIER, domaine_entrant: 'p2enjoy.fr', card_address_prefix: 'app-', card_addresses_to_regenerate: 12 }
+	const ESPACE_APP = { ...ESPACE_ATELIER, inbound_domain: 'p2enjoy.fr', card_address_prefix: 'app-', card_addresses_to_regenerate: 12 }
 	const fiche = (extra: Readonly<Record<string, Gestionnaire>> = {}, espace: Record<string, unknown> = ESPACE_APP, appels: string[] = []) =>
-		client({ ...SUPERADMIN, plateforme_espaces: () => ok([espace]), plateforme_membres: () => ok([DRISS]), plateforme_attentes: () => ok([]), ...extra }, appels)
+		client({ ...SUPERADMIN, platform_list_workspaces: () => ok([espace]), platform_list_members: () => ok([DRISS]), platform_list_invitations: () => ok([]), ...extra }, appels)
 
 	it('montre le préfixe, la forme d’une adresse et le décompte des affaires hors préfixe', async () => {
 		rendre('espace', '/plateforme/espaces/atelier', fiche())
@@ -248,7 +248,7 @@ describe('adresses des affaires (§5.56, CRM-123)', () => {
 		rendre(
 			'espace',
 			'/plateforme/espaces/atelier',
-			fiche({ plateforme_modifier_espace: (args) => (recus.push(args), refus('invalid_card_address_prefix')) }),
+			fiche({ platform_update_workspace: (args) => (recus.push(args), refus('invalid_card_address_prefix')) }),
 		)
 		await utilisateur.click(await screen.findByRole('button', { name: /^Modifier l’espace/ }))
 		const champ = screen.getByLabelText('Préfixe des adresses d’affaire') as HTMLInputElement
@@ -287,9 +287,9 @@ describe('adresses des affaires (§5.56, CRM-123)', () => {
 			'/plateforme/espaces/atelier',
 			client({
 				...SUPERADMIN,
-				plateforme_espaces: () => ok([{ ...ESPACE_APP, card_addresses_to_regenerate: regenere ? 0 : 12 }]),
-				plateforme_membres: () => ok([DRISS]),
-				plateforme_attentes: () => ok([]),
+				platform_list_workspaces: () => ok([{ ...ESPACE_APP, card_addresses_to_regenerate: regenere ? 0 : 12 }]),
+				platform_list_members: () => ok([DRISS]),
+				platform_list_invitations: () => ok([]),
 				platform_regenerate_card_addresses: () => ((regenere = true), ok(12)),
 			}),
 		)
@@ -318,8 +318,8 @@ describe('superadministrateurs et journal (§5.56)', () => {
 			'/plateforme/superadmins',
 			client({
 				...SUPERADMIN,
-				plateforme_superadmins: () => ok([{ sub: 'u-18', nom: 'Sabine Plateforme', accorde_par_nom: null, accorde_le: '2026-10-20T09:00:00Z' }]),
-				plateforme_poser_superadmin: () => refus('dernier_superadministrateur', 400),
+				platform_list_superadmins: () => ok([{ sub: 'u-18', name: 'Sabine Plateforme', granted_by_name: null, granted_at: '2026-10-20T09:00:00Z' }]),
+				platform_set_superadmin: () => refus('dernier_superadministrateur', 400),
 			}),
 		)
 		const ligne = await screen.findByTestId('ligne-superadmin')
@@ -335,11 +335,11 @@ describe('superadministrateurs et journal (§5.56)', () => {
 			'/plateforme/journal',
 			client({
 				...SUPERADMIN,
-				plateforme_journal_liste: () =>
+				platform_list_events: () =>
 					ok([
-						{ id: 2, acteur_nom: 'Sabine Plateforme', geste: 'espace_cree', workspace_id: 'w-2', cible: { nom: 'Atelier', slug: 'atelier' }, cree_le: '2026-10-20T10:00:00Z' },
-						{ id: 1, acteur_nom: null, geste: 'superadmin_amorce', workspace_id: null, cible: { nom: 'Sabine Plateforme' }, cree_le: '2026-10-20T09:00:00Z' },
-						{ id: 0, acteur_nom: null, geste: 'geste_inconnu', workspace_id: null, cible: {}, cree_le: '2026-10-20T08:00:00Z' },
+						{ id: 2, actor_name: 'Sabine Plateforme', action: 'workspace_created', workspace_id: 'w-2', details: { name: 'Atelier', slug: 'atelier' }, created_at: '2026-10-20T10:00:00Z' },
+						{ id: 1, actor_name: null, action: 'superadmin_bootstrapped', workspace_id: null, details: { user_name: 'Sabine Plateforme' }, created_at: '2026-10-20T09:00:00Z' },
+						{ id: 0, actor_name: null, action: 'geste_inconnu', workspace_id: null, details: {}, created_at: '2026-10-20T08:00:00Z' },
 					]),
 			}),
 		)
@@ -355,27 +355,27 @@ describe('superadministrateurs et journal (§5.56)', () => {
 describe('utilisateurs (§5.56, T6)', () => {
 	const SABINE_U = {
 		id: 'u-18',
-		nom: 'Sabine Plateforme',
-		cree_le: '2026-10-20T09:00:00Z',
+		name: 'Sabine Plateforme',
+		created_at: '2026-10-20T09:00:00Z',
 		superadmin: true,
-		espaces: [],
-		connecteur_derniere_activite: '2026-10-21T08:30:00Z',
+		workspaces: [],
+		mcp_last_active_at: '2026-10-21T08:30:00Z',
 	}
 	const DRISS_U = {
 		id: 'u-12',
-		nom: 'Driss Lemoine',
-		cree_le: '2026-10-01T09:00:00Z',
+		name: 'Driss Lemoine',
+		created_at: '2026-10-01T09:00:00Z',
 		superadmin: false,
-		espaces: [
-			{ slug: 'atelier', nom: 'Atelier', role: 'admin' },
-			{ slug: 'p2enjoy', nom: 'P2Enjoy', role: 'business_developer' },
+		workspaces: [
+			{ slug: 'atelier', name: 'Atelier', role: 'admin' },
+			{ slug: 'p2enjoy', name: 'P2Enjoy', role: 'business_developer' },
 		],
-		connecteur_derniere_activite: null,
+		mcp_last_active_at: null,
 	}
 
 	it('marque l’onglet, lit tous les utilisateurs, et rend espaces, drapeau et connecteur', async () => {
 		const appels: string[] = []
-		rendre('utilisateurs', '/plateforme/utilisateurs', client({ ...SUPERADMIN, plateforme_utilisateurs: () => ok([DRISS_U, SABINE_U]) }, appels))
+		rendre('utilisateurs', '/plateforme/utilisateurs', client({ ...SUPERADMIN, platform_list_users: () => ok([DRISS_U, SABINE_U]) }, appels))
 		const lignes = await screen.findAllByTestId('ligne-utilisateur')
 		expect(screen.getByRole('link', { name: 'Utilisateurs' }).getAttribute('aria-current')).toBe('page')
 		const driss = lignes[0] as HTMLElement
@@ -388,7 +388,7 @@ describe('utilisateurs (§5.56, T6)', () => {
 		expect(within(sabine).getByText('Aucun espace')).toBeTruthy()
 		expect(within(sabine).getByText('Superadministrateur')).toBeTruthy()
 		expect(sabine.textContent).not.toContain('Jamais connecté')
-		expect(appels).toContain('plateforme_utilisateurs')
+		expect(appels).toContain('platform_list_users')
 		expect(screen.queryByTestId('troncature-utilisateurs')).toBeNull()
 	})
 
@@ -400,9 +400,9 @@ describe('utilisateurs (§5.56, T6)', () => {
 			'/plateforme/utilisateurs',
 			client({
 				...SUPERADMIN,
-				plateforme_utilisateurs: (args) => {
-					termes.push(args['p_recherche'])
-					return ok(args['p_recherche'] === '' ? [DRISS_U, SABINE_U] : [])
+				platform_list_users: (args) => {
+					termes.push(args['p_search'])
+					return ok(args['p_search'] === '' ? [DRISS_U, SABINE_U] : [])
 				},
 			}),
 		)
@@ -419,8 +419,8 @@ describe('utilisateurs (§5.56, T6)', () => {
 	})
 
 	it('écrit la troncature à la borne, et rend l’erreur avec sa reprise', async () => {
-		const pleins = Array.from({ length: 200 }, (_, i) => ({ ...DRISS_U, id: `u-${i}`, nom: `Personne ${String(i).padStart(3, '0')}` }))
-		rendre('utilisateurs', '/plateforme/utilisateurs', client({ ...SUPERADMIN, plateforme_utilisateurs: () => ok(pleins) }))
+		const pleins = Array.from({ length: 200 }, (_, i) => ({ ...DRISS_U, id: `u-${i}`, name: `Personne ${String(i).padStart(3, '0')}` }))
+		rendre('utilisateurs', '/plateforme/utilisateurs', client({ ...SUPERADMIN, platform_list_users: () => ok(pleins) }))
 		expect((await screen.findByTestId('troncature-utilisateurs')).textContent).toBe('Les 200 premiers utilisateurs\u00a0: affinez la recherche.')
 		cleanup()
 
@@ -431,7 +431,7 @@ describe('utilisateurs (§5.56, T6)', () => {
 			'/plateforme/utilisateurs',
 			client({
 				...SUPERADMIN,
-				plateforme_utilisateurs: () => {
+				platform_list_users: () => {
 					essais += 1
 					return essais === 1 ? refus('panne', 500) : ok([SABINE_U])
 				},
@@ -489,7 +489,7 @@ describe('connecteur MCP (§5.56, CRM-103 T2)', () => {
 					issues.push(args['p_outcome'])
 					return ok([])
 				},
-				plateforme_utilisateurs: () => ok([{ id: 'u-y', nom: 'Yannick Témoin', cree_le: '2026-10-21T08:00:00Z', superadmin: false, espaces: [], connecteur_derniere_activite: null }]),
+				platform_list_users: () => ok([{ id: 'u-y', name: 'Yannick Témoin', created_at: '2026-10-21T08:00:00Z', superadmin: false, workspaces: [], mcp_last_active_at: null }]),
 			}),
 		)
 		expect(await screen.findByText('Personne n’est encore venu au connecteur.')).toBeTruthy()
@@ -575,7 +575,7 @@ describe('connecteur MCP (§5.56, CRM-103 T2)', () => {
 		rendre(
 			'utilisateurs',
 			'/plateforme/utilisateurs',
-			client({ ...SUPERADMIN, plateforme_utilisateurs: () => ok([{ id: 'u-y', nom: 'Yannick Témoin', cree_le: '2026-10-21T08:00:00Z', superadmin: false, espaces: [], connecteur_derniere_activite: null }]) }),
+			client({ ...SUPERADMIN, platform_list_users: () => ok([{ id: 'u-y', name: 'Yannick Témoin', created_at: '2026-10-21T08:00:00Z', superadmin: false, workspaces: [], mcp_last_active_at: null }]) }),
 		)
 		const lien = await screen.findByRole('link', { name: 'Droits du connecteur de Yannick Témoin' })
 		expect(lien.getAttribute('href')).toBe('/plateforme/mcp/u-y')

@@ -46,15 +46,15 @@ async function nettoyer(requete: APIRequestContext): Promise<void> {
 		await requete.delete(rest(`tracks?id=eq.${t.id}`), { headers: enTetesService() })
 	}
 	const [espace] = await lire<{ id: string }[]>(requete, `workspaces?slug=eq.${ARRIVEE.slug}&select=id`)
-	if (espace !== undefined) await rpc(requete, SABINE, 'plateforme_supprimer_espace', { p_id: espace.id, p_slug_confirme: ARRIVEE.slug })
+	if (espace !== undefined) await rpc(requete, SABINE, 'platform_delete_workspace', { p_id: espace.id, p_confirm_slug: ARRIVEE.slug })
 }
 
 test.beforeAll(async ({ request }) => {
 	await nettoyer(request)
-	const creation = await rpc(request, SABINE, 'plateforme_creer_espace', { p_nom: ARRIVEE.nom, p_slug: ARRIVEE.slug, p_domaine_entrant: null })
+	const creation = await rpc(request, SABINE, 'platform_create_workspace', { p_name: ARRIVEE.nom, p_slug: ARRIVEE.slug, p_inbound_domain: null })
 	expect(creation.ok(), await creation.text()).toBe(true)
 	const [espace] = await lire<{ id: string }[]>(request, `workspaces?slug=eq.${ARRIVEE.slug}&select=id`)
-	const membre = await rpc(request, SABINE, 'plateforme_poser_membre', { p_ws: espace!.id, p_user: CAMILLE, p_role: 'admin' })
+	const membre = await rpc(request, SABINE, 'platform_set_member', { p_ws: espace!.id, p_user: CAMILLE, p_role: 'admin' })
 	expect(membre.ok(), await membre.text()).toBe(true)
 	const service = json({ ...enTetesService(), Prefer: 'return=representation' })
 	const t = await request.post(rest('tracks'), { headers: service, data: { workspace_id: WORKSPACE_SEED, name: TRACK.nom, slug: TRACK.slug, position: 90 } })
