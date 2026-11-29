@@ -533,6 +533,34 @@ Jouée sous verrou sur la pile de développement : référence `ma-journee` (API
 
 **Preuves exigées** (décision 1059). Pour tous : le rejeu doublé, joué par le vrai runner sur une base recréée, **vert** (rouge avant : deux causes ci-dessus) ; la section 7 sans aucun nom ; la sentinelle de 2.2 concluante. Pour les trois structurelles, en plus : (a) **sur la base où elles sont déjà appliquées**, leur rejeu — le fichier réécrit joué par `psql --single-transaction --file`, comme le runner — **ne change rien** : l'empreinte du schéma (`scripts/lib/empreinte.sh`) est identique avant et après, et le rejeu de l'ancien fichier, lui, échoue ; (b) **sur une base vide**, elles produisent **le même schéma qu'avant** : l'empreinte d'une base recréée avec les anciens fichiers est égale à celle d'une base recréée avec les nouveaux. **Production** : les seize empreintes sont réinscrites au registre dans une fenêtre de la session de livraison (contrat `docs/PROD_MIGRATIONS.md` §2.91, joué AVANT tout `--migrate`) ; les seize fichiers ne sont jamais rejoués en production (ils sont inscrits). Connecteur MCP : sans objet.
 
+### 3.25 INC-298 — mesurer ce que Kong joint après la recréation d'un amont, et à quel âge de Kong — décision 1062
+
+*Écrite le 2026-11-29, avant tout code ; aucun code, aucun geste de production n'est autorisé avant la mesure (CLAUDE.md §18).* Fiche : `docs/INCONSISTENCY_REPORT.md` `INC-298` (occurrences du 2026-11-28 et du 2026-11-29 16:33).
+
+**Question.** Après qu'une reconstruction (ou une fenêtre de livraison) a recréé `rest` et `studio` — deux services qui écoutent **tous deux sur le port 3000** — derrière un Kong qui n'a pas été recréé, Kong envoie-t-il `/rest/v1/*` à l'adresse de `studio` ? Pendant combien de temps ? Et cela dépend-il de l'**âge** de Kong ?
+
+**Acquis (sources et journaux, non mesurés de nouveau).** `kong.yml` ne contient aucune route vers Studio ni route fourre-tout : la page de Studio ne peut venir que de `http://rest:3000/` joint à l'adresse de `studio`. La reconstruction GARDE Kong (§3.6) et recrée `rest` et `studio` (`RECONSTRUCTION_SERVICES`). Fenêtre en erreur mesurée **> 31 s** pour tous les clients (28/11), simultanément un `GET` en JSON et un `POST` en page de Studio ; **douze** reconstructions enchaînées avec un Kong jeune n'ont **rien** reproduit ; dans les **deux** occurrences Kong était **ancien** (trois heures ; 1 h 40 après 1 h 30 d'E2E). Kong compte 16 workers en développement (`worker_processes auto`), **un seul** dans la cellule (`KONG_NGINX_WORKER_PROCESSES: "1"`, `docker-compose.spark.yml`).
+
+**Hypothèses et ce que chacune prédit** (aucune n'est établie) :
+
+| Hypothèse | Prédiction mesurable |
+|---|---|
+| **H1 — adresse périmée** : au moins un worker garde l'ancienne adresse de `rest`, reprise par `studio` | des échecs **seulement** quand l'adresse nouvelle de `studio` = l'ancienne adresse de `rest` ; par connexion neuve, une fraction stable des essais ; au-delà de 9 s (TTL DNS 5 s + péremption 4 s) |
+| **H2 — âge de Kong** : l'état fautif naît avec l'ancienneté ou le trafic de Kong, indépendamment de la permutation | échecs sur un Kong âgé, **jamais** sur un Kong jeune, à permutation égale |
+| **H0 — rien ne reproduit** | aucun échec ni sur Kong âgé ni sur Kong jeune : la cause est ailleurs (charge, concurrence avec un autre client) |
+
+**Protocole** (sous le verrou de campagne, tours de 25 min au plus, **jamais** pendant une livraison ; hors arbre d'abord) :
+1. **Permutation forcée.** Lire l'adresse de `rest` (A) ; `rm -sf rest studio` ; démarrer `studio` seul (`up -d --no-deps studio`) et lire son adresse (S) ; la collision S = A est l'état à obtenir (sinon, occuper les adresses libres plus basses par des conteneurs jetables, ou recommencer) ; démarrer `rest` ; **balayer 60 s** — toutes les 200 ms, une connexion **neuve** (`--no-keepalive`), `GET` puis `POST` sur `/rest/v1/workspaces` : statut, taille, `content-type`, instant — et relever `docker logs` de Kong (accès et erreurs) et `docker network inspect`. Sur un Kong **jeune** (recréé juste avant), puis sur un Kong **âgé** (au moins deux heures de trafic : la campagne de la session de livraison en fournit un).
+2. **Le même balayage pour `functions` ↔ `minio`** (port 9000, développement et cellule) : ce qu'un client verrait.
+3. **L'allocateur de Docker** : recréer `rest` seul (un conteneur, `--no-deps`) et comparer son adresse avant et après — la question est de savoir si la recréation d'un seul amont rend sa propre adresse, comme la production le fait (`up -d --force-recreate --no-deps`).
+4. **Veille passive** (déjà posée, hors arbre : `/var/tmp/p2enjoy-crm-dd/inc298/veille.sh`) : démarrages et arrêts de conteneurs, adresses du réseau, journal du Kong courant, pour qu'une occurrence naturelle de la campagne de livraison soit lisible.
+
+**Décision selon le résultat** (écrite avant la mesure, pour qu'elle ne la biaise pas) :
+- **H1 confirmée** (échecs seulement avec S = A, au-delà de 9 s) : recréer ou recharger Kong avec les amonts que la reconstruction recrée (`kong` dans `RECONSTRUCTION_SERVICES`, ou un rechargement après le `up`) ; **en production**, le même geste dans la fenêtre est un arbitrage du responsable (CLAUDE.md §9), jamais une décision de session.
+- **H2 confirmée** : la parade est la même (Kong recréé avec les services), et la sonde de reconstruction exige plusieurs réponses JSON **consécutives sur des connexions neuves** (`GET` et `POST`) avant le seed — la sonde d'`INC-366` ne teste qu'**une** requête, **une** fois.
+- **H0** : `INC-298` reste ouverte avec la veille posée ; aucun code.
+- **Dans tous les cas** : le libellé « catch-all de Kong » d'`INC-298` / `INC-366` est corrigé (fait dans la fiche).
+
 ## 4. Projets Playwright
 
 ### 4.1 Une seule configuration
