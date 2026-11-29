@@ -324,7 +324,10 @@ test.describe('Administration du catalogue de nœuds — CRM-030', () => {
 		// démonstration des checklists (`docs/SPEC-seed.md` §28), y porte DOUZE affaires actives.
 		// RÉVISÉ PAR `CRM-111` T8 (décision 51) : TREIZE — le rattachement endormi de l'infogérance occupe `prospection`
 		// dans « Grands comptes » (docs/SPEC-seed.md §36).
-		await expect(alerte).toContainText('13 affaires en cours')
+		// RÉVISÉ PAR `CRM-130` T4 (décision 1065) : SEIZE — le channel « Couloirs » du seed pose trois affaires à `Prospection`
+		// (« Cerfrance, cadrage », « Lycée Vauban, atelier », « Atelier jeunesse » : docs/SPEC-seed.md §59.1). Mesuré par la
+		// campagne de livraison sur base remise à zéro : 16. Le compte suit la donnée ; la propriété démontrée est intacte.
+		await expect(alerte).toContainText('16 affaires en cours')
 		await expect(alerte).toContainText('déplacez-les')
 
 		// LA LIGNE EST RELUE : le refus n'a rien archivé, et une preuve qui se contenterait de

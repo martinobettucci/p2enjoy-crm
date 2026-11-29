@@ -1531,7 +1531,10 @@ test.describe('la prévisualisation des effets sur la vraie base (§7 bis.13)', 
 			// intacte.
 			// TRENTE-QUATRE DEPUIS `CRM-111` T8 (docs/SPEC-seed.md §36) : les quatre rattachements actifs de la billetterie
 			// et de l'infogérance peuvent entrer en `Perdu`.
-			await expect(effets).toContainText('34 affaires ne pourront plus entrer')
+			// RÉVISÉ PAR `CRM-130` T4 (décision 1065) : QUARANTE-QUATRE — les dix affaires du channel
+			// « Couloirs » (docs/SPEC-seed.md §59.1) sont sur des étapes d'où part une arête vers `Perdu`, aucune n'y est déjà.
+			// Mesuré par la campagne de livraison sur base remise à zéro : 44 à l'entrée, et toujours 1 sur place.
+			await expect(effets).toContainText('44 affaires ne pourront plus entrer')
 
 			// RIEN N'EST ÉCRIT tant que la confirmation n'est pas acceptée : c'est la propriété que
 			// l'écran seul ne prouverait pas, et la base la tranche.
@@ -1590,7 +1593,9 @@ test.describe('la prévisualisation des effets sur la vraie base (§7 bis.13)', 
 			// bloque que ce chemin-là (§7 bis.13.4).
 			const effets = page.getByTestId('effets-exigence')
 			// DOUZE DEPUIS `CRM-111` T8 : l'endormi de l'infogérance est en `Prospection` (docs/SPEC-seed.md §36).
-			await expect(effets).toContainText('12 affaires ne pourront plus emprunter ce chemin')
+			// RÉVISÉ PAR `CRM-130` T4 (décision 1065) : QUINZE — trois affaires de plus à `Prospection`, celles du channel
+			// « Couloirs » (docs/SPEC-seed.md §59.1). Mesuré par la campagne de livraison sur base remise à zéro : 15.
+			await expect(effets).toContainText('15 affaires ne pourront plus emprunter ce chemin')
 		} finally {
 			await purgerChamps(request)
 		}
@@ -1616,7 +1621,9 @@ test.describe('la prévisualisation des effets sur la vraie base (§7 bis.13)', 
 			// `Prospection` porte ONZE affaires depuis `CRM-046` §9.11, DOUZE depuis `CRM-111` T8 (l'endormi de
 			// l'infogérance, docs/SPEC-seed.md §36) : elles sont « sur place », et rien à l'entrée — l'étape initiale n'a
 			// aucune arête entrante.
-			await expect(effets).toContainText('12 affaires sont déjà à cette étape')
+			// RÉVISÉ PAR `CRM-130` T4 (décision 1065) : QUINZE — les trois affaires du channel « Couloirs » à `Prospection`
+			// (docs/SPEC-seed.md §59.1) s'ajoutent aux douze. Mesuré par la campagne de livraison : 15.
+			await expect(effets).toContainText('15 affaires sont déjà à cette étape')
 			await expect(effets).not.toContainText('ne pourront plus entrer')
 		} finally {
 			await purgerChamps(request)

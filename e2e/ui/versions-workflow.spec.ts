@@ -101,7 +101,7 @@ test.describe('les gestes (§7 ter.14.4)', () => {
 		await expect(page.getByTestId('comparaison-collections')).toHaveCount(0)
 	})
 
-	test('le plan rend les quarante-quatre affaires du workflow, et se dit applicable', async ({ page }) => {
+	test('le plan rend les cinquante-quatre affaires du workflow, et se dit applicable', async ({ page }) => {
 		await connecter(page, ADMIN)
 		await ouvrirEditeur(page)
 
@@ -113,11 +113,14 @@ test.describe('les gestes (§7 ter.14.4)', () => {
 		// Le verdict vient de la base, jamais d'un calcul d'écran, et le compte suit la donnée.
 		// RÉVISÉ PAR `CRM-111` T8 (décision 51) : QUARANTE-QUATRE — le plan compte les RATTACHEMENTS du workflow, dont les
 		// cinq du §36 de docs/SPEC-seed.md, archivé et endormi compris.
-		await expect(plan).toContainText('44 affaire(s)')
+		// RÉVISÉ PAR `CRM-130` T4 (décision 1065) : CINQUANTE-QUATRE — le channel « Couloirs » du seed porte dix affaires sur
+		// le workflow par défaut (docs/SPEC-seed.md §59.1), qui s'ajoutent aux quarante-quatre. Le plan compte toujours les
+		// rattachements du workflow ; le compte suit la donnée, aucune étape n'est retirée, la liste reste entière.
+		await expect(plan).toContainText('54 affaire(s)')
 		await expect(page.getByTestId('plan-verdict')).toContainText('Plus aucune affaire')
 		await expect(page.getByTestId('etapes-retirees')).toHaveCount(0)
 		// La troncature est écrite dans les deux cas : ici, la liste est entière.
-		await expect(page.getByTestId('plan-troncature')).toContainText('44 affaire(s) listées')
+		await expect(page.getByTestId('plan-troncature')).toContainText('54 affaire(s) listées')
 	})
 })
 
