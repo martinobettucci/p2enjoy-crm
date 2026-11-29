@@ -251,12 +251,32 @@ $$;
 -- 5. Le fil : deux types de plus — §3.6, Q2
 -- =============================================================================================
 
-alter table public.card_events drop constraint if exists card_events_type_check;
-alter table public.card_events add constraint card_events_type_check
-	check (type in ('created', 'moved', 'assigned', 'channel_changed', 'workflow_changed', 'archived', 'unarchived',
-	                'trashed', 'restored', 'field_changed', 'mail_received', 'mail_sent', 'mail_unclassified', 'snoozed',
-	                'woken', 'stalled', 'contact_linked', 'contact_unlinked', 'contact_role_changed',
-	                'checklist_checked', 'checklist_unchecked'));
+-- INC-374 (docs/INCONSISTENCY_REPORT.md, décision 1050 voie B) — la convergence est GARDÉE, comme celles des migrations 0016 à 0070 (INC-144, INC-239) : elle ne
+-- s'applique que si la contrainte ne porte pas encore le type que CETTE migration introduit (`checklist_checked`), ET si aucune ligne ne porte un type que sa liste (21 valeurs)
+-- ignorerait — un type posé par une migration POSTÉRIEURE. Sans elle, un rejeu de ce fichier défait le vocabulaire des suivantes, ou échoue sur « is violated by some row ».
+do $$
+begin
+	if not exists (
+		select 1 from pg_constraint
+		 where conrelid = 'public.card_events'::regclass
+		   and conname = 'card_events_type_check'
+		   and pg_get_constraintdef(oid) like '%checklist_checked%'
+	) and not exists (
+		select 1 from public.card_events
+		 where type <> all (array[
+			'created', 'moved', 'assigned', 'channel_changed', 'workflow_changed', 'archived', 'unarchived', 'trashed',
+			'restored', 'field_changed', 'mail_received', 'mail_sent', 'mail_unclassified', 'snoozed', 'woken', 'stalled',
+			'contact_linked', 'contact_unlinked', 'contact_role_changed', 'checklist_checked', 'checklist_unchecked'])
+	) then
+		alter table public.card_events drop constraint if exists card_events_type_check;
+		alter table public.card_events add constraint card_events_type_check
+			check (type in ('created', 'moved', 'assigned', 'channel_changed', 'workflow_changed', 'archived', 'unarchived',
+			                'trashed', 'restored', 'field_changed', 'mail_received', 'mail_sent', 'mail_unclassified', 'snoozed',
+			                'woken', 'stalled', 'contact_linked', 'contact_unlinked', 'contact_role_changed',
+			                'checklist_checked', 'checklist_unchecked'));
+	end if;
+end;
+$$;
 
 -- =============================================================================================
 -- 6. Droits — RLS et privilèges (`CLAUDE.md` §10)
@@ -328,3 +348,4 @@ create policy card_checklist_items_suppression on public.card_checklist_items
 	using (placement_id is null and app.can_write_card(card_id));
 
 notify pgrst, 'reload schema';
+-- sans effet de types : INC-374 (docs/SPEC-test-harness.md §3.24) — réécriture rejouable ; aucun objet n'est livré ni modifié au premier passage (crochet pre-push d'INC-165).

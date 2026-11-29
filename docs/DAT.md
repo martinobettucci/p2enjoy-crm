@@ -444,6 +444,8 @@ la structure restaure en **reconstruisant** la base de développement et ses seu
 et la construit dans l'ordre. Mode opératoire, coût mesuré et preuves : `docs/SPEC-test-harness.md` §3.6. `rejeu_complet_au_prochain_passage` et
 `scripts/lib/registre.sh` sont retirés avec leur dernier appelant.
 
+**Seize fichiers réécrits — `INC-374`, décisions 1056, 1066 et 1070.** Le harnais rejoue chaque fichier sur l'état qu'il produit ; seize migrations n'y survivaient pas (instructions non rejouables, seconde garde du vocabulaire absente). Elles sont réécrites sans rien changer à ce qu'elles posent au premier passage : instructions rejouables, seconde garde de `card_events_type_check`, et, pour les trois qui changent la structure (`0134`, `0152`, `0208`), une garde d'ensemble en tête (`\gset` puis `\if`). **Leur empreinte change, donc le registre qui les a inscrites** : la règle ci-dessus (« un fichier inscrit modifié arrête le passage ») reste entière, et la réinscription des seize empreintes est un **geste explicite**, une fois, au contrat `docs/PROD_MIGRATIONS.md` §2.91 — jamais un contournement du runner. Une base de développement construite avec les anciens fichiers reçoit le même geste, ou se reconstruit (`./resetMe.sh`). `docs/SPEC-test-harness.md` §3.24.
+
 ### 3.3 `mail-sync` — service Python
 
 Seul composant autorisé à parler IMAP et SMTP. Quatre responsabilités, et l'extraction du texte des pièces jointes depuis

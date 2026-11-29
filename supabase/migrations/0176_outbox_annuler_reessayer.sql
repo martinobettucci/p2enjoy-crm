@@ -72,14 +72,35 @@ comment on column public.mail_outbox.cancelled_by is
 -- Reprise de la contrainte de `0148` à l'identique, plus `mail_cancelled`. Hors rattachement, comme `mail_sent` : la
 -- contrainte `card_events_placement_by_type` ne le nomme pas, et elle n'est pas touchée.
 
-alter table public.card_events drop constraint if exists card_events_type_check;
-alter table public.card_events add constraint card_events_type_check
-	check (type = any (array[
-		'created', 'moved', 'assigned', 'channel_changed', 'workflow_changed', 'archived', 'unarchived', 'trashed',
-		'restored', 'field_changed', 'mail_received', 'mail_sent', 'mail_unclassified', 'snoozed', 'woken', 'stalled',
-		'contact_linked', 'contact_unlinked', 'contact_role_changed', 'checklist_checked', 'checklist_unchecked',
-		'label_added', 'label_removed', 'attached', 'detached', 'mail_cancelled'
-	]));
+-- INC-374 (docs/INCONSISTENCY_REPORT.md, décision 1050 voie B) — la convergence est GARDÉE, comme celles des migrations 0016 à 0070 (INC-144, INC-239) : elle ne
+-- s'applique que si la contrainte ne porte pas encore le type que CETTE migration introduit (`mail_cancelled`), ET si aucune ligne ne porte un type que sa liste (26 valeurs)
+-- ignorerait — un type posé par une migration POSTÉRIEURE. Sans elle, un rejeu de ce fichier défait le vocabulaire des suivantes, ou échoue sur « is violated by some row ».
+do $$
+begin
+	if not exists (
+		select 1 from pg_constraint
+		 where conrelid = 'public.card_events'::regclass
+		   and conname = 'card_events_type_check'
+		   and pg_get_constraintdef(oid) like '%mail_cancelled%'
+	) and not exists (
+		select 1 from public.card_events
+		 where type <> all (array[
+			'created', 'moved', 'assigned', 'channel_changed', 'workflow_changed', 'archived', 'unarchived', 'trashed',
+			'restored', 'field_changed', 'mail_received', 'mail_sent', 'mail_unclassified', 'snoozed', 'woken', 'stalled',
+			'contact_linked', 'contact_unlinked', 'contact_role_changed', 'checklist_checked', 'checklist_unchecked',
+			'label_added', 'label_removed', 'attached', 'detached', 'mail_cancelled'])
+	) then
+		alter table public.card_events drop constraint if exists card_events_type_check;
+		alter table public.card_events add constraint card_events_type_check
+			check (type = any (array[
+				'created', 'moved', 'assigned', 'channel_changed', 'workflow_changed', 'archived', 'unarchived', 'trashed',
+				'restored', 'field_changed', 'mail_received', 'mail_sent', 'mail_unclassified', 'snoozed', 'woken', 'stalled',
+				'contact_linked', 'contact_unlinked', 'contact_role_changed', 'checklist_checked', 'checklist_unchecked',
+				'label_added', 'label_removed', 'attached', 'detached', 'mail_cancelled'
+			]));
+	end if;
+end;
+$$;
 
 -- =============================================================================================
 -- 4. Qui exerce les gestes — `app.outbox_gestes_permis` (décision 906, Q1)
@@ -378,3 +399,4 @@ end;
 $function$;
 
 notify pgrst, 'reload schema';
+-- sans effet de types : INC-374 (docs/SPEC-test-harness.md §3.24) — réécriture rejouable ; aucun objet n'est livré ni modifié au premier passage (crochet pre-push d'INC-165).

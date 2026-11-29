@@ -13,7 +13,10 @@ d'exécuter le code attendu.
 
 ## [Non publié]
 
-_Rien à publier pour le moment._
+### Seize migrations rejouables — `INC-374` (décisions 1056, 1066 et 1070)
+
+- Les migrations `0106`, `0125`, `0132`, `0134`, `0148`, `0152`, `0174`, `0176`, `0178`, `0179`, `0180`, `0183`, `0185`, `0197`, `0201` et `0208` se rejouent désormais sans erreur sur l'état qu'elles produisent ; ce qu'elles posent au premier passage ne change pas, aucun effet de schéma. `verify-migrations.sh` n'a plus d'exemption et ses copies à transaction propre sont jouées sans leurs instructions de transaction.
+- **À la livraison** : la réinscription des seize empreintes au registre de production, **avant** tout `--migrate` (contrat de déploiement `docs/PROD_MIGRATIONS.md` §2.91). Aucune migration nouvelle, aucune variable, aucun service à redéployer.
 
 ## [Publié]
 

@@ -24,6 +24,11 @@
 -- 1. Les miroirs
 -- =============================================================================================
 
+-- INC-374 (docs/SPEC-test-harness.md §3.24, R3 ; décisions 1056 et 1066) — GARDE D'ENSEMBLE : le corps de ce fichier ne se joue que si son effet n'est pas encore acquis (le déclencheur miroir `card_placements_mirror_insert` de `public.cards` existe encore — ce fichier le retire).
+-- Sur une base où il est acquis — un rejeu, une adoption —, il ne change RIEN ; sur une base qui précède, il s'applique tel qu'il l'a toujours fait. Le runner joue chaque fichier par
+-- `psql --single-transaction --file` : les commandes `\if` y sont de règle.
+select exists (select 1 from pg_catalog.pg_trigger where tgname = 'card_placements_mirror_insert' and tgrelid = 'public.cards'::regclass) as a_appliquer \gset
+\if :a_appliquer
 drop trigger card_placements_mirror_insert on public.cards;
 drop trigger card_placements_mirror_update on public.cards;
 drop trigger card_placements_mirror_to_card on public.card_placements;
@@ -949,3 +954,5 @@ alter table public.cards
 	drop column health_score,
 	drop column snoozed_until,
 	drop column archived_at;
+\endif
+-- sans effet de types : INC-374 (docs/SPEC-test-harness.md §3.24) — réécriture rejouable ; aucun objet n'est livré ni modifié au premier passage (crochet pre-push d'INC-165).

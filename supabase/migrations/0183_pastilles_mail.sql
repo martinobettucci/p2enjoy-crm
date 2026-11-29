@@ -17,7 +17,7 @@
 -- 1. Les pastilles de l'espace
 -- =============================================================================================
 
-create table public.mail_labels (
+create table if not exists public.mail_labels (
 	id           uuid primary key default gen_random_uuid(),
 	workspace_id uuid not null references public.workspaces (id) on delete cascade,
 	name         text not null
@@ -36,8 +36,9 @@ comment on table public.mail_labels is
 	'Jamais détruites par l''API : archivées (décision 926). docs/SPEC-mail-subsystem.md §31.2.';
 
 -- Unique ARCHIVÉES COMPRISES : une pastille archivée garde son nom (docs/DESIGN_SYSTEM.md §5.29 bis).
-create unique index mail_labels_nom_unique on public.mail_labels (workspace_id, lower(name));
+create unique index if not exists mail_labels_nom_unique on public.mail_labels (workspace_id, lower(name));
 
+drop trigger if exists mail_labels_updated_at on public.mail_labels;
 create trigger mail_labels_updated_at
 	before update on public.mail_labels
 	for each row execute function app.set_updated_at();
@@ -53,18 +54,22 @@ begin
 	return new;
 end;
 $$;
+drop trigger if exists mail_labels_created_by on public.mail_labels;
 create trigger mail_labels_created_by
 	before insert on public.mail_labels
 	for each row execute function app.mail_labels_created_by();
 
 alter table public.mail_labels enable row level security;
 
+drop policy if exists mail_labels_lecture on public.mail_labels;
 create policy mail_labels_lecture on public.mail_labels
 	for select to anon, authenticated
 	using (app.is_workspace_member(workspace_id));
+drop policy if exists mail_labels_insertion on public.mail_labels;
 create policy mail_labels_insertion on public.mail_labels
 	for insert to authenticated
 	with check (app.is_workspace_admin(workspace_id));
+drop policy if exists mail_labels_maj on public.mail_labels;
 create policy mail_labels_maj on public.mail_labels
 	for update to authenticated
 	using (app.is_workspace_admin(workspace_id))
@@ -81,7 +86,7 @@ grant update (name, color, description, archived_at) on public.mail_labels to au
 -- 2. Les pastilles d'un message
 -- =============================================================================================
 
-create table public.mail_message_labels (
+create table if not exists public.mail_message_labels (
 	message_id   uuid not null references public.mail_messages (id) on delete cascade,
 	label_id     uuid not null references public.mail_labels (id) on delete cascade,
 	workspace_id uuid not null references public.workspaces (id) on delete cascade,
@@ -98,9 +103,10 @@ comment on table public.mail_message_labels is
 	'CRM-141 : les pastilles d''un message. Une ligne `manual` — posée ou retirée — est un choix qu''aucune évaluation ne '
 	'touche. Écrite par les fonctions seules. docs/SPEC-mail-subsystem.md §31.2.';
 
-create index mail_message_labels_filtre_idx on public.mail_message_labels (label_id, message_id) where applied;
+create index if not exists mail_message_labels_filtre_idx on public.mail_message_labels (label_id, message_id) where applied;
 
 alter table public.mail_message_labels enable row level security;
+drop policy if exists mail_message_labels_lecture on public.mail_message_labels;
 create policy mail_message_labels_lecture on public.mail_message_labels
 	for select to anon, authenticated
 	using (app.peut_voir_message(message_id));
@@ -112,7 +118,7 @@ grant select on public.mail_message_labels to anon, authenticated;
 -- 3. L'état d'évaluation d'un message, et la file
 -- =============================================================================================
 
-create table public.mail_label_evaluations (
+create table if not exists public.mail_label_evaluations (
 	message_id      uuid primary key references public.mail_messages (id) on delete cascade,
 	workspace_id    uuid not null references public.workspaces (id) on delete cascade,
 	state           text not null default 'pending'
@@ -135,10 +141,11 @@ comment on table public.mail_label_evaluations is
 	'CRM-141 : l''état d''évaluation des pastilles d''un message reçu, et la file de la passe. Écrite par les fonctions '
 	'seules. docs/SPEC-mail-subsystem.md §31.2, §31.5.';
 
-create index mail_label_evaluations_dues_idx on public.mail_label_evaluations (priority, requested_at)
+create index if not exists mail_label_evaluations_dues_idx on public.mail_label_evaluations (priority, requested_at)
 	where state = 'pending';
 
 alter table public.mail_label_evaluations enable row level security;
+drop policy if exists mail_label_evaluations_lecture on public.mail_label_evaluations;
 create policy mail_label_evaluations_lecture on public.mail_label_evaluations
 	for select to anon, authenticated
 	using (app.peut_voir_message(message_id));
@@ -398,6 +405,7 @@ begin
 	return new;
 end;
 $$;
+drop trigger if exists workspaces_default_mail_labels on public.workspaces;
 create trigger workspaces_default_mail_labels
 	after insert on public.workspaces
 	for each row execute function app.workspaces_default_mail_labels();
@@ -418,6 +426,7 @@ begin
 	return new;
 end;
 $$;
+drop trigger if exists mail_messages_enqueue_label_evaluation on public.mail_messages;
 create trigger mail_messages_enqueue_label_evaluation
 	after insert on public.mail_messages
 	for each row execute function app.mail_messages_enqueue_label_evaluation();
@@ -431,3 +440,4 @@ select m.id, m.workspace_id, 'pending', 1, m.received_at, now()
   from public.mail_messages m
  where m.direction = 'inbound' and m.deleted_at is null
 on conflict (message_id) do nothing;
+-- sans effet de types : INC-374 (docs/SPEC-test-harness.md §3.24) — réécriture rejouable ; aucun objet n'est livré ni modifié au premier passage (crochet pre-push d'INC-165).

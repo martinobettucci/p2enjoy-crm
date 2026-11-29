@@ -15,14 +15,16 @@
 -- ---------------------------------------------------------------------------------------------------------------------
 -- 1. Les colonnes. Vide n'est pas une valeur : la base refuse une chaîne blanche (`23514`), les écrans envoient `NULL`.
 -- ---------------------------------------------------------------------------------------------------------------------
+alter table public.workflow_nodes_catalog add column if not exists description text;
+alter table public.workflow_nodes_catalog drop constraint if exists workflow_nodes_catalog_description_check;
 alter table public.workflow_nodes_catalog
-	add column description text,
 	add constraint workflow_nodes_catalog_description_check check (description is null or btrim(description) <> '');
 comment on column public.workflow_nodes_catalog.description is
 	'CRM-133 : description du nœud, facultative, non blanche, sans borne ; l''étape peut la surcharger (docs/SPEC-workflow-engine.md §7 sexies).';
 
+alter table public.workflow_steps add column if not exists description_override text;
+alter table public.workflow_steps drop constraint if exists workflow_steps_description_check;
 alter table public.workflow_steps
-	add column description_override text,
 	add constraint workflow_steps_description_check
 		check (description_override is null or btrim(description_override) <> '');
 comment on column public.workflow_steps.description_override is
@@ -1025,3 +1027,4 @@ drop trigger if exists workflow_nodes_catalog_audit on public.workflow_nodes_cat
 create trigger workflow_nodes_catalog_audit after insert or update or delete on public.workflow_nodes_catalog
 	for each row execute function app.audit_configuration('workflow_node', 'label',
 		'key', 'label', 'kind', 'color', 'default_probability', 'default_stale_after_days', 'archived_at', 'description');
+-- sans effet de types : INC-374 (docs/SPEC-test-harness.md §3.24) — réécriture rejouable ; aucun objet n'est livré ni modifié au premier passage (crochet pre-push d'INC-165).

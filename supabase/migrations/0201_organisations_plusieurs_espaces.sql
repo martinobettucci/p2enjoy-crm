@@ -15,7 +15,7 @@
 
 drop function if exists public.organization_list(uuid, text, uuid[], text, text, boolean, integer, integer, uuid[]);
 
-create function public.organization_list(
+create or replace function public.organization_list(
 	p_workspace_id uuid default null,
 	p_search text default null,
 	p_track_ids uuid[] default null,
@@ -123,3 +123,4 @@ revoke all on function public.organization_list(uuid, text, uuid[], text, text, 
 	from public, anon;
 grant execute on function public.organization_list(uuid, text, uuid[], text, text, boolean, integer, integer, uuid[], uuid[])
 	to authenticated;
+-- sans effet de types : INC-374 (docs/SPEC-test-harness.md §3.24) — réécriture rejouable ; aucun objet n'est livré ni modifié au premier passage (crochet pre-push d'INC-165).

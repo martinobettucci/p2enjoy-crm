@@ -13,7 +13,7 @@
 -- 1. La table
 -- =============================================================================================
 
-create table public.mcp_prompts (
+create table if not exists public.mcp_prompts (
 	id           uuid primary key default gen_random_uuid(),
 	workspace_id uuid not null references public.workspaces (id) on delete cascade,
 	key          text not null
@@ -36,6 +36,7 @@ comment on table public.mcp_prompts is
 	'texte inséré dans la conversation. Édités par les administrateurs de l''espace, lus par tout membre. '
 	'docs/SPEC-mcp.md §17.';
 
+drop trigger if exists mcp_prompts_updated_at on public.mcp_prompts;
 create trigger mcp_prompts_updated_at
 	before update on public.mcp_prompts
 	for each row execute function app.set_updated_at();
@@ -59,6 +60,7 @@ begin
 	return new;
 end;
 $$;
+drop trigger if exists mcp_prompts_auteurs on public.mcp_prompts;
 create trigger mcp_prompts_auteurs
 	before insert or update on public.mcp_prompts
 	for each row execute function app.mcp_prompts_auteurs();
@@ -69,16 +71,20 @@ create trigger mcp_prompts_auteurs
 
 alter table public.mcp_prompts enable row level security;
 
+drop policy if exists mcp_prompts_lecture on public.mcp_prompts;
 create policy mcp_prompts_lecture on public.mcp_prompts
 	for select to anon, authenticated
 	using (app.is_workspace_member(workspace_id));
+drop policy if exists mcp_prompts_insertion on public.mcp_prompts;
 create policy mcp_prompts_insertion on public.mcp_prompts
 	for insert to authenticated
 	with check (app.is_workspace_admin(workspace_id));
+drop policy if exists mcp_prompts_maj on public.mcp_prompts;
 create policy mcp_prompts_maj on public.mcp_prompts
 	for update to authenticated
 	using (app.is_workspace_admin(workspace_id))
 	with check (app.is_workspace_admin(workspace_id));
+drop policy if exists mcp_prompts_suppression on public.mcp_prompts;
 create policy mcp_prompts_suppression on public.mcp_prompts
 	for delete to authenticated
 	using (app.is_workspace_admin(workspace_id));
@@ -157,9 +163,11 @@ begin
 	return new;
 end;
 $$;
+drop trigger if exists workspaces_default_mcp_prompts on public.workspaces;
 create trigger workspaces_default_mcp_prompts
 	after insert on public.workspaces
 	for each row execute function app.workspaces_default_mcp_prompts();
 
 -- Les espaces existants reçoivent leurs défauts.
 select app.seed_default_mcp_prompts(w.id) from public.workspaces w;
+-- sans effet de types : INC-374 (docs/SPEC-test-harness.md §3.24) — réécriture rejouable ; aucun objet n'est livré ni modifié au premier passage (crochet pre-push d'INC-165).

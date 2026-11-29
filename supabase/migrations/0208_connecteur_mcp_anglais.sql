@@ -29,6 +29,11 @@
 -- 1. Le relevé, et le refus d'une valeur inconnue
 -- =============================================================================================
 
+-- INC-374 (docs/SPEC-test-harness.md §3.24, R3 ; décisions 1056 et 1066) — GARDE D'ENSEMBLE : le corps de ce fichier ne se joue que si son effet n'est pas encore acquis (`public.mcp_comptes` existe encore — ce fichier la renomme).
+-- Sur une base où il est acquis — un rejeu, une adoption —, il ne change RIEN ; sur une base qui précède, il s'applique tel qu'il l'a toujours fait. Le runner joue chaque fichier par
+-- `psql --single-transaction --file` : les commandes `\if` y sont de règle.
+select pg_catalog.to_regclass('public.mcp_comptes') is not null as a_appliquer \gset
+\if :a_appliquer
 do $$
 declare
 	n_comptes integer;
@@ -577,3 +582,5 @@ create trigger mcp_calls_refuse_change before update or delete on public.mcp_cal
 	for each row execute function app.journal_refuse_change('created_at', '');
 create trigger mcp_calls_refuse_truncate before truncate on public.mcp_calls
 	for each statement execute function app.journal_refuse_change('created_at', '');
+\endif
+-- sans effet de types : INC-374 (docs/SPEC-test-harness.md §3.24) — réécriture rejouable ; aucun objet n'est livré ni modifié au premier passage (crochet pre-push d'INC-165).

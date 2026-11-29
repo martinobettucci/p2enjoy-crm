@@ -15,6 +15,9 @@
 # @verifies CRM-111 (docs/BACKLOG.md) — tranche T1 bis : base neuve construite dans l'ordre, idempotence locale
 #           de chaque fichier par le vrai runner (docs/DAT.md §3.2 révisé ; docs/SPEC-test-harness.md §3.6 ;
 #           docs/JOURNAL.md décisions 675 et 682)
+# @verifies INC-374 (docs/BACKLOG.md, « Arbitré les 2026-11-29 »), docs/SPEC-test-harness.md §3.24 — les copies à transaction
+#           propre du rejeu doublé (§2.1) et le rejeu doublé des seize migrations réécrites, sans exemption nommée ;
+#           docs/DAT.md §3.2 bis ; docs/JOURNAL.md décisions 1056, 1066 et 1070
 # @verifies CRM-092 (docs/BACKLOG.md), docs/SPEC-session-sso.md §6, §13 — tranche T4 : le profil naît de
 #           la vraie connexion LeLabs ; plus aucun compte GoTrue ; tranche T6 (§7.5, décision 589) :
 #           le trigger GoTrue retiré, et la mutation qui le visait retournée
@@ -316,10 +319,28 @@ empreinte_structure() { psql_db -v ON_ERROR_STOP=1 -c "$REQUETE_EMPREINTE"; }
 empreinte_mutee() { printf 'begin;\n%s\n%s\nrollback;\n' "$1" "$REQUETE_EMPREINTE" | psql_db -v ON_ERROR_STOP=1 -f -; }
 
 DOUBLE=$(mktemp -d)
+# INC-374 (docs/SPEC-test-harness.md §3.24) : le runner d'INC-318 refuse un fichier qui porte sa propre transaction (`begin;` / `commit;`) sauf s'il est NOMMÉ dans sa liste fermée — et la copie
+# `NNNN_nom_rejeu.sql` d'un fichier de la liste a un autre nom. Elle est donc refusée avant même d'être jouée, et la section 2.1 était rouge depuis INC-318 sans rien prouver. La copie est
+# l'original SANS ces instructions : le runner pose lui-même la transaction, et ce sont les MÊMES instructions qui sont rejouées. La liste est lue dans le runner, jamais recopiée ici.
+LISTE_TRANSACTION_PROPRE=$(sed -n '/^MIGRATIONS_AVEC_TRANSACTION_PROPRE="/,/^"/p' supabase/docker/migrations-runner/apply-migrations.sh | grep '\.sql$')
+copies_sans_transaction=0
 for migration in supabase/migrations/*.sql; do
 	cp "$migration" "$DOUBLE/"
-	cp "$migration" "$DOUBLE/$(basename "$migration" .sql)_rejeu.sql"
+	nom_migration=$(basename "$migration" .sql)
+	if printf '%s\n' "$LISTE_TRANSACTION_PROPRE" | grep -qx "$nom_migration.sql"; then
+		sed -E '/^[[:space:]]*(begin([[:space:]]+transaction)?|commit|start[[:space:]]+transaction|rollback)[[:space:]]*;/Id' "$migration" > "$DOUBLE/${nom_migration}_rejeu.sql"
+		copies_sans_transaction=$((copies_sans_transaction + 1))
+	else
+		cp "$migration" "$DOUBLE/${nom_migration}_rejeu.sql"
+	fi
 done
+if [ "$copies_sans_transaction" -gt 0 ] && [ "$copies_sans_transaction" -eq "$(printf '%s\n' "$LISTE_TRANSACTION_PROPRE" | wc -l)" ] \
+	&& ! grep -Eiq '^[[:space:]]*(begin([[:space:]]+transaction)?|commit|start[[:space:]]+transaction|rollback)[[:space:]]*;' "$DOUBLE"/*_rejeu.sql
+then
+	ok "les $copies_sans_transaction copies des fichiers à transaction propre sont jouées sans ces instructions : le runner les accepte, ce sont les mêmes instructions"
+else
+	fail "les copies des fichiers à transaction propre ne sont pas toutes débarrassées de leurs instructions de transaction ($copies_sans_transaction) — le runner les refuserait"
+fi
 nombre_migrations=$(find supabase/migrations -maxdepth 1 -name '*.sql' | wc -l | tr -d ' ')
 
 # INC-377 (docs/SPEC-test-harness.md §3.20 g) : la section 2.1 laisse « la pile à demi remontée et le registre sur DIR » ; un harnais qui dégrade la base la RESTAURE même quand il

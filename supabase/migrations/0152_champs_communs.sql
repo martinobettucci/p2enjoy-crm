@@ -19,6 +19,11 @@
 -- 1. La validation par type, partagée — §3.3
 -- =============================================================================================
 
+-- INC-374 (docs/SPEC-test-harness.md §3.24, R3 ; décisions 1056 et 1066) — GARDE D'ENSEMBLE : le corps de ce fichier ne se joue que si son effet n'est pas encore acquis (`public.card_common_fields` n'existe pas encore — ce fichier la crée).
+-- Sur une base où il est acquis — un rejeu, une adoption —, il ne change RIEN ; sur une base qui précède, il s'applique tel qu'il l'a toujours fait. Le runner joue chaque fichier par
+-- `psql --single-transaction --file` : les commandes `\if` y sont de règle.
+select pg_catalog.to_regclass('public.card_common_fields') is null as a_appliquer \gset
+\if :a_appliquer
 create or replace function app.validate_field_value(p_type text, p_options jsonb, p_key text, p_valeur jsonb, p_workspace uuid)
 returns void
 language plpgsql
@@ -439,3 +444,5 @@ grant insert (card_id, field_id, workspace_id, value) on public.card_common_fiel
 grant update (value) on public.card_common_field_values to authenticated;
 grant all privileges on public.card_common_fields to service_role;
 grant all privileges on public.card_common_field_values to service_role;
+\endif
+-- sans effet de types : INC-374 (docs/SPEC-test-harness.md §3.24) — réécriture rejouable ; aucun objet n'est livré ni modifié au premier passage (crochet pre-push d'INC-165).

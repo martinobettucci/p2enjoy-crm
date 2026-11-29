@@ -14,8 +14,30 @@
 -- 1. Les types d'événement et de geste — §10
 -- =============================================================================================
 
-alter table public.card_events drop constraint if exists card_events_type_check;
-alter table public.card_events add constraint card_events_type_check CHECK ((type = ANY (ARRAY['created'::text, 'moved'::text, 'assigned'::text, 'channel_changed'::text, 'workflow_changed'::text, 'archived'::text, 'unarchived'::text, 'trashed'::text, 'restored'::text, 'field_changed'::text, 'mail_received'::text, 'mail_sent'::text, 'mail_unclassified'::text, 'snoozed'::text, 'woken'::text, 'stalled'::text, 'contact_linked'::text, 'contact_unlinked'::text, 'contact_role_changed'::text, 'checklist_checked'::text, 'checklist_unchecked'::text, 'label_added'::text, 'label_removed'::text, 'attached'::text, 'detached'::text, 'mail_cancelled'::text, 'mail_deleted'::text, 'mail_restored'::text, 'track_moved'::text])));
+-- INC-374 (docs/INCONSISTENCY_REPORT.md, décision 1050 voie B) — la convergence est GARDÉE, comme celles des migrations 0016 à 0070 (INC-144, INC-239) : elle ne
+-- s'applique que si la contrainte ne porte pas encore le type que CETTE migration introduit (`track_moved`), ET si aucune ligne ne porte un type que sa liste (29 valeurs)
+-- ignorerait — un type posé par une migration POSTÉRIEURE. Sans elle, un rejeu de ce fichier défait le vocabulaire des suivantes, ou échoue sur « is violated by some row ».
+do $$
+begin
+	if not exists (
+		select 1 from pg_constraint
+		 where conrelid = 'public.card_events'::regclass
+		   and conname = 'card_events_type_check'
+		   and pg_get_constraintdef(oid) like '%track_moved%'
+	) and not exists (
+		select 1 from public.card_events
+		 where type <> all (array[
+			'created', 'moved', 'assigned', 'channel_changed', 'workflow_changed', 'archived', 'unarchived', 'trashed',
+			'restored', 'field_changed', 'mail_received', 'mail_sent', 'mail_unclassified', 'snoozed', 'woken', 'stalled',
+			'contact_linked', 'contact_unlinked', 'contact_role_changed', 'checklist_checked', 'checklist_unchecked',
+			'label_added', 'label_removed', 'attached', 'detached', 'mail_cancelled', 'mail_deleted', 'mail_restored',
+			'track_moved'])
+	) then
+		alter table public.card_events drop constraint if exists card_events_type_check;
+		alter table public.card_events add constraint card_events_type_check CHECK ((type = ANY (ARRAY['created'::text, 'moved'::text, 'assigned'::text, 'channel_changed'::text, 'workflow_changed'::text, 'archived'::text, 'unarchived'::text, 'trashed'::text, 'restored'::text, 'field_changed'::text, 'mail_received'::text, 'mail_sent'::text, 'mail_unclassified'::text, 'snoozed'::text, 'woken'::text, 'stalled'::text, 'contact_linked'::text, 'contact_unlinked'::text, 'contact_role_changed'::text, 'checklist_checked'::text, 'checklist_unchecked'::text, 'label_added'::text, 'label_removed'::text, 'attached'::text, 'detached'::text, 'mail_cancelled'::text, 'mail_deleted'::text, 'mail_restored'::text, 'track_moved'::text])));
+	end if;
+end;
+$$;
 alter table public.plateforme_journal drop constraint if exists plateforme_journal_geste_check;
 alter table public.plateforme_journal add constraint plateforme_journal_geste_check CHECK ((geste = ANY (ARRAY['superadmin_amorce'::text, 'superadmin_accorde'::text, 'superadmin_retire'::text, 'espace_cree'::text, 'espace_modifie'::text, 'espace_supprime'::text, 'membre_pose'::text, 'membre_retire'::text, 'attente_inscrite'::text, 'attente_retiree'::text, 'mcp_droits_poses'::text, 'logs_purged'::text, 'card_addresses_regenerated'::text, 'track_moved'::text])));
 
@@ -1993,3 +2015,4 @@ begin
 	return v_card;
 end;
 $function$;
+-- sans effet de types : INC-374 (docs/SPEC-test-harness.md §3.24) — réécriture rejouable ; aucun objet n'est livré ni modifié au premier passage (crochet pre-push d'INC-165).

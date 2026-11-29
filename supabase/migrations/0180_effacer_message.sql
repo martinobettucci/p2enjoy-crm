@@ -15,13 +15,13 @@
 -- =============================================================================================
 
 alter table public.mail_messages
-	add column deleted_at timestamptz,
-	add column deleted_by uuid references public.profiles (id) on delete set null;
+	add column if not exists deleted_at timestamptz,
+	add column if not exists deleted_by uuid references public.profiles (id) on delete set null;
 comment on column public.mail_messages.deleted_at is
 	'CRM-138 : mis à la corbeille de l''inbox à cette date (posée par le serveur) ; NULL, il ne l''est pas. docs/SPEC-mail-subsystem.md §29.2.';
 comment on column public.mail_messages.deleted_by is
 	'CRM-138 : qui l''a effacé ; `on delete set null`. docs/SPEC-mail-subsystem.md §29.2.';
-create index mail_messages_corbeille_idx on public.mail_messages (workspace_id, deleted_at) where deleted_at is not null;
+create index if not exists mail_messages_corbeille_idx on public.mail_messages (workspace_id, deleted_at) where deleted_at is not null;
 
 -- Le patron de `app.corbeille_avant_ecriture` (docs/SPEC-corbeille.md §8.1) : au passage en corbeille, le serveur pose la
 -- date et l'auteur ; tant que le message y reste, il les FIGE ; à la restauration, il les efface ensemble.
@@ -43,6 +43,7 @@ begin
 	return new;
 end;
 $$;
+drop trigger if exists mail_messages_corbeille_avant_ecriture on public.mail_messages;
 create trigger mail_messages_corbeille_avant_ecriture
 	before update of deleted_at, deleted_by on public.mail_messages
 	for each row execute function app.mail_messages_corbeille_avant_ecriture();
@@ -51,7 +52,7 @@ create trigger mail_messages_corbeille_avant_ecriture
 -- 2. Le déplacement IMAP, une ligne par occurrence dans une boîte que la personne peut écrire
 -- =============================================================================================
 
-create table public.mail_trash_moves (
+create table if not exists public.mail_trash_moves (
 	id               uuid primary key default gen_random_uuid(),
 	workspace_id     uuid not null references public.workspaces (id) on delete cascade,
 	message_id       uuid not null references public.mail_messages (id) on delete cascade,
@@ -71,8 +72,8 @@ create table public.mail_trash_moves (
 );
 comment on table public.mail_trash_moves is
 	'CRM-138 : le déplacement d''un message effacé dans la corbeille de sa boîte, par `mail-sync`. docs/SPEC-mail-subsystem.md §29.2, §29.5.';
-create index mail_trash_moves_a_faire_idx on public.mail_trash_moves (next_attempt_at) where state = 'pending';
-create index mail_trash_moves_message_idx on public.mail_trash_moves (message_id);
+create index if not exists mail_trash_moves_a_faire_idx on public.mail_trash_moves (next_attempt_at) where state = 'pending';
+create index if not exists mail_trash_moves_message_idx on public.mail_trash_moves (message_id);
 
 alter table public.mail_trash_moves enable row level security;
 revoke all on public.mail_trash_moves from anon, authenticated;
@@ -138,6 +139,7 @@ as $$
 	select coalesce((select app.message_en_corbeille_visible(m) from public.mail_messages m where m.id = p_message_id), false);
 $$;
 
+drop policy if exists mail_trash_moves_lecture on public.mail_trash_moves;
 create policy mail_trash_moves_lecture on public.mail_trash_moves
 	for select to authenticated
 	using (app.message_en_corbeille_visible_par_id(message_id));
@@ -160,14 +162,35 @@ create policy mail_messages_lecture on public.mail_messages
 --
 -- Reprise de la contrainte en base (`0176`) à l'identique, plus les deux types. Hors rattachement, comme `mail_cancelled`.
 
-alter table public.card_events drop constraint if exists card_events_type_check;
-alter table public.card_events add constraint card_events_type_check
-	check (type = any (array[
-		'created', 'moved', 'assigned', 'channel_changed', 'workflow_changed', 'archived', 'unarchived', 'trashed',
-		'restored', 'field_changed', 'mail_received', 'mail_sent', 'mail_unclassified', 'snoozed', 'woken', 'stalled',
-		'contact_linked', 'contact_unlinked', 'contact_role_changed', 'checklist_checked', 'checklist_unchecked',
-		'label_added', 'label_removed', 'attached', 'detached', 'mail_cancelled', 'mail_deleted', 'mail_restored'
-	]));
+-- INC-374 (docs/INCONSISTENCY_REPORT.md, décision 1050 voie B) — la convergence est GARDÉE, comme celles des migrations 0016 à 0070 (INC-144, INC-239) : elle ne
+-- s'applique que si la contrainte ne porte pas encore le type que CETTE migration introduit (`mail_deleted`), ET si aucune ligne ne porte un type que sa liste (28 valeurs)
+-- ignorerait — un type posé par une migration POSTÉRIEURE. Sans elle, un rejeu de ce fichier défait le vocabulaire des suivantes, ou échoue sur « is violated by some row ».
+do $$
+begin
+	if not exists (
+		select 1 from pg_constraint
+		 where conrelid = 'public.card_events'::regclass
+		   and conname = 'card_events_type_check'
+		   and pg_get_constraintdef(oid) like '%mail_deleted%'
+	) and not exists (
+		select 1 from public.card_events
+		 where type <> all (array[
+			'created', 'moved', 'assigned', 'channel_changed', 'workflow_changed', 'archived', 'unarchived', 'trashed',
+			'restored', 'field_changed', 'mail_received', 'mail_sent', 'mail_unclassified', 'snoozed', 'woken', 'stalled',
+			'contact_linked', 'contact_unlinked', 'contact_role_changed', 'checklist_checked', 'checklist_unchecked',
+			'label_added', 'label_removed', 'attached', 'detached', 'mail_cancelled', 'mail_deleted', 'mail_restored'])
+	) then
+		alter table public.card_events drop constraint if exists card_events_type_check;
+		alter table public.card_events add constraint card_events_type_check
+			check (type = any (array[
+				'created', 'moved', 'assigned', 'channel_changed', 'workflow_changed', 'archived', 'unarchived', 'trashed',
+				'restored', 'field_changed', 'mail_received', 'mail_sent', 'mail_unclassified', 'snoozed', 'woken', 'stalled',
+				'contact_linked', 'contact_unlinked', 'contact_role_changed', 'checklist_checked', 'checklist_unchecked',
+				'label_added', 'label_removed', 'attached', 'detached', 'mail_cancelled', 'mail_deleted', 'mail_restored'
+			]));
+	end if;
+end;
+$$;
 
 -- Le journal d'audit admet le message purgé (famille `retention`, par `app.audit_family`). Reprise de la contrainte en base
 -- à l'identique, plus `mail_message`.
@@ -587,3 +610,4 @@ begin
 	return v_brouillon;
 end;
 $function$;
+-- sans effet de types : INC-374 (docs/SPEC-test-harness.md §3.24) — réécriture rejouable ; aucun objet n'est livré ni modifié au premier passage (crochet pre-push d'INC-165).

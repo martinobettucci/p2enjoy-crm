@@ -115,7 +115,8 @@ grant execute on function app.piece_envoi_retirable(text) to authenticated, serv
 
 drop function if exists public.queue_outbound_email(uuid, uuid, text[], text, text, text[], uuid);
 
-create function public.queue_outbound_email(
+-- INC-374 (décision 1050, voie B ; décision 1056) : `or replace`, pour que le rejeu du fichier converge — l'ancienne signature est retirée plus haut, la nouvelle est reposée à l'identique.
+create or replace function public.queue_outbound_email(
 	p_card_id     uuid,
 	p_identity_id uuid,
 	p_to          text[],
@@ -362,7 +363,8 @@ grant execute on function public.reserver_envois(integer) to service_role;
 
 drop function if exists public.marquer_envoi_reussi(uuid, text, text[]);
 
-create function public.marquer_envoi_reussi(
+-- INC-374 (décision 1050, voie B ; décision 1056) : `or replace`, pour que le rejeu du fichier converge — l'ancienne signature est retirée plus haut, la nouvelle est reposée à l'identique.
+create or replace function public.marquer_envoi_reussi(
 	p_outbox_id         uuid,
 	p_rfc822_message_id text,
 	p_references        text[] default '{}',
@@ -471,3 +473,4 @@ revoke all on function public.depots_envoi_abandonnes(interval) from public, ano
 grant execute on function public.depots_envoi_abandonnes(interval) to service_role;
 
 notify pgrst, 'reload schema';
+-- sans effet de types : INC-374 (docs/SPEC-test-harness.md §3.24) — réécriture rejouable ; aucun objet n'est livré ni modifié au premier passage (crochet pre-push d'INC-165).

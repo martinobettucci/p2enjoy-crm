@@ -6,11 +6,11 @@
 -- ferait deux surcharges que PostgREST ne saurait départager. Le corps est celui de la `0058` à l'identique, la ligne du
 -- quota exceptée ; les droits et le commentaire sont reposés.
 
-drop function public.upsert_mail_outbound_identity(
+drop function if exists public.upsert_mail_outbound_identity(
 	uuid, text, text, integer, text, text, text, text, uuid, text, text, boolean, integer
 );
 
-create function public.upsert_mail_outbound_identity(
+create or replace function public.upsert_mail_outbound_identity(
 	p_workspace_id uuid, p_label text, p_smtp_host text, p_smtp_port integer, p_smtp_security text, p_smtp_username text,
 	p_from_address text, p_password text default null, p_owner_id uuid default null, p_from_name text default null,
 	p_signature_text text default null, p_is_default boolean default true, p_daily_quota integer default null,
@@ -197,3 +197,4 @@ grant execute on function public.upsert_mail_outbound_identity(
 ) to authenticated, service_role;
 
 notify pgrst, 'reload schema';
+-- sans effet de types : INC-374 (docs/SPEC-test-harness.md §3.24) — réécriture rejouable ; aucun objet n'est livré ni modifié au premier passage (crochet pre-push d'INC-165).
