@@ -32,7 +32,10 @@ Avant toute modification significative :
 - lire le "CHANGELOG.md" ;
 - inspecter la structure du dépôt ;
 - identifier les commandes de lancement, de build et de test ;
-- lire les documents présents dans "docs/" ;
+- lire les documents présents dans "docs/" — pour les documents trop longs pour une lecture
+  intégrale (journal, backlog, registre des incohérences, contrat de déploiement, design system,
+  manuel), les sections qui concernent la tâche, trouvées par leur index et par recherche
+  (décision 1050) ;
 - identifier les conventions locales du projet ;
 - vérifier l'état Git courant ;
 - comprendre les composants, services, données et flux concernés par la demande.
@@ -125,9 +128,15 @@ Tout projet comportant une interface maintient un fichier :
 
 "docs/DESIGN_SYSTEM.md"
 
-Avant toute modification, revue ou commit qui touche l'UI ou l'UX, lire
-**intégralement** le fichier local "docs/DESIGN_SYSTEM.md". Vérifier ensuite le
-diff UI/UX contre ce document avant de commit. Cette lecture et cette
+Avant toute modification, revue ou commit qui touche l'UI ou l'UX, lire dans le
+fichier local "docs/DESIGN_SYSTEM.md" **les sections pertinentes** : les fondations
+(couleurs, tokens, typographie, espacements, états, accessibilité) et chaque section
+que citent les `@spec` des fichiers touchés ou que le diff concerne ; puis chercher
+par mots-clés, dans le reste du document, les règles qui pourraient s'appliquer
+(icônes, couches, barres fixes, états éteints). Le document est devenu trop long pour
+une lecture intégrale (consigne du responsable, 2026-11-29, `docs/JOURNAL.md`
+décision 1050, INC-380). Vérifier ensuite le diff UI/UX contre ces sections avant de
+commit. Cette lecture et cette
 vérification sont obligatoires même pour une correction visuelle jugée
 mineure ; le commit maintient le design system dans le même changement si une
 nouvelle règle, un nouveau composant ou un écart est introduit.

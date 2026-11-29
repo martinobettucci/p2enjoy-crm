@@ -43076,3 +43076,23 @@ retrait mixte qui refuse même le nom) ; l'intégration réelle ajoute que le co
 **F2** (T3) : « Modifier » recomposait toute la règle depuis la saisie, posant le fuseau de l'espace sur une règle qui n'en avait pas (le jour d'un champ date et heure passait de UTC à ce fuseau, en silence), supprimant le filtre d'un champ archivé, et laissant « Enregistrer » actif sans changement. **Correction à la cause** : `regleModifiee` part de la règle enregistrée et ne réécrit que les clés
 changées. **Rouge avant** : quatre tests échouaient sur l'ancien formulaire. **F3 à F7** corrigés (messages et « Réessayer », nombre relu à la confirmation, E2E « 2 channels », preuves d'intégration de Driss et de la lectrice sur `update` et `delete` d'un général, nombre de channels de `board_lanes`, aperçu illisible = panne, identifiants mal formés refusés en nommant l'argument).
 **Trouvé en route, et ouvert** : INC-381 — `board_lanes` et `board_lane_assignment` coûtent ≈ 20 ms par couple (rattachement, couloir de règle) : ≈ 3 s chacune sur « Maintenance » ; en production aucun couloir n'existe, le défaut naît à la première règle. **Arbitrage de la session de livraison : la migration `0210` AVANT la livraison** (décision suivante). Un test d'interface instable a été vu avec ces lectures lentes (une fois sur deux, délai de 5 s) : ses relectures attendent 30 s.
+
+### décision 1050 — six arbitrages du responsable : INC-374, INC-150, INC-278, INC-286 lots 2 à 10, INC-380, le signalement d'INC-311
+
+*2026-11-29, réponses du responsable recueillies par la session de livraison (4522fa9c, p2enjoy-crm-c2).*
+1. **INC-374** (les migrations 0106, 0125 et 0132, figées par leur empreinte, ne convergent pas au rejeu de
+   `verify-migrations.sh`) : **voie B — réécrire les trois fichiers ET réinscrire leur empreinte au registre de
+   PRODUCTION**. C'est l'instruction humaine explicite d'écriture en production qu'exige `CLAUDE.md` §9 pour ce seul geste :
+   la mise à jour des empreintes des trois lignes du registre, sans rejouer les migrations. Elle remplace la décision
+   1009 (7). Le geste est préparé et prouvé en développement (dd), décrit au contrat de déploiement avec sa lecture avant,
+   son `pg_dump` et son retour arrière, puis joué par la session de livraison dans une fenêtre.
+2. **INC-150** : **retirer l'alias `npm` `verify:identites`** ; les cinquante et un harnais gardent une façade unique
+   (README §5, INC-008).
+3. **INC-278** : **la campagne rejoue la section d'échéances du seed (ou le seed entier, convergent) avant de mesurer** ;
+   « aujourd'hui » est toujours aujourd'hui.
+4. **INC-286 lots 2 à 10** : **maintenant, lot par lot**, dans l'ordre du plan, chacun spécifié d'abord, répété sur une
+   copie jetable, livré à part (session 30, après CRM-130).
+5. **INC-380** : **lecture ciblée seulement** — les documents restent tels quels ; la règle de lecture intégrale du design
+   system (`CLAUDE.md` §4) et celle des documents de `docs/` (§2) deviennent « lire les sections pertinentes, trouvées par
+   l'index et la recherche ». `CLAUDE.md` est mis à jour dans le même commit que cette décision.
+6. **INC-311, signalement en amont** à supabase/edge-runtime : **non** ; la reprise côté webapp (en production) suffit.
