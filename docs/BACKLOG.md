@@ -21193,7 +21193,7 @@ le simulateur ; seed ; captures observées ; manuel ; contrat. La campagne compl
 *Chaque fiche est rejouée sous verrou de campagne, en série ; ce qui ne reproduit plus est clos avec sa preuve et sa cause probable ; ce qui reproduit est corrigé à la cause (test rouge avant, jamais l'assertion) ; ce qui exige un arbitrage est remonté à la session de livraison. Fiches : `docs/INCONSISTENCY_REPORT.md`. Connecteur MCP : sans objet.*
 
 - [x] **INC-284, INC-287, INC-237 corrigées** (décision 1005) : rouge avant, vert après ; `fil-ariane` 42/42, recherche 42/42, `temps-fiche-affaire` 12/12, `captures-palier` 3/3.
-- [x] **INC-219, INC-224, INC-225, INC-227, INC-232, INC-235, INC-236, INC-300, INC-305 closes** le 2026-11-28 (décision 1015) : absentes de la campagne complète de `c9f4f073`. **INC-310** (fiche mère) reste ouverte jusqu'à l'arbitrage d'**INC-311** (503 de transport sur `session/prolonger`), en diagnostic.
+- [x] **INC-219, INC-224, INC-225, INC-227, INC-232, INC-235, INC-236, INC-300, INC-305 closes** le 2026-11-28 (décision 1015) : absentes de la campagne complète de `c9f4f073`. **INC-310** (fiche mère) est **close le 2026-11-29** (décision 1036) : l'arbitrage d'**INC-311** (503 de transport sur `session/prolonger`) est rendu et son remède livré en production.
 
 ## Correctif — INC-373 (2026-11-26, demandé par la session de livraison)
 
@@ -21220,7 +21220,7 @@ le simulateur ; seed ; captures observées ; manuel ; contrat. La campagne compl
 
 *Un `503` vide du runtime des fonctions (course à la suppression du worker, 3,3 × 10⁻⁴ par appel, décision 1017) met fin à la session à la restauration au chargement. Spécification : `docs/SPEC-session-sso.md` §8.4 bis ; règle de triage : `docs/SPEC-test-harness.md` §3.22 ; fiche INC-311. Connecteur MCP : sans objet (le connecteur n'appelle pas la fonction `session`).*
 
-- [x] **INC-311 a — reprise unique et idempotente de `session/prolonger`** (`webapp/src/lib/session.ts`, `docs/SPEC-session-sso.md` §8.4 bis) : unitaire 40/40 (4 rouges avant) ; E2E `connexion.spec.ts` rouge sans la correction (la session prend fin), vert 3/3 avec, fichier entier 18/18 ; `scripts/mesurer-perte-session.sh` (joué : 400 appels, 0 échec, conteneur retiré), contrôlé par `verify-scripts.sh` 124 vérifications sans anomalie ; règle de triage `docs/SPEC-test-harness.md` §3.22. La garde de console reste rouge pour le premier essai, par construction (voir la spécification).
+- [x] **INC-311 a — reprise unique et idempotente de `session/prolonger`** (`webapp/src/lib/session.ts`, `docs/SPEC-session-sso.md` §8.4 bis) : unitaire 40/40 (4 rouges avant) ; E2E `connexion.spec.ts` rouge sans la correction (la session prend fin), vert 3/3 avec, fichier entier 18/18 ; `scripts/mesurer-perte-session.sh` (joué : 400 appels, 0 échec, conteneur retiré), contrôlé par `verify-scripts.sh` 124 vérifications sans anomalie ; règle de triage `docs/SPEC-test-harness.md` §3.22. La garde de console reste rouge pour le premier essai, par construction (voir la spécification). *Livré en production le 2026-11-29 (`ce1a65d6`, décision 1035) ; **fiches INC-311 et INC-310 closes** (décision 1036) ; le signalement en amont reste au responsable.*
 
 ## Correctif — INC-376 (2026-11-28, demandé par la session de livraison)
 
