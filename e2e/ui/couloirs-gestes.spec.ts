@@ -1,37 +1,40 @@
 // @verifies CRM-130 (docs/BACKLOG.md) — tranche T3 : les gestes de l'écran sur les couloirs du board, dans l'application réelle — créer par règle
 //           (avec son aperçu) et par sélection, ajouter (l'exclusivité dite avant le geste), sortir, modifier, monter, descendre, supprimer,
 //           importer (et le conflit), retirer d'un channel, supprimer pour tous les channels
+// @verifies CRM-130 (docs/BACKLOG.md) — tranche T4 : ces preuves travaillent sur un channel JETABLE, plus sur « Maintenance » (docs/SPEC-seed.md §59.4)
 // @verifies docs/SPEC-couloirs.md §7.1 à §7.6 (la barre du board, le menu d'une bande, le formulaire, le mode sélection, l'import, la
 //           confirmation, les refus traduits), §8 (qui lit, qui écrit : la base tranche — l'écran éteint, la requête directe est refusée) ;
 //           docs/DESIGN_SYSTEM.md §5.119, §7 (paliers), §8 (clavier) ; CLAUDE.md §10 (refus par requête directe, jetons réels), §16 (captures)
 //
-// Les couloirs de la preuve sont créés et retirés par les FONCTIONS de la base, comme l'application les emploie, sur « Maintenance » —
-// sous des noms préfixés « ZZ 130 », retirés après chaque test, et SOUS LE VERROU DE CAMPAGNE (aucune autre preuve ne lit ce channel
-// pendant ce temps : docs/SPEC-couloirs.md §6.4, §7.6). Les gestes passent par l'interface ; l'effet est relu en base, par les mêmes
-// fonctions que l'écran (`board_lanes`, `board_lane_assignment`).
+// Les gestes ÉCRIVENT : créer, importer, placer des affaires dans un couloir manuel (l'exclusivité en retire d'un autre). Ils ne touchent donc jamais le channel
+// « Couloirs » du jeu, que le manuel et `scripts/verify-couloirs.sh` constatent tel quel : chaque test crée un channel JETABLE de `studio-web` (six affaires sur
+// trois étapes, `e2e/ui/couloirs-jetable.ts`) et le retire à la fin avec ses affaires et ses couloirs (préfixe « ZZ 130 »). Les couloirs de la preuve sont créés par les FONCTIONS de la base,
+// comme l'application les emploie ; les gestes passent par l'interface ; l'effet est relu en base, par les mêmes fonctions que l'écran (`board_lanes`,
+// `board_lane_assignment`).
+// *Révisé par `CRM-130` T4 (décision 1069)* : la preuve travaillait sur « Maintenance », sous le verrou de campagne et sous des noms préfixés (décision 1033) ; le jeu
+// existe, et le §59.4 prescrit le channel jetable pour ce qui écrit.
 
 import type { APIRequestContext, Locator, Page } from '@playwright/test'
 import { PALIERS, capturer } from './captures'
 import { autoriserErreursConsole, connecterAvecLeLabs, ERREUR_RESSOURCE_HTTP, expect, test } from './fixtures'
 import { URL_API, enTetesAuthentifies, enTetesService, jetonDe } from '../api/jetons'
+import { creerLeSecondChannelJetable, creerLesChannelsJetables, ESPACE, PREFIXE_COULOIRS, retirerLesChannelsJetables, type ChannelJetable } from './couloirs-jetable'
 
 const UNITE = 'CRM-130'
-const ESPACE = '5eed0000-0000-4000-8000-000000000001'
 const TRACK_CONSEIL = '5eed0000-0000-4000-8000-000000000021'
-const GRANDS_COMPTES = '5eed0000-0000-4000-8000-000000000032'
-const MAINTENANCE = '5eed0000-0000-4000-8000-000000000035'
-const REFONTE = '5eed0000-0000-4000-8000-000000000034'
-const ADRESSE = '/p2enjoy/tracks/studio-web/maintenance'
-const ADRESSE_REFONTE = '/p2enjoy/tracks/studio-web/refonte'
-const ADRESSE_GRANDS_COMPTES = '/p2enjoy/tracks/conseil-ia/grands-comptes'
-const PREFIXE = 'ZZ 130'
+const PREFIXE = PREFIXE_COULOIRS
 const ADMIN = 'admin@p2enjoy.test'
 const DRISS = 'bizdev@p2enjoy.test'
 const FARIDA = 'viewer@p2enjoy.test'
 
+/** Le channel jetable du test en cours (créé avant chaque test, retiré après) et, pour un seul scénario, un second channel vide du même track. */
+let canal: ChannelJetable
+let second: ChannelJetable
+
 /**
  * `board_lanes` et `board_lane_assignment` évaluent chaque règle pour chaque rattachement, sous la RLS de la personne : mesuré à ≈ 3 s par lecture sur « Maintenance » (28 affaires,
- * un couloir de règle), contre quelques millisecondes sans couloir de règle — INC-381. Une relecture de preuve attend donc au-delà du délai par défaut de 5 s.
+ * un couloir de règle) avant la migration 0210 (INC-381, lecture par ensemble). Le channel jetable ne porte que six affaires ; le délai large reste la garde des
+ * machines lentes, non une attente sur laquelle la preuve compterait.
  */
 const DELAI_LECTURE = { timeout: 30_000 }
 
@@ -41,10 +44,10 @@ const rpc = (nom: string) => `${URL_API}/rest/v1/rpc/${nom}`
 type Rattachement = { id: string; current_step_id: string; title: string }
 type LigneCouloir = { lane_id: string; name: string; kind: string; scope: string; position: number; member_count: number; channel_count: number }
 
-/** Les rattachements actifs de « Maintenance » que le board montre (hors sommeil), par étape : de quoi garnir des couloirs. */
+/** Les rattachements actifs du channel jetable que le board montre (hors sommeil), par étape : de quoi garnir des couloirs. */
 async function lireRattachements(request: APIRequestContext, jeton: string): Promise<Rattachement[]> {
 	const lus = await request.get(
-		`${URL_API}/rest/v1/card_placements?channel_id=eq.${MAINTENANCE}&archived_at=is.null&snoozed_until=is.null&select=id,current_step_id,cards!inner(title)`,
+		`${URL_API}/rest/v1/card_placements?channel_id=eq.${canal.id}&archived_at=is.null&snoozed_until=is.null&select=id,current_step_id,cards!inner(title)`,
 		{ headers: enTetesAuthentifies(jeton) },
 	)
 	expect(lus.status()).toBe(200)
@@ -66,18 +69,18 @@ async function appeler(request: APIRequestContext, jeton: string, nom: string, d
 }
 
 async function lireCouloirs(request: APIRequestContext, jeton: string): Promise<LigneCouloir[]> {
-	const lus = await appeler(request, jeton, 'board_lanes', { p_channel: MAINTENANCE })
+	const lus = await appeler(request, jeton, 'board_lanes', { p_channel: canal.id })
 	expect(lus.status()).toBe(200)
 	return (await lus.json()) as LigneCouloir[]
 }
 
 async function lireAffectation(request: APIRequestContext, jeton: string): Promise<Map<string, string | null>> {
-	const lus = await appeler(request, jeton, 'board_lane_assignment', { p_channel: MAINTENANCE })
+	const lus = await appeler(request, jeton, 'board_lane_assignment', { p_channel: canal.id })
 	expect(lus.status()).toBe(200)
 	return new Map(((await lus.json()) as { placement_id: string; lane_id: string | null }[]).map((l) => [l.placement_id, l.lane_id]))
 }
 
-async function ouvrirBoard(page: Page, compte: string, adresse = ADRESSE) {
+async function ouvrirBoard(page: Page, compte: string, adresse = canal.adresse) {
 	await connecterAvecLeLabs(page, compte)
 	await page.goto(adresse)
 	await expect(page.getByTestId('board')).toBeVisible()
@@ -102,8 +105,12 @@ const champ = (page: Page, libelle: string): Locator => page.getByLabel(libelle,
 const annonce = (page: Page, texte: string | RegExp): Locator => page.getByRole('status').filter({ hasText: texte })
 
 test.describe('les gestes de l’écran sur les couloirs', () => {
+	test.beforeEach(async ({ request }) => {
+		;({ principal: canal } = await creerLesChannelsJetables(request))
+	})
+
 	test.afterEach(async ({ request }) => {
-		await request.delete(`${URL_API}/rest/v1/lanes?name=like.${encodeURIComponent(`${PREFIXE}*`)}`, { headers: enTetesService() })
+		await retirerLesChannelsJetables(request)
 	})
 
 	test('à la souris : créer un couloir par règle, avec son aperçu égal à celui de la base, puis le modifier', async ({ page, request }) => {
@@ -129,7 +136,7 @@ test.describe('les gestes de l’écran sur les couloirs', () => {
 		await champ(page, 'Étape').selectOption(etape)
 		await expect(page.getByTestId('couloir-regle-vide')).toHaveCount(0)
 		// L'aperçu dit ce que la base compte : le même nombre que `lane_rule_preview`, relu directement.
-		const direct = await appeler(request, camille, 'lane_rule_preview', { p_channel: MAINTENANCE, p_rule: { step_id: etape } })
+		const direct = await appeler(request, camille, 'lane_rule_preview', { p_channel: canal.id, p_rule: { step_id: etape } })
 		const nombre = Number(await direct.json())
 		expect(nombre).toBeGreaterThanOrEqual(attendu)
 		await expect(page.getByTestId('couloir-apercu')).toHaveText(nombre === 1 ? 'Cette règle retient 1 affaire de ce channel.' : `Cette règle retient ${nombre} affaires de ce channel.`)
@@ -160,7 +167,7 @@ test.describe('les gestes de l’écran sur les couloirs', () => {
 	test('à la souris : un nom déjà pris s’écrit sous le formulaire, la saisie est conservée', async ({ page, request }) => {
 		const camille = await jetonDe(ADMIN)
 		const placements = await lireRattachements(request, camille)
-		await creerCouloir(request, camille, { p_scope: 'channel', p_target: MAINTENANCE, p_kind: 'rule', p_name: `${PREFIXE} Doublon`, p_rule: { step_id: placements[0]!.current_step_id } })
+		await creerCouloir(request, camille, { p_scope: 'channel', p_target: canal.id, p_kind: 'rule', p_name: `${PREFIXE} Doublon`, p_rule: { step_id: placements[0]!.current_step_id } })
 		await ouvrirBoard(page, ADMIN)
 		await ouvrirMenu(page, 'Couloirs')
 		await choisir(page, 'Nouveau couloir par règle…')
@@ -182,7 +189,7 @@ test.describe('les gestes de l’écran sur les couloirs', () => {
 		const placements = await lireRattachements(request, camille)
 		const [a, b, c] = placements
 		expect(placements.length).toBeGreaterThanOrEqual(3)
-		const m1 = await creerCouloir(request, camille, { p_scope: 'channel', p_target: MAINTENANCE, p_kind: 'manual', p_name: `${PREFIXE} M1`, p_placements: [a!.id, b!.id] })
+		const m1 = await creerCouloir(request, camille, { p_scope: 'channel', p_target: canal.id, p_kind: 'manual', p_name: `${PREFIXE} M1`, p_placements: [a!.id, b!.id] })
 		await ouvrirBoard(page, ADMIN)
 
 		// Créer par sélection : une case sous la carte, la barre dit le compte et l'exclusivité.
@@ -244,9 +251,9 @@ test.describe('les gestes de l’écran sur les couloirs', () => {
 		const camille = await jetonDe(ADMIN)
 		const placements = await lireRattachements(request, camille)
 		const etape = placements[0]!.current_step_id
-		const l1 = await creerCouloir(request, camille, { p_scope: 'channel', p_target: MAINTENANCE, p_kind: 'rule', p_name: `${PREFIXE} A`, p_rule: { step_id: etape } })
-		const l2 = await creerCouloir(request, camille, { p_scope: 'channel', p_target: MAINTENANCE, p_kind: 'manual', p_name: `${PREFIXE} B` })
-		const l3 = await creerCouloir(request, camille, { p_scope: 'channel', p_target: MAINTENANCE, p_kind: 'manual', p_name: `${PREFIXE} C` })
+		const l1 = await creerCouloir(request, camille, { p_scope: 'channel', p_target: canal.id, p_kind: 'rule', p_name: `${PREFIXE} A`, p_rule: { step_id: etape } })
+		const l2 = await creerCouloir(request, camille, { p_scope: 'channel', p_target: canal.id, p_kind: 'manual', p_name: `${PREFIXE} B` })
+		const l3 = await creerCouloir(request, camille, { p_scope: 'channel', p_target: canal.id, p_kind: 'manual', p_name: `${PREFIXE} C` })
 		await ouvrirBoard(page, ADMIN)
 		const ordre = async () => (await lireCouloirs(request, camille)).filter((l) => l.name.startsWith(PREFIXE)).sort((x, y) => x.position - y.position).map((l) => l.lane_id)
 		const ordreEcran = async () => page.getByTestId('bande').evaluateAll((noeuds) => noeuds.map((n) => n.getAttribute('data-couloir')))
@@ -314,7 +321,7 @@ test.describe('les gestes de l’écran sur les couloirs', () => {
 		expect(await survivant.json()).toHaveLength(1)
 
 		// Réimporté, puis « Supprimer pour tous les channels » : la confirmation nomme le nombre de channels.
-		const relie = await appeler(request, camille, 'lane_import', { p_channel: MAINTENANCE, p_lane: general })
+		const relie = await appeler(request, camille, 'lane_import', { p_channel: canal.id, p_lane: general })
 		expect(relie.status()).toBe(204)
 		await page.reload()
 		await bande(page, general).getByRole('button', { name: /Actions du couloir/ }).click()
@@ -334,8 +341,9 @@ test.describe('les gestes de l’écran sur les couloirs', () => {
 		const piste = await request.get(`${URL_API}/rest/v1/tracks?slug=eq.studio-web&select=id`, { headers: enTetesAuthentifies(camille) })
 		const idTrack = ((await piste.json()) as { id: string }[])[0]!.id
 		const general = await creerCouloir(request, camille, { p_scope: 'track', p_target: idTrack, p_kind: 'rule', p_name: `${PREFIXE} Pour deux`, p_rule: { step_id: placements[0]!.current_step_id } })
-		// Le même couloir de track, dans « Maintenance » ET dans un second channel EXISTANT de `studio-web` — jamais un channel créé pour l'essai.
-		for (const channel of [MAINTENANCE, REFONTE]) expect((await appeler(request, camille, 'lane_import', { p_channel: channel, p_lane: general })).status()).toBe(204)
+		// Le même couloir de track, dans le channel jetable ET dans un second channel jetable du même track (`studio-web`), retiré avec lui.
+		second = await creerLeSecondChannelJetable(request)
+		for (const channel of [canal.id, second.id]) expect((await appeler(request, camille, 'lane_import', { p_channel: channel, p_lane: general })).status()).toBe(204)
 		await ouvrirBoard(page, ADMIN)
 		await bande(page, general).getByRole('button', { name: /Actions du couloir/ }).click()
 		await choisir(page, 'Supprimer pour tous les channels…')
@@ -346,7 +354,7 @@ test.describe('les gestes de l’écran sur les couloirs', () => {
 		const disparu = await request.get(`${URL_API}/rest/v1/lanes?id=eq.${general}&select=id`, { headers: enTetesService() })
 		expect(await disparu.json()).toHaveLength(0)
 		// Le second channel ne le montre plus non plus.
-		await page.goto(ADRESSE_REFONTE)
+		await page.goto(second.adresse)
 		await expect(page.getByTestId('board')).toBeVisible()
 		await expect(bande(page, general)).toHaveCount(0)
 	})
@@ -356,10 +364,10 @@ test.describe('les gestes de l’écran sur les couloirs', () => {
 		const [q] = await lireRattachements(request, camille)
 		// Le scénario de la base (pgTAP 0194, 82 à 87) : un couloir manuel général dont un membre est déjà rangé dans un autre couloir manuel du channel.
 		const general = await creerCouloir(request, camille, { p_scope: 'workspace', p_target: ESPACE, p_kind: 'manual', p_name: `${PREFIXE} Général manuel` })
-		expect((await appeler(request, camille, 'lane_import', { p_channel: MAINTENANCE, p_lane: general })).status()).toBe(204)
+		expect((await appeler(request, camille, 'lane_import', { p_channel: canal.id, p_lane: general })).status()).toBe(204)
 		expect((await appeler(request, camille, 'lane_place', { p_lane: general, p_placements: [q!.id] })).status()).toBe(200)
-		expect((await appeler(request, camille, 'lane_unlink', { p_channel: MAINTENANCE, p_lane: general })).status()).toBe(204)
-		await creerCouloir(request, camille, { p_scope: 'channel', p_target: MAINTENANCE, p_kind: 'manual', p_name: `${PREFIXE} Local`, p_placements: [q!.id] })
+		expect((await appeler(request, camille, 'lane_unlink', { p_channel: canal.id, p_lane: general })).status()).toBe(204)
+		await creerCouloir(request, camille, { p_scope: 'channel', p_target: canal.id, p_kind: 'manual', p_name: `${PREFIXE} Local`, p_placements: [q!.id] })
 		await ouvrirBoard(page, ADMIN)
 		await ouvrirMenu(page, 'Couloirs')
 		await choisir(page, 'Importer un couloir…')
@@ -421,7 +429,7 @@ test.describe('les gestes de l’écran sur les couloirs', () => {
 
 	test('au clavier : le menu d’une bande, la confirmation de suppression (Échap la referme), puis « Supprimer » à Entrée', async ({ page, request }) => {
 		const camille = await jetonDe(ADMIN)
-		const l1 = await creerCouloir(request, camille, { p_scope: 'channel', p_target: MAINTENANCE, p_kind: 'manual', p_name: `${PREFIXE} Clavier` })
+		const l1 = await creerCouloir(request, camille, { p_scope: 'channel', p_target: canal.id, p_kind: 'manual', p_name: `${PREFIXE} Clavier` })
 		await ouvrirBoard(page, ADMIN)
 		const menu = bande(page, l1).getByRole('button', { name: /Actions du couloir/ })
 		await menu.focus()
@@ -449,15 +457,15 @@ test.describe('les gestes de l’écran sur les couloirs', () => {
 		const camille = await jetonDe(ADMIN)
 		const driss = await jetonDe(DRISS)
 		const farida = await jetonDe(FARIDA)
-		// Le business developer écrit « Grands comptes » (comme la preuve d'API de T1), pas « Maintenance » : c'est là que le geste lui est offert.
+		// Le business developer écrit les affaires de `studio-web` (comme celles du channel « Couloirs » du jeu, docs/SPEC-seed.md §59.2) : c'est là que le geste lui est offert.
 		const general = await creerCouloir(request, camille, { p_scope: 'workspace', p_target: ESPACE, p_kind: 'rule', p_name: `${PREFIXE} Général`, p_rule: { search: 'a' } })
-		expect((await appeler(request, camille, 'lane_import', { p_channel: GRANDS_COMPTES, p_lane: general })).status()).toBe(204)
+		expect((await appeler(request, camille, 'lane_import', { p_channel: canal.id, p_lane: general })).status()).toBe(204)
 
 		// La lectrice ne crée rien : `42501`, jamais une réponse vide.
-		const lectrice = await appeler(request, farida, 'lane_create', { p_scope: 'channel', p_target: MAINTENANCE, p_kind: 'manual', p_name: `${PREFIXE} de Farida` })
+		const lectrice = await appeler(request, farida, 'lane_create', { p_scope: 'channel', p_target: canal.id, p_kind: 'manual', p_name: `${PREFIXE} de Farida` })
 		expect(lectrice.status()).toBe(403)
 		// Le business developer écrit les affaires du channel : un couloir de channel passe ; un couloir de track, d'espace — non.
-		expect((await appeler(request, driss, 'lane_create', { p_scope: 'channel', p_target: GRANDS_COMPTES, p_kind: 'manual', p_name: `${PREFIXE} de Driss` })).status()).toBe(200)
+		expect((await appeler(request, driss, 'lane_create', { p_scope: 'channel', p_target: canal.id, p_kind: 'manual', p_name: `${PREFIXE} de Driss` })).status()).toBe(200)
 		for (const [portee, cible] of [['track', TRACK_CONSEIL], ['workspace', ESPACE]] as const) {
 			const refus = await appeler(request, driss, 'lane_create', { p_scope: portee, p_target: cible, p_kind: 'manual', p_name: `${PREFIXE} général de Driss` })
 			expect(refus.status(), `portée ${portee}`).toBe(403)
@@ -465,11 +473,11 @@ test.describe('les gestes de l’écran sur les couloirs', () => {
 		// … et il ne modifie ni ne supprime un couloir général.
 		expect((await appeler(request, driss, 'lane_update', { p_lane: general, p_name: `${PREFIXE} Volé` })).status()).toBe(403)
 		expect((await appeler(request, driss, 'lane_delete', { p_lane: general })).status()).toBe(403)
-		const lus = await appeler(request, camille, 'board_lanes', { p_channel: GRANDS_COMPTES })
+		const lus = await appeler(request, camille, 'board_lanes', { p_channel: canal.id })
 		expect(((await lus.json()) as LigneCouloir[]).find((l) => l.lane_id === general)?.name).toBe(`${PREFIXE} Général`)
 
 		// À l'écran : le business developer voit les commandes d'un couloir général ÉTEINTES, avec leur motif ; celles qu'il peut, ouvertes.
-		await ouvrirBoard(page, DRISS, ADRESSE_GRANDS_COMPTES)
+		await ouvrirBoard(page, DRISS, canal.adresse)
 		await bande(page, general).getByRole('button', { name: /Actions du couloir/ }).click()
 		await expect(page.getByRole('menuitem', { name: 'Modifier…' })).toHaveAttribute('aria-disabled', 'true')
 		await expect(page.getByRole('menuitem', { name: 'Supprimer pour tous les channels…' })).toHaveAttribute('aria-disabled', 'true')
@@ -481,7 +489,7 @@ test.describe('les gestes de l’écran sur les couloirs', () => {
 	test('la lectrice : « Couloirs » s’ouvre, ses trois lignes sont éteintes avec le motif de lecture seule', async ({ page, request }) => {
 		const camille = await jetonDe(ADMIN)
 		const placements = await lireRattachements(request, camille)
-		const l1 = await creerCouloir(request, camille, { p_scope: 'channel', p_target: MAINTENANCE, p_kind: 'rule', p_name: `${PREFIXE} Lecture`, p_rule: { step_id: placements[0]!.current_step_id } })
+		const l1 = await creerCouloir(request, camille, { p_scope: 'channel', p_target: canal.id, p_kind: 'rule', p_name: `${PREFIXE} Lecture`, p_rule: { step_id: placements[0]!.current_step_id } })
 		await ouvrirBoard(page, FARIDA)
 		await ouvrirMenu(page, 'Couloirs')
 		for (const l of await page.getByRole('menuitem').all()) await expect(l).toHaveAttribute('aria-disabled', 'true')
@@ -498,10 +506,10 @@ test.describe('les gestes de l’écran sur les couloirs', () => {
 		test(`palier ${palier.nom} : le menu ouvert, le formulaire avec son aperçu, la barre de sélection et la confirmation tiennent sans défilement horizontal de la page`, async ({ page, request }) => {
 			const camille = await jetonDe(ADMIN)
 			const placements = await lireRattachements(request, camille)
-			const l1 = await creerCouloir(request, camille, { p_scope: 'channel', p_target: MAINTENANCE, p_kind: 'manual', p_name: `${PREFIXE} ${'très long nom de couloir '.repeat(3)}`.slice(0, 60).trim(), p_placements: placements.slice(0, 2).map((p) => p.id) })
+			const l1 = await creerCouloir(request, camille, { p_scope: 'channel', p_target: canal.id, p_kind: 'manual', p_name: `${PREFIXE} ${'très long nom de couloir '.repeat(3)}`.slice(0, 60).trim(), p_placements: placements.slice(0, 2).map((p) => p.id) })
 			await page.setViewportSize({ width: palier.largeur, height: palier.hauteur })
 			await connecterAvecLeLabs(page, ADMIN)
-			await page.goto(ADRESSE)
+			await page.goto(canal.adresse)
 			await expect(page.getByTestId('board')).toBeVisible()
 			const sansDefilementHorizontal = async () =>
 				expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)

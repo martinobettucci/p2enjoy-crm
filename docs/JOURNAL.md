@@ -43209,3 +43209,35 @@ committées `87a1954f5`. Les seize réécritures d'INC-374 et la 0211 d'INC-286 
 `avant-0210-20261129T204018Z.dump` (7,9 Mo, 3 738 entrées) ; migration 210 (registre à 207), webapp bâtie dans la cellule
 (`index-nk3Yvtmz.js`), image `mcp` reconstruite (saine, `/sante` 200), manuel publié (619 fichiers) ; `verifier.sh --revision` 35/36
 (`realtime`, INC-277). Contrat §2.90 et §8, changelog, backlog à jour ; le constat d'usage du responsable reste à faire.
+
+### décision 1069 — `CRM-130` T4 : les E2E de T2 et de T3 sont reportés sur le channel du jeu (la lecture) et sur un channel jetable (l'écriture)
+
+*2026-11-29 au soir, session `d5b44a2d` (p2enjoy-crm-30), sur instruction de la session de livraison après la livraison de la décision 1068 (gel levé).*
+**Constat.** `docs/SPEC-seed.md` §59.4 prescrit, « à partir de T4 », que les E2E du board à couloirs n'emploient que le channel « Couloirs » du jeu, et que les gestes qui
+écrivent travaillent sur un channel jetable ; les décisions 1033 (T2) et la rédaction de T3 avaient assumé `maintenance`, sous des noms préfixés « ZZ 130 » et le verrou de
+campagne, parce que le jeu n'existait pas encore. Or `maintenance` porte d'autres preuves (la fenêtre « fermée en écriture à Driss », des comptes du board) : une preuve qui
+y écrit les expose, et une preuve qui **place** des affaires dans un couloir manuel sur le channel du jeu en déplacerait (l'exclusivité retire l'affaire d'un autre couloir
+manuel), ce que le manuel et `scripts/verify-couloirs.sh` constatent tel quel.
+**Décision.** (1) `e2e/ui/couloirs-board.spec.ts` : tout ce qui se **lit** se prouve sur le channel du jeu, **sans y écrire** — les quatre bandes et leur ordre, leur effectif
+(2 / 3 / 1 / 0), leur nature, l'import de « Prioritaires », « Hors couloir » (quatre affaires, en haut), la rangée d'en-têtes unique, dix cartes rendues une fois, la
+lectrice qui déplie « Silencieuses depuis 30 jours » — que le jeu replie déjà — pour sa session seule (aucune écriture partante, `sessionStorage`, état partagé inchangé,
+écriture directe refusée en 403), l'échec de la lecture des couloirs, les quatre paliers et leurs captures. Ce qui **écrit** (replier et déplier, à la souris et au clavier) et le
+nom de 60 caractères se prouvent sur un **channel jetable**. (2) `e2e/ui/couloirs-gestes.spec.ts` : tout s'écrit, donc tout travaille sur le channel jetable. (3) Le channel jetable
+est créé par `e2e/ui/couloirs-jetable.ts` : un channel de `studio-web` (`…0c7f01`, slug `essai-couloirs`) sur le workflow par défaut, **six affaires** sur les trois premières étapes
+(trois, deux, une, posées par la clé de service, comme les autres preuves d'interface : la preuve porte sur les couloirs, non sur `move_card`), plus, pour le seul scénario
+« supprimer pour tous les channels nomme deux channels », un **second channel vide** (`…0c7f02`). Le tout est retiré à la fin de chaque test — les couloirs préfixés « ZZ 130 » d'abord, les affaires
+ensuite, le channel enfin — et un reste d'un test interrompu est retiré au début du suivant : la création est rejouable. (4) `scripts/verify-couloirs.sh` constatera qu'**aucune preuve n'a laissé de reste** (ni
+channel « essai-couloirs », ni couloir « ZZ 130 ») et citera le helper dans sa liste de traçabilité — **posé avec sa preuve, dans le commit qui suit** (le harnais entier se rejoue sous le verrou, cédé à `INC-374`). (5) `docs/SPEC-couloirs.md` §6.4 et §7.6 sont révisés : ils disaient « sur `maintenance` »
+et « jamais un channel créé pour l'essai ».
+**Rejeté.** *Écrire sur le channel du jeu et restaurer* (un test interrompu laisse un état que le manuel constate, et l'exclusivité déplace des affaires du jeu) ; *garder
+`maintenance`* (le §59.4 le prescrit autrement, d'autres preuves y lisent) ; *un channel jetable par scénario de lecture* (le jeu existe : il se lit). **La décision 1033 avait écarté le
+channel jetable** (« il changerait, le temps du test, les comptes des harnais qui comptent les channels ») ; elle est ici levée pour ce qui écrit, pour trois raisons : le §59.4, plus précis
+et antérieur à elle, le prescrit ; Playwright joue **un seul worker, un fichier après l'autre**, de sorte que le channel n'existe que le temps d'un test, sans harnais qui compte les
+channels en même temps (les harnais shell tournent après, sous le verrou, une phase à la fois) ; et la garde « aucun reste » de `verify-couloirs.sh` le prouve.
+**Défaut de preuve rencontré et corrigé.** La première rédaction du helper appelait `supprimerAffairesDuChannel` sans son adresse de base : la fonction est écrite pour le projet `api`
+(URL relative), le projet `ui` la résolvait sur la webapp et recevait du HTML (« Unexpected token '<' ») — quinze échecs des gestes et six du board, **tous de cette cause**, et la base n'a
+rien reçu (le retrait précède la création). Corrigé en passant `URL_API`.
+**Vérifications.** Typecheck des fichiers de preuve vert (`tsconfig.tools.json`). Sous le verrou : `couloirs-board` 14/14, `couloirs-gestes` 15/15, `connecteur-couloirs` 1/1 — le board du
+jeu sur les quatre paliers, le menu d'une bande, le formulaire, la barre de sélection et la confirmation sur le channel jetable, captures **observées** (le board du jeu montre « Hors couloir »,
+« À traiter cette semaine » et les bandes sous les quatre étapes ; le menu d'une bande et ses lignes éteintes, sur le channel jetable). **Non rejoué** : `verify-couloirs.sh` entier (le verrou
+a été cédé à la fenêtre d'`INC-374` de dd, plus urgente), pgTAP et la campagne complète — à la session de livraison.
