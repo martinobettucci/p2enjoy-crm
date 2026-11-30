@@ -43404,3 +43404,19 @@ Le reste du lot 5 (sessions, admission, motifs stockés, `CRM_INITIAL_SUPERADMIN
 ### décision 1093 — `INC-125` : le rejeu entier de `verify-harness.sh` prouve ses compteurs et rend deux anomalies qui n'en sont pas ; `INC-390`, `INC-391`, `INC-392` ouvertes
 
 *2026-11-30, session `p2enjoy-crm-dd`, lecture seule du journal de la campagne du lot `8f3da063e` (documents seuls, gel de livraison), à la demande de la session de livraison : « les rouges du harnais sont-ils les mêmes intermittents que ma campagne ? ».* **Observations** : (1) le harnais tourne en entier, **5 983 s**, seed complet ; ses trois dénombrements dérivés du disque sont exacts (api 1 448, ui 1 426, mail 59) — le sujet d'`INC-125` est prouvé ; (2) `e2e:api` est **vert au §3** et **rouge au §10** : les deux mêmes scénarios que la campagne de la session de livraison (`demarrage.spec.ts:125` et `:173`, « boite-systeme » reçu 0) — ils rougissent quand `e2e:api` suit des suites qui laissent la boîte système non `ok`, non « au hasard » ; (3) `e2e:ui` : deux rouges du harnais (`consignes-connecteur:93`, `pieces-non-analysees:222`) et quatre de la campagne (`actions-groupees-inbox:218`, `etat-messagerie:94`, `formulaire-selecteurs:141`, `mails-prepares:109`) — **aucun n'est commun** ; (4) le §10 jette la sortie de `e2e:api` : le harnais déclare « rouge » sans le dire. **Réponse à la question** : pour l'API, **oui**, ce sont les mêmes deux scénarios (`INC-390`) ; pour l'interface, **non**, ce sont d'autres (`INC-392`). **Décisions** : `INC-125` reste `[~]` — le harnais ne « dit vrai » que lorsqu'il nomme ses échecs (`INC-391`) et que `e2e:api` ne dépend pas de l'état laissé par une autre suite (`INC-390`) ; trois fiches ouvertes, la mesure d'`INC-390` spécifiée (déclencheur jetable, rapporteur JSON), aucun code avant la livraison. **Rejeté** : clore `INC-125` sur ce rejeu — il porterait un « 2 anomalies » dont l'une n'est pas expliquée par le harnais lui-même ; assouplir `demarrage.spec.ts` — la preuve est juste, c'est l'état qu'une autre suite laisse qui ne l'est pas. **Vérifications** : le journal du harnais lu en entier, l'échec de `demarrage` lu dans le journal de la campagne, le code de `verify-harness.sh` §10 relu ; aucune requête, aucun geste sur la pile.
+
+### décision 1094 — livrer le lot INC-286 lots 3 et 4, INC-383 et le runner 5a à la révision `c82e6279f`
+
+*2026-11-30, session 4522fa9c (p2enjoy-crm-c2, session de livraison), sous l'objectif du responsable : livrer chaque lot stable
+sans demander (un `pg_dump` est gardé avant).*
+**Le lot** : `INC-286` lot 3 (le temps et le coût du personnel en anglais, migration 0212, image `mcp`, §2.93) ; lot 4 (l'assistant
+IA en anglais, migration 0213, la fonction `ai` ex-`ia`, §2.94) ; `INC-383` (mail-sync reprend les pièces d'un message connu,
+image `mail-sync`, §2.93 `INC-383`, et le recompte de production avec réparation, décision 1085) ; le runner à double nom
+(lot 5 tranche 5a, §2.95, constaté dans cette fenêtre) ; l'outillage (INC-386, INC-387, INC-339) ; verrou `9718757b9`.
+**La campagne** : complète à `8f3da063e` sur base remise à zéro — types, unitaires, mail, manuel, `verify-migrations` ENTIER,
+`verify-droits-fins` ENTIER (44 contrôles, aucune anomalie : INC-339 et INC-387 closes), board 73, scripts 124, rendu 32, restart
+7 verts ; `verify-harness` entier en 5 983 s, 2 anomalies (les suites ui et api qu'il joue ; INC-390, 391, 392) ; ui 1422/1426,
+api 1446/1448 ; pgTAP et mcp rouges après la campagne d'interface seulement. **Rejeu seul sur base remise à zéro** : pgTAP 187
+fichiers / 6 118 assertions, mcp 136, les quatre ui (23/23), demarrage et manuel (15/15) : **tous verts. Aucun défaut du lot.**
+**À la révision livrée** : types verts, unitaires 298 fichiers / 6 874 tests ; manuel committé construit sans écart, garde 171 ;
+captures 130 changées, observées, committées.
