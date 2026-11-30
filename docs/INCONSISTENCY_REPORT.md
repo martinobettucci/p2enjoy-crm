@@ -8074,7 +8074,7 @@ retour arrière. Avant chaque lot, la liste exacte est **relevée de nouveau** d
 
 **Ordre proposé** : lot 1 d'abord — c'est le plus visible, avant que des clients MCP accumulent des droits — puis les
 lots 2 à 5 par domaine, puis 6 et 7, qui touchent le plus de consommateurs, puis 8, 9 et 10, purement internes. **Mise à jour du 2026-11-29 (décisions 1050
-et 1056)** : le responsable a arbitré, au paragraphe précédent — lots 2 à 10 maintenant, lot par lot, dans l'ordre du plan ; le lot 1 est livré, le lot 2 est pris (`p2enjoy-crm-06`), le lot 3 est pris (`p2enjoy-crm-30`) ; **aucun lot n'attend plus une décision du responsable**, chacun attend sa spécification et son tour.
+et 1056)** : le responsable a arbitré, au paragraphe précédent — lots 2 à 10 maintenant, lot par lot, dans l'ordre du plan ; le lot 1 est livré, le lot 2 est pris (`p2enjoy-crm-06`), le lot 3 est fait et vérifié en développement, à livrer (`[P]`, décision 1084) ; **aucun lot n'attend plus une décision du responsable**, chacun attend sa spécification et son tour.
 
 ### INC-287 — la grille de temps perd parfois la navigation par flèches juste après une saisie (`CRM-106`)
 
