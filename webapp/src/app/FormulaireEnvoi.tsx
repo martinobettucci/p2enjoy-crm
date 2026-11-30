@@ -29,6 +29,8 @@
 //       qu'on rédige — l'avertissement en tête du formulaire, « Envoyer » éteint avec ce motif, le lien du
 //       super-administrateur (docs/SPEC-mail-subsystem.md §33.3, §33.4 ; docs/DESIGN_SYSTEM.md §5.110, §5.59 ;
 //       décisions 951 et 953)
+// @spec INC-392 (docs/BACKLOG.md « Correctifs — INC-390, INC-391 et INC-392 ») — le focus entre dans le premier champ UNE FOIS par ouverture, et n'est jamais repris à la personne qui l'a déjà déplacé :
+//       l'arrivée de la liste des identités ne le lui reprend plus (docs/SPEC-test-harness.md §3.28 (c) ; docs/DESIGN_SYSTEM.md règle « ouvrir un formulaire déplace le focus », §10 ; docs/JOURNAL.md décision 1103)
 
 import { useCallback, useEffect, useRef, useState, type DragEvent, type FormEvent } from 'react'
 import { Paperclip, Trash2, TriangleAlert, X } from 'lucide-react'
@@ -161,6 +163,9 @@ export function FormulaireEnvoi({
 	const [refus, setRefus] = useState<string | null>(null)
 	const [annonce, setAnnonce] = useState('')
 	const premierChamp = useRef<HTMLSelectElement | null>(null)
+	// INC-392 : le focus d'ouverture n'est posé qu'UNE fois par ouverture (`focusDOuverturePose`), et seulement si la personne ne l'a pas déjà déplacé (`pointDOuverture` : l'élément qui l'avait à l'ouverture).
+	const focusDOuverturePose = useRef(false)
+	const pointDOuverture = useRef<Element | null>(null)
 	const authentification = useAuthentification()
 	const idUtilisateur =
 		authentification.etat.statut === 'authentifie' ? authentification.etat.utilisateur.id : null
@@ -264,8 +269,22 @@ export function FormulaireEnvoi({
 
 	// LE FOCUS SUIT L'OUVERTURE : sans cela, le clavier resterait sur un bouton qui vient de
 	// disparaître et repartirait du début du document (docs/DESIGN_SYSTEM.md §10).
+	// MAIS UNE FOIS SEULEMENT, ET JAMAIS CONTRE LA PERSONNE (INC-392) : le premier champ n'existe qu'une fois les identités arrivées ; l'effet dépend donc de leur liste, et la reposait
+	// à CHAQUE changement — y compris quand elle arrivait après que la personne avait mis le focus sur « Écarter » (mesuré : 5 passages sur 60, l'Entrée suivante ne confirmait rien).
+	// Le focus n'est pris que s'il est encore là où l'ouverture l'a laissé (le corps du document, ou la commande qui a ouvert).
 	useEffect(() => {
-		if (ouvert) premierChamp.current?.focus()
+		if (!ouvert) {
+			focusDOuverturePose.current = false
+			pointDOuverture.current = null
+			return
+		}
+		if (pointDOuverture.current === null) pointDOuverture.current = document.activeElement
+		if (focusDOuverturePose.current) return
+		const champ = premierChamp.current
+		if (champ === null) return // les identités ne sont pas arrivées : on retentera à leur arrivée
+		focusDOuverturePose.current = true
+		const actif = document.activeElement
+		if (actif === null || actif === document.body || actif === pointDOuverture.current) champ.focus()
 	}, [ouvert, identites])
 
 	const soumettre = useCallback(

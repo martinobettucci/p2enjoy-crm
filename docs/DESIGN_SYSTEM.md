@@ -1281,6 +1281,12 @@ quoi il a l'air.
 - **Ouvrir un formulaire déplace le focus dans son premier champ**, et le fermer le rend à la
   commande qui l'a ouvert. Sans le retour, activer « Annuler » au clavier laisse le focus sur un
   bouton qui vient de disparaître — le défaut que le §5.10 a déjà trouvé par la preuve clavier.
+  **Une seule fois par ouverture, et jamais contre la personne** (`INC-392`) : lorsque le premier
+  champ n'existe qu'une fois une liste arrivée (le formulaire d'envoi, §5.4 sexies : « Expédier
+  depuis »), le focus n'y entre que s'il est encore là où l'ouverture l'a laissé (le corps du
+  document, ou la commande qui a ouvert) ; une donnée qui arrive ne reprend jamais un focus que la
+  personne a déjà déplacé — un clavier qui se fait voler le focus perd son geste (mesuré : l'Entrée
+  sur « Écarter » ne confirmait rien, 5 passages sur 60).
 
 - **Un objet archivé porte une mention textuelle « Archivé »**, jamais une seule teinte ni une seule
   opacité (§1). Sa ligne conserve la même hauteur : un archivé grisé et rétréci se lirait comme une

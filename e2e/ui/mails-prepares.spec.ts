@@ -11,6 +11,8 @@
 // LES MAILS PRÉPARÉS SONT POSÉS PAR LA VRAIE FONCTION, `prepare_email`, sous le jeton de session de l'administratrice
 // (origine `web`) ; la préparation par le connecteur est prouvée par l'intégration de T3. Chaque scénario retire ce qu'il
 // a posé : ses mails préparés et les envois que la relecture a mis en file.
+// @verifies INC-392 (docs/BACKLOG.md « Correctifs — INC-390, INC-391 et INC-392 ») — l'arrivée tardive des identités d'envoi ne reprend pas le focus que la personne a déplacé
+//           (docs/SPEC-test-harness.md §3.28 (c) ; docs/DESIGN_SYSTEM.md §5.4 sexies et la règle « ouvrir un formulaire déplace le focus » ; docs/JOURNAL.md décision 1103 ; CLAUDE.md §22)
 // @verifies CRM-139 (docs/BACKLOG.md) — l'inbox s'ouvre ici case « Seulement moi » décochée, `courrier=tous` : le sujet de ces
 //           preuves est ailleurs (docs/SPEC-mail-subsystem.md §27.5)
 // *Révisé le 2026-11-21 (`CRM-161` T2.a, docs/SPEC-espace-courant.md §15.5, décision 51)* : les pages d'un espace sont sous
@@ -104,6 +106,31 @@ test('l’entrée « Mails préparés » mène à la relecture, et le contenu RE
 	expect(envoi.body_text).toContain('corps relu par la personne')
 	expect(envoi.cc_addrs).toEqual(['copie@exterieur.test'])
 	expect(envoi.card_id).toBe(AFFAIRE)
+})
+
+// INC-392 — LE FOCUS DE LA PERSONNE N'EST PAS VOLÉ PAR UNE DONNÉE QUI ARRIVE. `FormulaireEnvoi` ramenait le focus sur « Expédier depuis » chaque fois que la liste des identités d'envoi changeait ; arrivée APRÈS que la personne avait
+// mis le focus sur « Écarter », elle le lui reprenait, et l'Entrée suivante ne confirmait rien (mesuré : 5 rouges sur 60 du scénario ci-dessous, `document.activeElement` = le `select`). La preuve est DÉTERMINISTE : la lecture des identités
+// est retardée de deux secondes, le focus est posé sur « Écarter », puis la liste arrive.
+test('le focus mis sur « Écarter » n’est pas repris quand la liste des identités arrive', async ({ page, request }) => {
+	const id = await preparer(request, 'Focus à garder')
+	await page.route('**/rest/v1/mail_outbound_identities*', async (route) => {
+		await new Promise((fin) => setTimeout(fin, 2_000))
+		await route.continue()
+	})
+	await connecterAvecLeLabs(page, ADMIN)
+	await page.goto(`/p2enjoy/inbox?brouillon=${id}`)
+	const relecture = page.getByTestId('inbox-relecture')
+	await expect(relecture.getByLabel('Objet')).toHaveValue('Focus à garder')
+	const ecarter = page.getByTestId('mail-prepare-ecarter')
+	await ecarter.focus()
+	await expect(ecarter).toBeFocused()
+	// LA LISTE ARRIVE : le sélecteur « Expédier depuis » apparaît. Deux images laissent passer l'effet qui suit le rendu, quel qu'il soit.
+	await expect(relecture.getByRole('combobox', { name: 'Expédier depuis' })).toBeVisible()
+	await page.evaluate(() => new Promise<void>((fin) => requestAnimationFrame(() => requestAnimationFrame(() => fin()))))
+	await expect(ecarter, 'le focus de la personne reste où elle l’a mis').toBeFocused()
+	// …et le geste au clavier qui suit aboutit : Entrée ouvre la confirmation, dont le bouton prend le focus.
+	await page.keyboard.press('Enter')
+	await expect(page.getByTestId('mail-prepare-ecarter-confirmer')).toBeFocused()
 })
 
 test('« Écarter » confirme dans le flux, au clavier, et le mail ne part jamais', async ({ page, request }) => {
