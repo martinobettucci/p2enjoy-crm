@@ -21274,3 +21274,13 @@ le simulateur ; seed ; captures observées ; manuel ; contrat. La campagne compl
 *« Aujourd'hui » est toujours aujourd'hui : la campagne rejoue le seed du jour. Spécification : `docs/SPEC-test-harness.md` §3.23 ; fiche `INC-278`. Connecteur MCP : sans objet.*
 
 - [x] **INC-278 — `campagne.sh seed-du-jour` et `ouvrir --seed-du-jour`** : témoin du jour du dernier seed, seed entier rejoué quand il est périmé. Preuve : base seedée la veille, `ma-journee` (API) **1 failed / 10 passed** ; après `ouvrir --seed-du-jour` **11 passed** ; `verify-campagne.sh` section 11 (72 contrôles, 0 anomalie) ; gardes de sources 95/95. `docs/SPEC-test-harness.md` §3.23 bis.
+
+## Correctifs — INC-383, INC-384 et les harnais longs (décision 1078, sur consigne de la session de livraison, 2026-11-30)
+
+*Un seed partiel a fait échouer `verify-droits-fins.sh`, `verify-harness.sh` et `verify-board.sh` d'une seule cause ; la correction du produit (`mail-sync`) est confiée sans arbitrage du responsable : ne pas perdre une pièce reçue est le comportement attendu. Spécifications : `docs/SPEC-mail-subsystem.md` §37 ; `docs/SPEC-test-harness.md` §3.26. Connecteur MCP : sans objet. Code après la livraison en cours (gel).*
+
+- [ ] **INC-383 (d) — les pièces d'un message connu se reprennent** (`mail-sync`, `docs/SPEC-mail-subsystem.md` §37) : rouge — un dépôt qui échoue une fois, les pièces 2 à 5 jamais posées ; vert — cinq pièces, une fois chacune ; tests `mail-sync/tests/test_pieces_reprises.py` ; E2E `e2e/mail/pieces-reprises.spec.ts` par `POST /internal/v1/dev/deposit-failure` ; **production : l'image `mail-sync` au lot suivant**, ni migration ni variable. Hors dépôt : script de recompte à la source, `--simulation` sur la boîte de développement.
+- [ ] **INC-125 (a) — `verify-harness.sh` refuse de démarrer, et s'arrête entre deux suites, quand le témoin de reconstruction est posé** (`docs/SPEC-test-harness.md` §3.26 a).
+- [ ] **INC-383 (b) — l'échec final du seed d'une reconstruction verse les journaux de `mail-sync`, `clamav`, `storage` et `kong`** (§3.26 b).
+- [ ] **INC-384 (c) — `chiffrement.test.ts` n'est plus aléatoire** (§3.26 c).
+- [ ] **INC-125 — rejeu de clôture** : `verify-harness.sh` seul, base fraîche, `--seed-du-jour` (campagne de la session de livraison).
