@@ -21311,3 +21311,14 @@ le simulateur ; seed ; captures observées ; manuel ; contrat. La campagne compl
 - [ ] **INC-391 — `verify-harness.sh` §10 garde la sortie de `e2e:api` et de `test:sql`, et cite les tests en échec** (garde de sources rouge avant, verte après).
 - [ ] **INC-390 — la boîte système n'est plus `ok` après `e2e:ui` et `e2e:mail`, et `e2e:api` rougit (`demarrage.spec.ts:125`, `:173`)** : mesure sous verrou (déclencheur jetable + rapporteur JSON), la spec fautive restaure l'état qu'elle a pris.
 - [ ] **INC-392 — six scénarios `ui` rougissent d'un passage à l'autre sans jamais être les mêmes** : chaque rouge rejoué seul, `--repeat-each=20`, la cause nommée avant tout correctif.
+
+## Correctifs — le recompte de production arrêté au geste 3.4, puis INC-390 à INC-392 et INC-298 (b) (gel levé le 2026-11-30, ordre de la session de livraison)
+
+*Le recompte de production (`docs/PROD_MIGRATIONS.md` §2.93, geste 3) a été tué par le noyau au geste 3.4 : code 137, `OOMKilled` — l'outil, lancé par `docker exec` dans le conteneur du service (plafond 256 Mio), a dépassé le plafond ; rien n'a été écrit. Connecteur MCP : sans objet. Ordre : (1) le correctif du recompte, rouge d'abord ; (2) INC-390 ; (3) INC-391 ; (4) INC-392 ; (5) INC-298 (b).*
+*Prise en charge : p2enjoy-crm-dd (session interactive 152dd27d) depuis 2026-11-30 14:22 UTC — état avant : [ ] ; ordre confié par la session de livraison (c2) ; verrous de 25 minutes au plus, rendus entre deux tours.*
+
+- [@] **(1) Recompte : mémoire bornée et conteneur à part** — l'outil lit un message à la fois, ignore au-delà d'une taille (`--taille-max-mio`), dit sa mémoire de pointe ; le geste 3 se joue dans un conteneur à part (`--memory`), jamais dans celui du service ; rouge en développement (plafond abaissé, lot de 25 = code 137), vert (code 0).
+- [ ] **(2) INC-390** — la spec qui laisse la boîte système non `ok` (mesure sous verrou, déclencheur jetable, rapporteur JSON).
+- [ ] **(3) INC-391** — `verify-harness.sh` §10 garde la sortie de `e2e:api` et de `test:sql`.
+- [ ] **(4) INC-392** — les intermittents `ui` en `--repeat-each=20`.
+- [ ] **(5) INC-298 (b)** — la mesure A/B du rechargement de Kong (`docs/SPEC-test-harness.md` §3.25, étape 5).
