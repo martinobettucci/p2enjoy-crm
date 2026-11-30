@@ -3,7 +3,7 @@
 // @spec CRM-092 (docs/BACKLOG.md), docs/SPEC-session-sso.md §5.5 — environnement par fonction
 // @spec docs/SPEC-edge-functions.md §2 bis, docs/JOURNAL.md décision 686 (INC-292) — un `204` de worker est signalé
 // @spec CRM-163 (docs/BACKLOG.md) — la passe des pastilles servie depuis sa propre voie, avec l'environnement et la borne
-//       de `ia` (docs/SPEC-ia.md §16.2 ; docs/SPEC-edge-functions.md §4)
+//       de `ai` (docs/SPEC-ia.md §16.2 ; docs/SPEC-edge-functions.md §4)
 
 import { delaiDe, environnementDe } from './environnement.ts'
 import { repertoireDe, resolveFunctionRoute, safeRequestId } from './router.ts'

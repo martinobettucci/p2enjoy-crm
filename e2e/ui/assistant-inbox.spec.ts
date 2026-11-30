@@ -5,7 +5,7 @@
 //           et 997 ; CLAUDE.md §16 (captures)
 // @verifies CRM-092 (docs/BACKLOG.md), docs/SPEC-session-sso.md §13 — connexion par la vraie page du SSO
 //
-// LE SERVEUR LLM N'EST JAMAIS APPELÉ (docs/SPEC-ia.md §8) : l'en-tête `x-ia-simulateur` choisit le scénario du simulateur local, qui calcule le plan
+// LE SERVEUR LLM N'EST JAMAIS APPELÉ (docs/SPEC-ia.md §8) : l'en-tête `x-ai-simulator` choisit le scénario du simulateur local, qui calcule le plan
 // DE LA DEMANDE écrite (« lu », « sommeil », « supprime partout », « bloque »…). Les mails sont PROPRES À LA PREUVE, non classés, dans la boîte de
 // Camille (l'administratrice), posés par la clé de service et retirés à la fin par préfixe ; les expéditeurs bloqués par la preuve sont débloqués.
 
@@ -72,8 +72,8 @@ test.afterAll(async ({ request }) => {
 test.beforeEach(async ({ page }) => {
 	scenario = 'inbox'
 	// L'en-tête qui choisit le scénario du simulateur — instrumentation du seul développement (docs/SPEC-ia.md §11.6).
-	await page.route('**/functions/v1/ia/**', async (route) => {
-		await route.continue({ headers: { ...route.request().headers(), 'x-ia-simulateur': scenario } })
+	await page.route('**/functions/v1/ai/**', async (route) => {
+		await route.continue({ headers: { ...route.request().headers(), 'x-ai-simulator': scenario } })
 	})
 })
 
@@ -208,7 +208,7 @@ test.describe('la bulle et le plan (docs/DESIGN_SYSTEM.md §5.116)', () => {
 	})
 
 	test('une demande lente s’annule ; le plan lu avant reste lisible ; l’état sans IA est dit', async ({ page }) => {
-		scenario = 'inbox_lent'
+		scenario = 'inbox_slow'
 		await ouvrirLInbox(page, 6)
 		await caseDe(page, 6).check()
 		await page.getByTestId('assistant-bulle').click()
@@ -223,8 +223,8 @@ test.describe('la bulle et le plan (docs/DESIGN_SYSTEM.md §5.116)', () => {
 	})
 
 	test('sans IA : la raison est dite, sans champ ni bouton', async ({ page }) => {
-		await page.route('**/functions/v1/ia/etat', (route) =>
-			route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ disponible: false, raison: 'serveur_injoignable', modele: 'x' }) }),
+		await page.route('**/functions/v1/ai/status', (route) =>
+			route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ available: false, reason: 'server_unreachable', model: 'x' }) }),
 		)
 		await ouvrirLInbox(page)
 		await page.getByTestId('assistant-bulle').click()

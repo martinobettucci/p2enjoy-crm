@@ -1,7 +1,7 @@
 // @verifies CRM-092 (docs/BACKLOG.md) — la clé de signature n'atteint que l'échangeur de session
 // @verifies docs/SPEC-session-sso.md §5.5 (environnement par fonction) ; docs/SPEC-edge-functions.md §2
 // @verifies docs/JOURNAL.md décisions 584 et 586 (le secret du client confidentiel)
-// @verifies CRM-097 (docs/BACKLOG.md) — tranche T1 : la clé du serveur LLM n'atteint que `ia`, et sa borne
+// @verifies CRM-097 (docs/BACKLOG.md) — tranche T1 : la clé du serveur LLM n'atteint que `ai`, et sa borne
 //           de 150 s ne s'étend à aucune autre fonction (docs/SPEC-ia.md §11.1, §11.6)
 // @verifies CRM-101 (docs/BACKLOG.md) — tranche T2 : la liste d'amorçage n'atteint que `session`
 //           (docs/SPEC-plateforme.md §3)
@@ -26,7 +26,7 @@ const CONTENEUR: Record<string, string> = {
 	OLLAMA_API_KEY: 'sk-ollama-jamais-ailleurs',
 	OLLAMA_MODEL: 'gemma4:e2b',
 	OLLAMA_CONTEXT_LENGTH: '36864',
-	IA_SIMULATEUR_HOST: 'http://ollama-simule:11434',
+	AI_SIMULATOR_HOST: 'http://ollama-simulator:11434',
 	CRM_SUPERADMINS_INITIAUX: 'plateforme@p2enjoy.test',
 	WEBHOOKS_ALLOWED_HOSTS: 'webhook-sink',
 	WEBHOOKS_DEV_CA_URL: 'http://webhook-sink:8080/ca.pem',
@@ -62,23 +62,23 @@ describe('environnementDe', () => {
 			.not.toContain('JWT_SECRET')
 	})
 
-	// RÉVISÉ PAR `CRM-097` T1, non relâché : la liste reste NOMMÉE. `ia` y entre pour la clé du serveur
+	// RÉVISÉ PAR `CRM-097` T1, non relâché : la liste reste NOMMÉE. `ai` y entre pour la clé du serveur
 	// LLM (docs/SPEC-ia.md §11.6) ; toute autre entrée fait rougir ce test et doit se justifier.
 	// RÉVISÉ PAR `CRM-073` T2, non relâché : `webhooks` y entre pour ses deux variables de développement
 	// (docs/SPEC-webhooks.md §6, §12).
 	// RÉVISÉ PAR `CRM-127` T3, non relâché : `mail-connection-test` y entre pour l'adresse et le jeton interne de
 	// `mail-sync` (docs/SPEC-mail-subsystem.md §23.4).
 	it('seules `session`, `ia`, `webhooks` et `mail-connection-test` ont un environnement propre', () => {
-		expect(Object.keys(ENVIRONNEMENT_PROPRE).sort()).toEqual(['ia', 'mail-connection-test', 'session', 'webhooks'])
+		expect(Object.keys(ENVIRONNEMENT_PROPRE).sort()).toEqual(['ai', 'mail-connection-test', 'session', 'webhooks'])
 	})
 })
 
-describe('la fonction `ia` (CRM-097)', () => {
+describe('la fonction `ai` (CRM-097)', () => {
 	it('reçoit le commun, les quatre variables OLLAMA_* et le simulateur — et rien de session', () => {
-		expect(noms(environnementDe('ia', lire))).toEqual(
-			['IA_SIMULATEUR_HOST', 'OLLAMA_API_KEY', 'OLLAMA_CONTEXT_LENGTH', 'OLLAMA_HOST', 'OLLAMA_MODEL', 'SUPABASE_ANON_KEY', 'SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_URL'],
+		expect(noms(environnementDe('ai', lire))).toEqual(
+			['AI_SIMULATOR_HOST', 'OLLAMA_API_KEY', 'OLLAMA_CONTEXT_LENGTH', 'OLLAMA_HOST', 'OLLAMA_MODEL', 'SUPABASE_ANON_KEY', 'SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_URL'],
 		)
-		expect(noms(environnementDe('ia', lire))).not.toContain('JWT_SECRET')
+		expect(noms(environnementDe('ai', lire))).not.toContain('JWT_SECRET')
 	})
 
 	it('la clé du serveur LLM n’atteint aucune autre fonction', () => {
@@ -88,7 +88,7 @@ describe('la fonction `ia` (CRM-097)', () => {
 	})
 
 	it('seule `ia` a une borne de 150 s ; toute autre garde la borne commune', () => {
-		expect(delaiDe('ia')).toBe(150_000)
+		expect(delaiDe('ai')).toBe(150_000)
 		for (const fonction of ['session', 'example', 'toString', '__proto__', 'constructor']) {
 			expect(delaiDe(fonction), fonction).toBe(DELAI_COMMUN_MS)
 		}
@@ -103,7 +103,7 @@ describe('la fonction `webhooks` (CRM-073)', () => {
 	})
 
 	it('ses variables n’atteignent aucune autre fonction ; sa borne de 30 s non plus', () => {
-		for (const fonction of ['session', 'ia', 'example', '__proto__']) {
+		for (const fonction of ['session', 'ai', 'example', '__proto__']) {
 			expect(noms(environnementDe(fonction, lire)), fonction).not.toContain('WEBHOOKS_ALLOWED_HOSTS')
 		}
 		expect(delaiDe('webhooks')).toBe(30_000)
@@ -119,7 +119,7 @@ describe('la fonction `mail-connection-test` (CRM-127)', () => {
 	})
 
 	it('le jeton interne de `mail-sync` n’atteint aucune autre fonction ; sa borne de 45 s non plus', () => {
-		for (const fonction of ['session', 'ia', 'webhooks', 'example', 'une-fonction-future', '__proto__']) {
+		for (const fonction of ['session', 'ai', 'webhooks', 'example', 'une-fonction-future', '__proto__']) {
 			expect(noms(environnementDe(fonction, lire)), fonction).not.toContain('MAIL_SYNC_INTERNAL_TOKEN')
 		}
 		expect(delaiDe('mail-connection-test')).toBe(45_000)

@@ -309,8 +309,8 @@ select is(
 	'JOUR, et c''est un refus double : ni politique ni privilège, et un trigger rend la version immuable —, puis '
 	'lecture, création, mise à jour et retrait de `time_entries`, la mise à jour bornée à `minutes` par le PRIVILÈGE '
 	'de colonne. Avant elles : 130, soit 125 avant `CRM-097` tranche 1, plus les CINQ '
-	'de l''assistant IA (docs/SCHEMA.md §9 ter) : lecture, création et mise à jour de `suggestions_ia`, lecture '
-	'et création de `suggestions_ia_revisions`, TOUTES réservées aux administrateurs de l''espace. AUCUNE '
+	'de l''assistant IA (docs/SCHEMA.md §9 ter) : lecture, création et mise à jour de `ai_suggestions`, lecture '
+	'et création de `ai_suggestion_revisions`, TOUTES réservées aux administrateurs de l''espace. AUCUNE '
 	'SUPPRESSION, et c''est un refus double : ni politique ni privilège — abandonner est un statut, et une '
 	'révision n''est emportée que par la cascade. Une révision ne se MODIFIE pas non plus : un trigger la rend '
 	'immuable, et aucun privilège `UPDATE` ne l''ouvre. Avant elles : 125, soit 122 avant `CRM-092` tranche 1, '
@@ -703,7 +703,7 @@ select ok(
 select is(
 	(select count(*)::int from (values
 		('public.audit_log')
-	) as cibles(nom) where to_regclass(nom) is null),
+	) as cibles(name) where to_regclass(name) is null),
 	0,
 	'AUCUNE PREUVE SUR DOUZE NE RESTE HORS D''ATTEINTE DEPUIS `CRM-072`, qui livre `audit_log`. Elles étaient '
 	'UNE SEULE AVANT LUI ; elles étaient CINQ jusqu''à `CRM-044`, '

@@ -45,8 +45,8 @@ insert into public.workspaces (id, name, slug) values (:'autre', 'Sonde 0172', '
 -- Résolue sous la clé de propriétaire : sous le jeton d'un membre, la RLS cache la pastille d'un autre espace.
 select id as autre_lead from public.mail_labels where workspace_id = :'autre' and name = 'Lead' \gset
 
-create or replace function pg_temp.pastille(p_nom text, p_espace uuid default '5eed0000-0000-4000-8000-000000000001')
-returns uuid language sql as $$ select id from public.mail_labels where workspace_id = p_espace and name = p_nom $$;
+create or replace function pg_temp.label(p_name text, p_espace uuid default '5eed0000-0000-4000-8000-000000000001')
+returns uuid language sql as $$ select id from public.mail_labels where workspace_id = p_espace and name = p_name $$;
 
 -- 1–5. Les défauts, la file, l'unicité.
 -- Les neuf défauts sont PRÉSENTS, actifs ou archivés : le seed du §46 archive « Newsletter » (docs/SPEC-seed.md §46), et
@@ -75,7 +75,7 @@ select is((select count(*)::int from public.mail_labels where workspace_id = :'a
 	'7 — et rien d''un espace dont elle n''est pas membre');
 select is((select count(*)::int from public.mail_label_evaluations where message_id = :'m1'), 1,
 	'8 — elle lit l''état d''évaluation d''un mail qu''elle voit');
-select throws_ok(format($$select public.set_message_label(%L, %L, true)$$, :'m1', pg_temp.pastille('Lead')),
+select throws_ok(format($$select public.set_message_label(%L, %L, true)$$, :'m1', pg_temp.label('Lead')),
 	'42501', 'forbidden', '9 — elle ne pose pas de pastille : elle n''édite pas l''espace');
 select throws_ok(format($$select public.request_label_evaluation(%L)$$, :'m1'),
 	'42501', 'forbidden', '10 — elle ne demande pas de réévaluation');
@@ -85,7 +85,7 @@ reset role;
 
 -- 12–19. Le business developer : il pose et retire, il n'administre pas la liste.
 select pg_temp.endosser(:'driss');
-select lives_ok(format($$select public.set_message_label(%L, %L, true)$$, :'m1', pg_temp.pastille('Lead')),
+select lives_ok(format($$select public.set_message_label(%L, %L, true)$$, :'m1', pg_temp.label('Lead')),
 	'12 — le business developer pose une pastille');
 select results_eq(
 	format($$select source, applied, set_by from public.mail_message_labels where message_id = %L$$, :'m1'),
@@ -103,7 +103,7 @@ select throws_ok(format($$select public.request_label_evaluation(%L)$$, :'m2'),
 	'22023', 'outbound_message', '17 — un mail envoyé ne se réévalue pas');
 select throws_ok(format($$select public.set_message_label(%L, %L, true)$$, :'m1', :'autre_lead'),
 	'PGRST', null, '18 — une pastille d''un autre espace est introuvable');
-select throws_ok(format($$select public.set_message_label(gen_random_uuid(), %L, true)$$, pg_temp.pastille('Lead')),
+select throws_ok(format($$select public.set_message_label(gen_random_uuid(), %L, true)$$, pg_temp.label('Lead')),
 	'PGRST', null, '19 — un message inconnu est introuvable');
 reset role;
 
@@ -112,15 +112,15 @@ select pg_temp.endosser(:'admin');
 select lives_ok(format($$insert into public.mail_labels (workspace_id, name, color, description)
                          values (%L, 'Youtube', 'danger', 'Toute demande pour la chaîne youtube.')$$, :'espace'),
 	'20 — l''administratrice crée une pastille');
-select is((select created_by from public.mail_labels where id = pg_temp.pastille('Youtube')), :'admin'::uuid,
+select is((select created_by from public.mail_labels where id = pg_temp.label('Youtube')), :'admin'::uuid,
 	'21 — son auteur est posé par le serveur');
 select lives_ok($$update public.mail_labels set archived_at = now() where name = 'Youtube'$$,
 	'22 — elle l''archive');
-select throws_ok(format($$select public.set_message_label(%L, %L, true)$$, :'m1', pg_temp.pastille('Youtube')),
+select throws_ok(format($$select public.set_message_label(%L, %L, true)$$, :'m1', pg_temp.label('Youtube')),
 	'22023', 'label_archived', '23 — une pastille archivée ne se pose plus');
-select lives_ok(format($$select public.set_message_label(%L, %L, false)$$, :'m1', pg_temp.pastille('Youtube')),
+select lives_ok(format($$select public.set_message_label(%L, %L, false)$$, :'m1', pg_temp.label('Youtube')),
 	'24 — mais elle se retire encore');
-select public.set_message_label(:'m1', pg_temp.pastille('Spam'), false);
+select public.set_message_label(:'m1', pg_temp.label('Spam'), false);
 reset role;
 
 -- 25–30. La passe : la prise sans doublon, et la main qui prime à la clôture.
@@ -132,8 +132,8 @@ select is((select message_id from public.claim_label_evaluations(1)), :'m1'::uui
 select ok(not exists (select 1 from public.claim_label_evaluations(20) where message_id = :'m1'),
 	'26 — une seconde passe ne reprend pas le message réservé');
 select lives_ok(format($$select public.record_label_evaluation(%L, array[%L, %L, %L, %L, %L]::uuid[], null)$$, :'m1',
-	pg_temp.pastille('Lead'), pg_temp.pastille('Spam'), pg_temp.pastille('Facture / paiement'),
-	pg_temp.pastille('Youtube'), pg_temp.pastille('Recrutement', :'autre')),
+	pg_temp.label('Lead'), pg_temp.label('Spam'), pg_temp.label('Facture / paiement'),
+	pg_temp.label('Youtube'), pg_temp.label('Recrutement', :'autre')),
 	'27 — la clôture d''une évaluation réussie');
 select set_eq(
 	format($$select l.name, x.source, x.applied from public.mail_message_labels x join public.mail_labels l on l.id = x.label_id
@@ -160,13 +160,13 @@ select is((select state from public.mail_label_evaluations where message_id = :'
 update public.mail_label_evaluations set leased_until = null, next_attempt_at = now() - interval '1 second',
 	attempts = 0 where message_id = :'m1';
 select count(*) from public.claim_label_evaluations(1);
-select public.record_label_evaluation(:'m1', null, 'serveur_injoignable');
+select public.record_label_evaluation(:'m1', null, 'server_unreachable');
 select results_eq(
 	format($$select state, last_error, next_attempt_at - now() from public.mail_label_evaluations where message_id = %L$$, :'m1'),
-	$$values ('pending'::text, 'serveur_injoignable'::text, interval '1 minute')$$,
+	$$values ('pending'::text, 'server_unreachable'::text, interval '1 minute')$$,
 	'31 — un premier échec espace le suivant d''une minute');
 update public.mail_label_evaluations set attempts = 5 where message_id = :'m1';
-select public.record_label_evaluation(:'m1', null, 'delai_depasse');
+select public.record_label_evaluation(:'m1', null, 'timeout');
 select is((select state from public.mail_label_evaluations where message_id = :'m1'), 'failed',
 	'32 — au cinquième échec, le message attend le bouton');
 select throws_ok(format($$select public.record_label_evaluation(%L, null, 'inventee')$$, :'m1'),
@@ -179,7 +179,7 @@ select pg_temp.endosser(:'admin');
 select throws_ok($$select * from public.claim_label_evaluations(1)$$, '42501', null,
 	'35 — une personne ne prend pas d''évaluation, administratrice comprise');
 reset role;
-select public.record_label_evaluation(:'m3', array[pg_temp.pastille('Lead')], null);
+select public.record_label_evaluation(:'m3', array[pg_temp.label('Lead')], null);
 select pg_temp.endosser(:'lectrice');
 select is((select count(*)::int from public.mail_message_labels where message_id = :'m3'), 0,
 	'36 — la lectrice ne lit pas les pastilles d''un mail qu''elle ne voit pas');

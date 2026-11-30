@@ -724,7 +724,7 @@ test('les actions groupées, le filtre par expéditeur, le transfert, le blocage
 // `CRM-166` T3 : l'assistant de l'inbox — la bulle et le plan proposé, sur la conversation « Candidature spontanée » du seed. Le serveur du modèle n'est jamais
 // appelé : l'en-tête du simulateur local choisit le scénario (docs/SPEC-ia.md §11.6, §17.9). RIEN N'EST APPLIQUÉ : le plan est montré, puis le panneau est fermé.
 test("l'assistant IA de l'inbox : la bulle, la demande et le plan proposé (CRM-166)", async ({ page, request }) => {
-	await page.route('**/functions/v1/ia/**', (route) => route.continue({ headers: { ...route.request().headers(), 'x-ia-simulateur': 'inbox' } }))
+	await page.route('**/functions/v1/ai/**', (route) => route.continue({ headers: { ...route.request().headers(), 'x-ai-simulator': 'inbox' } }))
 	const [nora] = await lireService<{ id: string }[]>(
 		request,
 		`mail_messages?select=id&rfc822_message_id=eq.${encodeURIComponent('<seed-inbox-inconnu@atelier-lumen.example>')}`,

@@ -25,7 +25,7 @@ begin
 end;
 $$;
 
-create temporary table ids (nom text primary key, valeur uuid not null) on commit drop;
+create temporary table ids (name text primary key, valeur uuid not null) on commit drop;
 insert into ids values
 	('W',    '0c970000-0000-4000-8000-0000000000e1'),
 	('W2',   '0c970000-0000-4000-8000-0000000000e2'),
@@ -36,16 +36,16 @@ insert into ids values
 	('S1',   '0c970000-0000-4000-8000-0000000000a1'),
 	('S2',   '0c970000-0000-4000-8000-0000000000a2');
 grant select on ids to authenticated, service_role;
-create or replace function pg_temp.id(nom text) returns uuid
-language sql stable as $$ select valeur from ids where ids.nom = $1 $$;
+create or replace function pg_temp.id(name text) returns uuid
+language sql stable as $$ select valeur from ids where ids.name = $1 $$;
 
-create temporary table mesures (cle text primary key, valeur text) on commit drop;
+create temporary table mesures (key text primary key, valeur text) on commit drop;
 grant all on mesures to authenticated;
 
 -- La plus petite proposition de bonne forme (docs/SPEC-ia.md §12.1) : depuis `0084`, une révision qui n'a pas la
 -- forme d'une proposition est refusée.
 create or replace function pg_temp.minimale() returns jsonb language sql immutable as $$
-	select '{"version": 1, "workflow": {"nom": "x"}, "noeuds": [], "etapes": [], "transitions": [], "champs": [], "regles": [], "exigences": []}'::jsonb
+	select '{"version": 2, "workflow": {"name": "x"}, "nodes": [], "steps": [], "transitions": [], "fields": [], "rules": [], "required_fields": []}'::jsonb
 $$;
 
 insert into public.workspaces (id, name, slug) values
@@ -71,21 +71,21 @@ reset role;
 -- =============================================================================================
 
 select ok(
-	(select relrowsecurity and relforcerowsecurity from pg_class where oid = 'public.suggestions_ia'::regclass)
-	and (select relrowsecurity and relforcerowsecurity from pg_class where oid = 'public.suggestions_ia_revisions'::regclass),
+	(select relrowsecurity and relforcerowsecurity from pg_class where oid = 'public.ai_suggestions'::regclass)
+	and (select relrowsecurity and relforcerowsecurity from pg_class where oid = 'public.ai_suggestion_revisions'::regclass),
 	'1 — RLS activée et forcée sur les deux tables');
 select ok(
-	has_column_privilege('authenticated', 'public.suggestions_ia', 'demande', 'INSERT')
-	and not has_column_privilege('authenticated', 'public.suggestions_ia', 'empreinte_initiale', 'INSERT')
-	and not has_column_privilege('authenticated', 'public.suggestions_ia', 'created_by', 'INSERT')
-	and has_column_privilege('authenticated', 'public.suggestions_ia', 'statut', 'UPDATE')
-	and not has_column_privilege('authenticated', 'public.suggestions_ia', 'derniere_erreur', 'UPDATE')
-	and not has_table_privilege('authenticated', 'public.suggestions_ia', 'DELETE'),
+	has_column_privilege('authenticated', 'public.ai_suggestions', 'request', 'INSERT')
+	and not has_column_privilege('authenticated', 'public.ai_suggestions', 'initial_fingerprint', 'INSERT')
+	and not has_column_privilege('authenticated', 'public.ai_suggestions', 'created_by', 'INSERT')
+	and has_column_privilege('authenticated', 'public.ai_suggestions', 'status', 'UPDATE')
+	and not has_column_privilege('authenticated', 'public.ai_suggestions', 'last_error', 'UPDATE')
+	and not has_table_privilege('authenticated', 'public.ai_suggestions', 'DELETE'),
 	'2 — le client crée, verrouille et abandonne : ni empreinte, ni auteur, ni erreur, ni suppression');
 select ok(
-	not has_table_privilege('authenticated', 'public.suggestions_ia_revisions', 'UPDATE')
-	and not has_table_privilege('authenticated', 'public.suggestions_ia_revisions', 'DELETE')
-	and not has_column_privilege('authenticated', 'public.suggestions_ia_revisions', 'modele', 'INSERT'),
+	not has_table_privilege('authenticated', 'public.ai_suggestion_revisions', 'UPDATE')
+	and not has_table_privilege('authenticated', 'public.ai_suggestion_revisions', 'DELETE')
+	and not has_column_privilege('authenticated', 'public.ai_suggestion_revisions', 'model', 'INSERT'),
 	'3 — une révision ne se modifie ni ne s''efface, et le client n''écrit pas de mesure de génération');
 
 -- =============================================================================================
@@ -93,48 +93,48 @@ select ok(
 -- =============================================================================================
 
 -- L'identifiant n'est pas choisi par le client (aucun privilège sur `id`) : il est RELU de l'insertion,
--- comme la fonction `ia` le relit.
+-- comme la fonction `ai` le relit.
 select pg_temp.endosser(pg_temp.id('ADM'));
 with cree as (
-	insert into public.suggestions_ia (workspace_id, portee, demande)
+	insert into public.ai_suggestions (workspace_id, scope, request)
 	values (pg_temp.id('W'), 'workflow', 'Un cycle de vente pour une agence web')
 	returning id)
 insert into mesures select 'S1', id::text from cree;
 with cree as (
-	insert into public.suggestions_ia (workspace_id, workflow_id, portee, demande)
-	values (pg_temp.id('W'), (select valeur::uuid from mesures where cle = 'workflow'), 'etapes',
+	insert into public.ai_suggestions (workspace_id, workflow_id, scope, request)
+	values (pg_temp.id('W'), (select valeur::uuid from mesures where key = 'workflow'), 'steps',
 	        'Ajoute une étape de maquette')
 	returning id)
 insert into mesures select 'S2', id::text from cree;
 reset role;
-update ids set valeur = (select valeur::uuid from mesures where cle = ids.nom) where nom in ('S1', 'S2');
+update ids set valeur = (select valeur::uuid from mesures where key = ids.name) where name in ('S1', 'S2');
 
 select is(
-	(select statut || '|' || coalesce(empreinte_initiale, 'nulle') || '|' || created_by::text
-	   from public.suggestions_ia where id = pg_temp.id('S1')),
-	'en_revue|nulle|' || pg_temp.id('ADM')::text,
+	(select status || '|' || coalesce(initial_fingerprint, 'nulle') || '|' || created_by::text
+	   from public.ai_suggestions where id = pg_temp.id('S1')),
+	'in_review|nulle|' || pg_temp.id('ADM')::text,
 	'4 — une création de workflow naît en revue, sans empreinte, signée par son auteur');
 select is(
-	(select empreinte_initiale from public.suggestions_ia where id = pg_temp.id('S2')),
-	app.workflow_composition_fingerprint((select valeur::uuid from mesures where cle = 'workflow')),
+	(select initial_fingerprint from public.ai_suggestions where id = pg_temp.id('S2')),
+	app.workflow_composition_fingerprint((select valeur::uuid from mesures where key = 'workflow')),
 	'5 — pour un workflow existant, la base calcule l''empreinte de composition');
 
 select pg_temp.endosser(pg_temp.id('ADM'));
 select throws_ok(
-	$$insert into public.suggestions_ia (workspace_id, portee, demande, empreinte_initiale)
+	$$insert into public.ai_suggestions (workspace_id, scope, request, initial_fingerprint)
 	  values (pg_temp.id('W'), 'workflow', 'x', repeat('a', 64))$$,
 	'42501', null,
 	'6 — une empreinte fournie par le client est refusée par le privilège');
 select throws_ok(
-	$$insert into public.suggestions_ia (workspace_id, portee, demande) values (pg_temp.id('W'), 'etapes', 'x')$$,
+	$$insert into public.ai_suggestions (workspace_id, scope, request) values (pg_temp.id('W'), 'steps', 'x')$$,
 	'23514', null,
 	'7 — une portée autre que `workflow` exige un workflow cible');
 select throws_ok(
-	$$insert into public.suggestions_ia (workspace_id, portee, demande) values (pg_temp.id('W'), 'workflow', '   ')$$,
+	$$insert into public.ai_suggestions (workspace_id, scope, request) values (pg_temp.id('W'), 'workflow', '   ')$$,
 	'23514', null,
 	'8 — une demande blanche est refusée');
 select throws_ok(
-	$$insert into public.suggestions_ia (workspace_id, portee, demande) values (pg_temp.id('W'), 'workflow', repeat('a', 4001))$$,
+	$$insert into public.ai_suggestions (workspace_id, scope, request) values (pg_temp.id('W'), 'workflow', repeat('a', 4001))$$,
 	'23514', null,
 	'9 — une demande de plus de 4 000 caractères est refusée');
 reset role;
@@ -145,31 +145,31 @@ reset role;
 
 select pg_temp.endosser(pg_temp.id('BIZ'));
 select throws_ok(
-	$$insert into public.suggestions_ia (workspace_id, portee, demande) values (pg_temp.id('W'), 'workflow', 'x')$$,
+	$$insert into public.ai_suggestions (workspace_id, scope, request) values (pg_temp.id('W'), 'workflow', 'x')$$,
 	'42501', null,
 	'10 — le commercial ne crée aucune suggestion (RLS)');
-select is((select count(*)::int from public.suggestions_ia), 0, '11 — le commercial ne lit aucune suggestion');
-update public.suggestions_ia set generation_depuis = now() where id = pg_temp.id('S2');
-insert into mesures select 'biz_verrou', count(*)::text from public.suggestions_ia where generation_depuis is not null;
+select is((select count(*)::int from public.ai_suggestions), 0, '11 — le commercial ne lit aucune suggestion');
+update public.ai_suggestions set generating_since = now() where id = pg_temp.id('S2');
+insert into mesures select 'biz_verrou', count(*)::text from public.ai_suggestions where generating_since is not null;
 reset role;
 select is(
-	(select generation_depuis is null from public.suggestions_ia where id = pg_temp.id('S2')),
+	(select generating_since is null from public.ai_suggestions where id = pg_temp.id('S2')),
 	true,
 	'12 — le commercial ne pose aucun verrou de génération');
 
 select pg_temp.endosser(pg_temp.id('LECT'));
 select throws_ok(
-	$$insert into public.suggestions_ia (workspace_id, portee, demande) values (pg_temp.id('W'), 'workflow', 'x')$$,
+	$$insert into public.ai_suggestions (workspace_id, scope, request) values (pg_temp.id('W'), 'workflow', 'x')$$,
 	'42501', null,
 	'13 — la lectrice ne crée aucune suggestion');
-select is((select count(*)::int from public.suggestions_ia_revisions), 0, '14 — la lectrice ne lit aucune révision');
+select is((select count(*)::int from public.ai_suggestion_revisions), 0, '14 — la lectrice ne lit aucune révision');
 reset role;
 
 select pg_temp.endosser(pg_temp.id('ETR'));
-select is((select count(*)::int from public.suggestions_ia), 0,
+select is((select count(*)::int from public.ai_suggestions), 0,
 	'15 — l''administratrice d''un AUTRE espace ne lit rien');
 select throws_ok(
-	$$insert into public.suggestions_ia (workspace_id, portee, demande) values (pg_temp.id('W'), 'workflow', 'x')$$,
+	$$insert into public.ai_suggestions (workspace_id, scope, request) values (pg_temp.id('W'), 'workflow', 'x')$$,
 	'42501', null,
 	'16 — l''administratrice d''un autre espace ne crée rien dans celui-ci');
 reset role;
@@ -179,46 +179,46 @@ reset role;
 -- =============================================================================================
 
 select pg_temp.endosser(pg_temp.id('ADM'));
-insert into public.suggestions_ia_revisions (suggestion_id, origine, consigne, proposition)
+insert into public.ai_suggestion_revisions (suggestion_id, origin, instruction, proposal)
 values (pg_temp.id('S1'), 'correction', 'renommé', pg_temp.minimale());
 select throws_ok(
-	$$insert into public.suggestions_ia_revisions (suggestion_id, origine, proposition)
-	  values (pg_temp.id('S1'), 'ia', '{"version": 1}')$$,
+	$$insert into public.ai_suggestion_revisions (suggestion_id, origin, proposal)
+	  values (pg_temp.id('S1'), 'ai', '{"version": 2}')$$,
 	'42501', null,
 	'17 — le client ne fait pas passer sa révision pour une suggestion du modèle');
 -- 18 et 19, RÉVISÉES par T2 (décision 618) : elles prouvaient que la contrainte de table refuse des défauts qui ne
 -- sont pas un tableau et une proposition sans version. Depuis `0084`, le client ne fournit plus de défauts du
 -- tout (privilège retiré), et le trigger refuse la forme avant la contrainte (22023). Les contraintes restent.
 select throws_ok(
-	$$insert into public.suggestions_ia_revisions (suggestion_id, origine, proposition, defauts)
+	$$insert into public.ai_suggestion_revisions (suggestion_id, origin, proposal, defects)
 	  values (pg_temp.id('S1'), 'correction', pg_temp.minimale(), '{}')$$,
 	'42501', null,
 	'18 — le client ne fournit pas les défauts : la base les écrit');
 select throws_ok(
-	$$insert into public.suggestions_ia_revisions (suggestion_id, origine, proposition)
-	  values (pg_temp.id('S1'), 'correction', '{"etapes": []}')$$,
+	$$insert into public.ai_suggestion_revisions (suggestion_id, origin, proposal)
+	  values (pg_temp.id('S1'), 'correction', '{"steps": []}')$$,
 	'22023', null,
 	'19 — une proposition sans version est refusée');
 reset role;
 
 set local role service_role;
-insert into public.suggestions_ia_revisions
-	(suggestion_id, workspace_id, origine, consigne, proposition, modele, jetons_entree, jetons_sortie, duree_ms, created_by)
-values (pg_temp.id('S1'), pg_temp.id('W2'), 'ia', 'Un cycle de vente', pg_temp.minimale(), 'gemma4:e2b', 537, 668, 32500, pg_temp.id('ADM'));
+insert into public.ai_suggestion_revisions
+	(suggestion_id, workspace_id, origin, instruction, proposal, model, input_tokens, output_tokens, duration_ms, created_by)
+values (pg_temp.id('S1'), pg_temp.id('W2'), 'ai', 'Un cycle de vente', pg_temp.minimale(), 'gemma4:e2b', 537, 668, 32500, pg_temp.id('ADM'));
 select throws_ok(
-	$$insert into public.suggestions_ia_revisions (suggestion_id, origine, proposition) values (pg_temp.id('S1'), 'ia', pg_temp.minimale())$$,
+	$$insert into public.ai_suggestion_revisions (suggestion_id, origin, proposal) values (pg_temp.id('S1'), 'ai', pg_temp.minimale())$$,
 	'23514', null,
 	'20 — une révision du modèle porte ses mesures');
 select throws_ok(
-	$$update public.suggestions_ia_revisions set consigne = 'réécrite' where suggestion_id = pg_temp.id('S1')$$,
-	'P0001', 'revision immuable',
+	$$update public.ai_suggestion_revisions set instruction = 'réécrite' where suggestion_id = pg_temp.id('S1')$$,
+	'P0001', 'revision_immutable',
 	'21 — une révision est immuable, même pour la clé de service');
 reset role;
 
 select is(
-	(select string_agg(numero::text || ':' || origine || ':' || (workspace_id = pg_temp.id('W'))::text, ',' order by numero)
-	   from public.suggestions_ia_revisions where suggestion_id = pg_temp.id('S1')),
-	'1:correction:true,2:ia:true',
+	(select string_agg(number::text || ':' || origin || ':' || (workspace_id = pg_temp.id('W'))::text, ',' order by number)
+	   from public.ai_suggestion_revisions where suggestion_id = pg_temp.id('S1')),
+	'1:correction:true,2:ai:true',
 	'22 — les numéros se suivent, et l''espace d''une révision est RECOPIÉ de sa suggestion, jamais reçu');
 
 -- =============================================================================================
@@ -227,37 +227,37 @@ select is(
 
 select pg_temp.endosser(pg_temp.id('ADM'));
 -- Une génération en vol, comme la poserait la fonction : l'abandon doit la lever (24).
-update public.suggestions_ia set generation_depuis = now() where id = pg_temp.id('S1');
+update public.ai_suggestions set generating_since = now() where id = pg_temp.id('S1');
 select throws_ok(
-	$$update public.suggestions_ia set statut = 'acceptee' where id = pg_temp.id('S2')$$,
+	$$update public.ai_suggestions set status = 'accepted' where id = pg_temp.id('S2')$$,
 	'42501', null,
 	'23 — le client n''accepte pas par une mise à jour : l''acceptation est un geste');
-update public.suggestions_ia set statut = 'abandonnee' where id = pg_temp.id('S1');
+update public.ai_suggestions set status = 'abandoned' where id = pg_temp.id('S1');
 reset role;
 
 select is(
-	(select statut || '|' || (decided_at is not null)::text || '|' || decided_by::text || '|' || (generation_depuis is null)::text
-	   from public.suggestions_ia where id = pg_temp.id('S1')),
-	'abandonnee|true|' || pg_temp.id('ADM')::text || '|true',
+	(select status || '|' || (decided_at is not null)::text || '|' || decided_by::text || '|' || (generating_since is null)::text
+	   from public.ai_suggestions where id = pg_temp.id('S1')),
+	'abandoned|true|' || pg_temp.id('ADM')::text || '|true',
 	'24 — abandonner date et signe la décision, et lève le verrou de génération');
 
 select pg_temp.endosser(pg_temp.id('ADM'));
 select throws_ok(
-	$$update public.suggestions_ia set statut = 'en_revue' where id = pg_temp.id('S1')$$,
-	'P0001', 'suggestion figee',
+	$$update public.ai_suggestions set status = 'in_review' where id = pg_temp.id('S1')$$,
+	'P0001', 'suggestion_frozen',
 	'25 — une suggestion décidée ne revient pas en revue');
 select throws_ok(
-	$$insert into public.suggestions_ia_revisions (suggestion_id, origine, proposition)
-	  values (pg_temp.id('S1'), 'correction', '{"version": 1}')$$,
-	'P0001', 'suggestion figee',
+	$$insert into public.ai_suggestion_revisions (suggestion_id, origin, proposal)
+	  values (pg_temp.id('S1'), 'correction', '{"version": 2}')$$,
+	'P0001', 'suggestion_frozen',
 	'26 — une suggestion décidée n''accepte plus de révision');
 reset role;
 
 set local role service_role;
 select throws_ok(
-	$$insert into public.suggestions_ia_revisions (suggestion_id, origine, proposition, modele, jetons_entree, jetons_sortie, duree_ms)
-	  values (pg_temp.id('S1'), 'ia', '{"version": 1}', 'gemma4:e2b', 1, 1, 1)$$,
-	'P0001', 'suggestion figee',
+	$$insert into public.ai_suggestion_revisions (suggestion_id, origin, proposal, model, input_tokens, output_tokens, duration_ms)
+	  values (pg_temp.id('S1'), 'ai', '{"version": 2}', 'gemma4:e2b', 1, 1, 1)$$,
+	'P0001', 'suggestion_frozen',
 	'27 — une génération qui finit après l''abandon n''écrit rien, même par la clé de service');
 reset role;
 
@@ -276,16 +276,16 @@ select is(
 
 select pg_temp.endosser(pg_temp.id('ADM'));
 select throws_ok(
-	$$delete from public.suggestions_ia_revisions where suggestion_id = pg_temp.id('S1')$$,
+	$$delete from public.ai_suggestion_revisions where suggestion_id = pg_temp.id('S1')$$,
 	'42501', null,
 	'29 — l''administratrice n''efface aucune révision');
 reset role;
 
 set local role service_role;
-delete from public.suggestions_ia where id = pg_temp.id('S1');
+delete from public.ai_suggestions where id = pg_temp.id('S1');
 reset role;
 select is(
-	(select count(*)::int from public.suggestions_ia_revisions where suggestion_id = pg_temp.id('S1')),
+	(select count(*)::int from public.ai_suggestion_revisions where suggestion_id = pg_temp.id('S1')),
 	0,
 	'30 — supprimer une suggestion emporte ses révisions : l''immuabilité ne bloque aucune cascade');
 

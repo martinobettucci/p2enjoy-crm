@@ -15,9 +15,9 @@ import { describe, expect, it } from 'vitest'
 import { CONSIGNE_CHAMPS_COMMUNS, INFORMATIONS_NATIVES, messagesDePremiereGeneration, messagesDeRevue, type NoeudDuCatalogue } from './consignes.ts'
 
 const CATALOGUE: NoeudDuCatalogue[] = [
-	{ cle: 'prospection', libelle: 'Prospection', nature: 'open', probabilite: 10 },
-	{ cle: 'perdu', libelle: 'Perdu', nature: 'lost', probabilite: 0 },
-	{ cle: 'sans-proba', libelle: 'Sans probabilité', nature: 'open', probabilite: null },
+	{ key: 'prospection', label: 'Prospection', nature: 'open', probability: 10 },
+	{ key: 'perdu', label: 'Perdu', nature: 'lost', probability: 0 },
+	{ key: 'sans-proba', label: 'Sans probabilité', nature: 'open', probability: null },
 ]
 
 const systeme = (catalogue = CATALOGUE) => messagesDePremiereGeneration('Un cycle de vente', catalogue)[0]?.content ?? ''
@@ -70,7 +70,7 @@ describe('le catalogue envoyé, avec la probabilité par défaut de chaque nœud
 })
 
 describe('CRM-112 T2.d.1 — les champs communs envoyés au modèle (docs/SPEC-ia.md §6.1, décision 825)', () => {
-	const CHAMPS = [{ cle: 'siret', libelle: 'SIRET', type: 'text' }]
+	const CHAMPS = [{ key: 'siret', label: 'SIRET', type: 'text' }]
 
 	it('une ligne par champ commun : clé, libellé et type, à la première génération comme à la revue', () => {
 		const premiere = messagesDePremiereGeneration('Un cycle', CATALOGUE, null, CHAMPS)[0]?.content ?? ''
@@ -80,12 +80,12 @@ describe('CRM-112 T2.d.1 — les champs communs envoyés au modèle (docs/SPEC-i
 
 	it('la règle : exiger par la clé, ne jamais déclarer un champ commun, laisser la liste vide sinon', () => {
 		const texte = systeme()
-		expect(texte).toContain('« exigences_communes »')
-		expect(texte).toContain('ne déclare jamais un champ commun dans « champs »')
+		expect(texte).toContain('« required_common_fields »')
+		expect(texte).toContain('ne déclare jamais un champ commun dans « fields »')
 	})
 
 	it('sans champ commun, le modèle l’apprend et laisse la liste vide', () => {
-		expect(systeme()).toContain('L’espace n’a aucun champ commun : « exigences_communes » reste vide.')
+		expect(systeme()).toContain('L’espace n’a aucun champ commun : « required_common_fields » reste vide.')
 	})
 
 	// `CRM-112` T7 (docs/SPEC-ia.md §14.11, décision 851).
@@ -96,7 +96,7 @@ describe('CRM-112 T2.d.1 — les champs communs envoyés au modèle (docs/SPEC-i
 			expect(texte).toContain(CONSIGNE_CHAMPS_COMMUNS)
 			expect(texte.indexOf(CONSIGNE_CHAMPS_COMMUNS)).toBeGreaterThan(texte.indexOf('- siret — SIRET (text)'))
 		}
-		expect(CONSIGNE_CHAMPS_COMMUNS).toContain('ne déclare jamais dans « champs » un champ pour l’une de ces informations')
+		expect(CONSIGNE_CHAMPS_COMMUNS).toContain('ne déclare jamais dans « fields » un champ pour l’une de ces informations')
 	})
 
 	it('sans champ commun, la consigne n’est pas envoyée', () => {

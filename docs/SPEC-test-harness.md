@@ -234,7 +234,7 @@ détruit pas à chaque restauration.
 
 **Conservés**, parce qu'ils ne dérivent pas de la base : MinIO (`minio-data` — un objet orphelin ne gêne rien), les
 signatures de ClamAV (`clamav-data`, longues à retélécharger), les dépendances de la webapp (`webapp-node-modules`),
-l'état chiffré du connecteur (`mcp-etat`), Keycloak, Kong, `functions`, `ollama-simule`, `webapp`, `mcp`. Ces conteneurs
+l'état chiffré du connecteur (`mcp-etat`), Keycloak, Kong, `functions`, `ollama-simulator`, `webapp`, `mcp`. Ces conteneurs
 **ne sont pas recréés** : ils joignent les services recréés par leur nom sur le réseau Compose.
 
 **La séquence**, `reconstruire_base_dev` (`scripts/lib/reconstruction.sh`), dans cet ordre :

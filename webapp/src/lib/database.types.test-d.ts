@@ -385,8 +385,8 @@ type _tables = Expect<
     // régénération de T2, la première tranche dont la webapp les lit. CE QUI ÉCHAPPE AU GÉNÉRATEUR : `defauts`
     // est écrit par la base pour toute révision (décision 618) et `Insert` l'expose pourtant ; le privilège de
     // colonne le refuse au client, et le type n'en dit rien.
-    | 'suggestions_ia'
-    | 'suggestions_ia_revisions'
+    | 'ai_suggestions'
+    | 'ai_suggestion_revisions'
     | 'track_members'
     | 'tracks'
     | 'workflow_nodes_catalog'
@@ -1188,7 +1188,7 @@ type _vueDerivationColonnes = Expect<
 // « introuvable » en `PT404`, ne se lisent pas dans le type. Cinquante-sept devient CINQUANTE-HUIT.
 // `0086` de `CRM-097` TRANCHE T3 ajoute `proposition_du_workflow` et `occupation_du_workflow` — la composition
 // vivante d'un workflow au format d'une proposition, et le nombre d'affaires de chacune de ses étapes, que l'écran
-// et la fonction `ia` lisent avant de suggérer une modification (docs/SPEC-ia.md §13.2, décision 620). SECURITY
+// et la fonction `ai` lisent avant de suggérer une modification (docs/SPEC-ia.md §13.2, décision 620). SECURITY
 // INVOKER : un workflow invisible à l'appelant rend `null` et une occupation `{}`, ce que le type ne dit pas.
 // Cinquante-huit devient SOIXANTE.
 // `0087` de `CRM-098` TRANCHE T1 ajoute `temps_valorise` — le temps et son coût sur une période, par personne × cible
@@ -1494,8 +1494,8 @@ type _lesQuatreVingtsFonctions = Expect<
     | 'platform_list_events'
     | 'platform_list_users'
     | 'valued_time'
-    | 'accepter_suggestion_ia'
-    | 'proposition_du_workflow'
+    | 'accept_ai_suggestion'
+    | 'workflow_proposal'
     | 'occupation_du_workflow'
     | 'entonnoir_conversion'
     | 'ecriture_permise'

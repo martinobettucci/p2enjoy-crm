@@ -21,19 +21,19 @@ begin
 end;
 $$;
 
-create temporary table ids (nom text primary key, valeur uuid not null) on commit drop;
+create temporary table ids (name text primary key, valeur uuid not null) on commit drop;
 insert into ids values
 	('W',   '0c112700-0000-4000-8000-0000000000e1'),
 	('W2',  '0c112700-0000-4000-8000-0000000000e2'),
 	('ADM', '0c112700-0000-4000-8000-000000000011');
 grant select on ids to authenticated, service_role;
-create or replace function pg_temp.id(nom text) returns uuid
-language sql stable as $$ select valeur from ids where ids.nom = $1 $$;
+create or replace function pg_temp.id(name text) returns uuid
+language sql stable as $$ select valeur from ids where ids.name = $1 $$;
 
-create temporary table mesures (cle text primary key, valeur text) on commit drop;
+create temporary table mesures (key text primary key, valeur text) on commit drop;
 grant all on mesures to authenticated, service_role;
-create or replace function pg_temp.m(cle text) returns uuid
-language sql stable as $$ select valeur::uuid from mesures where mesures.cle = $1 $$;
+create or replace function pg_temp.m(key text) returns uuid
+language sql stable as $$ select valeur::uuid from mesures where mesures.key = $1 $$;
 
 insert into public.workspaces (id, name, slug) values
 	(pg_temp.id('W'), 'Espace 0158', 'espace-0158'), (pg_temp.id('W2'), 'Autre 0158', 'autre-0158');
@@ -51,66 +51,66 @@ insert into public.card_common_fields (workspace_id, key, label, type, options, 
 	(pg_temp.id('W2'), 'tva', 'TVA', 'text', '{}', 1, null);
 
 create or replace function pg_temp.base() returns jsonb language sql immutable as $$
-	select '{"version": 1, "workflow": {"nom": "Ventes 0158"}, "noeuds": [],
-	  "etapes": [{"noeud": "prospection", "initiale": true, "label": null, "probability": null},
-	             {"noeud": "gagne", "initiale": false, "label": null, "probability": null}],
-	  "transitions": [{"de": "prospection", "vers": "gagne", "libelle": "Gagner", "commentaire_requis": false}],
-	  "champs": [{"cle": "canal", "libelle": "Canal", "type": "text", "choix": null, "devise": null, "aide": null}],
-	  "regles": [], "exigences": []}'::jsonb
+	select '{"version": 2, "workflow": {"name": "Ventes 0158"}, "nodes": [],
+	  "steps": [{"node": "prospection", "is_initial": true, "label": null, "probability": null},
+	             {"node": "gagne", "is_initial": false, "label": null, "probability": null}],
+	  "transitions": [{"from": "prospection", "to": "gagne", "label": "Gagner", "require_comment": false}],
+	  "fields": [{"key": "canal", "label": "Canal", "type": "text", "options": null, "currency": null, "help_text": null}],
+	  "rules": [], "required_fields": []}'::jsonb
 $$;
-create or replace function pg_temp.champ(cle text, libelle text) returns jsonb language sql immutable as $$
-	select jsonb_build_object('cle', cle, 'libelle', libelle, 'type', 'text', 'choix', null, 'devise', null, 'aide', null)
+create or replace function pg_temp.field(key text, label text) returns jsonb language sql immutable as $$
+	select jsonb_build_object('key', key, 'label', label, 'type', 'text', 'options', null, 'currency', null, 'help_text', null)
 $$;
 create or replace function pg_temp.avec(p jsonb, element jsonb) returns jsonb language sql immutable as $$
-	select jsonb_set(p, '{champs}', (p -> 'champs') || jsonb_build_array(element))
+	select jsonb_set(p, '{fields}', (p -> 'fields') || jsonb_build_array(element))
 $$;
-create or replace function pg_temp.defauts(p jsonb, espace text default 'W', workflow uuid default null) returns jsonb
-language sql as $$ select app.defauts_proposition_ia(pg_temp.id(espace), p, workflow) $$;
+create or replace function pg_temp.defects(p jsonb, espace text default 'W', workflow uuid default null) returns jsonb
+language sql as $$ select app.ai_proposal_defects(pg_temp.id(espace), p, workflow) $$;
 create or replace function pg_temp.codes(p jsonb, workflow uuid default null) returns text language sql as $$
 	select coalesce(string_agg(d ->> 'code', ',' order by o), '')
-	  from jsonb_array_elements(pg_temp.defauts(p, 'W', workflow)) with ordinality as x(d, o)
+	  from jsonb_array_elements(pg_temp.defects(p, 'W', workflow)) with ordinality as x(d, o)
 $$;
 
 -- =============================================================================================
 -- 1. Les trois égalités, exactes
 -- =============================================================================================
 
-select is(pg_temp.defauts(pg_temp.base()), '[]'::jsonb, '1 — la base, sans doublon : aucun défaut');
-select is(pg_temp.defauts(pg_temp.avec(pg_temp.base(), pg_temp.champ('siret', 'Numéro d''entreprise'))),
-	'[{"code": "common_field", "chemin": "champs[1]", "valeurs": {"key": "siret", "common_key": "siret", "common_label": "SIRET"}}]'::jsonb,
+select is(pg_temp.defects(pg_temp.base()), '[]'::jsonb, '1 — la base, sans doublon : aucun défaut');
+select is(pg_temp.defects(pg_temp.avec(pg_temp.base(), pg_temp.field('siret', 'Numéro d''entreprise'))),
+	'[{"code": "common_field", "path": "fields[1]", "values": {"key": "siret", "common_key": "siret", "common_label": "SIRET"}}]'::jsonb,
 	'2 — par la clé : son chemin, la clé proposée, la clé et le libellé du champ de l''affaire');
-select is(pg_temp.defauts(pg_temp.avec(pg_temp.base(), pg_temp.champ('identifiant', '  Siret '))) -> 0 -> 'valeurs',
+select is(pg_temp.defects(pg_temp.avec(pg_temp.base(), pg_temp.field('identifiant', '  Siret '))) -> 0 -> 'values',
 	'{"key": "identifiant", "common_key": "siret", "common_label": "SIRET"}'::jsonb,
 	'3 — par le libellé proposé mis à la forme des clés (« Siret » → siret)');
-select is(pg_temp.defauts(pg_temp.avec(pg_temp.base(), pg_temp.champ('secteur-d-activite', 'Domaine'))) -> 0 -> 'valeurs',
+select is(pg_temp.defects(pg_temp.avec(pg_temp.base(), pg_temp.field('secteur-d-activite', 'Domaine'))) -> 0 -> 'values',
 	'{"key": "secteur-d-activite", "common_key": "code-naf", "common_label": "Secteur d''activité"}'::jsonb,
 	'4 — par la clé proposée égale au libellé du champ de l''affaire mis à la forme des clés');
-select is(pg_temp.codes(pg_temp.avec(pg_temp.base(), pg_temp.champ('autre', 'Secteur d''activité'))), 'common_field',
+select is(pg_temp.codes(pg_temp.avec(pg_temp.base(), pg_temp.field('autre', 'Secteur d''activité'))), 'common_field',
 	'5 — par les deux libellés mis à la forme des clés');
-select is(pg_temp.codes(pg_temp.avec(pg_temp.avec(pg_temp.base(), pg_temp.champ('siret-ht', 'SIRET HT')),
-		pg_temp.champ('naf', 'NAF'))), '',
+select is(pg_temp.codes(pg_temp.avec(pg_temp.avec(pg_temp.base(), pg_temp.field('siret-ht', 'SIRET HT')),
+		pg_temp.field('naf', 'NAF'))), '',
 	'6 — l''égalité est EXACTE : siret-ht et naf passent');
 
 -- =============================================================================================
 -- 2. Ce qui ne compte pas
 -- =============================================================================================
 
-select is(pg_temp.codes(pg_temp.avec(pg_temp.base(), pg_temp.champ('ancien-code', 'Ancien code'))), '',
+select is(pg_temp.codes(pg_temp.avec(pg_temp.base(), pg_temp.field('ancien-code', 'Ancien code'))), '',
 	'7 — un champ de l''affaire ARCHIVÉ ne relève rien');
-select is(pg_temp.codes(pg_temp.avec(pg_temp.base(), pg_temp.champ('tva', 'TVA'))), '',
+select is(pg_temp.codes(pg_temp.avec(pg_temp.base(), pg_temp.field('tva', 'TVA'))), '',
 	'8 — le champ de l''affaire d''un AUTRE espace ne relève rien');
--- L'autre espace n'a pas de catalogue : ses étapes portent `noeud_inconnu`, d'où la recherche par contenance.
-select ok(pg_temp.defauts(pg_temp.avec(pg_temp.base(), pg_temp.champ('tva', 'TVA')), 'W2')
-		@> '[{"code": "common_field", "valeurs": {"common_key": "tva"}}]'::jsonb,
+-- L'autre espace n'a pas de catalogue : ses étapes portent `node_unknown`, d'où la recherche par contenance.
+select ok(pg_temp.defects(pg_temp.avec(pg_temp.base(), pg_temp.field('tva', 'TVA')), 'W2')
+		@> '[{"code": "common_field", "values": {"common_key": "tva"}}]'::jsonb,
 	'9 — le même champ, proposé dans l''espace qui le déclare, est relevé');
 
 -- =============================================================================================
 -- 3. L'ordre des défauts, le premier champ nommé
 -- =============================================================================================
 
-select is(pg_temp.codes(pg_temp.avec(pg_temp.base(), pg_temp.champ('montant', 'SIRET'))), 'native_field,common_field',
+select is(pg_temp.codes(pg_temp.avec(pg_temp.base(), pg_temp.field('montant', 'SIRET'))), 'native_field,common_field',
 	'10 — un champ qui répond aux deux règles porte les deux défauts, common_field APRÈS native_field');
-select is(pg_temp.defauts(pg_temp.avec(pg_temp.base(), pg_temp.champ('siret', 'Secteur d''activité'))) -> 0 -> 'valeurs' ->> 'common_key',
+select is(pg_temp.defects(pg_temp.avec(pg_temp.base(), pg_temp.field('siret', 'Secteur d''activité'))) -> 0 -> 'values' ->> 'common_key',
 	'siret', '11 — deux champs de l''affaire répondent : le premier par position est nommé');
 
 -- =============================================================================================
@@ -118,25 +118,25 @@ select is(pg_temp.defauts(pg_temp.avec(pg_temp.base(), pg_temp.champ('siret', 'S
 -- =============================================================================================
 
 select pg_temp.endosser(pg_temp.id('ADM'));
-with cree as (insert into public.suggestions_ia (workspace_id, portee, demande) values (pg_temp.id('W'), 'workflow', 'Création 0158') returning id)
+with cree as (insert into public.ai_suggestions (workspace_id, scope, request) values (pg_temp.id('W'), 'workflow', 'Création 0158') returning id)
 insert into mesures select 'SD', id::text from cree;
-insert into public.suggestions_ia_revisions (suggestion_id, origine, proposition)
-values (pg_temp.m('SD'), 'correction', pg_temp.avec(pg_temp.base(), pg_temp.champ('siret', 'SIRET')));
-select throws_ok($$select public.accepter_suggestion_ia(pg_temp.m('SD'))$$, 'P0001', 'proposition non conforme',
+insert into public.ai_suggestion_revisions (suggestion_id, origin, proposal)
+values (pg_temp.m('SD'), 'correction', pg_temp.avec(pg_temp.base(), pg_temp.field('siret', 'SIRET')));
+select throws_ok($$select public.accept_ai_suggestion(pg_temp.m('SD'))$$, 'P0001', 'proposal_not_conforming',
 	'12 — l''acceptation est refusée tant que common_field demeure');
 
-with cree as (insert into public.suggestions_ia (workspace_id, portee, demande) values (pg_temp.id('W'), 'workflow', 'Création 0158 b') returning id)
+with cree as (insert into public.ai_suggestions (workspace_id, scope, request) values (pg_temp.id('W'), 'workflow', 'Création 0158 b') returning id)
 insert into mesures select 'SC', id::text from cree;
-insert into public.suggestions_ia_revisions (suggestion_id, origine, proposition) values (pg_temp.m('SC'), 'correction', pg_temp.base());
-insert into mesures select 'WF', public.accepter_suggestion_ia(pg_temp.m('SC'))::text;
+insert into public.ai_suggestion_revisions (suggestion_id, origin, proposal) values (pg_temp.m('SC'), 'correction', pg_temp.base());
+insert into mesures select 'WF', public.accept_ai_suggestion(pg_temp.m('SC'))::text;
 reset role;
 
 -- Un champ vivant né avant le champ de l'affaire de même clé, comme un workflow existant peut en porter.
 insert into public.form_fields (workflow_id, workspace_id, key, label, type, options, position)
 values (pg_temp.m('WF'), pg_temp.id('W'), 'siret', 'SIRET', 'text', '{}', 2);
-select is(pg_temp.codes(public.proposition_du_workflow(pg_temp.m('WF')), pg_temp.m('WF')), '',
+select is(pg_temp.codes(public.workflow_proposal(pg_temp.m('WF')), pg_temp.m('WF')), '',
 	'13 — un champ vivant conservé n''est jamais relevé, même s''il reprend un champ de l''affaire');
-select is(pg_temp.codes(public.proposition_du_workflow(pg_temp.m('WF')), null), 'common_field',
+select is(pg_temp.codes(public.workflow_proposal(pg_temp.m('WF')), null), 'common_field',
 	'14 — le même champ, dans une création, est relevé : il y serait nouveau');
 
 select * from finish();

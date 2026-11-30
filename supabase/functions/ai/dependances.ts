@@ -4,7 +4,7 @@
 //       l'appelant et envoyés au modèle avec le catalogue (docs/SPEC-ia.md §6.1, décision 825)
 // @spec CRM-163 (docs/BACKLOG.md) — `libererPasse` : la passe rend le bail de la passe (`release_label_pass`,
 //       docs/SPEC-ia.md §16.3)
-// @spec CRM-097 (docs/BACKLOG.md) — tranche T1 : les dépendances réelles de la fonction `ia`
+// @spec CRM-097 (docs/BACKLOG.md) — tranche T1 : les dépendances réelles de la fonction `ai`
 // @spec docs/SPEC-ia.md §11.2 (le jeton de l'appelant pour décider, la clé de service pour écrire la fin
 //       d'une génération sur la suggestion autorisée), §11.4 (verrou, échec) ; docs/JOURNAL.md décision 617
 // @spec CRM-097 tranche T2.b — docs/SPEC-ia.md §12.1 (la révision écrite rend les défauts que la BASE a
@@ -31,7 +31,7 @@ type LireEnv = (nom: string) => string | undefined
 
 /** Un appel à la base ne retient jamais l'appelant plus de 10 s. */
 export const DELAI_BASE_MS = 10_000
-const COLONNES = 'id,workspace_id,workflow_id,portee,statut,demande,generation_depuis,created_by'
+const COLONNES = 'id,workspace_id,workflow_id,scope,status,request,generating_since,created_by'
 
 /** Le battement du flux : bien au-dessous des 60 s de lecture de Kong (docs/SPEC-ia.md §11.1). */
 export const BATTEMENT_MS = 15_000
@@ -73,25 +73,25 @@ export function creerDependances(
 		configuration,
 
 		async creerSuggestion(jeton, champs): Promise<ResultatCreation> {
-			const reponse = await requete(rest(`suggestions_ia?select=${COLONNES}`), {
+			const reponse = await requete(rest(`ai_suggestions?select=${COLONNES}`), {
 				method: 'POST',
 				headers: commeAppelant(jeton, { prefer: 'return=representation' }),
 				// Le verrou est posé à la création : la première génération part aussitôt.
-				body: JSON.stringify({ ...champs, generation_depuis: new Date(maintenantMs()).toISOString() }),
+				body: JSON.stringify({ ...champs, generating_since: new Date(maintenantMs()).toISOString() }),
 				signal: signal(),
 			})
-			if (reponse.status === 401 || reponse.status === 403) return { ok: false, statut: 403 }
+			if (reponse.status === 401 || reponse.status === 403) return { ok: false, status: 403 }
 			const [suggestion] = await lignes<Suggestion>(reponse)
-			return suggestion === undefined ? { ok: false, statut: 400 } : { ok: true, suggestion }
+			return suggestion === undefined ? { ok: false, status: 400 } : { ok: true, suggestion }
 		},
 
 		async verrouiller(jeton, id, avantLe) {
 			// Le verrou n'est posé que sur une suggestion en revue, libre ou au verrou périmé.
-			const filtre = `id=eq.${id}&statut=eq.en_revue&or=(generation_depuis.is.null,generation_depuis.lt.${encodeURIComponent(avantLe)})`
-			const reponse = await requete(rest(`suggestions_ia?${filtre}&select=${COLONNES}`), {
+			const filtre = `id=eq.${id}&status=eq.in_review&or=(generating_since.is.null,generating_since.lt.${encodeURIComponent(avantLe)})`
+			const reponse = await requete(rest(`ai_suggestions?${filtre}&select=${COLONNES}`), {
 				method: 'PATCH',
 				headers: commeAppelant(jeton, { prefer: 'return=representation' }),
-				body: JSON.stringify({ generation_depuis: new Date(maintenantMs()).toISOString() }),
+				body: JSON.stringify({ generating_since: new Date(maintenantMs()).toISOString() }),
 				signal: signal(),
 			})
 			const [suggestion] = await lignes<Suggestion>(reponse)
@@ -99,7 +99,7 @@ export function creerDependances(
 		},
 
 		async lireSuggestion(jeton, id) {
-			const reponse = await requete(rest(`suggestions_ia?id=eq.${id}&select=${COLONNES}`), {
+			const reponse = await requete(rest(`ai_suggestions?id=eq.${id}&select=${COLONNES}`), {
 				headers: commeAppelant(jeton),
 				signal: signal(),
 			})
@@ -109,11 +109,11 @@ export function creerDependances(
 
 		async lireDerniereRevision(jeton, id) {
 			const reponse = await requete(
-				rest(`suggestions_ia_revisions?suggestion_id=eq.${id}&select=proposition,defauts&order=numero.desc&limit=1`),
+				rest(`ai_suggestion_revisions?suggestion_id=eq.${id}&select=proposal,defects&order=number.desc&limit=1`),
 				{ headers: commeAppelant(jeton), signal: signal() },
 			)
-			const [revision] = await lignes<{ proposition: unknown; defauts: Defaut[] }>(reponse)
-			return revision === undefined ? null : { proposition: revision.proposition, defauts: Array.isArray(revision.defauts) ? revision.defauts : [] }
+			const [revision] = await lignes<{ proposal: unknown; defects: Defaut[] }>(reponse)
+			return revision === undefined ? null : { proposal: revision.proposal, defects: Array.isArray(revision.defects) ? revision.defects : [] }
 		},
 
 		async lireCatalogue(jeton, workspaceId) {
@@ -123,10 +123,10 @@ export function creerDependances(
 			)
 			// `CRM-113` (docs/SPEC-ia.md §14.6) : la probabilité par défaut accompagne chaque nœud envoyé au modèle.
 			return (await lignes<{ key: string; label: string; kind: string; default_probability: number | null }>(reponse)).map((n) => ({
-				cle: n.key,
-				libelle: n.label,
+				key: n.key,
+				label: n.label,
 				nature: n.kind,
-				probabilite: n.default_probability === null ? null : Number(n.default_probability),
+				probability: n.default_probability === null ? null : Number(n.default_probability),
 			}))
 		},
 
@@ -137,14 +137,14 @@ export function creerDependances(
 				{ headers: commeAppelant(jeton), signal: signal() },
 			)
 			return (await lignes<{ key: string; label: string; type: string }>(reponse)).map((c) => ({
-				cle: c.key,
-				libelle: c.label,
+				key: c.key,
+				label: c.label,
 				type: c.type,
 			}))
 		},
 
 		async lireComposition(jeton, workflowId) {
-			const reponse = await requete(rest('rpc/proposition_du_workflow'), {
+			const reponse = await requete(rest('rpc/workflow_proposal'), {
 				method: 'POST',
 				headers: commeAppelant(jeton),
 				body: JSON.stringify({ p_workflow: workflowId }),
@@ -172,29 +172,29 @@ export function creerDependances(
 
 		async ecrireRevision(revision) {
 			// Les défauts ne sont pas envoyés : la base les calcule, et la révision écrite les rend.
-			const ecrite = await requete(rest('suggestions_ia_revisions?select=defauts'), {
+			const ecrite = await requete(rest('ai_suggestion_revisions?select=defects'), {
 				method: 'POST',
 				headers: commeService({ prefer: 'return=representation', accept: 'application/json' }),
-				body: JSON.stringify({ ...revision, origine: 'ia' }),
+				body: JSON.stringify({ ...revision, origin: 'ai' }),
 				signal: signal(),
 			})
-			const [ligne] = await lignes<{ defauts: unknown }>(ecrite)
+			const [ligne] = await lignes<{ defects: unknown }>(ecrite)
 			// Le verrou est levé et l'échec précédent effacé, que la révision ait pu s'écrire ou non : une
-			// suggestion abandonnée entre-temps refuse la révision (`suggestion figee`), et c'est voulu.
-			await requete(rest(`suggestions_ia?id=eq.${revision.suggestion_id}&statut=eq.en_revue`), {
+			// suggestion abandonnée entre-temps refuse la révision (`suggestion_frozen`), et c'est voulu.
+			await requete(rest(`ai_suggestions?id=eq.${revision.suggestion_id}&status=eq.in_review`), {
 				method: 'PATCH',
 				headers: commeService({ prefer: 'return=minimal' }),
-				body: JSON.stringify({ generation_depuis: null, derniere_erreur: null }),
+				body: JSON.stringify({ generating_since: null, last_error: null }),
 				signal: signal(),
 			})
-			return ligne === undefined ? { ecrite: false } : { ecrite: true, defauts: Array.isArray(ligne.defauts) ? ligne.defauts.length : 0 }
+			return ligne === undefined ? { ecrite: false } : { ecrite: true, defects: Array.isArray(ligne.defects) ? ligne.defects.length : 0 }
 		},
 
 		async ecrireEchec(id, echec) {
-			await requete(rest(`suggestions_ia?id=eq.${id}&statut=eq.en_revue`), {
+			await requete(rest(`ai_suggestions?id=eq.${id}&status=eq.in_review`), {
 				method: 'PATCH',
 				headers: commeService({ prefer: 'return=minimal' }),
-				body: JSON.stringify({ generation_depuis: null, derniere_erreur: echec }),
+				body: JSON.stringify({ generating_since: null, last_error: echec }),
 				signal: signal(),
 			})
 		},
@@ -220,9 +220,9 @@ export function creerDependances(
 					body: '{}',
 					signal: signal(),
 				})
-				if (!reponse.ok) ecrireJournal(JSON.stringify({ fonction: 'ia', evenement: 'bail_passe_non_rendu', statut: reponse.status }))
+				if (!reponse.ok) ecrireJournal(JSON.stringify({ function: 'ai', event: 'pass_lease_not_returned', status: reponse.status }))
 			} catch {
-				ecrireJournal(JSON.stringify({ fonction: 'ia', evenement: 'bail_passe_non_rendu', statut: 0 }))
+				ecrireJournal(JSON.stringify({ function: 'ai', event: 'pass_lease_not_returned', status: 0 }))
 			}
 		},
 
@@ -253,7 +253,7 @@ export function creerDependances(
 		},
 
 		genererPastilles: (cible, messages, schema) =>
-			generer(cible, configuration.modele, configuration.contexte, messages, schema, requete, maintenantMs, BORNE_PASTILLE_MS, 0),
+			generer(cible, configuration.model, configuration.contexte, messages, schema, requete, maintenantMs, BORNE_PASTILLE_MS, 0),
 
 		async lireContexteInbox(jeton, workspaceId) {
 			const reponse = await requete(rest('rpc/inbox_assistant_context'), {
@@ -262,7 +262,7 @@ export function creerDependances(
 				body: JSON.stringify({ p_workspace_id: workspaceId }),
 				signal: signal(),
 			})
-			if (reponse.status === 401 || reponse.status === 403) return 'refuse'
+			if (reponse.status === 401 || reponse.status === 403) return 'forbidden'
 			if (!reponse.ok) return null
 			const corps: unknown = await reponse.json()
 			if (typeof corps !== 'object' || corps === null) return null
@@ -278,20 +278,20 @@ export function creerDependances(
 				body: JSON.stringify({ p_scope: portee }),
 				signal: signal(),
 			})
-			if (reponse.status === 401 || reponse.status === 403) return 'refuse'
+			if (reponse.status === 401 || reponse.status === 403) return 'forbidden'
 			// `invalid_scope`, `filter_required` et `too_many_threads` sont des refus de forme (22023), jamais une panne.
-			if (reponse.status === 400) return 'portee_invalide'
+			if (reponse.status === 400) return 'invalid_scope'
 			return reponse.ok ? await lignes<FilLu>(reponse) : null
 		},
 
 		genererInbox: (cible, messages, schema, signalDuClient) =>
-			generer(cible, configuration.modele, configuration.contexte, messages, schema, requete, maintenantMs, BORNE_PLAN_MS, 0, signalDuClient),
+			generer(cible, configuration.model, configuration.contexte, messages, schema, requete, maintenantMs, BORNE_PLAN_MS, 0, signalDuClient),
 
 		lireEtat: (cible, modele) => lireEtat(cible, modele, requete),
 		generer: (cible, messages, schema) =>
-			generer(cible, configuration.modele, configuration.contexte, messages, schema, requete, maintenantMs),
+			generer(cible, configuration.model, configuration.contexte, messages, schema, requete, maintenantMs),
 		battementMs: BATTEMENT_MS,
 		maintenantMs,
-		journaliser: (evenement) => ecrireJournal(JSON.stringify({ fonction: 'ia', ...evenement })),
+		journaliser: (evenement) => ecrireJournal(JSON.stringify({ function: 'ai', ...evenement })),
 	}
 }

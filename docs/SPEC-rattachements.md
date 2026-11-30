@@ -65,7 +65,7 @@ snoozed_until, archived_at, deleted_at, created_by, created_at, updated_at, sear
 |---|---|
 | Droits | `app.can_read_card_pour`, `app.can_write_card` (`channel_id`) |
 | Gestes | `creer_affaire`, `move_card`, `move_card_to_channel`, `snooze_card`, `wake_card`, `change_channel_workflow`, `plan_card_remapping`, `restore_workflow_version`, `app.appliquer_composition`, `app.cards_attribuer_position` |
-| Lectures métier | `cards_figees`, `entonnoir_conversion`, `rentabilite_affaires`, `valued_time`, `recherche_globale`, `occupation_du_workflow`, `previsualiser_exigence`, `app.catalogue_refuser_archivage_noeud_occupe`, `app.defauts_proposition_ia` |
+| Lectures métier | `cards_figees`, `entonnoir_conversion`, `rentabilite_affaires`, `valued_time`, `recherche_globale`, `occupation_du_workflow`, `previsualiser_exigence`, `app.catalogue_refuser_archivage_noeud_occupe`, `app.ai_proposal_defects` |
 | Ordonnanceur | `app.relancer_cards_figees`, `app.executer_sequences_relance` (`entered_step_at`), `armer_sequence_relance` (`owner_id`) |
 | Messagerie | `chemin_dossier_card`, `inbox_arborescence` (`channel_id`), `rendre_modele_email`, `app.mail_template_variables` (`amount`, `next_action`, `next_action_at`), `queue_outbound_email` (`owner_id`), `app.card_par_adresse`, `classify_message`, `classer_message_automatiquement` |
 
@@ -98,7 +98,7 @@ dépend, ni la colonne `search_tsv`.
 | Droits | `app.can_read_card_pour`, `app.can_write_card`, `public.ecriture_permise` (colonne calculée) |
 | Déclencheurs de `cards` | `app.card_events_apres_insertion_card`, `app.card_events_apres_maj_card`, `app.cards_attribuer_position`, `app.cards_restauration_verifier_parent` |
 | Gestes | `creer_affaire`, `move_card`, `move_card_to_channel`, `snooze_card`, `wake_card`, `change_channel_workflow`, `plan_card_remapping`, `app.appliquer_composition` |
-| Lectures métier | `cards_figees`, `entonnoir_conversion`, `rentabilite_affaires`, `valued_time`, `recherche_globale`, `occupation_du_workflow`, `previsualiser_exigence`, `app.catalogue_refuser_archivage_noeud_occupe`, `app.defauts_proposition_ia` |
+| Lectures métier | `cards_figees`, `entonnoir_conversion`, `rentabilite_affaires`, `valued_time`, `recherche_globale`, `occupation_du_workflow`, `previsualiser_exigence`, `app.catalogue_refuser_archivage_noeud_occupe`, `app.ai_proposal_defects` |
 | Messagerie | `chemin_dossier_card`, `inbox_arborescence`, `rendre_modele_email`, `queue_outbound_email`, `classify_message`, `classer_message_automatiquement`, `app.card_par_adresse` |
 
 **Ce que le relevé textuel du §2 avait mal vu.**

@@ -1,4 +1,4 @@
-// @verifies CRM-166 (docs/BACKLOG.md) — tranche T1 : `ia/inbox/…` servi depuis `_ia-inbox` (docs/SPEC-ia.md §17.6)
+// @verifies CRM-166 (docs/BACKLOG.md) — tranche T1 : `ai/inbox/…` servi depuis `_ai-inbox` (docs/SPEC-ia.md §17.6)
 // @verifies CRM-016 (docs/BACKLOG.md) — preuve unitaire du routeur edge
 // @verifies docs/SPEC-edge-functions.md §4, §7.1
 // @verifies CRM-163 (docs/BACKLOG.md) — la passe des pastilles servie depuis sa propre voie, que le premier segment ne peut
@@ -42,25 +42,25 @@ describe('safeRequestId', () => {
 })
 
 describe('repertoireDe (CRM-163, docs/SPEC-ia.md §16.2)', () => {
-	it('le plan de l’assistant de l’inbox est servi depuis `_ia-inbox`, et ce répertoire n’est pas une fonction publique (CRM-166)', () => {
-		expect(repertoireDe('ia', '/ia/inbox/plan')).toBe('_ia-inbox')
-		expect(repertoireDe('ia', '/ia/etat')).toBe('ia')
+	it('le plan de l’assistant de l’inbox est servi depuis `_ai-inbox`, et ce répertoire n’est pas une fonction publique (CRM-166)', () => {
+		expect(repertoireDe('ai', '/ai/inbox/plan')).toBe('_ai-inbox')
+		expect(repertoireDe('ai', '/ai/status')).toBe('ai')
 		expect(repertoireDe('autre', '/autre/inbox/plan')).toBe('autre')
-		expect(resolveFunctionRoute('/_ia-inbox/inbox/plan')).toEqual({ ok: false, status: 404, error: 'function_not_found' })
+		expect(resolveFunctionRoute('/_ai-inbox/inbox/plan')).toEqual({ ok: false, status: 404, error: 'function_not_found' })
 	})
 
-	it('la passe des pastilles est servie depuis `_ia-pastilles`', () => {
-		expect(repertoireDe('ia', '/ia/pastilles/evaluer')).toBe('_ia-pastilles')
+	it('la passe des pastilles est servie depuis `_ai-labels`', () => {
+		expect(repertoireDe('ai', '/ai/labels/evaluate')).toBe('_ai-labels')
 	})
 
 	it('toute autre route de `ia`, et toute autre fonction, depuis son propre répertoire', () => {
-		expect(repertoireDe('ia', '/ia/etat')).toBe('ia')
-		expect(repertoireDe('ia', '/ia/suggestions/123/revue')).toBe('ia')
-		expect(repertoireDe('ia', '/ia')).toBe('ia')
-		expect(repertoireDe('webhooks', '/webhooks/pastilles')).toBe('webhooks')
+		expect(repertoireDe('ai', '/ai/status')).toBe('ai')
+		expect(repertoireDe('ai', '/ai/suggestions/123/review')).toBe('ai')
+		expect(repertoireDe('ai', '/ia')).toBe('ai')
+		expect(repertoireDe('webhooks', '/webhooks/labels')).toBe('webhooks')
 	})
 
 	it('la voie n’est pas une fonction : son nom est refusé au premier segment', () => {
-		expect(resolveFunctionRoute('/_ia-pastilles/pastilles/evaluer')).toEqual({ ok: false, status: 404, error: 'function_not_found' })
+		expect(resolveFunctionRoute('/_ai-labels/labels/evaluate')).toEqual({ ok: false, status: 404, error: 'function_not_found' })
 	})
 })

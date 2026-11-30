@@ -4897,7 +4897,7 @@ Chaque étape de cet ordre est imposée par une contrainte **mesurée**, non par
 > rétablie, que le §7 ter.12.2 autorise et que l'écran propose, échouait en `23503`. Aucune preuve ne l'exerçait.
 
 **Depuis `CRM-097` T3 (migration `0086`, décision 620), les écritures 2 à 10 vivent dans `app.appliquer_composition`**,
-que `restore_workflow_version` et `public.accepter_suggestion_ia` appellent toutes deux : un seul algorithme pour la
+que `restore_workflow_version` et `public.accept_ai_suggestion` appellent toutes deux : un seul algorithme pour la
 restauration et l'acceptation d'une suggestion de l'IA (`docs/SPEC-ia.md` §13.4). Le corps a été déplacé tel quel,
 puis corrigé d'INC-270 (l'ordre ci-dessus) ; la restauration garde ses vérifications, son plan rejoué et son point de
 retour, et ses suites pgTAP (`0037`, `0039`, `0040`) et API sont restées vertes sans retouche. INC-270 est prouvée

@@ -8,12 +8,12 @@
 //       docs/DESIGN_SYSTEM.md §5.52 bis ; décisions 646 et 677
 // @spec CRM-113 tranche T5 — décision 679 : les clés `label` et `probability` ; une différence de casse seule du nom
 //       d'une étape n'est pas un changement (docs/SPEC-ia.md §14.3, §14.4)
-// @spec CRM-112 (docs/BACKLOG.md) tranche T2.d.3 — docs/SPEC-ia.md §6.1 (une cible qui porte `exigences_communes`
+// @spec CRM-112 (docs/BACKLOG.md) tranche T2.d.3 — docs/SPEC-ia.md §6.1 (une cible qui porte `required_common_fields`
 //       décide, même vide ; sans elle, les exigences vivantes restent) et §12.5 ; docs/DESIGN_SYSTEM.md §5.52 ter (la
 //       section « Champs communs exigés » du différentiel, après « Exigences ») ; décision 825
 //
 // Module pur : il compare deux propositions `version: 1` — la composition vivante, telle que la base la rend
-// (`proposition_du_workflow`), et la cible — et ne juge rien. Les défauts sont l'affaire de la base (§12.1) ; ce
+// (`workflow_proposal`), et la cible — et ne juge rien. Les défauts sont l'affaire de la base (§12.1) ; ce
 // module dit seulement ce qui changerait. Les clés sont celles du §13.1 : étape par son nœud, transition par son
 // couple, champ par sa clé, règle par le couple champ × étape, exigence par le triplet.
 
@@ -21,39 +21,39 @@ import { memeLibelle, type PropositionIa } from './brouillon-ia'
 
 export type GenreChangement = 'ajout' | 'retrait' | 'modification'
 
-export const COLLECTIONS_DIFFERENTIEL = ['workflow', 'etapes', 'transitions', 'champs', 'regles', 'exigences', 'exigences_communes'] as const
+export const COLLECTIONS_DIFFERENTIEL = ['workflow', 'steps', 'transitions', 'fields', 'rules', 'required_fields', 'required_common_fields'] as const
 export type CollectionDifferentiel = (typeof COLLECTIONS_DIFFERENTIEL)[number]
 
 export type ObjetDifferentiel =
 	| { readonly collection: 'workflow' }
-	| { readonly collection: 'etapes'; readonly cle: string }
-	| { readonly collection: 'transitions'; readonly de: string; readonly vers: string }
-	| { readonly collection: 'champs'; readonly cle: string }
-	| { readonly collection: 'regles'; readonly champ: string; readonly etape: string }
-	| { readonly collection: 'exigences'; readonly de: string; readonly vers: string; readonly champ: string }
-	| { readonly collection: 'exigences_communes'; readonly de: string; readonly vers: string; readonly champ: string }
+	| { readonly collection: 'steps'; readonly key: string }
+	| { readonly collection: 'transitions'; readonly from: string; readonly to: string }
+	| { readonly collection: 'fields'; readonly key: string }
+	| { readonly collection: 'rules'; readonly field: string; readonly step: string }
+	| { readonly collection: 'required_fields'; readonly from: string; readonly to: string; readonly field: string }
+	| { readonly collection: 'required_common_fields'; readonly from: string; readonly to: string; readonly field: string }
 
 export type CodeAttribut =
-	| 'nom'
-	| 'initiale'
+	| 'name'
+	| 'is_initial'
 	| 'rang'
 	| 'nom_etape'
-	| 'probabilite'
-	| 'libelle'
-	| 'commentaire_requis'
+	| 'probability'
+	| 'label'
+	| 'require_comment'
 	| 'type'
-	| 'choix'
-	| 'devise'
-	| 'aide'
-	| 'visibilite'
+	| 'options'
+	| 'currency'
+	| 'help_text'
+	| 'visibility'
 
 export type ValeurAttribut = string | number | boolean | readonly string[] | null
 
 export type AttributChange = { readonly code: CodeAttribut; readonly avant: ValeurAttribut; readonly apres: ValeurAttribut }
 
 export type Changement = {
-	readonly genre: GenreChangement
-	readonly objet: ObjetDifferentiel
+	readonly kind: GenreChangement
+	readonly subject: ObjetDifferentiel
 	/** Vide pour un ajout et un retrait ; au moins un attribut pour une modification. */
 	readonly attributs: readonly AttributChange[]
 }
@@ -90,14 +90,14 @@ function comparer<T>(
 	for (const c of cibles) {
 		const v = parCle.get(cle(c))
 		if (v === undefined) {
-			changements.push({ genre: 'ajout', objet: objet(c), attributs: [] })
+			changements.push({ kind: 'ajout', subject: objet(c), attributs: [] })
 			continue
 		}
 		const changes = attributs(v, c)
-		if (changes.length > 0) changements.push({ genre: 'modification', objet: objet(c), attributs: changes })
+		if (changes.length > 0) changements.push({ kind: 'modification', subject: objet(c), attributs: changes })
 	}
 	for (const v of vivants) {
-		if (!dansCible.has(cle(v))) changements.push({ genre: 'retrait', objet: objet(v), attributs: [] })
+		if (!dansCible.has(cle(v))) changements.push({ kind: 'retrait', subject: objet(v), attributs: [] })
 	}
 	return changements
 }
@@ -111,33 +111,33 @@ function comparer<T>(
 export function differentiel(vivante: PropositionIa, cible: PropositionIa): readonly Changement[] {
 	const changements: Changement[] = []
 
-	if (vivante.workflow.nom !== cible.workflow.nom) {
+	if (vivante.workflow.name !== cible.workflow.name) {
 		changements.push({
-			genre: 'modification',
-			objet: { collection: 'workflow' },
-			attributs: [{ code: 'nom', avant: vivante.workflow.nom, apres: cible.workflow.nom }],
+			kind: 'modification',
+			subject: { collection: 'workflow' },
+			attributs: [{ code: 'name', avant: vivante.workflow.name, apres: cible.workflow.name }],
 		})
 	}
 
-	const clesCible = new Set(cible.etapes.map((e) => e.noeud))
-	const clesVivantes = new Set(vivante.etapes.map((e) => e.noeud))
-	const rangVivant = new Map(vivante.etapes.filter((e) => clesCible.has(e.noeud)).map((e, i) => [e.noeud, i + 1]))
-	const rangCible = new Map(cible.etapes.filter((e) => clesVivantes.has(e.noeud)).map((e, i) => [e.noeud, i + 1]))
+	const clesCible = new Set(cible.steps.map((e) => e.node))
+	const clesVivantes = new Set(vivante.steps.map((e) => e.node))
+	const rangVivant = new Map(vivante.steps.filter((e) => clesCible.has(e.node)).map((e, i) => [e.node, i + 1]))
+	const rangCible = new Map(cible.steps.filter((e) => clesVivantes.has(e.node)).map((e, i) => [e.node, i + 1]))
 	changements.push(
 		...comparer(
-			vivante.etapes,
-			cible.etapes,
-			(e) => e.noeud,
-			(e) => ({ collection: 'etapes', cle: e.noeud }),
+			vivante.steps,
+			cible.steps,
+			(e) => e.node,
+			(e) => ({ collection: 'steps', key: e.node }),
 			(avant, apres) =>
 				attributsChanges([
-					['initiale', avant.initiale, apres.initiale],
-					['rang', rangVivant.get(avant.noeud) ?? null, rangCible.get(apres.noeud) ?? null],
+					['is_initial', avant.is_initial, apres.is_initial],
+					['rang', rangVivant.get(avant.node) ?? null, rangCible.get(apres.node) ?? null],
 					// Le nom et la probabilité EFFECTIFS (§14.4) : la composition vivante les porte ; une cible muette (`null`,
 					// absent, texte blanc) garde la surcharge vivante, et n'est donc pas un changement. Une différence de
 					// casse seule n'en est pas un non plus (décision 679) : la base garde alors la surcharge vivante.
 					['nom_etape', avant.label ?? null, nomCible(avant.label, apres.label)],
-					['probabilite', avant.probability ?? null, apres.probability ?? avant.probability ?? null],
+					['probability', avant.probability ?? null, apres.probability ?? avant.probability ?? null],
 				]),
 		),
 	)
@@ -146,61 +146,61 @@ export function differentiel(vivante: PropositionIa, cible: PropositionIa): read
 		...comparer(
 			vivante.transitions,
 			cible.transitions,
-			(t) => `${t.de}>${t.vers}`,
-			(t) => ({ collection: 'transitions', de: t.de, vers: t.vers }),
+			(t) => `${t.from}>${t.to}`,
+			(t) => ({ collection: 'transitions', from: t.from, to: t.to }),
 			(avant, apres) =>
 				attributsChanges([
-					['libelle', avant.libelle, apres.libelle],
-					['commentaire_requis', avant.commentaire_requis, apres.commentaire_requis],
+					['label', avant.label, apres.label],
+					['require_comment', avant.require_comment, apres.require_comment],
 				]),
 		),
 	)
 
 	changements.push(
 		...comparer(
-			vivante.champs,
-			cible.champs,
-			(c) => c.cle,
-			(c) => ({ collection: 'champs', cle: c.cle }),
+			vivante.fields,
+			cible.fields,
+			(c) => c.key,
+			(c) => ({ collection: 'fields', key: c.key }),
 			(avant, apres) =>
 				attributsChanges([
-					['libelle', avant.libelle, apres.libelle],
+					['label', avant.label, apres.label],
 					['type', avant.type, apres.type],
-					['choix', avant.choix, apres.choix],
-					['devise', avant.devise, apres.devise],
-					['aide', avant.aide, apres.aide],
+					['options', avant.options, apres.options],
+					['currency', avant.currency, apres.currency],
+					['help_text', avant.help_text, apres.help_text],
 				]),
 		),
 	)
 
 	changements.push(
 		...comparer(
-			vivante.regles,
-			cible.regles,
-			(r) => `${r.champ}@${r.etape}`,
-			(r) => ({ collection: 'regles', champ: r.champ, etape: r.etape }),
-			(avant, apres) => attributsChanges([['visibilite', avant.visibilite, apres.visibilite]]),
+			vivante.rules,
+			cible.rules,
+			(r) => `${r.field}@${r.step}`,
+			(r) => ({ collection: 'rules', field: r.field, step: r.step }),
+			(avant, apres) => attributsChanges([['visibility', avant.visibility, apres.visibility]]),
 		),
 	)
 
 	changements.push(
 		...comparer(
-			vivante.exigences,
-			cible.exigences,
-			(x) => `${x.de}>${x.vers}@${x.champ}`,
-			(x) => ({ collection: 'exigences', de: x.de, vers: x.vers, champ: x.champ }),
+			vivante.required_fields,
+			cible.required_fields,
+			(x) => `${x.from}>${x.to}@${x.field}`,
+			(x) => ({ collection: 'required_fields', from: x.from, to: x.to, field: x.field }),
 			() => [],
 		),
 	)
 
 	// Une cible qui ne porte pas la liste garde les exigences vivantes (docs/SPEC-ia.md §6.1) : rien ne change.
-	if (cible.exigences_communes !== undefined) {
+	if (cible.required_common_fields !== undefined) {
 		changements.push(
 			...comparer(
-				vivante.exigences_communes ?? [],
-				cible.exigences_communes,
-				(x) => `${x.de}>${x.vers}@${x.champ}`,
-				(x) => ({ collection: 'exigences_communes', de: x.de, vers: x.vers, champ: x.champ }),
+				vivante.required_common_fields ?? [],
+				cible.required_common_fields,
+				(x) => `${x.from}>${x.to}@${x.field}`,
+				(x) => ({ collection: 'required_common_fields', from: x.from, to: x.to, field: x.field }),
 				() => [],
 			),
 		)
@@ -210,7 +210,7 @@ export function differentiel(vivante: PropositionIa, cible: PropositionIa): read
 }
 
 /** Une étape retirée qui porte des affaires : elle attend une destination (docs/SPEC-ia.md §13.6). */
-export type EtapeRetireeOccupee = { readonly cle: string; readonly affaires: number; readonly destination: string | null }
+export type EtapeRetireeOccupee = { readonly key: string; readonly cards: number; readonly destination: string | null }
 
 /**
  * Les étapes vivantes que la cible retire et qui portent des affaires, dans l'ordre vivant, avec la destination
@@ -221,12 +221,12 @@ export function etapesRetireesOccupees(
 	cible: PropositionIa,
 	occupation: Readonly<Record<string, number>>,
 ): readonly EtapeRetireeOccupee[] {
-	const gardees = new Set(cible.etapes.map((e) => e.noeud))
-	return vivante.etapes
-		.filter((e) => !gardees.has(e.noeud) && (occupation[e.noeud] ?? 0) > 0)
+	const gardees = new Set(cible.steps.map((e) => e.node))
+	return vivante.steps
+		.filter((e) => !gardees.has(e.node) && (occupation[e.node] ?? 0) > 0)
 		.map((e) => ({
-			cle: e.noeud,
-			affaires: occupation[e.noeud] ?? 0,
-			destination: cible.remappages?.find((r) => r.de === e.noeud)?.vers ?? null,
+			key: e.node,
+			cards: occupation[e.node] ?? 0,
+			destination: cible.remappings?.find((r) => r.from === e.node)?.to ?? null,
 		}))
 }

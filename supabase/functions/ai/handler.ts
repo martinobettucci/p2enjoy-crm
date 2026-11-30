@@ -1,15 +1,15 @@
-// @spec CRM-166 (docs/BACKLOG.md) — tranche T1 : la route `POST /ia/inbox/plan` — le plan d'actions de l'assistant de l'inbox, lu avec le jeton
+// @spec CRM-166 (docs/BACKLOG.md) — tranche T1 : la route `POST /ai/inbox/plan` — le plan d'actions de l'assistant de l'inbox, lu avec le jeton
 //       de la personne, généré par lots de 5 fils, contrôlé, rendu en flux NDJSON ; la fonction n'écrit rien dans la messagerie
 //       (docs/SPEC-ia.md §17 ; docs/SPEC-mail-subsystem.md §36 ; docs/JOURNAL.md décisions 994 et 997)
 // @spec CRM-112 (docs/BACKLOG.md) — tranche T2.d.1 : les champs communs non archivés de l'espace, lus sous la RLS de
 //       l'appelant et envoyés au modèle avec le catalogue (docs/SPEC-ia.md §6.1, décision 825)
-// @spec CRM-097 (docs/BACKLOG.md) — tranche T1 : la fonction edge `ia`
+// @spec CRM-097 (docs/BACKLOG.md) — tranche T1 : la fonction edge `ai`
 // @spec docs/SPEC-ia.md §4 (architecture, concurrence, mode dégradé), §11.1 (la génération vit dans sa
 //       requête : flux NDJSON, battement, issue en base — `oneshot` retire le worker après sa réponse),
 //       §11.2 (qui écrit quoi), §11.3 (les routes et leurs réponses), §11.4 (verrou de 180 s, échec) ;
 //       docs/JOURNAL.md décision 617
 // @spec CRM-097 tranche T2.b — docs/SPEC-ia.md §12.1 (les défauts relus en base, jamais calculés ici), §12.6
-//       (issue `sans_suite` ; revue sans consigne d'une suggestion sans révision ; défauts transmis à la revue) ;
+//       (issue `superseded` ; revue sans consigne d'une suggestion sans révision ; défauts transmis à la revue) ;
 //       docs/JOURNAL.md décision 618
 // @spec CRM-097 tranche T3.b — docs/SPEC-ia.md §13.5 (les trois portées d'une modification, la composition
 //       vivante relue avec le jeton de l'appelant AVANT la création, l'occupation et la portée au modèle, le
@@ -17,7 +17,7 @@
 // @spec CLAUDE.md §10 (le refus d'un non-administrateur vient de la base), §20 (journaux sans contenu)
 // @spec CRM-163 (docs/BACKLOG.md) — la passe rend le bail de la passe en finissant, quelle qu'en soit l'issue
 //       (docs/SPEC-ia.md §16.3 ; docs/SPEC-mail-subsystem.md §31.5)
-// @spec CRM-141 (docs/BACKLOG.md) — tranche T2 : la route `POST /ia/pastilles/evaluer`, appelée par `pg_cron` avec le
+// @spec CRM-141 (docs/BACKLOG.md) — tranche T2 : la route `POST /ai/labels/evaluate`, appelée par `pg_cron` avec le
 //       secret que la base fait vérifier ; la passe bornée à 100 s, une évaluation à la fois, arrêtée au premier échec ;
 //       le mode dégradé sans rien prendre (docs/SPEC-ia.md §15.4 ; docs/SPEC-mail-subsystem.md §31.5)
 //
@@ -49,25 +49,25 @@ export type Suggestion = {
 	readonly workspace_id: string
 	/** Le workflow qu'elle fait évoluer ; `null` pour une création. */
 	readonly workflow_id: string | null
-	readonly portee: string
-	readonly statut: string
-	readonly demande: string
-	readonly generation_depuis: string | null
+	readonly scope: string
+	readonly status: string
+	readonly request: string
+	readonly generating_since: string | null
 	readonly created_by: string | null
 }
 
 export type ResultatCreation =
 	| { readonly ok: true; readonly suggestion: Suggestion }
-	| { readonly ok: false; readonly statut: 400 | 403 }
+	| { readonly ok: false; readonly status: 400 | 403 }
 
 export type RevisionDuModele = {
 	readonly suggestion_id: string
-	readonly consigne: string
-	readonly proposition: Proposition
-	readonly modele: string
-	readonly jetons_entree: number
-	readonly jetons_sortie: number
-	readonly duree_ms: number
+	readonly instruction: string
+	readonly proposal: Proposition
+	readonly model: string
+	readonly input_tokens: number
+	readonly output_tokens: number
+	readonly duration_ms: number
 	readonly created_by: string | null
 }
 
@@ -76,12 +76,12 @@ export type DependancesIa = {
 	/** Avec le jeton de l'appelant : la RLS décide. */
 	creerSuggestion(
 		jeton: string,
-		champs: { workspace_id: string; portee: string; demande: string; workflow_id?: string },
+		champs: { workspace_id: string; scope: string; request: string; workflow_id?: string },
 	): Promise<ResultatCreation>
 	verrouiller(jeton: string, id: string, avantLe: string): Promise<Suggestion | null>
 	lireSuggestion(jeton: string, id: string): Promise<Suggestion | null>
 	/** La dernière révision lisible, et les défauts que la base y a écrits. */
-	lireDerniereRevision(jeton: string, id: string): Promise<{ readonly proposition: unknown; readonly defauts: Defaut[] } | null>
+	lireDerniereRevision(jeton: string, id: string): Promise<{ readonly proposal: unknown; readonly defects: Defaut[] } | null>
 	lireCatalogue(jeton: string, workspaceId: string): Promise<NoeudDuCatalogue[]>
 	/** Avec le jeton de l'appelant : les champs communs NON archivés de l'espace (`CRM-112` T2.d.1, décision 825). */
 	lireChampsCommuns(jeton: string, workspaceId: string): Promise<ChampCommun[]>
@@ -93,7 +93,7 @@ export type DependancesIa = {
 	 * Avec la clé de service, sur la suggestion déjà autorisée. Rend le nombre de défauts que la BASE a écrits
 	 * (docs/SPEC-ia.md §12.1), ou `ecrite: false` si elle a refusé la révision — suggestion décidée entre-temps.
 	 */
-	ecrireRevision(revision: RevisionDuModele): Promise<{ readonly ecrite: true; readonly defauts: number } | { readonly ecrite: false }>
+	ecrireRevision(revision: RevisionDuModele): Promise<{ readonly ecrite: true; readonly defects: number } | { readonly ecrite: false }>
 	ecrireEchec(id: string, echec: EchecGeneration): Promise<void>
 	lireEtat(cible: Cible | null, modele: string): Promise<Etat>
 	generer(cible: Cible, messages: readonly Message[], schema: unknown): Promise<Generation>
@@ -115,25 +115,25 @@ export type DependancesIa = {
 	/** Une génération bornée à 30 s, à température 0 (docs/SPEC-ia.md §15.2). */
 	genererPastilles(cible: Cible, messages: readonly Message[], schema: unknown): Promise<Generation>
 	/**
-	 * `CRM-166` — avec le jeton de la personne : le contexte de l'espace que le modèle reçoit (`inbox_assistant_context`). `refuse` si
+	 * `CRM-166` — avec le jeton de la personne : le contexte de l'espace que le modèle reçoit (`inbox_assistant_context`). `forbidden` si
 	 * l'espace n'est pas le sien ; `null` si la lecture échoue (docs/SPEC-ia.md §17.6).
 	 */
-	lireContexteInbox(jeton: string, workspaceId: string): Promise<ContexteInbox | 'refuse' | null>
+	lireContexteInbox(jeton: string, workspaceId: string): Promise<ContexteInbox | 'forbidden' | null>
 	/** `CRM-166` — avec le jeton de la personne : le message de chaque fil de la portée (`inbox_assistant_messages`). */
-	lireFilsInbox(jeton: string, portee: unknown): Promise<readonly FilLu[] | 'refuse' | 'portee_invalide' | null>
+	lireFilsInbox(jeton: string, portee: unknown): Promise<readonly FilLu[] | 'forbidden' | 'invalid_scope' | null>
 	/** `CRM-166` — un plan borné à 90 s, à température 0, coupé par le départ du client (docs/SPEC-ia.md §17.7, §17.8). */
 	genererInbox(cible: Cible, messages: readonly Message[], schema: unknown, signal: AbortSignal): Promise<Generation>
 }
 
 /** L'en-tête qui porte le secret d'appel de la passe des pastilles (`CRM-141` T2). */
-export const EN_TETE_DISPATCH_PASTILLES = 'x-pastilles-dispatch'
+export const EN_TETE_DISPATCH_PASTILLES = 'x-labels-dispatch'
 
 /** Ce que rend une passe : des comptes, jamais un contenu (docs/SPEC-ia.md §15.4). */
 export type BilanPasse = {
-	readonly evalues: number
-	readonly echecs: number
-	readonly rejetees: number
-	readonly raison?: string
+	readonly evaluated: number
+	readonly failures: number
+	readonly rejected: number
+	readonly reason?: string
 }
 
 /**
@@ -143,13 +143,13 @@ export type BilanPasse = {
  */
 export async function passePastilles(d: DependancesIa, cible: Cible | null): Promise<BilanPasse> {
 	if (cible === null) {
-		d.journaliser({ evenement: 'passe_pastilles', raison: 'cle_absente' })
-		return { evalues: 0, echecs: 0, rejetees: 0, raison: 'cle_absente' }
+		d.journaliser({ event: 'label_pass', reason: 'key_missing' })
+		return { evaluated: 0, failures: 0, rejected: 0, reason: 'key_missing' }
 	}
-	const etat = await d.lireEtat(cible, d.configuration.modele)
-	if (!etat.disponible) {
-		d.journaliser({ evenement: 'passe_pastilles', raison: etat.raison, simulee: cible.simulee })
-		return { evalues: 0, echecs: 0, rejetees: 0, raison: etat.raison }
+	const etat = await d.lireEtat(cible, d.configuration.model)
+	if (!etat.available) {
+		d.journaliser({ event: 'label_pass', reason: etat.reason, simulated: cible.simulated })
+		return { evaluated: 0, failures: 0, rejected: 0, reason: etat.reason }
 	}
 	const debut = d.maintenantMs()
 	let evalues = 0
@@ -168,23 +168,23 @@ export async function passePastilles(d: DependancesIa, cible: Cible | null): Pro
 		const generation = await d.genererPastilles(cible, demande.messages, demande.schema)
 		const sortie = generation.ok ? controlerSortie(generation.contenu, demande.cles) : null
 		if (sortie === null) {
-			await d.cloreEvaluation(message.message_id, null, generation.ok ? 'reponse_invalide' : generation.echec)
+			await d.cloreEvaluation(message.message_id, null, generation.ok ? 'invalid_response' : generation.failure)
 			echecs += 1
 			break
 		}
 		await d.cloreEvaluation(message.message_id, sortie.ids, null)
 		evalues += 1
-		rejetees += sortie.rejetees
+		rejetees += sortie.rejected
 	}
 	d.journaliser({
-		evenement: 'passe_pastilles',
-		evalues,
-		echecs,
-		cles_rejetees: rejetees,
-		duree_ms: Math.max(0, d.maintenantMs() - debut),
-		simulee: cible.simulee,
+		event: 'label_pass',
+		evaluated: evalues,
+		failures: echecs,
+		rejected_keys: rejetees,
+		duration_ms: Math.max(0, d.maintenantMs() - debut),
+		simulated: cible.simulated,
 	})
-	return { evalues, echecs, rejetees }
+	return { evaluated: evalues, failures: echecs, rejected: rejetees }
 }
 
 const JSON_HEADERS = { 'content-type': 'application/json; charset=utf-8' }
@@ -211,11 +211,11 @@ async function lireCorps(requete: Request): Promise<Record<string, unknown> | nu
 const texteBorne = (valeur: unknown): string | null =>
 	typeof valeur === 'string' && valeur.trim() !== '' && valeur.length <= LONGUEUR_MAX ? valeur : null
 
-/** La dernière ligne du flux : l'issue, écrite aussi en base. `sans_suite` : la base a refusé la révision. */
+/** La dernière ligne du flux : l'issue, écrite aussi en base. `superseded` : la base a refusé la révision. */
 export type Issue =
-	| { readonly issue: 'revision'; readonly defauts: number }
-	| { readonly issue: 'echec'; readonly echec: EchecGeneration }
-	| { readonly issue: 'sans_suite' }
+	| { readonly outcome: 'revision'; readonly defects: number }
+	| { readonly outcome: 'failure'; readonly failure: EchecGeneration }
+	| { readonly outcome: 'superseded' }
 
 /**
  * La génération proprement dite. Son issue s'écrit en base — une révision du modèle, ou un échec nommé —,
@@ -230,35 +230,35 @@ async function generation(
 ): Promise<Issue> {
 	const issue = await d.generer(cible, messages, suggestion.workflow_id === null ? SCHEMA_WORKFLOW : SCHEMA_MODIFICATION)
 	if (!issue.ok) {
-		await d.ecrireEchec(suggestion.id, issue.echec)
-		d.journaliser({ evenement: 'generation_echouee', code: issue.echec, simulee: cible.simulee })
-		return { issue: 'echec', echec: issue.echec }
+		await d.ecrireEchec(suggestion.id, issue.failure)
+		d.journaliser({ event: 'generation_failed', code: issue.failure, simulated: cible.simulated })
+		return { outcome: 'failure', failure: issue.failure }
 	}
 	const controle = mettreEnForme(issue.contenu)
 	if (!controle.ok) {
-		await d.ecrireEchec(suggestion.id, 'reponse_invalide')
-		d.journaliser({ evenement: 'generation_echouee', code: 'reponse_invalide', simulee: cible.simulee })
-		return { issue: 'echec', echec: 'reponse_invalide' }
+		await d.ecrireEchec(suggestion.id, 'invalid_response')
+		d.journaliser({ event: 'generation_failed', code: 'invalid_response', simulated: cible.simulated })
+		return { outcome: 'failure', failure: 'invalid_response' }
 	}
 	const ecrite = await d.ecrireRevision({
 		suggestion_id: suggestion.id,
-		consigne,
-		proposition: controle.proposition,
-		modele: d.configuration.modele,
-		jetons_entree: issue.jetonsEntree,
-		jetons_sortie: issue.jetonsSortie,
-		duree_ms: issue.dureeMs,
+		instruction: consigne,
+		proposal: controle.proposal,
+		model: d.configuration.model,
+		input_tokens: issue.jetonsEntree,
+		output_tokens: issue.jetonsSortie,
+		duration_ms: issue.dureeMs,
 		created_by: suggestion.created_by,
 	})
 	d.journaliser({
-		evenement: ecrite.ecrite ? 'generation_ecrite' : 'generation_sans_suite',
-		duree_ms: issue.dureeMs,
-		jetons_entree: issue.jetonsEntree,
-		jetons_sortie: issue.jetonsSortie,
-		...(ecrite.ecrite ? { defauts: ecrite.defauts } : {}),
-		simulee: cible.simulee,
+		event: ecrite.ecrite ? 'generation_written' : 'generation_superseded',
+		duration_ms: issue.dureeMs,
+		input_tokens: issue.jetonsEntree,
+		output_tokens: issue.jetonsSortie,
+		...(ecrite.ecrite ? { defects: ecrite.defects } : {}),
+		simulated: cible.simulated,
 	})
-	return ecrite.ecrite ? { issue: 'revision', defauts: ecrite.defauts } : { issue: 'sans_suite' }
+	return ecrite.ecrite ? { outcome: 'revision', defects: ecrite.defects } : { outcome: 'superseded' }
 }
 
 /**
@@ -277,7 +277,7 @@ function flux(d: DependancesIa, premiere: Record<string, unknown>, travail: () =
 				}
 			}
 			ecrire(premiere)
-			const battement = setInterval(() => ecrire({ attente: true }), d.battementMs)
+			const battement = setInterval(() => ecrire({ waiting: true }), d.battementMs)
 			return travail()
 				.then((issue) => ecrire(issue))
 				.finally(() => {
@@ -308,17 +308,17 @@ async function mener(
 	const champsCommuns = await d.lireChampsCommuns(jeton, suggestion.workspace_id)
 	return flux(d, { suggestion_id: suggestion.id }, () =>
 		generation(d, cible, suggestion, consigne, messagesSelon(catalogue, champsCommuns)).catch(async () => {
-			await d.ecrireEchec(suggestion.id, 'serveur_injoignable')
-			d.journaliser({ evenement: 'generation_echouee', code: 'erreur_interne' })
-			return { issue: 'echec', echec: 'serveur_injoignable' } as const
+			await d.ecrireEchec(suggestion.id, 'server_unreachable')
+			d.journaliser({ event: 'generation_failed', code: 'internal_error' })
+			return { outcome: 'failure', failure: 'server_unreachable' } as const
 		}),
 	)
 }
 
 /** L'issue d'un plan (docs/SPEC-ia.md §17.6) : le plan contrôlé, ou l'échec nommé du lot. */
 export type IssuePlan =
-	| { readonly issue: 'plan'; readonly plans: readonly PlanDeFil[]; readonly rejetees: number; readonly ecartes: number }
-	| { readonly issue: 'echec'; readonly echec: EchecGeneration }
+	| { readonly outcome: 'plan'; readonly plans: readonly PlanDeFil[]; readonly rejected: number; readonly skipped: number }
+	| { readonly outcome: 'failure'; readonly failure: EchecGeneration }
 
 /**
  * Le flux NDJSON d'un plan (docs/SPEC-ia.md §17.6, comme le §11.1) : la première ligne part aussitôt, un battement tient la connexion
@@ -339,11 +339,11 @@ function fluxPlan(d: DependancesIa, premiere: Record<string, unknown>, travail: 
 				}
 			}
 			ecrire(premiere)
-			battement = setInterval(() => ecrire({ attente: true }), d.battementMs)
+			battement = setInterval(() => ecrire({ waiting: true }), d.battementMs)
 			return travail(coupure.signal)
 				.catch((): IssuePlan => {
-					d.journaliser({ evenement: 'plan_inbox_echoue', code: 'erreur_interne' })
-					return { issue: 'echec', echec: 'serveur_injoignable' }
+					d.journaliser({ event: 'inbox_plan_failed', code: 'internal_error' })
+					return { outcome: 'failure', failure: 'server_unreachable' }
 				})
 				.then((issue) => ecrire(issue))
 				.finally(() => {
@@ -370,7 +370,7 @@ function fluxPlan(d: DependancesIa, premiere: Record<string, unknown>, travail: 
  * La portée d'un lot (docs/SPEC-ia.md §17.6) : une description de portée de `CRM-156` qui désigne EXPLICITEMENT 1 à 5 fils d'un seul
  * espace. Sans fils cochés, la fonction ne lit rien : un lot ne se confond jamais avec « tout le filtre ». La base valide le reste.
  */
-function porteeDeLot(scope: unknown): { readonly espace: string; readonly fils: number } | null {
+function porteeDeLot(scope: unknown): { readonly espace: string; readonly threads: number } | null {
 	if (typeof scope !== 'object' || scope === null || Array.isArray(scope)) return null
 	const { workspace_id: espace, threads } = scope as Record<string, unknown>
 	if (typeof espace !== 'string' || !UUID.test(espace) || !Array.isArray(threads)) return null
@@ -384,7 +384,7 @@ function porteeDeLot(scope: unknown): { readonly espace: string; readonly fils: 
 			((fil as Record<string, unknown>).thread_key as string).length > 0 &&
 			((fil as Record<string, unknown>).thread_key as string).length <= 2_000,
 	)
-	return valides ? { espace, fils: threads.length } : null
+	return valides ? { espace, threads: threads.length } : null
 }
 
 const estPorteeDeModification = (valeur: unknown): valeur is PorteeDeModification =>
@@ -398,7 +398,7 @@ async function contexteDe(
 	composition: unknown,
 ): Promise<ContexteDeModification> {
 	return {
-		portee: suggestion.portee,
+		scope: suggestion.scope,
 		composition,
 		occupation: await d.lireOccupation(jeton, suggestion.workflow_id as string),
 	}
@@ -412,10 +412,10 @@ export async function traiterIa(requete: Request, d: DependancesIa): Promise<Res
 
 	// `CRM-141` T2 : la passe des pastilles. Aucun navigateur ne l'appelle : `pg_cron`, sur le réseau interne, avec le
 	// secret d'appel que la base vérifie (docs/SPEC-ia.md §15.4).
-	if (route === 'pastilles' && id === 'evaluer' && chemin.length === 3) {
-		if (requete.method !== 'POST') return repondre(405, { erreur: 'methode_refusee' }, { allow: 'POST' })
+	if (route === 'labels' && id === 'evaluate' && chemin.length === 3) {
+		if (requete.method !== 'POST') return repondre(405, { error: 'method_not_allowed' }, { allow: 'POST' })
 		const secret = requete.headers.get(EN_TETE_DISPATCH_PASTILLES)?.trim() ?? ''
-		if (secret === '' || !(await d.verifierDispatch(secret))) return repondre(401, { erreur: 'dispatch_refuse' })
+		if (secret === '' || !(await d.verifierDispatch(secret))) return repondre(401, { error: 'dispatch_refused' })
 		// `CRM-163` (docs/SPEC-ia.md §16.3) : quelle qu'en soit l'issue, la passe rend le bail ; un appel refusé n'y touche pas.
 		try {
 			return repondre(200, await passePastilles(d, cible))
@@ -427,108 +427,108 @@ export async function traiterIa(requete: Request, d: DependancesIa): Promise<Res
 	// `CRM-166` : le plan de l'assistant de l'inbox (docs/SPEC-ia.md §17.6). La personne est authentifiée par son jeton, la base lit
 	// ce qu'elle voit, et RIEN n'est écrit : le plan est rendu à l'écran, qui l'applique par les gestes de la page.
 	if (route === 'inbox' && id === 'plan' && chemin.length === 3) {
-		if (requete.method !== 'POST') return repondre(405, { erreur: 'methode_refusee' }, { allow: 'POST' })
+		if (requete.method !== 'POST') return repondre(405, { error: 'method_not_allowed' }, { allow: 'POST' })
 		const jeton = jetonDe(requete)
-		if (jeton === null) return repondre(401, { erreur: 'session_requise' })
+		if (jeton === null) return repondre(401, { error: 'session_required' })
 		const corps = await lireCorps(requete)
-		const demande = typeof corps?.demande === 'string' ? corps.demande.trim() : ''
+		const demande = typeof corps?.request === 'string' ? corps.request.trim() : ''
 		const lot = porteeDeLot(corps?.scope)
-		if (demande === '' || demande.length > DEMANDE_MAX || lot === null) return repondre(400, { erreur: 'demande_invalide' })
-		if (cible === null) return repondre(503, { erreur: 'assistant_indisponible', raison: 'cle_absente' })
+		if (demande === '' || demande.length > DEMANDE_MAX || lot === null) return repondre(400, { error: 'invalid_request' })
+		if (cible === null) return repondre(503, { error: 'assistant_unavailable', reason: 'key_missing' })
 		// L'AUTORISATION AVANT LE MODÈLE : un espace qui n'est pas le sien ne déclenche aucun appel au serveur.
 		const contexte = await d.lireContexteInbox(jeton, lot.espace)
-		if (contexte === 'refuse') return repondre(403, { erreur: 'refuse' })
-		if (contexte === null) return repondre(503, { erreur: 'lecture_impossible' })
+		if (contexte === 'forbidden') return repondre(403, { error: 'forbidden' })
+		if (contexte === null) return repondre(503, { error: 'read_failed' })
 		const lus = await d.lireFilsInbox(jeton, corps?.scope)
-		if (lus === 'refuse') return repondre(403, { erreur: 'refuse' })
-		if (lus === 'portee_invalide') return repondre(400, { erreur: 'demande_invalide' })
-		if (lus === null) return repondre(503, { erreur: 'lecture_impossible' })
+		if (lus === 'forbidden') return repondre(403, { error: 'forbidden' })
+		if (lus === 'invalid_scope') return repondre(400, { error: 'invalid_request' })
+		if (lus === null) return repondre(503, { error: 'read_failed' })
 		// Les fils qu'elle ne voit pas, ou qui ont disparu depuis : écartés, comptés, dits (docs/SPEC-ia.md §17.3).
-		const ecartes = Math.max(0, lot.fils - lus.length)
-		d.journaliser({ evenement: 'plan_inbox_lance', fils: lus.length, ecartes, simulee: cible.simulee })
-		return fluxPlan(d, { accepte: true, fils: lus.length }, async (signal) => {
-			if (lus.length === 0) return { issue: 'plan', plans: [], rejetees: 0, ecartes }
+		const ecartes = Math.max(0, lot.threads - lus.length)
+		d.journaliser({ event: 'inbox_plan_started', threads: lus.length, skipped: ecartes, simulated: cible.simulated })
+		return fluxPlan(d, { accepted: true, threads: lus.length }, async (signal) => {
+			if (lus.length === 0) return { outcome: 'plan', plans: [], rejected: 0, skipped: ecartes }
 			const demandeModele = demandeInbox(demande, lus, contexte)
 			const issue = await d.genererInbox(cible, demandeModele.messages, demandeModele.schema, signal)
 			if (!issue.ok) {
-				d.journaliser({ evenement: 'plan_inbox_echoue', code: issue.echec, simulee: cible.simulee })
-				return { issue: 'echec', echec: issue.echec }
+				d.journaliser({ event: 'inbox_plan_failed', code: issue.failure, simulated: cible.simulated })
+				return { outcome: 'failure', failure: issue.failure }
 			}
 			const controle = controlerPlan(issue.contenu, demandeModele.cles)
 			if (controle === null) {
-				d.journaliser({ evenement: 'plan_inbox_echoue', code: 'reponse_invalide', simulee: cible.simulee })
-				return { issue: 'echec', echec: 'reponse_invalide' }
+				d.journaliser({ event: 'inbox_plan_failed', code: 'invalid_response', simulated: cible.simulated })
+				return { outcome: 'failure', failure: 'invalid_response' }
 			}
 			// JAMAIS le texte d'une demande, d'un objet, d'une adresse ni d'un titre : des comptes (CLAUDE.md §20).
 			d.journaliser({
-				evenement: 'plan_inbox_ecrit',
-				duree_ms: issue.dureeMs,
-				jetons_entree: issue.jetonsEntree,
-				jetons_sortie: issue.jetonsSortie,
-				fils: lus.length,
+				event: 'inbox_plan_written',
+				duration_ms: issue.dureeMs,
+				input_tokens: issue.jetonsEntree,
+				output_tokens: issue.jetonsSortie,
+				threads: lus.length,
 				actions: controle.plans.reduce((somme, plan) => somme + plan.actions.length, 0),
-				rejetees: controle.rejetees,
-				ecartes,
-				simulee: cible.simulee,
+				rejected: controle.rejected,
+				skipped: ecartes,
+				simulated: cible.simulated,
 			})
-			return { issue: 'plan', plans: controle.plans, rejetees: controle.rejetees, ecartes }
+			return { outcome: 'plan', plans: controle.plans, rejected: controle.rejected, skipped: ecartes }
 		})
 	}
 
-	if (route === 'etat' && id === undefined) {
-		if (requete.method !== 'GET') return repondre(405, { erreur: 'methode_refusee' }, { allow: 'GET' })
-		const etat = await d.lireEtat(cible, d.configuration.modele)
+	if (route === 'status' && id === undefined) {
+		if (requete.method !== 'GET') return repondre(405, { error: 'method_not_allowed' }, { allow: 'GET' })
+		const etat = await d.lireEtat(cible, d.configuration.model)
 		return repondre(200, etat)
 	}
 
 	if (route === 'suggestions' && id === undefined) {
-		if (requete.method !== 'POST') return repondre(405, { erreur: 'methode_refusee' }, { allow: 'POST' })
+		if (requete.method !== 'POST') return repondre(405, { error: 'method_not_allowed' }, { allow: 'POST' })
 		const jeton = jetonDe(requete)
-		if (jeton === null) return repondre(401, { erreur: 'session_requise' })
+		if (jeton === null) return repondre(401, { error: 'session_required' })
 		const corps = await lireCorps(requete)
-		const demande = texteBorne(corps?.demande)
+		const demande = texteBorne(corps?.request)
 		const espace = typeof corps?.workspace_id === 'string' && UUID.test(corps.workspace_id) ? corps.workspace_id : null
-		if (demande === null || espace === null) return repondre(400, { erreur: 'demande_invalide' })
+		if (demande === null || espace === null) return repondre(400, { error: 'invalid_request' })
 		// Créer : la portée `workflow`, sans cible. Modifier : une des trois portées, avec un workflow (§13.5).
-		const portee = corps?.portee
+		const portee = corps?.scope
 		const workflowId = typeof corps?.workflow_id === 'string' && UUID.test(corps.workflow_id) ? corps.workflow_id : null
 		const creer = portee === 'workflow' && (corps?.workflow_id === undefined || corps.workflow_id === null)
 		const modifier = estPorteeDeModification(portee) && workflowId !== null
-		if (!creer && !modifier) return repondre(400, { erreur: 'demande_invalide' })
-		if (cible === null) return repondre(503, { erreur: 'assistant_indisponible', raison: 'cle_absente' })
+		if (!creer && !modifier) return repondre(400, { error: 'invalid_request' })
+		if (cible === null) return repondre(503, { error: 'assistant_unavailable', reason: 'key_missing' })
 		// La composition vivante est lue AVANT la création : un workflow illisible n'ouvre aucune suggestion.
 		const composition = modifier ? await d.lireComposition(jeton, workflowId) : null
-		if (modifier && composition === null) return repondre(404, { erreur: 'workflow_introuvable' })
+		if (modifier && composition === null) return repondre(404, { error: 'workflow_not_found' })
 		const creation = await d.creerSuggestion(jeton, {
 			workspace_id: espace,
-			portee: portee as string,
-			demande,
+			scope: portee as string,
+			request: demande,
 			...(modifier ? { workflow_id: workflowId } : {}),
 		})
 		if (!creation.ok) {
-			return creation.statut === 403 ? repondre(403, { erreur: 'refuse' }) : repondre(400, { erreur: 'demande_invalide' })
+			return creation.status === 403 ? repondre(403, { error: 'forbidden' }) : repondre(400, { error: 'invalid_request' })
 		}
 		const contexte = modifier ? await contexteDe(d, jeton, creation.suggestion, composition) : null
-		d.journaliser({ evenement: 'generation_lancee', route: 'suggestions', portee, simulee: cible.simulee })
+		d.journaliser({ event: 'generation_started', route: 'suggestions', scope: portee, simulated: cible.simulated })
 		return await mener(d, jeton, cible, creation.suggestion, demande, (catalogue, champsCommuns) =>
 			messagesDePremiereGeneration(demande, catalogue, contexte, champsCommuns),
 		)
 	}
 
-	if (route === 'suggestions' && id !== undefined && action === 'revue' && chemin.length === 4) {
-		if (requete.method !== 'POST') return repondre(405, { erreur: 'methode_refusee' }, { allow: 'POST' })
-		if (!UUID.test(id)) return repondre(404, { erreur: 'suggestion_introuvable' })
+	if (route === 'suggestions' && id !== undefined && action === 'review' && chemin.length === 4) {
+		if (requete.method !== 'POST') return repondre(405, { error: 'method_not_allowed' }, { allow: 'POST' })
+		if (!UUID.test(id)) return repondre(404, { error: 'suggestion_not_found' })
 		const jeton = jetonDe(requete)
-		if (jeton === null) return repondre(401, { erreur: 'session_requise' })
+		if (jeton === null) return repondre(401, { error: 'session_required' })
 		const corps = await lireCorps(requete)
-		const consigne = texteBorne(corps?.consigne)
+		const consigne = texteBorne(corps?.instruction)
 		// Sans consigne, la seule revue permise est la reprise d'une première génération échouée : la suggestion
 		// n'a alors aucune révision, et c'est sa demande qui est rejouée (docs/SPEC-ia.md §12.6). Une consigne
 		// présente mais vide ou trop longue reste un refus.
-		if (consigne === null && corps?.consigne !== undefined) return repondre(400, { erreur: 'consigne_invalide' })
-		if (cible === null) return repondre(503, { erreur: 'assistant_indisponible', raison: 'cle_absente' })
+		if (consigne === null && corps?.instruction !== undefined) return repondre(400, { error: 'invalid_instruction' })
+		if (cible === null) return repondre(503, { error: 'assistant_unavailable', reason: 'key_missing' })
 		if (consigne === null && (await d.lireDerniereRevision(jeton, id)) !== null) {
-			return repondre(400, { erreur: 'consigne_invalide' })
+			return repondre(400, { error: 'invalid_instruction' })
 		}
 
 		const perime = new Date(d.maintenantMs() - VERROU_PERIME_MS).toISOString()
@@ -536,9 +536,9 @@ export async function traiterIa(requete: Request, d: DependancesIa): Promise<Res
 		if (verrouillee === null) {
 			// Pourquoi le verrou n'a pas été posé : relu avec le même jeton, sans rien révéler de plus.
 			const lue = await d.lireSuggestion(jeton, id)
-			if (lue === null) return repondre(404, { erreur: 'suggestion_introuvable' })
-			if (lue.statut !== 'en_revue') return repondre(409, { erreur: 'suggestion_figee' })
-			return repondre(409, { erreur: 'generation_en_cours' })
+			if (lue === null) return repondre(404, { error: 'suggestion_not_found' })
+			if (lue.status !== 'in_review') return repondre(409, { error: 'suggestion_frozen' })
+			return repondre(409, { error: 'generation_in_progress' })
 		}
 		const derniere = await d.lireDerniereRevision(jeton, id)
 		// Une modification : le workflow vivant est RELU au moment de la revue. Illisible alors que la suggestion
@@ -546,21 +546,21 @@ export async function traiterIa(requete: Request, d: DependancesIa): Promise<Res
 		let contexte: ContexteDeModification | null = null
 		if (verrouillee.workflow_id !== null) {
 			const composition = await d.lireComposition(jeton, verrouillee.workflow_id)
-			if (composition === null) return repondre(404, { erreur: 'suggestion_introuvable' })
+			if (composition === null) return repondre(404, { error: 'suggestion_not_found' })
 			contexte = await contexteDe(d, jeton, verrouillee, composition)
 		}
-		d.journaliser({ evenement: 'generation_lancee', route: 'revue', portee: verrouillee.portee, simulee: cible.simulee })
-		return await mener(d, jeton, cible, verrouillee, consigne ?? verrouillee.demande, (catalogue, champsCommuns) =>
+		d.journaliser({ event: 'generation_started', route: 'review', scope: verrouillee.scope, simulated: cible.simulated })
+		return await mener(d, jeton, cible, verrouillee, consigne ?? verrouillee.request, (catalogue, champsCommuns) =>
 			derniere === null
 				? messagesDePremiereGeneration(
-						consigne === null ? verrouillee.demande : `${verrouillee.demande}\n\n${consigne}`,
+						consigne === null ? verrouillee.request : `${verrouillee.request}\n\n${consigne}`,
 						catalogue,
 						contexte,
 						champsCommuns,
 					)
-				: messagesDeRevue(verrouillee.demande, derniere.proposition, derniere.defauts, consigne ?? '', catalogue, contexte, champsCommuns),
+				: messagesDeRevue(verrouillee.request, derniere.proposal, derniere.defects, consigne ?? '', catalogue, contexte, champsCommuns),
 		)
 	}
 
-	return repondre(404, { erreur: 'route_inconnue' })
+	return repondre(404, { error: 'unknown_route' })
 }

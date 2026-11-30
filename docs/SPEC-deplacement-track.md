@@ -37,7 +37,7 @@ réécrites selon §7.
 |---|---|---|
 | `tracks` | le track | son nom et son adresse ne changent pas (un homonyme refuse, §4) |
 | `channels` | ses channels | `workflow_id` réécrit (§7.3) |
-| `workflows` et leur graphe | les workflows **propres au track** (`track_id` = le track) : `workflow_steps`, `workflow_transitions`, `workflow_versions`, `form_fields`, `form_field_rules`, `workflow_step_checklist_items`, `workflow_transition_required_fields`, `workflow_transition_required_checklist_items`, `workflow_transition_required_common_fields`, `card_templates`, `suggestions_ia`, `suggestions_ia_revisions` | les étapes réécrivent leur nœud (§7.2) ; les champs communs requis par une transition, leur champ (§7.1) |
+| `workflows` et leur graphe | les workflows **propres au track** (`track_id` = le track) : `workflow_steps`, `workflow_transitions`, `workflow_versions`, `form_fields`, `form_field_rules`, `workflow_step_checklist_items`, `workflow_transition_required_fields`, `workflow_transition_required_checklist_items`, `workflow_transition_required_common_fields`, `card_templates`, `ai_suggestions`, `ai_suggestion_revisions` | les étapes réécrivent leur nœud (§7.2) ; les champs communs requis par une transition, leur champ (§7.1) |
 | `cards` | les affaires déplacées | `email_local_part` **ne change pas** (§8) |
 | `card_placements`, `card_field_values`, `card_checklist_items` | leurs rattachements, valeurs, cases | `workflow_id` et l'étape courante réécrits quand le workflow est apparié (§7.3) |
 | `card_common_field_values` | les valeurs de la partie commune | `field_id` réécrit (§7.1) |

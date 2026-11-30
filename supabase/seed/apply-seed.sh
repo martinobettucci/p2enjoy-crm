@@ -25,7 +25,7 @@
 # @spec CRM-097 (docs/BACKLOG.md) — tranche T2.d : une suggestion de l'assistant IA en revue, par la vraie fonction
 #       et le simulateur (docs/SPEC-ia.md §11.6, §12.8)
 # @spec CRM-097 tranche T3.d — une suggestion qui fait évoluer le workflow par défaut, en revue, avec son défaut
-#       `remappage_requis` (docs/SPEC-seed.md §16 bis, docs/SPEC-ia.md §13.5) ; décision 620
+#       `remapping_required` (docs/SPEC-seed.md §16 bis, docs/SPEC-ia.md §13.5) ; décision 620
 # @spec CRM-099 (docs/BACKLOG.md) — tranche T2 : les réels des lignes de coût et une ligne soldée (docs/SPEC-seed.md
 #       §18, docs/SPEC-costs.md §2.3 bis)
 # @spec CRM-098 (docs/BACKLOG.md) — tranche T4 : le temps et le coût du personnel de démonstration, par la vraie API
@@ -131,21 +131,21 @@ if ! curl -sf -o /dev/null "$API/rest/v1/" \
 fi
 
 # --- Le simulateur des pastilles, AVANT TOUT MAIL — INC-364, CRM-141 (docs/SPEC-seed.md §46 révisé) ---------------------
-# @spec CRM-141 (docs/BACKLOG.md), correctif INC-364 — le secret de développement `p2enjoy-pastilles-simulateur` fait porter
-#       `x-ia-simulateur: pastilles` à l'appel de `pg_cron` (migration `0184`, `app.pastilles_reveiller`). Il est posé ICI,
+# @spec CRM-141 (docs/BACKLOG.md), correctif INC-364 — le secret de développement `p2enjoy-labels-simulator` fait porter
+#       `x-ai-simulator: labels` à l'appel de `pg_cron` (migration `0184`, `app.labels_wake`). Il est posé ICI,
 #       en tête : chaque mail reçu entre dans la file des pastilles dès sa relève (§2.19), et la tâche tourne chaque minute.
 #       Posé plus tard (au §46, jusqu'au 2026-11-21), il laissait les premières passes viser le serveur réel de
 #       `OLLAMA_HOST`, deux minutes chacune, et les autres appels à `ia` échouaient à 10 s (docs/INCONSISTENCY_REPORT.md
 #       INC-364). La clé de `.env` n'est jamais lue ni touchée ici.
 docker exec -i "$(conteneur db)" psql -U postgres -d postgres -qtA -v ON_ERROR_STOP=1 -c "do \$\$ begin
-	if not exists (select 1 from vault.secrets where name = 'p2enjoy-pastilles-simulateur') then
-		perform vault.create_secret('pastilles', 'p2enjoy-pastilles-simulateur',
+	if not exists (select 1 from vault.secrets where name = 'p2enjoy-labels-simulator') then
+		perform vault.create_secret('labels', 'p2enjoy-labels-simulator',
 			'Développement seulement : la passe des pastilles vise le simulateur (CRM-141, docs/SPEC-mail-subsystem.md §31.5)');
 	end if;
 end \$\$;" >/dev/null || die "le secret du simulateur des pastilles n'a pas pu être posé : la migration 0184 est-elle appliquée ?"
 [ "$(docker exec -i "$(conteneur db)" psql -U postgres -d postgres -qtA -c \
-	"select decrypted_secret from vault.decrypted_secrets where name = 'p2enjoy-pastilles-simulateur'")" = pastilles ] \
-	|| die "le secret du simulateur des pastilles ne vaut pas « pastilles » : la passe viserait le serveur réel (INC-364)."
+	"select decrypted_secret from vault.decrypted_secrets where name = 'p2enjoy-labels-simulator'")" = labels ] \
+	|| die "le secret du simulateur des pastilles ne vaut pas « labels » : la passe viserait le serveur réel (INC-364)."
 
 # --- Contrat du seed — docs/SPEC-seed.md §2 ----------------------------------------------------
 # Toute valeur ci-dessous est le contrat opposable au code. Elle ne se déduit d'aucune exécution :
@@ -4961,7 +4961,7 @@ info "Aucune inscription de séquence armée : le jeu de démonstration MONTRE u
 #
 # PAR LE VRAI CHEMIN, ET LE SEUL QUI SOIT DÉTERMINISTE (`CLAUDE.md` §8) : l'administratrice demande à la fonction
 # `ia`, qui écrit la suggestion avec son jeton et la révision du modèle avec la clé de service ; les défauts sont
-# calculés par la base. Le modèle est le SIMULATEUR — l'en-tête `x-ia-simulateur` n'est honoré qu'en développement,
+# calculés par la base. Le modèle est le SIMULATEUR — l'en-tête `x-ai-simulator` n'est honoré qu'en développement,
 # où `IA_SIMULATEUR_HOST` est posée. Le seed le VÉRIFIE avant d'écrire : le scénario `cle_refusee` ne se lit que
 # par le simulateur ; sans lui, l'en-tête serait ignoré et le seed appellerait le vrai serveur, lent et non
 # déterministe — il s'arrête plutôt.
@@ -4973,29 +4973,29 @@ say "8 octodecies. Suggestion de l'assistant IA"
 
 DEMANDE_IA_SEED="Un cycle pour une agence web : prise de contact, maquette et devis, puis gagné ou perdu. Un budget en euros, exigé pour signer, et le type de site."
 demande_ia_uri=$(jq -rn --arg d "$DEMANDE_IA_SEED" '$d | @uri')
-code=$(api GET "/rest/v1/suggestions_ia?select=id&workspace_id=eq.$WS_ID&statut=eq.en_revue&demande=eq.$demande_ia_uri")
+code=$(api GET "/rest/v1/ai_suggestions?select=id&workspace_id=eq.$WS_ID&status=eq.in_review&request=eq.$demande_ia_uri")
 attendu "$code" "lecture de la suggestion de démonstration" 200
 if [ "$(jq -r 'length' "$CORPS")" != "0" ]; then
 	info "Suggestion de l'IA en revue : déjà présente — rien à écrire"
 else
-	etat_simule=$(curl -s "$API/functions/v1/ia/etat" -H "apikey: $ANON_KEY" -H 'x-ia-simulateur: cle_refusee' | jq -r '.raison // empty')
-	[ "$etat_simule" = "cle_refusee" ] || die "le simulateur de l'assistant IA ne répond pas (raison lue : « $etat_simule ») :
+	etat_simule=$(curl -s "$API/functions/v1/ai/status" -H "apikey: $ANON_KEY" -H 'x-ai-simulator: key_rejected' | jq -r '.reason // empty')
+	[ "$etat_simule" = "key_rejected" ] || die "le simulateur de l'assistant IA ne répond pas (raison lue : « $etat_simule ») :
         sans lui, la suggestion de démonstration appellerait le vrai serveur — docs/SPEC-ia.md §11.6."
-	flux_ia=$(curl -s -N -X POST "$API/functions/v1/ia/suggestions" \
+	flux_ia=$(curl -s -N -X POST "$API/functions/v1/ai/suggestions" \
 		-H "apikey: $ANON_KEY" -H "Authorization: Bearer $JETON_ADMIN" \
-		-H 'Content-Type: application/json' -H 'x-ia-simulateur: valide' \
-		-d "$(jq -n --arg w "$WS_ID" --arg d "$DEMANDE_IA_SEED" '{workspace_id: $w, portee: "workflow", demande: $d}')")
+		-H 'Content-Type: application/json' -H 'x-ai-simulator: valid' \
+		-d "$(jq -n --arg w "$WS_ID" --arg d "$DEMANDE_IA_SEED" '{workspace_id: $w, scope: "workflow", request: $d}')")
 	issue_ia=$(printf '%s\n' "$flux_ia" | tail -n 1)
-	[ "$(printf '%s' "$issue_ia" | jq -r '.issue // empty')" = "revision" ] || die "la suggestion de démonstration n'a pas reçu de
+	[ "$(printf '%s' "$issue_ia" | jq -r '.outcome // empty')" = "revision" ] || die "la suggestion de démonstration n'a pas reçu de
         révision : $(printf '%s' "$flux_ia" | head -c 300)"
-	info "Suggestion de l'IA créée par la vraie fonction et le simulateur — $(printf '%s' "$issue_ia" | jq -r '.defauts') défaut(s)"
+	info "Suggestion de l'IA créée par la vraie fonction et le simulateur — $(printf '%s' "$issue_ia" | jq -r '.defects') défaut(s)"
 fi
 
 # --- 8 novodecies. Une suggestion qui fait évoluer le workflow par défaut — CRM-097 T3, docs/SPEC-seed.md §16 bis ---
 #
 # Le chemin de 8 octodecies, la portée `etapes` et le workflow par défaut en plus : le scénario `modification` du
 # simulateur relit la composition vivante que la fonction lui envoie, retire la relance et ajoute « qualification-ia ».
-# La relance portant des affaires, la base relève `remappage_requis` — le défaut qui rend visible le bloc « Où vont
+# La relance portant des affaires, la base relève `remapping_required` — le défaut qui rend visible le bloc « Où vont
 # les affaires des étapes retirées ». JAMAIS ACCEPTÉE PAR UNE PREUVE : elle retirerait la relance du workflow que
 # toutes les autres lisent. CONVERGENT sur la demande et le workflow, comme 8 octodecies.
 echo
@@ -5003,63 +5003,63 @@ say "8 novodecies. Suggestion qui fait évoluer le workflow par défaut"
 
 DEMANDE_IA_MODIF="Remplacer la relance par une qualification des besoins, sans perdre les affaires en cours."
 demande_modif_uri=$(jq -rn --arg d "$DEMANDE_IA_MODIF" '$d | @uri')
-code=$(api GET "/rest/v1/suggestions_ia?select=id&workspace_id=eq.$WS_ID&workflow_id=eq.$WF_ID&statut=eq.en_revue&demande=eq.$demande_modif_uri")
+code=$(api GET "/rest/v1/ai_suggestions?select=id&workspace_id=eq.$WS_ID&workflow_id=eq.$WF_ID&status=eq.in_review&request=eq.$demande_modif_uri")
 attendu "$code" "lecture de la suggestion de modification de démonstration" 200
 if [ "$(jq -r 'length' "$CORPS")" != "0" ]; then
 	info "Suggestion de modification en revue : déjà présente — rien à écrire"
 else
-	etat_simule=$(curl -s "$API/functions/v1/ia/etat" -H "apikey: $ANON_KEY" -H 'x-ia-simulateur: cle_refusee' | jq -r '.raison // empty')
-	[ "$etat_simule" = "cle_refusee" ] || die "le simulateur de l'assistant IA ne répond pas (raison lue : « $etat_simule ») —
+	etat_simule=$(curl -s "$API/functions/v1/ai/status" -H "apikey: $ANON_KEY" -H 'x-ai-simulator: key_rejected' | jq -r '.reason // empty')
+	[ "$etat_simule" = "key_rejected" ] || die "le simulateur de l'assistant IA ne répond pas (raison lue : « $etat_simule ») —
         docs/SPEC-ia.md §11.6."
-	flux_modif=$(curl -s -N -X POST "$API/functions/v1/ia/suggestions" \
+	flux_modif=$(curl -s -N -X POST "$API/functions/v1/ai/suggestions" \
 		-H "apikey: $ANON_KEY" -H "Authorization: Bearer $JETON_ADMIN" \
-		-H 'Content-Type: application/json' -H 'x-ia-simulateur: modification' \
+		-H 'Content-Type: application/json' -H 'x-ai-simulator: modification' \
 		-d "$(jq -n --arg w "$WS_ID" --arg wf "$WF_ID" --arg d "$DEMANDE_IA_MODIF" \
-			'{workspace_id: $w, portee: "etapes", workflow_id: $wf, demande: $d}')")
+			'{workspace_id: $w, scope: "steps", workflow_id: $wf, request: $d}')")
 	issue_modif=$(printf '%s\n' "$flux_modif" | tail -n 1)
-	[ "$(printf '%s' "$issue_modif" | jq -r '.issue // empty')" = "revision" ] || die "la suggestion de modification de
+	[ "$(printf '%s' "$issue_modif" | jq -r '.outcome // empty')" = "revision" ] || die "la suggestion de modification de
         démonstration n'a pas reçu de révision : $(printf '%s' "$flux_modif" | head -c 300)"
 	# Le défaut attendu, relu : sans lui, le bloc des affaires ne serait pas montré, et le jeu mentirait sur §16 bis.
 	id_modif=$(printf '%s\n' "$flux_modif" | head -n 1 | jq -r '.suggestion_id')
-	code=$(api GET "/rest/v1/suggestions_ia_revisions?select=defauts&suggestion_id=eq.$id_modif&order=numero.desc&limit=1")
+	code=$(api GET "/rest/v1/ai_suggestion_revisions?select=defects&suggestion_id=eq.$id_modif&order=number.desc&limit=1")
 	attendu "$code" "lecture de la révision de modification" 200
-	[ "$(jq -r '[.[0].defauts[] | select(.code == "remappage_requis")] | length' "$CORPS")" = "1" ] || die "la suggestion de
-        modification ne porte pas le défaut remappage_requis attendu : $(head -c 300 "$CORPS")"
-	info "Suggestion de modification créée par la vraie fonction et le simulateur — $(printf '%s' "$issue_modif" | jq -r '.defauts') défaut(s)"
+	[ "$(jq -r '[.[0].defects[] | select(.code == "remapping_required")] | length' "$CORPS")" = "1" ] || die "la suggestion de
+        modification ne porte pas le défaut remapping_required attendu : $(head -c 300 "$CORPS")"
+	info "Suggestion de modification créée par la vraie fonction et le simulateur — $(printf '%s' "$issue_modif" | jq -r '.defects') défaut(s)"
 fi
 
 # --- 8 novodecies bis. Une suggestion sur le catalogue du seed — CRM-113 T3, docs/SPEC-seed.md §16 ter ----------------
 #
 # Le chemin de 8 octodecies, avec le scénario `catalogue` du simulateur : l'étape « prospection » du catalogue sous le
 # nom « Premier contact », le nœud « negociation » redéclaré, un champ `montant`. La base relève exactement deux
-# défauts, `noeud_deja_au_catalogue` et `native_field` — relus ici, sans quoi l'écran ne montrerait ni « Utiliser le
+# défauts, `node_already_in_catalog` et `native_field` — relus ici, sans quoi l'écran ne montrerait ni « Utiliser le
 # nœud du catalogue » qui garde le nom, ni le défaut d'un champ natif. CONVERGENT sur la demande, comme 8 octodecies.
 echo
 say "8 novodecies bis. Suggestion sur le catalogue du seed"
 
 DEMANDE_IA_CATALOGUE="Un cycle de vente accompagné : premier contact, discussion commerciale, puis livré ou perdu. Le montant et la source du contact."
 demande_catalogue_uri=$(jq -rn --arg d "$DEMANDE_IA_CATALOGUE" '$d | @uri')
-code=$(api GET "/rest/v1/suggestions_ia?select=id&workspace_id=eq.$WS_ID&statut=eq.en_revue&demande=eq.$demande_catalogue_uri")
+code=$(api GET "/rest/v1/ai_suggestions?select=id&workspace_id=eq.$WS_ID&status=eq.in_review&request=eq.$demande_catalogue_uri")
 attendu "$code" "lecture de la suggestion sur le catalogue" 200
 if [ "$(jq -r 'length' "$CORPS")" != "0" ]; then
 	info "Suggestion sur le catalogue en revue : déjà présente — rien à écrire"
 else
-	etat_simule=$(curl -s "$API/functions/v1/ia/etat" -H "apikey: $ANON_KEY" -H 'x-ia-simulateur: cle_refusee' | jq -r '.raison // empty')
-	[ "$etat_simule" = "cle_refusee" ] || die "le simulateur de l'assistant IA ne répond pas (raison lue : « $etat_simule ») —
+	etat_simule=$(curl -s "$API/functions/v1/ai/status" -H "apikey: $ANON_KEY" -H 'x-ai-simulator: key_rejected' | jq -r '.reason // empty')
+	[ "$etat_simule" = "key_rejected" ] || die "le simulateur de l'assistant IA ne répond pas (raison lue : « $etat_simule ») —
         docs/SPEC-ia.md §11.6."
-	flux_catalogue=$(curl -s -N -X POST "$API/functions/v1/ia/suggestions" \
+	flux_catalogue=$(curl -s -N -X POST "$API/functions/v1/ai/suggestions" \
 		-H "apikey: $ANON_KEY" -H "Authorization: Bearer $JETON_ADMIN" \
-		-H 'Content-Type: application/json' -H 'x-ia-simulateur: catalogue' \
-		-d "$(jq -n --arg w "$WS_ID" --arg d "$DEMANDE_IA_CATALOGUE" '{workspace_id: $w, portee: "workflow", demande: $d}')")
+		-H 'Content-Type: application/json' -H 'x-ai-simulator: catalog' \
+		-d "$(jq -n --arg w "$WS_ID" --arg d "$DEMANDE_IA_CATALOGUE" '{workspace_id: $w, scope: "workflow", request: $d}')")
 	issue_catalogue=$(printf '%s\n' "$flux_catalogue" | tail -n 1)
-	[ "$(printf '%s' "$issue_catalogue" | jq -r '.issue // empty')" = "revision" ] || die "la suggestion sur le catalogue n'a pas
+	[ "$(printf '%s' "$issue_catalogue" | jq -r '.outcome // empty')" = "revision" ] || die "la suggestion sur le catalogue n'a pas
         reçu de révision : $(printf '%s' "$flux_catalogue" | head -c 300)"
 	id_catalogue=$(printf '%s\n' "$flux_catalogue" | head -n 1 | jq -r '.suggestion_id')
-	code=$(api GET "/rest/v1/suggestions_ia_revisions?select=defauts&suggestion_id=eq.$id_catalogue&order=numero.desc&limit=1")
+	code=$(api GET "/rest/v1/ai_suggestion_revisions?select=defects&suggestion_id=eq.$id_catalogue&order=number.desc&limit=1")
 	attendu "$code" "lecture de la révision sur le catalogue" 200
-	[ "$(jq -r '[.[0].defauts[].code] | join(",")' "$CORPS")" = "noeud_deja_au_catalogue,native_field" ] || die "la suggestion sur
+	[ "$(jq -r '[.[0].defects[].code] | join(",")' "$CORPS")" = "node_already_in_catalog,native_field" ] || die "la suggestion sur
         le catalogue ne porte pas les deux défauts attendus : $(head -c 300 "$CORPS")"
-	info "Suggestion sur le catalogue créée par la vraie fonction et le simulateur — 2 défauts, noeud_deja_au_catalogue et native_field"
+	info "Suggestion sur le catalogue créée par la vraie fonction et le simulateur — 2 défauts, node_already_in_catalog et native_field"
 fi
 
 # --- 8 vicies. Temps et coût du personnel — CRM-098, docs/SPEC-seed.md §17 ------------------------------------------
@@ -5819,7 +5819,7 @@ info "Comptes entrants IMAP : ${#COMPTES_ENTRANTS[@]}, dont la boîte système ;
 info "Identités sortantes SMTP : ${#IDENTITES_SORTANTES[@]} — entrant et sortant divergent pour Driss — docs/SPEC-seed.md §2.18"
 info "Organisations : ${#ORGANIZATIONS_SEED[@]}, contacts : ${#CONTACTS_SEED[@]}, rattachements : ${#CARD_CONTACTS_SEED[@]} — CRM-060, docs/SPEC-contacts.md §5"
 info "Suggestion de l'assistant IA : 1, en revue, créée par la vraie fonction et le simulateur — CRM-097, docs/SPEC-ia.md §12.8"
-info "Suggestion de modification du workflow par défaut : 1, en revue, avec son défaut remappage_requis — CRM-097, docs/SPEC-seed.md §16 bis"
+info "Suggestion de modification du workflow par défaut : 1, en revue, avec son défaut remapping_required — CRM-097, docs/SPEC-seed.md §16 bis"
 info "Temps et coût du personnel : trois versions de coût, dont une programmée ; quatre semaines de temps — CRM-098, docs/SPEC-seed.md §17"
 info "Plateforme : une superadministratrice, Sabine Plateforme, amorcée par sa connexion ; aucun espace de plus — CRM-101, docs/SPEC-seed.md §19"
 info "Connecteur MCP : trois comptes connectés par de vraies connexions OAuth, quatre lignes au journal — CRM-103, docs/SPEC-seed.md §22"
@@ -6144,7 +6144,7 @@ say "8 tertricies. Champs de l'affaire"
 #       `champ_commun` — docs/SPEC-seed.md §38 ; docs/SPEC-champs-communs.md §13 ; docs/SPEC-ia.md §14.11 ; décision 853
 #
 # PAR LES VRAIES ÉCRITURES (CLAUDE.md §8) : PostgREST sous le jeton de Camille, comme Réglages ▸ « Champs de l'affaire »,
-# la fiche, l'éditeur de workflows et Réglages ▸ « Modèles d'emails » ; la suggestion par la vraie fonction `ia`. CONVERGENT :
+# la fiche, l'éditeur de workflows et Réglages ▸ « Modèles d'emails » ; la suggestion par la vraie fonction `ai`. CONVERGENT :
 # un champ par sa clé, une valeur par (affaire, champ), l'exigence par (transition, champ), le modèle par son identifiant,
 # la suggestion par sa demande ; le champ archivé ne l'est qu'une fois, après avoir reçu sa valeur.
 JETON_ADMIN_CC=$(sso_jeton_interne "$API" "$ANON_KEY" 'admin@p2enjoy.test' || true)
@@ -6230,19 +6230,19 @@ fi
 # 5. La suggestion de l'assistant qui doublonne le SIRET — la vraie fonction et le scénario `champ_commun`.
 DEMANDE_IA_CHAMP_COMMUN="Un cycle de vente aux entreprises : prospection, négociation, puis livré ou perdu. Le SIRET et la source du contact."
 demande_cc_uri=$(jq -rn --arg d "$DEMANDE_IA_CHAMP_COMMUN" '$d | @uri')
-code=$(api GET "/rest/v1/suggestions_ia?select=id&workspace_id=eq.$WS_ID&statut=eq.en_revue&demande=eq.$demande_cc_uri")
+code=$(api GET "/rest/v1/ai_suggestions?select=id&workspace_id=eq.$WS_ID&status=eq.in_review&request=eq.$demande_cc_uri")
 attendu "$code" "lecture de la suggestion qui doublonne le SIRET" 200
 if [ "$(jq -r 'length' "$CORPS")" = "0" ]; then
-	flux_cc=$(curl -s -N -X POST "$API/functions/v1/ia/suggestions" \
+	flux_cc=$(curl -s -N -X POST "$API/functions/v1/ai/suggestions" \
 		-H "apikey: $ANON_KEY" -H "Authorization: Bearer $JETON_ADMIN_CC" \
-		-H 'Content-Type: application/json' -H 'x-ia-simulateur: champ_commun' \
-		-d "$(jq -n --arg w "$WS_ID" --arg d "$DEMANDE_IA_CHAMP_COMMUN" '{workspace_id: $w, portee: "workflow", demande: $d}')")
-	[ "$(printf '%s\n' "$flux_cc" | tail -n 1 | jq -r '.issue // empty')" = "revision" ] || die "la suggestion qui doublonne le
+		-H 'Content-Type: application/json' -H 'x-ai-simulator: common_field' \
+		-d "$(jq -n --arg w "$WS_ID" --arg d "$DEMANDE_IA_CHAMP_COMMUN" '{workspace_id: $w, scope: "workflow", request: $d}')")
+	[ "$(printf '%s\n' "$flux_cc" | tail -n 1 | jq -r '.outcome // empty')" = "revision" ] || die "la suggestion qui doublonne le
         SIRET n'a pas reçu de révision : $(printf '%s' "$flux_cc" | head -c 300)"
 	id_cc=$(printf '%s\n' "$flux_cc" | head -n 1 | jq -r '.suggestion_id')
-	code=$(api GET "/rest/v1/suggestions_ia_revisions?select=defauts&suggestion_id=eq.$id_cc&order=numero.desc&limit=1")
+	code=$(api GET "/rest/v1/ai_suggestion_revisions?select=defects&suggestion_id=eq.$id_cc&order=number.desc&limit=1")
 	attendu "$code" "lecture de la révision qui doublonne le SIRET" 200
-	[ "$(jq -r '[.[0].defauts[].code] | join(",")' "$CORPS")" = "common_field" ] || die "la suggestion qui doublonne le SIRET ne
+	[ "$(jq -r '[.[0].defects[].code] | join(",")' "$CORPS")" = "common_field" ] || die "la suggestion qui doublonne le SIRET ne
         porte pas le seul défaut common_field : $(head -c 300 "$CORPS")"
 fi
 
@@ -6682,28 +6682,28 @@ concerne_reponse() { # $1 = adresse de connexion ; rend le nombre de lignes où 
 info "Réponse à « $OBJET_ENVOI_SEED », adressée à la seule adresse de Vertuo : elle concerne Camille (elle a écrit dans le fil) et Driss (responsable), pas la lectrice — docs/SPEC-seed.md §53"
 
 # --- Les pastilles d'un mail : évaluées par le vrai chemin, corrigées à la main, une en échec — CRM-141 T2, docs/SPEC-seed.md §46
-# @spec CRM-141 (docs/BACKLOG.md) — tranche T2 : les messages reçus du seed évalués par la VRAIE passe de la fonction `ia`,
+# @spec CRM-141 (docs/BACKLOG.md) — tranche T2 : les messages reçus du seed évalués par la VRAIE passe de la fonction `ai`,
 #       appelée par sa route avec le secret d'appel et le scénario `pastilles` du simulateur ; une correction à la main par
 #       `set_message_label` sous le jeton de Camille ; une pastille archivée encore portée ; un message en échec, que le
-#       scénario `panne` fait échouer cinq fois (docs/SPEC-mail-subsystem.md §31.9 ; docs/SPEC-seed.md §46 ; CLAUDE.md §8)
+#       scénario `outage` fait échouer cinq fois (docs/SPEC-mail-subsystem.md §31.9 ; docs/SPEC-seed.md §46 ; CLAUDE.md §8)
 #
-# LE SIMULATEUR, ET JAMAIS LE SERVEUR RÉEL : le secret de développement `p2enjoy-pastilles-simulateur` fait porter à
-# l'appel de `pg_cron` l'en-tête `x-ia-simulateur: pastilles` (migration `0184`). RÉVISÉ par INC-364 : il est posé EN TÊTE
+# LE SIMULATEUR, ET JAMAIS LE SERVEUR RÉEL : le secret de développement `p2enjoy-labels-simulator` fait porter à
+# l'appel de `pg_cron` l'en-tête `x-ai-simulator: labels` (migration `0184`). RÉVISÉ par INC-364 : il est posé EN TÊTE
 # du seed, avant tout mail ; cette section vérifie seulement qu'il est là.
 # AUCUNE LIGNE `llm` N'EST ÉCRITE À LA MAIN : la base inscrit chaque mail reçu dans la file, la passe l'évalue.
-# L'ÉCHEC EST PRODUIT, PAS FABRIQUÉ : cinq passes réelles contre le scénario `panne`. Seule l'attente de l'espacement est
+# L'ÉCHEC EST PRODUIT, PAS FABRIQUÉ : cinq passes réelles contre le scénario `outage`. Seule l'attente de l'espacement est
 # abrégée — `next_attempt_at` ramené à maintenant entre deux passes —, faute de quoi le seed attendrait plus de deux heures.
 # REJOUABLE : la correction et la pose sont des choix manuels idempotents ; l'archivage n'est posé qu'une fois ; un message
 # déjà en échec n'est pas rejoué.
 echo
 say "8 quatertricies. Pastilles des mails"
-[ "$(psql_seed -c "select decrypted_secret from vault.decrypted_secrets where name = 'p2enjoy-pastilles-simulateur'")" = pastilles ] \
+[ "$(psql_seed -c "select decrypted_secret from vault.decrypted_secrets where name = 'p2enjoy-labels-simulator'")" = labels ] \
 	|| die "le secret du simulateur des pastilles manque : il est posé en tête du seed (INC-364)."
-SECRET_PASTILLES=$(psql_seed -c "select decrypted_secret from vault.decrypted_secrets where name = 'p2enjoy-pastilles-dispatch'")
+SECRET_PASTILLES=$(psql_seed -c "select decrypted_secret from vault.decrypted_secrets where name = 'p2enjoy-labels-dispatch'")
 [ -n "$SECRET_PASTILLES" ] || die "le secret d'appel des pastilles est absent : la migration 0184 est-elle appliquée ?"
-passe_pastilles() { # $1 = scénario du simulateur ; rend le bilan de la passe
-	curl -s -X POST "$API/functions/v1/ia/pastilles/evaluer" -H "apikey: $ANON_KEY" \
-		-H "x-pastilles-dispatch: $SECRET_PASTILLES" -H "x-ia-simulateur: $1"
+lancer_passe_des_pastilles() { # $1 = scénario du simulateur ; rend le bilan de la passe
+	curl -s -X POST "$API/functions/v1/ai/labels/evaluate" -H "apikey: $ANON_KEY" \
+		-H "x-labels-dispatch: $SECRET_PASTILLES" -H "x-ai-simulator: $1"
 }
 pastilles_en_attente() {
 	psql_seed -c "select count(*) from public.mail_label_evaluations e join public.mail_messages m on m.id = e.message_id
@@ -6719,9 +6719,9 @@ pastille_par_nom() { # $1 = nom
 # 1. La file du seed, évaluée par la vraie passe. Plusieurs appels si la file dépasse une passe.
 for _ in 1 2 3 4 5; do
 	[ "$(pastilles_en_attente)" = "0" ] && break
-	bilan=$(passe_pastilles pastilles)
-	echo "$bilan" | jq -e '.evalues >= 0' >/dev/null 2>&1 || die "la passe des pastilles n'a pas répondu : $bilan
-        La fonction « ia » et le simulateur « ollama-simule » sont-ils démarrés ? (docs/SPEC-ia.md §15.4)"
+	bilan=$(lancer_passe_des_pastilles labels)
+	echo "$bilan" | jq -e '.evaluated >= 0' >/dev/null 2>&1 || die "la passe des pastilles n'a pas répondu : $bilan
+        La fonction « ai » et le simulateur « ollama-simulator » sont-ils démarrés ? (docs/SPEC-ia.md §15.4)"
 done
 
 JETON_PASTILLES=$(sso_jeton_interne "$API" "$ANON_KEY" 'admin@p2enjoy.test' || true)
@@ -6749,7 +6749,7 @@ if [ "$(psql_seed -c "select archived_at is null from public.mail_labels where i
 	attendu "$code" "archivage de la pastille « Newsletter » (§46)" 204
 fi
 
-# 4. Un message en échec : « Candidature spontanée », cinq passes contre le scénario `panne`. La passe ne prend que ce qui
+# 4. Un message en échec : « Candidature spontanée », cinq passes contre le scénario `outage`. La passe ne prend que ce qui
 #    est dû ; tout le reste est fait, et la demande le remet en tête. Joué hors de la fin de minute, où `pg_cron` passerait.
 MSG_CANDIDATURE=$(message_par_msgid 'seed-inbox-non-classe@p2enjoy.test')
 [ -n "$MSG_CANDIDATURE" ] || die "le message « Candidature spontanée » est absent : le §46 en dépend."
@@ -6758,7 +6758,7 @@ if [ "$(psql_seed -c "select state from public.mail_label_evaluations where mess
 	code=$(api_jeton "$JETON_PASTILLES" POST /rest/v1/rpc/request_label_evaluation -d "{\"p_message_id\": \"$MSG_CANDIDATURE\"}")
 	attendu "$code" "demande de réévaluation (§46)" 200 204
 	for _ in 1 2 3 4 5; do
-		passe_pastilles panne >/dev/null
+		lancer_passe_des_pastilles outage >/dev/null
 		psql_seed -c "update public.mail_label_evaluations set next_attempt_at = now()
 		              where message_id = '$MSG_CANDIDATURE' and state = 'pending'" >/dev/null
 	done
@@ -6778,7 +6778,7 @@ IFS='|' read -r PASTILLES_FAITES PASTILLES_ECHEC PASTILLES_MAIN PASTILLES_ARCHIV
 [ "$PASTILLES_ECHEC" = "failed" ] || die "« Candidature spontanée » devait finir en échec (§46) — mesuré : $PASTILLES_ECHEC."
 [ "$PASTILLES_MAIN" = "2" ] || die "« Demande de devis — refonte » doit porter deux choix manuels (§46) — mesuré : $PASTILLES_MAIN."
 [ "$PASTILLES_ARCHIVEE" = "1" ] || die "l'invitation doit porter la pastille archivée « Newsletter » (§46) — mesuré : $PASTILLES_ARCHIVEE."
-[ "$PASTILLES_LLM" -ge 1 ] || die "aucune pastille posée par la passe : la fonction « ia » vise-t-elle le simulateur ? (§46)"
+[ "$PASTILLES_LLM" -ge 1 ] || die "aucune pastille posée par la passe : la fonction « ai » vise-t-elle le simulateur ? (§46)"
 info "Pastilles des mails : $PASTILLES_FAITES messages évalués par la vraie passe ($PASTILLES_LLM pastilles de l'IA), une correction à la main, « Newsletter » archivée et portée, « Candidature spontanée » en échec — docs/SPEC-seed.md §46"
 
 # 6. `CRM-159` (§52) : le constat des deux mails Spam, pastillés par l'IA, et Spam cachée par la migration.

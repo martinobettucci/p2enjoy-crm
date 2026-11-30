@@ -5,7 +5,7 @@
 # @spec CRM-092 (docs/BACKLOG.md), docs/SPEC-session-sso.md §2, §10 — tranche T6 : ni GoTrue ni Inbucket ;
 #       le Keycloak de développement est la seule identité (docs/JOURNAL.md décision 589)
 # @spec CRM-097 (docs/BACKLOG.md), docs/SPEC-ia.md §11.6 — le simulateur Ollama, instrumentation du seul
-#       développement, et `IA_SIMULATEUR_HOST`, que la production ne pose jamais
+#       développement, et `AI_SIMULATOR_HOST`, que la production ne pose jamais
 # @spec CRM-073 (docs/BACKLOG.md), docs/SPEC-webhooks.md §8, §12 — tranche T2 : le récepteur local des webhooks
 #       (`webhook-sink`) et les deux variables de développement de la fonction `webhooks`
 # @spec docs/DAT.md §3.6 (composants de développement uniquement), §9 (déploiement)
@@ -385,14 +385,14 @@ services:
       - clamav-data:/var/lib/clamav
 
   # Le simulateur du serveur Ollama (docs/SPEC-ia.md §11.6). Les preuves de l'assistant le visent par
-  # l'en-tête `x-ia-simulateur` ; le développement garde le vrai serveur (`OLLAMA_HOST`). Aucun port publié :
+  # l'en-tête `x-ai-simulator` ; le développement garde le vrai serveur (`OLLAMA_HOST`). Aucun port publié :
   # seul `functions` le joint, par le réseau de la pile. Image déjà employée par `mail-sync`.
-  ollama-simule:
+  ollama-simulator:
     image: python:3.13.13-slim-bookworm
     restart: "no"
-    command: ["python", "-u", "/simulateur/serveur.py"]
+    command: ["python", "-u", "/simulator/serveur.py"]
     volumes:
-      - ./supabase/docker/ollama-simule:/simulateur:ro,z
+      - ./supabase/docker/ollama-simulator:/simulator:ro,z
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:11434/sante', timeout=2)"]
       interval: 5s
@@ -416,7 +416,7 @@ services:
       retries: 10
       start_period: 5s
 
-  # `IA_SIMULATEUR_HOST` n'existe QUE dans cet overlay : en production, la fonction `ia` ignore l'en-tête
+  # `AI_SIMULATOR_HOST` n'existe QUE dans cet overlay : en production, la fonction `ai` ignore l'en-tête
   # du simulateur (docs/SPEC-ia.md §11.6).
   #
   # @spec CRM-101 (docs/BACKLOG.md), docs/SPEC-plateforme.md §8 — en développement, la liste d'amorçage vaut par
@@ -424,14 +424,14 @@ services:
   functions:
     restart: "no"
     environment:
-      IA_SIMULATEUR_HOST: http://ollama-simule:11434
+      AI_SIMULATOR_HOST: http://ollama-simulator:11434
       CRM_SUPERADMINS_INITIAUX: ${CRM_SUPERADMINS_INITIAUX:-plateforme@${MAIL_DEV_PERSONAL_DOMAIN}}
       # `CRM-073` : le récepteur local est le seul hôte interne qu'une remise puisse joindre, et la fonction lit son
       # autorité chez lui — la production ne pose aucune des deux (docs/SPEC-webhooks.md §6, §12).
       WEBHOOKS_ALLOWED_HOSTS: webhook-sink
       WEBHOOKS_DEV_CA_URL: http://webhook-sink:8080/ca.pem
     depends_on:
-      ollama-simule:
+      ollama-simulator:
         condition: service_healthy
       webhook-sink:
         condition: service_healthy

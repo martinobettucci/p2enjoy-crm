@@ -39,7 +39,7 @@ async function poserSonde(request: APIRequestContext): Promise<void> {
 		['labels', { workspace_id: SONDE.id, name: ETIQUETTE_SONDE }],
 		['tracks', { workspace_id: SONDE.id, name: TRACK_SONDE, slug: 'track-sonde-161-reglages', position: 1 }],
 		['workflows', { workspace_id: SONDE.id, name: WORKFLOW_SONDE, scope: 'global', is_default: true }],
-		['suggestions_ia', { workspace_id: SONDE.id, portee: 'workflow', demande: SUGGESTION_SONDE }],
+		['ai_suggestions', { workspace_id: SONDE.id, scope: 'workflow', request: SUGGESTION_SONDE }],
 	] as const) {
 		const reponse = await request.post(rest(table), { headers: JSON_SERVICE(), data: ligne })
 		expect(reponse.status(), await reponse.text()).toBe(201)

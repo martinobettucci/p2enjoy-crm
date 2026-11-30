@@ -37,7 +37,7 @@ begin
 end;
 $$;
 
-create temporary table pg_temp_ref (nom text primary key, valeur text);
+create temporary table pg_temp_ref (name text primary key, valeur text);
 grant all on pg_temp_ref to authenticated, service_role;
 insert into pg_temp_ref values
 	('espace', '5eed0000-0000-4000-8000-000000000001'),
@@ -49,27 +49,27 @@ select 'pastille:' || lower(name), id::text from public.mail_labels
  where workspace_id = '5eed0000-0000-4000-8000-000000000001';
 -- Quatre mails NON CLASSÉS que Camille voit (docs/SPEC-seed.md §44, §46, §49) : chacun est seul dans son fil.
 insert into pg_temp_ref
-select v.nom, m.id::text
+select v.name, m.id::text
   from (values ('a', '<seed-inbox-inconnu@atelier-lumen.example>'),
                ('b', '<seed-inbox-suggere@sogexia.example>'),
                ('c', '<seed-inbox-non-classe@p2enjoy.test>'),
-               ('d', '<seed-corps-html@p2enjoy.test>')) v(nom, rfc)
+               ('d', '<seed-corps-html@p2enjoy.test>')) v(name, rfc)
   join public.mail_messages m on m.rfc822_message_id = v.rfc;
 
 create or replace function pg_temp.ref(n text) returns text language sql as $$
-	select valeur from pg_temp_ref where nom = n;
+	select valeur from pg_temp_ref where name = n;
 $$;
 create or replace function pg_temp.id(n text) returns uuid language sql as $$
-	select valeur::uuid from pg_temp_ref where nom = n;
+	select valeur::uuid from pg_temp_ref where name = n;
 $$;
 -- Les identifiants rendus par la liste de Camille, sous ses droits.
-create or replace function pg_temp.liste(p_pastilles text[] default '{}') returns uuid[] language sql as $$
+create or replace function pg_temp.liste(p_labels text[] default '{}') returns uuid[] language sql as $$
 	select coalesce(array_agg(m.id), '{}') from public.inbox_messages('5eed0000-0000-4000-8000-000000000001', 
-		p_label_ids => (select coalesce(array_agg(pg_temp.id('pastille:' || p)), '{}') from unnest(p_pastilles) p)) m;
+		p_label_ids => (select coalesce(array_agg(pg_temp.id('pastille:' || p)), '{}') from unnest(p_labels) p)) m;
 $$;
-create or replace function pg_temp.poser(p_message text, p_pastille text) returns void language sql as $$
+create or replace function pg_temp.poser(p_message text, p_label text) returns void language sql as $$
 	insert into public.mail_message_labels (message_id, label_id, workspace_id, source, applied)
-	values (pg_temp.id(p_message), pg_temp.id('pastille:' || p_pastille), pg_temp.id('espace'), 'llm', true)
+	values (pg_temp.id(p_message), pg_temp.id('pastille:' || p_label), pg_temp.id('espace'), 'llm', true)
 	on conflict (message_id, label_id) do update set applied = true, source = 'llm';
 $$;
 
@@ -231,7 +231,7 @@ select results_eq(
 -- 4. Les compteurs et la portée — §31.13.3
 -- =============================================================================================
 
-select is((select nombre::int from public.inbox_arborescence('5eed0000-0000-4000-8000-000000000001', false) where card_id is null),
+select is((select nombre::int from public.inbox_arborescence('5eed0000-0000-4000-8000-000000000001', false) where card_id is null), -- ia-anglais: ancien nom (colonne `nombre` de `inbox_arborescence`, un autre domaine, lot 7)
 	(select count(*)::int from public.inbox_messages('5eed0000-0000-4000-8000-000000000001', p_limit => 200)),
 	'27 — « Non classés » compte ce que la liste montre sans filtre');
 select is((select count(*)::int from public.inbox_arborescence('5eed0000-0000-4000-8000-000000000001', false) where card_id is null), 1,

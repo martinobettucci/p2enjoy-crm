@@ -1,12 +1,12 @@
 // @verifies CRM-112 (docs/BACKLOG.md) — tranche T7 : le générateur ne doublonne pas un champ de l'affaire, sur la pile
 //           réelle — le défaut `common_field` écrit par la base et traduit à l'écran, l'acceptation retenue, le champ
 //           retiré puis la suggestion acceptée sans lui ; à la souris, au clavier, aux quatre paliers
-// @verifies docs/SPEC-ia.md §14.11 (décision 851 : le scénario `champ_commun`, le défaut nommant le champ de l'affaire
+// @verifies docs/SPEC-ia.md §14.11 (décision 851 : le scénario `common_field`, le défaut nommant le champ de l'affaire
 //           par son libellé, bloquant) ; docs/DESIGN_SYSTEM.md §5.52 ter (la phrase du défaut), §5.52 (le bloc des
 //           défauts, « Accepter » retenu), §7 (quatre paliers, aucun défilement horizontal), §8 (clavier)
 // @verifies CLAUDE.md §15 (état déterministe, effets relus en base), §16 (captures observées)
 //
-// LE SERVEUR LLM N'EST JAMAIS APPELÉ (docs/SPEC-ia.md §8) : chaque requête de la page vers la fonction `ia` reçoit
+// LE SERVEUR LLM N'EST JAMAIS APPELÉ (docs/SPEC-ia.md §8) : chaque requête de la page vers la fonction `ai` reçoit
 // l'en-tête `x-ia-simulateur: champ_commun`. Le champ de l'affaire `siret` est posé par la clé de service s'il manque à
 // l'espace, et retiré à la fin seulement s'il a été posé ici ; les suggestions de sonde et leurs workflows sont retirés
 // après chaque scénario — retrait CONSTATÉ.
@@ -25,7 +25,7 @@ const ESPACE = '5eed0000-0000-4000-8000-000000000001'
 const NBSP = ' '
 
 const rest = (chemin: string) => `${URL_API}/rest/v1/${chemin}`
-const FILTRE = `demande=like.${encodeURIComponent(`${PREFIXE}*`)}`
+const FILTRE = `request=like.${encodeURIComponent(`${PREFIXE}*`)}`
 const guillemets = (texte: string) => texte.replace(/« /g, `«${NBSP}`).replace(/ »/g, `${NBSP}»`)
 
 test.use({ viewport: { width: 1440, height: 900 } })
@@ -60,12 +60,12 @@ test.beforeEach(async ({ request }) => {
 })
 
 test.afterEach(async ({ request }) => {
-	const creees = await lireService<{ workflow_cree_id: string | null }>(request, `suggestions_ia?select=workflow_cree_id&${FILTRE}&workflow_cree_id=not.is.null`)
-	for (const { workflow_cree_id } of creees) {
+	const creees = await lireService<{ created_workflow_id: string | null }>(request, `ai_suggestions?select=created_workflow_id&${FILTRE}&created_workflow_id=not.is.null`)
+	for (const { created_workflow_id: workflow_cree_id } of creees) {
 		expect((await request.delete(rest(`workflows?id=eq.${workflow_cree_id}`), { headers: enTetesService() })).status()).toBe(204)
 	}
-	await request.delete(rest(`suggestions_ia?${FILTRE}`), { headers: enTetesService() })
-	expect(await lireService(request, `suggestions_ia?select=id&${FILTRE}`), 'aucune suggestion de sonde ne doit rester').toEqual([])
+	await request.delete(rest(`ai_suggestions?${FILTRE}`), { headers: enTetesService() })
+	expect(await lireService(request, `ai_suggestions?select=id&${FILTRE}`), 'aucune suggestion de sonde ne doit rester').toEqual([])
 	if (siretPose !== null) {
 		expect((await request.delete(rest(`card_common_fields?id=eq.${siretPose}`), { headers: enTetesService() })).status()).toBe(204)
 		siretPose = null
@@ -73,8 +73,8 @@ test.afterEach(async ({ request }) => {
 })
 
 async function simuler(page: Page): Promise<void> {
-	await page.route('**/functions/v1/ia/**', async (route) => {
-		await route.continue({ headers: { ...route.request().headers(), 'x-ia-simulateur': 'champ_commun' } })
+	await page.route('**/functions/v1/ai/**', async (route) => {
+		await route.continue({ headers: { ...route.request().headers(), 'x-ai-simulator': 'common_field' } })
 	})
 }
 
@@ -102,10 +102,10 @@ async function demander(page: Page, demande: string): Promise<void> {
 }
 
 async function siretAbsentDuWorkflow(request: APIRequestContext): Promise<void> {
-	const [suggestion] = await lireService<{ statut: string; workflow_cree_id: string }>(request, `suggestions_ia?select=statut,workflow_cree_id&${FILTRE}`)
-	expect(suggestion?.statut).toBe('acceptee')
-	expect(await lireService(request, `form_fields?workflow_id=eq.${suggestion?.workflow_cree_id}&key=eq.siret&select=id`)).toEqual([])
-	expect(await lireService(request, `form_fields?workflow_id=eq.${suggestion?.workflow_cree_id}&key=eq.source&select=key`)).toEqual([{ key: 'source' }])
+	const [suggestion] = await lireService<{ status: string; created_workflow_id: string }>(request, `ai_suggestions?select=status,created_workflow_id&${FILTRE}`)
+	expect(suggestion?.status).toBe('accepted')
+	expect(await lireService(request, `form_fields?workflow_id=eq.${suggestion?.created_workflow_id}&key=eq.siret&select=id`)).toEqual([])
+	expect(await lireService(request, `form_fields?workflow_id=eq.${suggestion?.created_workflow_id}&key=eq.source&select=key`)).toEqual([{ key: 'source' }])
 }
 
 test.describe('Le générateur ne doublonne pas un champ de l’affaire (docs/SPEC-ia.md §14.11)', () => {

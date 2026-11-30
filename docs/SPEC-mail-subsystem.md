@@ -1,6 +1,8 @@
 # Spécification — Sous-système de messagerie
 
 Unités de backlog : `CRM-050` à `CRM-059` (voir `docs/BACKLOG.md`).
+
+> **Noms en anglais depuis la migration `0213`** (`INC-286` lot 4) : la fonction edge `ia` s'appelle `ai` (routes `/ai/labels/evaluate`, `/ai/inbox/plan`…), la sortie des pastilles est `{ labels }`, les actions du plan de l'inbox sont `set_label`, `mark_read`… ; les chapitres de ce document qui racontent les tranches d'origine gardent leurs mots, et `docs/SPEC-ia.md` §18.2 dit les correspondances.
 Documents liés : `docs/SCHEMA.md` §7, `docs/DAT.md` §3.3 et §4.3–4.4,
 `docs/SPEC-permissions-rls.md`, `docs/DESIGN_SYSTEM.md` §5.4.
 
@@ -4610,7 +4612,7 @@ est un choix que la réévaluation ne touche jamais**, qu'il pose (`applied`) ou
 | `attempts` | `smallint` | essais depuis la dernière demande |
 | `next_attempt_at` | `timestamptz` | dû à partir de |
 | `leased_until` | `timestamptz` | réservé par une passe jusqu'à |
-| `last_error` | `text` | `delai_depasse`, `serveur_injoignable`, `cle_refusee`, `reponse_invalide` ; nul sinon |
+| `last_error` | `text` | `timeout`, `server_unreachable`, `key_rejected`, `invalid_response` ; nul sinon |
 | `evaluated_at` | `timestamptz` | la dernière évaluation réussie |
 
 ### 31.3 Qui lit, qui écrit
@@ -4674,12 +4676,12 @@ Le patron des webhooks (`docs/DAT.md` §3.7 quinquies), repris parce que la fonc
   passe d'une minute en traite donc une dizaine à une vingtaine. Le rattrapage de tous les mails existants peut durer des
   heures, et c'est assumé (décision 923).
 - **Une passe à la fois, à part de l'assistant** (`CRM-163`, `docs/SPEC-ia.md` §16) : la passe a sa propre voie dans le
-  runtime, et `app.pastilles_reveiller` ne l'appelle que s'il prend le **bail de la passe** (`app.label_pass_lease`,
+  runtime, et `app.labels_wake` ne l'appelle que s'il prend le **bail de la passe** (`app.label_pass_lease`,
   160 s), que la passe rend en finissant (`public.release_label_pass`).
 - **La mémoire de la cellule** (8 Go) : **aucun modèle n'y est chargé** — le serveur Ollama est celui de LeLabs
   (`docs/SPEC-ia.md` §3). La passe coûte un worker de la fonction `ia` par minute et des requêtes HTTP.
 - **En développement**, la cadence est la même ; un réglage de la base posé par le seed de développement seul fait porter
-  à l'appel de `pg_cron` l'en-tête `x-ia-simulateur: pastilles`, que la fonction ne suit que si `IA_SIMULATEUR_HOST` lui
+  à l'appel de `pg_cron` l'en-tête `x-ai-simulator: pastilles`, que la fonction ne suit que si `AI_SIMULATOR_HOST` lui
   est remise (`docs/SPEC-ia.md` §11.6) : la pile de développement évalue de façon déterministe, sans le serveur réel. En
   production, ni le réglage ni la variable n'existent.
 
@@ -4742,7 +4744,7 @@ lui-même** ; aucun outil ne demande une réévaluation au LLM du CRM. Les outil
   envoyé jamais inscrit.
 - **Unitaires** : la construction de la demande au modèle (troncature à 2 000 caractères, texte tiré du HTML quand
   `body_text` manque, aucune pièce jointe) ; le contrôle de la sortie — une clé inconnue est rejetée et comptée, un JSON
-  hors schéma est `reponse_invalide`, les doublons tombent ; la passe bornée à 100 s ; le journal sans contenu ; l'écran
+  hors schéma est `invalid_response`, les doublons tombent ; la passe bornée à 100 s ; le journal sans contenu ; l'écran
   (pastilles, filtre, cases, bouton, états, commandes éteintes).
 - **API** (jetons réels) : poser, retirer, réévaluer sous l'administratrice et le business developer ; la lectrice
   refusée ; un autre espace refusé ; la passe entière contre le simulateur, puis contre le vrai modèle quand il est
@@ -4758,7 +4760,7 @@ Chaque tranche est poussée une fois vérifiée.
 | Tranche | Contenu |
 |---|---|
 | **T1** | Migration : les trois tables, la RLS, `set_message_label`, `request_label_evaluation`, `claim_label_evaluations`, `record_label_evaluation`, les défauts et leur déclencheur, le déclencheur d'entrée dans la file et le rattrapage ; pgTAP ; `docs/SCHEMA.md` ; contrat de déploiement — *faite le 2026-11-11, migration `0183`* |
-| **T2** | L'évaluation : la route `POST /ia/pastilles/evaluer` de la fonction `ia`, le scénario `pastilles` du simulateur, `verify_label_dispatch` et la cadence `pg_cron` (seconde migration) ; unitaires ; preuve d'intégration contre le simulateur et le vrai modèle ; le seed — *faite le 2026-11-11, migration `0184` ; la preuve contre le vrai modèle n'a pas pu être jouée : le serveur de LeLabs refuse la clé du poste, `401` « clé API invalide ou désactivée » (`cle_refusee`)* |
+| **T2** | L'évaluation : la route `POST /ia/pastilles/evaluer` de la fonction `ia`, le scénario `pastilles` du simulateur, `verify_label_dispatch` et la cadence `pg_cron` (seconde migration) ; unitaires ; preuve d'intégration contre le simulateur et le vrai modèle ; le seed — *faite le 2026-11-11, migration `0184` ; la preuve contre le vrai modèle n'a pas pu être jouée : le serveur de LeLabs refuse la clé du poste, `401` « clé API invalide ou désactivée » (`key_rejected`)* |
 | **T3** | L'écran Réglages ▸ Pastilles des mails ; unitaires ; API ; E2E ; captures — *faite le 2026-11-11* |
 | **T4** | L'inbox : les pastilles dans la liste, le filtre, le message ouvert, « Pastilles » et « Réévaluer les pastilles » ; unitaires ; E2E ; captures — *faite le 2026-11-11* |
 | **T5** | Le connecteur : trois outils ; pytest ; `verify-mcp.sh` — *faite le 2026-11-11* |
@@ -5741,12 +5743,12 @@ dernier mot (RLS, rôles, règles de la page) ; l'écran ne calcule aucun droit 
 - les actions de la table du `docs/SPEC-ia.md` §17.4 passent par **`inbox_bulk_apply`**, avec une portée de **ce seul fil** (`threads`), le dossier
   courant, l'espace courant, `snoozed: 'shown'` — l'action est **celle des actions groupées** (§32.5), refus compris ;
 - `sommeil` reçoit l'ISO de la durée **calculée par l'écran** avec le helper du choix de la page ;
-- `bloque_expediteur` passe par **`blocked_sender_impact`** puis **`block_sender`**, comme l'écran de la page (§32.8), avec **sa double confirmation**
+- `block_sender` passe par **`blocked_sender_impact`** puis **`block_sender`**, comme l'écran de la page (§32.8), avec **sa double confirmation**
   et l'adresse que le plan rend ;
 - **l'ordre est celui du plan** (`docs/SPEC-ia.md` §17.5), qui place en dernier ce qui sort le fil de son dossier.
 
-**Les actions à confirmation gardent leurs confirmations**, une par action, comme sur la page : `supprime_partout` — la confirmation courte de
-`CRM-151` —, `bloque_expediteur` — le nombre de messages touchés, puis la seconde confirmation. **Décliner** une confirmation n'annule pas le
+**Les actions à confirmation gardent leurs confirmations**, une par action, comme sur la page : `delete_everywhere` — la confirmation courte de
+`CRM-151` —, `block_sender` — le nombre de messages touchés, puis la seconde confirmation. **Décliner** une confirmation n'annule pas le
 fil : l'action est *déclinée*, les autres restent faites, le fil est *partiel*.
 
 ### 36.4 « Tout accepter »
@@ -5803,7 +5805,7 @@ peut pas faire est **refusée par la base** et dite sur la ligne du mail ; la fo
 - **La sélection change, le plan reste lisible** tant que la bulle est ouverte et qu'aucune nouvelle demande ne part : les lignes appliquées ou refusées gardent leur
   place (§5.116). Une nouvelle demande **remplace** le plan ; elle est refusée tant que des actions sont en cours d'application.
 - **L'application** : `executeur.appliquer` appelle `inbox_bulk_apply` (`appelDeLAction`) avec la portée `{espace, dossier courant, threads: [le fil], snoozed: 'shown'}` ;
-  `bloque_expediteur` appelle `blocked_sender_impact` puis `block_sender` (`transferts-inbox.ts`). Les **refus** sont dits sur la ligne avec les phrases des actions
+  `block_sender` appelle `blocked_sender_impact` puis `block_sender` (`transferts-inbox.ts`). Les **refus** sont dits sur la ligne avec les phrases des actions
   groupées (`inbox.bulk.refus.*`), les refus inconnus par « Cette action n'a pas pu être appliquée ».
 - **Les confirmations** (supprimer partout ; bloquer, avec son nombre de messages puis sa seconde confirmation) **réemploient les textes** de la page
   (`CRM-151`, `CRM-156` T4) **et les mêmes fonctions de base**, dans un petit composant propre à l'assistant, sous la ligne du fil : le composant de la page n'est pas

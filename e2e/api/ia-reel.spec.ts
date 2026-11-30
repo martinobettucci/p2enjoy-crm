@@ -22,38 +22,38 @@ test.skip(process.env['IA_SERVEUR_REEL'] !== '1', 'contrôle facultatif contre l
 test('le serveur réel rend, par le flux, une révision de même forme que le simulateur', async ({ request }) => {
 	test.setTimeout(180_000)
 	try {
-		const reponse = await request.post(`${URL_API}/functions/v1/ia/suggestions`, {
+		const reponse = await request.post(`${URL_API}/functions/v1/ai/suggestions`, {
 			headers: enTetesAuthentifies(await jetonDe(COMPTES_SEED[0].adresse)),
-			data: { workspace_id: ESPACE, portee: 'workflow', demande: DEMANDE },
+			data: { workspace_id: ESPACE, scope: 'workflow', request: DEMANDE },
 			timeout: 170_000,
 		})
 		expect(reponse.status()).toBe(202)
 		const lignes = (await reponse.text()).split('\n').filter((l) => l !== '').map((l) => JSON.parse(l) as Record<string, unknown>)
 		const id = lignes[0]?.suggestion_id as string
 		expect(id).toMatch(/^[0-9a-f-]{36}$/)
-		expect(lignes.at(-1)).toMatchObject({ issue: 'revision' })
+		expect(lignes.at(-1)).toMatchObject({ outcome: 'revision' })
 
 		const lues = await request.get(
-			rest(`suggestions_ia_revisions?suggestion_id=eq.${id}&select=origine,modele,jetons_entree,jetons_sortie,duree_ms,proposition,defauts`),
+			rest(`ai_suggestion_revisions?suggestion_id=eq.${id}&select=origin,model,input_tokens,output_tokens,duration_ms,proposal,defects`),
 			{ headers: enTetesService() },
 		)
 		const [revision] = (await lues.json()) as Record<string, unknown>[]
-		expect(revision).toMatchObject({ origine: 'ia', modele: 'gemma4:e2b' })
-		expect(revision?.jetons_sortie as number).toBeGreaterThan(0)
-		const proposition = revision?.proposition as Record<string, unknown>
+		expect(revision).toMatchObject({ origin: 'ai', model: 'gemma4:e2b' })
+		expect(revision?.output_tokens as number).toBeGreaterThan(0)
+		const proposition = revision?.proposal as Record<string, unknown>
 		expect(proposition.version).toBe(1)
-		for (const liste of ['noeuds', 'etapes', 'transitions', 'champs', 'regles', 'exigences']) {
+		for (const liste of ['nodes', 'steps', 'transitions', 'fields', 'rules', 'required_fields']) {
 			expect(Array.isArray(proposition[liste]), liste).toBe(true)
 		}
 		// Une génération de plus de 15 s a dû battre au moins une fois (docs/SPEC-ia.md §11.1).
-		if ((revision?.duree_ms as number) > 15_000) {
-			expect(lignes.some((l) => l.attente === true)).toBe(true)
+		if ((revision?.duration_ms as number) > 15_000) {
+			expect(lignes.some((l) => l.waiting === true)).toBe(true)
 		}
 		test.info().annotations.push({
 			type: 'mesure',
-			description: `durée ${revision?.duree_ms} ms, jetons ${revision?.jetons_entree}/${revision?.jetons_sortie}, défauts ${(revision?.defauts as unknown[]).length}`,
+			description: `durée ${revision?.duration_ms} ms, jetons ${revision?.input_tokens}/${revision?.output_tokens}, défauts ${(revision?.defects as unknown[]).length}`,
 		})
 	} finally {
-		await request.delete(rest(`suggestions_ia?demande=eq.${encodeURIComponent(DEMANDE)}`), { headers: enTetesService() })
+		await request.delete(rest(`ai_suggestions?request=eq.${encodeURIComponent(DEMANDE)}`), { headers: enTetesService() })
 	}
 })

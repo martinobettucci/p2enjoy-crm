@@ -2,12 +2,12 @@
 //           pile réelle — nommés par les champs de l'espace, « Archivé », une clé inconnue telle quelle ; les défauts
 //           que la base écrit ; retirer à la souris et au clavier ; la correction qui garde la liste ; l'acceptation qui
 //           pose l'exigence sur le workflow créé, relue en base ; quatre paliers
-// @verifies docs/SPEC-ia.md §6.1 (`exigences_communes`), §12.1 (les trois codes), §12.5 (le parcours) ;
+// @verifies docs/SPEC-ia.md §6.1 (`required_common_fields`), §12.1 (les trois codes), §12.5 (le parcours) ;
 //           docs/DESIGN_SYSTEM.md §5.52 ter, §7 (aucun défilement horizontal de la page), §8 (clavier) ; décision 825
 // @verifies CLAUDE.md §15 (état déterministe, effets en base relus), §16 (captures observées)
 //
 // AUCUNE GÉNÉRATION : la suggestion et sa révision sont écrites par l'administratrice elle-même, avec son jeton réel, par
-// le chemin d'une correction (`suggestions_ia_revisions`, origine `correction`, docs/SPEC-ia.md §12.2) — la base calcule
+// le chemin d'une correction (`ai_suggestion_revisions`, origine `correction`, docs/SPEC-ia.md §12.2) — la base calcule
 // les défauts comme pour toute révision. Les champs communs sont posés de même. Après chaque scénario, la clé de service
 // retire le workflow créé, les nœuds ajoutés, les suggestions et les champs de sonde — retrait CONSTATÉ.
 // *Révisé le 2026-11-21 (`CRM-161` T2.a, docs/SPEC-espace-courant.md §15.5, décision 51)* : les pages d'un espace sont sous
@@ -26,7 +26,7 @@ const NOEUDS = ['sonde-112-depart', 'sonde-112-devis', 'sonde-112-gagne']
 const CHAMPS = ['sonde-112-siret', 'sonde-112-ancien']
 
 const rest = (chemin: string) => `${URL_API}/rest/v1/${chemin}`
-const FILTRE = `demande=like.${encodeURIComponent(`${PREFIXE}*`)}`
+const FILTRE = `request=like.${encodeURIComponent(`${PREFIXE}*`)}`
 const g = (texte: string) => texte.replace(/« /g, '« ').replace(/ »/g, ' »')
 
 async function lireService<T>(requete: APIRequestContext, chemin: string): Promise<T[]> {
@@ -36,17 +36,17 @@ async function lireService<T>(requete: APIRequestContext, chemin: string): Promi
 }
 
 test.afterEach(async ({ request }) => {
-	const creees = await lireService<{ workflow_cree_id: string | null }>(
+	const creees = await lireService<{ created_workflow_id: string | null }>(
 		request,
-		`suggestions_ia?select=workflow_cree_id&${FILTRE}&workflow_cree_id=not.is.null`,
+		`ai_suggestions?select=created_workflow_id&${FILTRE}&created_workflow_id=not.is.null`,
 	)
-	for (const { workflow_cree_id } of creees) {
+	for (const { created_workflow_id: workflow_cree_id } of creees) {
 		expect((await request.delete(rest(`workflows?id=eq.${workflow_cree_id}`), { headers: enTetesService() })).status()).toBe(204)
 	}
 	await request.delete(rest(`workflow_nodes_catalog?workspace_id=eq.${ESPACE}&key=in.(${NOEUDS.join(',')})`), { headers: enTetesService() })
-	await request.delete(rest(`suggestions_ia?${FILTRE}`), { headers: enTetesService() })
+	await request.delete(rest(`ai_suggestions?${FILTRE}`), { headers: enTetesService() })
 	await request.delete(rest(`card_common_fields?workspace_id=eq.${ESPACE}&key=in.(${CHAMPS.join(',')})`), { headers: enTetesService() })
-	expect(await lireService(request, `suggestions_ia?select=id&${FILTRE}`), 'aucune suggestion de sonde ne doit rester').toEqual([])
+	expect(await lireService(request, `ai_suggestions?select=id&${FILTRE}`), 'aucune suggestion de sonde ne doit rester').toEqual([])
 	expect(await lireService(request, `card_common_fields?select=id&key=in.(${CHAMPS.join(',')})`)).toEqual([])
 	expect(await lireService(request, `workflow_nodes_catalog?select=id&key=in.(${NOEUDS.join(',')})`)).toEqual([])
 })
@@ -55,7 +55,7 @@ test.afterEach(async ({ request }) => {
  * Deux champs communs — l'un actif, l'autre archivé — et une suggestion dont la révision exige trois champs communs :
  * l'actif, l'archivé et une clé qu'aucun champ ne porte. Tout est écrit avec le jeton de l'administratrice.
  */
-async function preparer(request: APIRequestContext, suffixe: string): Promise<{ demande: string; idSiret: string }> {
+async function preparer(request: APIRequestContext, suffixe: string): Promise<{ request: string; idSiret: string }> {
 	const jeton = await jetonDe(ADMIN)
 	const entetes = { ...enTetesAuthentifies(jeton), Prefer: 'return=representation' }
 	const champs = await request.post(rest('card_common_fields'), {
@@ -74,49 +74,49 @@ async function preparer(request: APIRequestContext, suffixe: string): Promise<{ 
 	expect(archive.status(), await archive.text()).toBe(200)
 
 	const demande = `${PREFIXE} — ${suffixe} : un cycle de devis qui exige le SIRET`
-	const suggestion = await request.post(rest('suggestions_ia'), {
+	const suggestion = await request.post(rest('ai_suggestions'), {
 		headers: entetes,
-		data: { workspace_id: ESPACE, portee: 'workflow', demande },
+		data: { workspace_id: ESPACE, scope: 'workflow', request: demande },
 	})
 	expect(suggestion.status(), await suggestion.text()).toBe(201)
 	const [creee] = (await suggestion.json()) as { id: string }[]
 	const id = creee?.id ?? ''
 	const [depart, devis, gagne] = NOEUDS
-	const revision = await request.post(rest('suggestions_ia_revisions'), {
+	const revision = await request.post(rest('ai_suggestion_revisions'), {
 		headers: entetes,
 		data: {
 			suggestion_id: id,
-			origine: 'correction',
-			proposition: {
-				version: 1,
-				workflow: { nom: `${PREFIXE} — Devis ${suffixe}` },
-				noeuds: [
-					{ cle: depart, libelle: 'Premier contact', nature: 'open', probabilite: 10 },
-					{ cle: devis, libelle: 'Devis envoyé', nature: 'open', probabilite: 50 },
-					{ cle: gagne, libelle: 'Devis signé', nature: 'won', probabilite: 100 },
+			origin: 'correction',
+			proposal: {
+				version: 2,
+				workflow: { name: `${PREFIXE} — Devis ${suffixe}` },
+				nodes: [
+					{ key: depart, label: 'Premier contact', nature: 'open', probability: 10 },
+					{ key: devis, label: 'Devis envoyé', nature: 'open', probability: 50 },
+					{ key: gagne, label: 'Devis signé', nature: 'won', probability: 100 },
 				],
-				etapes: [
-					{ noeud: depart, initiale: true, label: null, probability: null },
-					{ noeud: devis, initiale: false, label: null, probability: null },
-					{ noeud: gagne, initiale: false, label: null, probability: null },
+				steps: [
+					{ node: depart, is_initial: true, label: null, probability: null },
+					{ node: devis, is_initial: false, label: null, probability: null },
+					{ node: gagne, is_initial: false, label: null, probability: null },
 				],
 				transitions: [
-					{ de: depart, vers: devis, libelle: 'Envoyer le devis', commentaire_requis: false },
-					{ de: devis, vers: gagne, libelle: 'Signer', commentaire_requis: false },
+					{ from: depart, to: devis, label: 'Envoyer le devis', require_comment: false },
+					{ from: devis, to: gagne, label: 'Signer', require_comment: false },
 				],
-				champs: [],
-				regles: [],
-				exigences: [],
-				exigences_communes: [
-					{ de: devis, vers: gagne, champ: CHAMPS[0] },
-					{ de: devis, vers: gagne, champ: CHAMPS[1] },
-					{ de: depart, vers: devis, champ: 'sonde-112-inconnu' },
+				fields: [],
+				rules: [],
+				required_fields: [],
+				required_common_fields: [
+					{ from: devis, to: gagne, field: CHAMPS[0] },
+					{ from: devis, to: gagne, field: CHAMPS[1] },
+					{ from: depart, to: devis, field: 'sonde-112-inconnu' },
 				],
 			},
 		},
 	})
 	expect(revision.status(), await revision.text()).toBe(201)
-	return { demande, idSiret: siret?.id ?? '' }
+	return { request: demande, idSiret: siret?.id ?? '' }
 }
 
 async function ouvrir(page: Page, demande: string): Promise<void> {
@@ -130,7 +130,7 @@ test.describe('Les champs communs exigés dans une suggestion (docs/DESIGN_SYSTE
 	test.use({ viewport: { width: 1440, height: 900 } })
 
 	test('relire, retirer à la souris puis au clavier, enregistrer, accepter — l’exigence est posée sur le workflow créé', async ({ page, request }) => {
-		const { demande, idSiret } = await preparer(request, 'parcours')
+		const { request: demande, idSiret } = await preparer(request, 'parcours')
 		await ouvrir(page, demande)
 
 		// Les défauts que la BASE a écrits : l'archivé et l'inconnu ne sont pas des champs communs actifs.
@@ -172,23 +172,23 @@ test.describe('Les champs communs exigés dans une suggestion (docs/DESIGN_SYSTE
 		await expect(lignes).toHaveCount(1)
 
 		// La révision enregistrée garde la liste restante — le défaut trouvé à la lecture du code.
-		const [suggestion] = await lireService<{ id: string }>(request, `suggestions_ia?select=id&${FILTRE}`)
-		const [derniere] = await lireService<{ proposition: { exigences_communes?: unknown[] } }>(
+		const [suggestion] = await lireService<{ id: string }>(request, `ai_suggestions?select=id&${FILTRE}`)
+		const [derniere] = await lireService<{ proposal: { required_common_fields?: unknown[] } }>(
 			request,
-			`suggestions_ia_revisions?select=proposition&suggestion_id=eq.${suggestion?.id}&order=numero.desc&limit=1`,
+			`ai_suggestion_revisions?select=proposal&suggestion_id=eq.${suggestion?.id}&order=number.desc&limit=1`,
 		)
-		expect(derniere?.proposition.exigences_communes).toEqual([{ de: NOEUDS[1], vers: NOEUDS[2], champ: CHAMPS[0] }])
+		expect(derniere?.proposal.required_common_fields).toEqual([{ from: NOEUDS[1], to: NOEUDS[2], field: CHAMPS[0] }])
 
 		await page.getByRole('button', { name: 'Accepter et créer le workflow' }).click()
 		await expect(page.getByTestId('ia-panneau')).toHaveCount(0)
 
 		// L'effet réel : la transition « Devis envoyé → Devis signé » du workflow créé exige le SIRET.
-		const [acceptee] = await lireService<{ statut: string; workflow_cree_id: string }>(
+		const [acceptee] = await lireService<{ status: string; created_workflow_id: string }>(
 			request,
-			`suggestions_ia?select=statut,workflow_cree_id&${FILTRE}`,
+			`ai_suggestions?select=status,created_workflow_id&${FILTRE}`,
 		)
-		expect(acceptee?.statut).toBe('acceptee')
-		const transitions = await lireService<{ id: string }>(request, `workflow_transitions?select=id&workflow_id=eq.${acceptee?.workflow_cree_id}`)
+		expect(acceptee?.status).toBe('accepted')
+		const transitions = await lireService<{ id: string }>(request, `workflow_transitions?select=id&workflow_id=eq.${acceptee?.created_workflow_id}`)
 		const exigees = await lireService<{ common_field_id: string }>(
 			request,
 			`workflow_transition_required_common_fields?select=common_field_id&transition_id=in.(${transitions.map((t) => t.id).join(',')})`,
@@ -199,7 +199,7 @@ test.describe('Les champs communs exigés dans une suggestion (docs/DESIGN_SYSTE
 	for (const palier of PALIERS) {
 		test(`au palier ${palier.nom} : la section dans le cadre, la page sans défilement de côté`, async ({ page, request }) => {
 			await page.setViewportSize({ width: palier.largeur, height: palier.hauteur })
-			const { demande } = await preparer(request, palier.nom)
+			const { request: demande } = await preparer(request, palier.nom)
 			await ouvrir(page, demande)
 			const section = page.getByTestId('ia-exigences-communes')
 			await section.scrollIntoViewIfNeeded()

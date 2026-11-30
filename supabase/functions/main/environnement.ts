@@ -3,7 +3,7 @@
 //       la clé de signature n'atteint que l'échangeur de session
 // @spec docs/SPEC-edge-functions.md §2 (variables du runtime), §5 (sécurité)
 // @spec docs/JOURNAL.md décision 584 (révision de la règle « JWT_SECRET n'est pas propagé »)
-// @spec CRM-097 (docs/BACKLOG.md) — tranche T1 : la fonction `ia` reçoit les variables `OLLAMA_*` et le
+// @spec CRM-097 (docs/BACKLOG.md) — tranche T1 : la fonction `ai` reçoit les variables `OLLAMA_*` et le
 //       simulateur de développement, elle seule, et une borne de 150 s (docs/SPEC-ia.md §11.1, §11.6)
 // @spec CRM-101 (docs/BACKLOG.md) — tranche T2 : `session` reçoit aussi `CRM_SUPERADMINS_INITIAUX`, la liste de
 //       l'amorçage unique (docs/SPEC-plateforme.md §3, décision 627)
@@ -29,7 +29,7 @@ export const ENVIRONNEMENT_PROPRE: Readonly<Record<string, readonly string[]>> =
 	session: ['JWT_SECRET', 'SSO_OIDC_ISSUER', 'SSO_OIDC_CLIENT_ID', 'OIDC_CLIENT_SECRET', 'CRM_SUPERADMINS_INITIAUX'],
 	// `CRM-097` : la clé du serveur LLM n'atteint que l'assistant ; `IA_SIMULATEUR_HOST` n'existe qu'en
 	// développement (docs/SPEC-ia.md §11.6).
-	ia: ['OLLAMA_HOST', 'OLLAMA_API_KEY', 'OLLAMA_MODEL', 'OLLAMA_CONTEXT_LENGTH', 'IA_SIMULATEUR_HOST'],
+	ai: ['OLLAMA_HOST', 'OLLAMA_API_KEY', 'OLLAMA_MODEL', 'OLLAMA_CONTEXT_LENGTH', 'AI_SIMULATOR_HOST'],
 	// `CRM-073` : les deux variables n'existent qu'en développement, pour joindre le récepteur local
 	// (docs/SPEC-webhooks.md §6, §12) ; la production ne les pose pas.
 	webhooks: ['WEBHOOKS_ALLOWED_HOSTS', 'WEBHOOKS_DEV_CA_URL'],
@@ -42,11 +42,11 @@ export const ENVIRONNEMENT_PROPRE: Readonly<Record<string, readonly string[]>> =
 export const DELAI_COMMUN_MS = 10_000
 
 /**
- * Ce qu'une fonction nommée reçoit comme borne, si elle diffère. `ia` poursuit une génération de 120 s
+ * Ce qu'une fonction nommée reçoit comme borne, si elle diffère. `ai` poursuit une génération de 120 s
  * au plus en tâche de fond : sa borne la couvre, avec la marge de ses écritures (docs/SPEC-ia.md §11.1).
  */
 export const DELAI_PROPRE: Readonly<Record<string, number>> = {
-	ia: 150_000,
+	ai: 150_000,
 	// `CRM-073` : un passage remet jusqu'à 50 remises en parallèle, chacune bornée à 10 s, puis rend leurs résultats.
 	webhooks: 30_000,
 	// `CRM-127` : le relais vers `mail-sync` est borné à 40 s, le test SMTP en prenant jusqu'à 30 (§23.4).

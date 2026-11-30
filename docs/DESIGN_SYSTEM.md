@@ -5475,7 +5475,7 @@ de gestes, confirmation d'abandon, historique, focus et annonces. Seuls les éca
   affaires des étapes retirées ». Une ligne par étape retirée qui en porte : son nom, le **nombre d'affaires en toutes
   lettres et par clé** — « 3 affaires » —, et un `select` « Destination » ouvert sur l'option vide « Aucune
   destination » (§5.15 : « aucune destination n'est devinée »). Une étape retirée vide ne paraît pas. Tant qu'une
-  ligne est sans destination, le défaut `remappage_requis` le dit en tête et « Accepter » reste retenu.
+  ligne est sans destination, le défaut `remapping_required` le dit en tête et « Accepter » reste retenu.
 - **La confirmation d'acceptation n'existe pas, et c'est un écart motivé au §6** : le geste publie d'abord un point
   de retour, qu'une restauration rend en un geste (§5.15, versions). L'annonce de succès **nomme** ce point de retour
   — « Point de retour : version 4 » —, pour qu'on sache où revenir.
@@ -5490,7 +5490,7 @@ de gestes, confirmation d'abandon, historique, focus et annonces. Seuls les éca
   - **« Accepter et faire évoluer le workflow »** remplace « Accepter et créer le workflow » pour une modification :
     le libellé nomme ce que le geste fait (§5.52, l'ordre de la barre est inchangé).
   - **Le type d'un champ CONSERVÉ se rend en texte** — « Type : Montant » — tant qu'il est celui du champ vivant : il
-    ne se modifie pas (`type_non_modifiable`), et ce qui ne se corrige pas est un texte (§5.15, §5.52). *Précisé à
+    ne se modifie pas (`type_not_editable`), et ce qui ne se corrige pas est un texte (§5.15, §5.52). *Précisé à
     l'écriture du code* : si la proposition l'a changé, la liste revient, seul moyen de le rétablir — le défaut le dit
     en tête. Un champ ajouté garde sa liste.
   - **Un libellé de transition vide porte l'indication « Libellé de l'étape d'arrivée »** en texte d'exemple : pour
@@ -5577,7 +5577,7 @@ ce que les §5.52, §5.52 bis et §5.53 posent vaut sans être répété** ; seu
     communs n'ont pas pu être lus : leurs clés sont affichées. » —, et chaque ligne garde sa clé. Ce n'est pas une alerte :
     la suggestion reste relisible, corrigeable et acceptable, et la base juge sur les clés.
   - **Une clé qu'aucun champ commun lisible de l'espace ne porte se rend telle quelle**, en `code`, sans libellé inventé
-    (§5.62 : on ne fait jamais un nom d'un identifiant) ; le défaut `exigence_champ_commun_absent` le dit en tête.
+    (§5.62 : on ne fait jamais un nom d'un identifiant) ; le défaut `required_common_field_missing` le dit en tête.
   - **Un champ commun archivé porte la pilule « Archivé »** du §5.15 après son libellé : la base refuse de l'exiger, et
     le défaut le dit ; la pilule dit pourquoi sans attendre de lire le bloc des défauts.
 - **RETIRER : un bouton discret compact `Trash2`**, nom accessible qui nomme le champ et la transition, **sans
@@ -5594,9 +5594,9 @@ ce que les §5.52, §5.52 bis et §5.53 posent vaut sans être répété** ; seu
   « Ajouté » ou « Retiré » par exigence, nommée comme dans l'aperçu (§5.53). Elle n'est calculée que si la cible porte la
   liste : une cible qui ne la porte pas garde les exigences vivantes, et ne change donc rien à dire.
 - **LES TROIS DÉFAUTS NOUVEAUX** s'écrivent dans le bloc des défauts (§5.52), une phrase chacun, par clé :
-  `exigence_champ_commun_absent` — « Une exigence vise « {cle} », qui n'est pas un champ commun actif de l'espace. » ;
-  `exigence_commune_transition_absente` — « Une exigence de champ commun vise la transition absente « {de} » vers
-  « {vers} ». » ; `exigence_commune_en_double` — « L'exigence du champ commun « {champ} » sur « {de} » vers « {vers} »
+  `required_common_field_missing` — « Une exigence vise « {cle} », qui n'est pas un champ commun actif de l'espace. » ;
+  `required_common_field_transition_missing` — « Une exigence de champ commun vise la transition absente « {de} » vers
+  « {vers} ». » ; `required_common_field_duplicate` — « L'exigence du champ commun « {champ} » sur « {de} » vers « {vers} »
   est déclarée deux fois. »
 - **LE DÉFAUT `common_field`** (`CRM-112` T7, *écrit le 2026-11-05 avant le code, après relecture intégrale de ce document le
   même jour* ; `docs/SPEC-ia.md` §14.11, décision 851) s'écrit dans le même bloc, une phrase par clé, sur le patron exact de

@@ -34,51 +34,51 @@ const WF = '0c970000-0000-4000-8000-0000000000b1'
 const MAINTENANT = Date.parse('2026-10-02T12:00:00Z')
 
 const PROPOSITION: PropositionIa = {
-	version: 1,
-	workflow: { nom: 'Cycle d’une agence web' },
-	noeuds: [
-		{ cle: 'prise-de-contact', libelle: 'Prise de contact', nature: 'open', probabilite: 10 },
-		{ cle: 'maquette', libelle: 'Maquette et devis', nature: 'open', probabilite: 40 },
-		{ cle: 'gagne-web', libelle: 'Gagné', nature: 'won', probabilite: 100 },
+	version: 2,
+	workflow: { name: 'Cycle d’une agence web' },
+	nodes: [
+		{ key: 'prise-de-contact', label: 'Prise de contact', nature: 'open', probability: 10 },
+		{ key: 'maquette', label: 'Maquette et devis', nature: 'open', probability: 40 },
+		{ key: 'gagne-web', label: 'Gagné', nature: 'won', probability: 100 },
 	],
-	etapes: [
-		{ noeud: 'prise-de-contact', initiale: true },
-		{ noeud: 'maquette', initiale: false },
-		{ noeud: 'gagne-web', initiale: false },
-		{ noeud: 'relance', initiale: false },
+	steps: [
+		{ node: 'prise-de-contact', is_initial: true },
+		{ node: 'maquette', is_initial: false },
+		{ node: 'gagne-web', is_initial: false },
+		{ node: 'relance', is_initial: false },
 	],
 	transitions: [
-		{ de: 'prise-de-contact', vers: 'maquette', libelle: 'Lancer la maquette', commentaire_requis: false },
-		{ de: 'maquette', vers: 'gagne-web', libelle: 'Devis signé', commentaire_requis: false },
+		{ from: 'prise-de-contact', to: 'maquette', label: 'Lancer la maquette', require_comment: false },
+		{ from: 'maquette', to: 'gagne-web', label: 'Devis signé', require_comment: false },
 	],
-	champs: [{ cle: 'budget', libelle: 'Budget', type: 'money', choix: null, devise: 'EUR', aide: null }],
-	regles: [{ champ: 'budget', etape: 'maquette', visibilite: 'required' }],
-	exigences: [{ de: 'maquette', vers: 'gagne-web', champ: 'budget' }],
+	fields: [{ key: 'budget', label: 'Budget', type: 'money', options: null, currency: 'EUR', help_text: null }],
+	rules: [{ field: 'budget', step: 'maquette', visibility: 'required' }],
+	required_fields: [{ from: 'maquette', to: 'gagne-web', field: 'budget' }],
 }
 
 // La forme réelle d'une ligne lue (`COLONNES_SUGGESTION`) : une création n'a ni workflow visé ni point de retour.
 const SUGGESTION = {
 	id: ID,
-	portee: 'workflow',
+	scope: 'workflow',
 	workflow_id: null as string | null,
-	version_retour_id: null as string | null,
-	demande: 'Un cycle pour une agence web :\nprise de contact, maquette, signature.',
-	statut: 'en_revue',
+	rollback_version_id: null as string | null,
+	request: 'Un cycle pour une agence web :\nprise de contact, maquette, signature.',
+	status: 'in_review',
 	created_at: '2026-10-02T11:50:00Z',
-	generation_depuis: null as string | null,
-	derniere_erreur: null as string | null,
-	workflow_cree_id: null,
+	generating_since: null as string | null,
+	last_error: null as string | null,
+	created_workflow_id: null,
 	workspace_id: 'ws-1',
 }
 
 const revision = (numero: number, defauts: DefautIa[] = [], proposition = PROPOSITION) => ({
-	id: `r-${numero}`, numero, origine: numero === 1 ? 'ia' : 'correction', consigne: numero === 1 ? SUGGESTION.demande : null,
-	proposition, defauts, modele: numero === 1 ? 'gemma4:e2b' : null, created_at: '2026-10-02T11:51:00Z',
+	id: `r-${numero}`, number: numero, origin: numero === 1 ? 'ai' : 'correction', instruction: numero === 1 ? SUGGESTION.request : null,
+	proposal: proposition, defects: defauts, model: numero === 1 ? 'gemma4:e2b' : null, created_at: '2026-10-02T11:51:00Z',
 })
 
 type Options = {
 	suggestion?: typeof SUGGESTION | null
-	/** Le workflow vivant d'une modification : ce que rendent `proposition_du_workflow` et `occupation_du_workflow`. */
+	/** Le workflow vivant d'une modification : ce que rendent `workflow_proposal` et `occupation_du_workflow`. */
 	vivant?: { composition: PropositionIa; occupation: Record<string, number> }
 	version?: number | null
 	revisions?: ReturnType<typeof revision>[]
@@ -102,8 +102,8 @@ function clientFactice(options: Options = {}) {
 	const client = {
 		from: (table: string) => ({
 			select: () => {
-				if (table === 'suggestions_ia') return chaine(ok(options.suggestion === undefined ? SUGGESTION : options.suggestion))
-				if (table === 'suggestions_ia_revisions') return chaine(ok(options.revisions ?? [revision(1)]))
+				if (table === 'ai_suggestions') return chaine(ok(options.suggestion === undefined ? SUGGESTION : options.suggestion))
+				if (table === 'ai_suggestion_revisions') return chaine(ok(options.revisions ?? [revision(1)]))
 				if (table === 'workflow_nodes_catalog') return chaine(ok([{ id: 'n-1', key: 'relance', label: 'Relance', kind: 'open' }]))
 				if (table === 'workflow_versions') return chaine(ok(options.version === null ? null : { version_number: options.version ?? 4 }))
 				if (table === 'card_common_fields')
@@ -125,7 +125,7 @@ function clientFactice(options: Options = {}) {
 		}),
 		rpc: (nom: string, params: unknown) => {
 			// Les deux lectures du workflow vivant ne sont pas des écritures : elles ne sont pas retenues.
-			if (nom === 'proposition_du_workflow') return Promise.resolve(ok(options.vivant?.composition ?? null))
+			if (nom === 'workflow_proposal') return Promise.resolve(ok(options.vivant?.composition ?? null))
 			if (nom === 'occupation_du_workflow') return Promise.resolve(ok(options.vivant?.occupation ?? {}))
 			ecritures.push({ table: nom, verbe: 'rpc', charge: params })
 			return Promise.resolve(options.acceptation ?? { data: WF, error: null })
@@ -147,8 +147,8 @@ function accesFactice(reponses: { etat?: Response; generation?: () => Promise<Re
 		jeton: () => 'jeton',
 		requete: async (url, init) => {
 			appels.push({ url, corps: init?.body === undefined ? undefined : JSON.parse(String(init.body)) })
-			if (url.endsWith('/etat')) return reponses.etat ?? new Response('{"disponible":true,"modele":"gemma4:e2b"}')
-			return (await reponses.generation?.()) ?? flux([{ issue: 'revision', defauts: 0 }])
+			if (url.endsWith('/status')) return reponses.etat ?? new Response('{"available":true,"model":"gemma4:e2b"}')
+			return (await reponses.generation?.()) ?? flux([{ outcome: 'revision', defects: 0 }])
 		},
 	}
 	return { acces, appels }
@@ -169,38 +169,38 @@ function rendre(proprietes: Partial<ProprietesPanneauIa> & Pick<ProprietesPannea
 
 describe('les phrases des défauts (docs/SPEC-ia.md §12.1)', () => {
 	const CODES: Record<string, Record<string, unknown>> = {
-		nom_absent: {}, cle_invalide: { cle: 'F!' }, noeud_en_double: { cle: 'a' }, noeud_deja_au_catalogue: { cle: 'a' },
-		noeud_archive: { cle: 'a' }, libelle_absent: { cle: 'a' }, nature_invalide: { cle: 'a', nature: 'x' },
-		probabilite_invalide: { cle: 'a' }, noeud_inutilise: { cle: 'a' }, aucune_etape: {}, etape_en_double: { cle: 'a' },
-		noeud_inconnu: { cle: 'a' }, etape_initiale: { nombre: 2 }, transition_etape_absente: { de: 'a', vers: 'b' },
-		transition_boucle: { cle: 'a' }, transition_en_double: { de: 'a', vers: 'b' }, transition_sans_libelle: { de: 'a', vers: 'b' },
-		champ_en_double: { cle: 'f' }, type_inconnu: { cle: 'f', type: 'x' }, choix_requis: { cle: 'f' },
-		choix_invalide: { cle: 'f', choix: 'x' }, devise_requise: { cle: 'f' }, regle_champ_absent: { cle: 'f' },
-		regle_etape_absente: { cle: 'a' }, regle_en_double: { champ: 'f', etape: 'a' }, visibilite_invalide: { visibilite: 'x' },
-		exigence_transition_absente: { de: 'a', vers: 'b' }, exigence_champ_absent: { cle: 'f' },
-		exigence_en_double: { de: 'a', vers: 'b', champ: 'f' },
+		name_missing: {}, key_invalid: { key: 'F!' }, node_duplicate: { key: 'a' }, node_already_in_catalog: { key: 'a' },
+		node_archived: { key: 'a' }, label_missing: { key: 'a' }, nature_invalid: { key: 'a', nature: 'x' },
+		probability_invalid: { key: 'a' }, node_unused: { key: 'a' }, no_step: {}, step_duplicate: { key: 'a' },
+		node_unknown: { key: 'a' }, initial_step_count: { count: 2 }, transition_step_missing: { from: 'a', to: 'b' },
+		transition_loop: { key: 'a' }, transition_duplicate: { from: 'a', to: 'b' }, transition_label_missing: { from: 'a', to: 'b' },
+		field_duplicate: { key: 'f' }, type_unknown: { key: 'f', type: 'x' }, options_required: { key: 'f' },
+		options_invalid: { key: 'f', options: 'x' }, currency_required: { key: 'f' }, rule_field_missing: { key: 'f' },
+		rule_step_missing: { key: 'a' }, rule_duplicate: { field: 'f', step: 'a' }, visibility_invalid: { visibility: 'x' },
+		required_field_transition_missing: { from: 'a', to: 'b' }, required_field_missing: { key: 'f' },
+		required_field_duplicate: { from: 'a', to: 'b', field: 'f' },
 		// `CRM-097` T3 — les cinq codes d'une modification (docs/SPEC-ia.md §13.3).
-		type_non_modifiable: { cle: 'f', type: 'number' }, remappage_requis: { cle: 'relance', affaires: 9 },
-		remappage_origine_inconnue: { cle: 'a' }, remappage_cible_absente: { de: 'a', vers: 'b' }, remappage_en_double: { cle: 'a' },
+		type_not_editable: { key: 'f', type: 'number' }, remapping_required: { key: 'relance', cards: 9 },
+		remapping_source_unknown: { key: 'a' }, remapping_target_missing: { from: 'a', to: 'b' }, remapping_duplicate: { key: 'a' },
 	}
 
 	it('les trente-quatre codes — vingt-neuf d’une création, cinq d’une modification — ont chacun leur phrase', () => {
 		expect(Object.keys(CODES)).toHaveLength(34)
 		for (const [code, valeurs] of Object.entries(CODES)) {
-			const phrase = phraseDefaut({ code, chemin: 'x', valeurs })
+			const phrase = phraseDefaut({ code, path: 'x', values: valeurs })
 			expect(phrase, code).not.toMatch(/[{}]/)
 			expect(phrase, code).not.toMatch(/^Défaut/)
 		}
-		expect(phraseDefaut({ code: 'etape_initiale', chemin: 'etapes', valeurs: { nombre: 2 } })).toBe(
+		expect(phraseDefaut({ code: 'initial_step_count', path: 'steps', values: { count: 2 } })).toBe(
 			'Il faut exactement une étape initiale ; la proposition en a 2.',
 		)
-		expect(phraseDefaut({ code: 'remappage_requis', chemin: 'remappages', valeurs: { cle: 'relance', affaires: 9 } })).toBe(
+		expect(phraseDefaut({ code: 'remapping_required', path: 'remappings', values: { key: 'relance', cards: 9 } })).toBe(
 			'Affaires sans destination : l’étape retirée «\u00a0relance\u00a0» en porte 9.',
 		)
 	})
 
 	it('un code inconnu se dit tel quel, jamais en silence', () => {
-		expect(phraseDefaut({ code: 'nouveau_code', chemin: 'x', valeurs: {} })).toBe('Défaut «\u00a0nouveau_code\u00a0».')
+		expect(phraseDefaut({ code: 'nouveau_code', path: 'x', values: {} })).toBe('Défaut «\u00a0nouveau_code\u00a0».')
 	})
 })
 
@@ -218,7 +218,7 @@ describe('Demander', () => {
 
 	it('l’assistant indisponible se DIT, et la commande reste offerte', async () => {
 		const { client } = clientFactice()
-		const { acces } = accesFactice({ etat: new Response('{"disponible":false,"raison":"cle_absente","modele":"gemma4:e2b"}') })
+		const { acces } = accesFactice({ etat: new Response('{"available":false,"reason":"key_missing","model":"gemma4:e2b"}') })
 		rendre({ client, acces, ouverture: { type: 'demande' } })
 		expect((await screen.findByRole('status')).textContent).toContain('L’assistant est indisponible : il n’est pas configuré.')
 		await userEvent.type(screen.getByLabelText('Décrivez le workflow'), 'Un cycle')
@@ -234,15 +234,15 @@ describe('Demander', () => {
 		await userEvent.click(screen.getByRole('button', { name: /Générer la suggestion/ }))
 		expect(await screen.findByText('L’assistant prépare une proposition — environ une demi-minute.')).toBeTruthy()
 		expect(screen.getByTestId('ia-attente').querySelector('[aria-hidden="true"]')).toBeTruthy()
-		await act(async () => liberer(flux([{ suggestion_id: ID }, { attente: true }, { issue: 'revision', defauts: 1 }])))
+		await act(async () => liberer(flux([{ suggestion_id: ID }, { waiting: true }, { outcome: 'revision', defects: 1 }])))
 		await waitFor(() => expect(rappels.onSuggestionPrete).toHaveBeenCalledWith(ID, 'Suggestion prête, avec 1 défaut.'))
 		expect(rappels.onSuggestionCreee).toHaveBeenCalledWith(ID)
-		expect(appels.find((a) => a.url.endsWith('/suggestions'))?.corps).toEqual({ workspace_id: 'ws-1', portee: 'workflow', demande: 'Un cycle de vente' })
+		expect(appels.find((a) => a.url.endsWith('/suggestions'))?.corps).toEqual({ workspace_id: 'ws-1', scope: 'workflow', request: 'Un cycle de vente' })
 	})
 
 	it('le refus d’un non-administrateur se lit SOUS la demande, qui est conservée', async () => {
 		const { client } = clientFactice()
-		const { acces } = accesFactice({ generation: () => new Response('{"erreur":"refuse"}', { status: 403 }) })
+		const { acces } = accesFactice({ generation: () => new Response('{"error":"forbidden"}', { status: 403 }) })
 		rendre({ client, acces, ouverture: { type: 'demande' } })
 		await userEvent.type(screen.getByLabelText('Décrivez le workflow'), 'Un cycle')
 		await userEvent.click(screen.getByRole('button', { name: /Générer la suggestion/ }))
@@ -263,7 +263,7 @@ describe('Relire et corriger', () => {
 		const { client } = clientFactice()
 		rendre({ client, ouverture: { type: 'suggestion', id: ID } })
 		await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2, name: /Suggestion de l’IA/ })))
-		expect(screen.getByTestId('ia-demande').textContent).toBe(SUGGESTION.demande)
+		expect(screen.getByTestId('ia-demande').textContent).toBe(SUGGESTION.request)
 		const etapes = await screen.findAllByTestId('ia-etape')
 		expect(within(etapes[3] as HTMLElement).getByText('Du catalogue')).toBeTruthy()
 		// Révisé par `CRM-113` T3 (docs/DESIGN_SYSTEM.md §5.52 bis) : le nom de toute étape est un champ, vide tant qu'aucun
@@ -276,8 +276,8 @@ describe('Relire et corriger', () => {
 
 	it('des défauts non modifiés retiennent « Accepter », et la raison est reliée ; corriger la rend', async () => {
 		const defauts = [
-			{ code: 'etape_initiale', chemin: 'etapes', valeurs: { nombre: 2 } },
-			{ code: 'noeud_inutilise', chemin: 'noeuds[3]', valeurs: { cle: 'oublie' } },
+			{ code: 'initial_step_count', path: 'steps', values: { count: 2 } },
+			{ code: 'node_unused', path: 'nodes[3]', values: { key: 'oublie' } },
 		]
 		const { client } = clientFactice({ revisions: [revision(1, defauts)] })
 		rendre({ client, ouverture: { type: 'suggestion', id: ID } })
@@ -303,14 +303,14 @@ describe('Relire et corriger', () => {
 		await userEvent.type(await screen.findByLabelText('Nom du workflow'), ' bis')
 		await userEvent.click(screen.getByRole('button', { name: 'Enregistrer la correction' }))
 		await waitFor(() => expect(rappels.annoncer).toHaveBeenCalledWith('Correction enregistrée, sans défaut.'))
-		const envoi = ecritures.find((e) => e.verbe === 'insert')?.charge as { origine: string; proposition: PropositionIa }
-		expect(envoi.origine).toBe('correction')
-		expect(envoi.proposition.workflow.nom).toBe('Cycle d’une agence web bis')
-		expect(envoi.proposition.etapes).toHaveLength(4)
+		const envoi = ecritures.find((e) => e.verbe === 'insert')?.charge as { origin: string; proposal: PropositionIa }
+		expect(envoi.origin).toBe('correction')
+		expect(envoi.proposal.workflow.name).toBe('Cycle d’une agence web bis')
+		expect(envoi.proposal.steps).toHaveLength(4)
 	})
 
 	it('deux étapes initiales : AUCUN radio n’est coché — le navigateur cocherait le dernier, et mentirait', async () => {
-		const deuxInitiales = { ...PROPOSITION, etapes: PROPOSITION.etapes.map((e, i) => ({ ...e, initiale: i < 2 })) }
+		const deuxInitiales = { ...PROPOSITION, steps: PROPOSITION.steps.map((e, i) => ({ ...e, is_initial: i < 2 })) }
 		const { client } = clientFactice({ revisions: [revision(1, [], deuxInitiales)] })
 		rendre({ client, ouverture: { type: 'suggestion', id: ID } })
 		const radios = await screen.findAllByRole('radio')
@@ -338,12 +338,12 @@ describe('Accepter, faire revoir, abandonner', () => {
 		const rappels = rendre({ client, ouverture: { type: 'suggestion', id: ID } })
 		await userEvent.click(await screen.findByRole('button', { name: 'Accepter et créer le workflow' }))
 		await waitFor(() => expect(rappels.onAcceptee).toHaveBeenCalledWith(WF, 'Cycle d’une agence web', null))
-		expect(ecritures).toEqual([{ table: 'accepter_suggestion_ia', verbe: 'rpc', charge: { p_suggestion: ID } }])
+		expect(ecritures).toEqual([{ table: 'accept_ai_suggestion', verbe: 'rpc', charge: { p_suggestion: ID } }])
 	})
 
 	it('modifiée, la proposition est enregistrée AVANT d’être acceptée ; des défauts nouveaux arrêtent tout', async () => {
 		const { client, ecritures } = clientFactice({
-			correction: { data: revision(2, [{ code: 'nom_absent', chemin: 'workflow.nom', valeurs: {} }]), error: null },
+			correction: { data: revision(2, [{ code: 'name_missing', path: 'workflow.nom', values: {} }]), error: null },
 		})
 		const rappels = rendre({ client, ouverture: { type: 'suggestion', id: ID } })
 		await userEvent.clear(await screen.findByLabelText('Nom du workflow'))
@@ -354,7 +354,7 @@ describe('Accepter, faire revoir, abandonner', () => {
 	})
 
 	it('un refus de la base se lit sous la barre de gestes', async () => {
-		const { client } = clientFactice({ acceptation: { data: null, error: { code: 'PT404', message: 'suggestion introuvable' } } })
+		const { client } = clientFactice({ acceptation: { data: null, error: { code: 'PT404', message: 'suggestion_not_found' } } })
 		rendre({ client, ouverture: { type: 'suggestion', id: ID } })
 		await userEvent.click(await screen.findByRole('button', { name: 'Accepter et créer le workflow' }))
 		expect((await screen.findByTestId('ia-refus-barre')).textContent).toContain('Cette suggestion est introuvable.')
@@ -369,7 +369,7 @@ describe('Accepter, faire revoir, abandonner', () => {
 		await userEvent.type(screen.getByLabelText('Consigne pour l’IA'), 'Ajoute une étape perdu')
 		await userEvent.click(revoir)
 		await waitFor(() => expect(rappels.annoncer).toHaveBeenCalledWith('Suggestion prête, sans défaut.'))
-		expect(appels.find((a) => a.url.endsWith('/revue'))?.corps).toEqual({ consigne: 'Ajoute une étape perdu' })
+		expect(appels.find((a) => a.url.endsWith('/review'))?.corps).toEqual({ instruction: 'Ajoute une étape perdu' })
 	})
 
 	it('abandonner passe par une confirmation dans le flux, qui prend le focus et nomme la demande', async () => {
@@ -387,7 +387,7 @@ describe('Accepter, faire revoir, abandonner', () => {
 		await userEvent.click(within(screen.getByTestId('ia-confirmation-abandon')).getByRole('button', { name: 'Abandonner' }))
 		await waitFor(() => expect(rappels.onAbandonnee).toHaveBeenCalled())
 		expect(rappels.annoncer).toHaveBeenCalledWith('Suggestion abandonnée.')
-		expect(ecritures).toEqual([{ table: 'suggestions_ia', verbe: 'update', charge: { statut: 'abandonnee' } }])
+		expect(ecritures).toEqual([{ table: 'ai_suggestions', verbe: 'update', charge: { status: 'abandoned' } }])
 	})
 
 	it('un abandon sans effet se DIT, et la suggestion reste', async () => {
@@ -402,16 +402,16 @@ describe('Accepter, faire revoir, abandonner', () => {
 
 describe('Les états sans révision, et la génération d’un autre', () => {
 	it('une première génération échouée se dit, et « Réessayer » la reprend SANS consigne', async () => {
-		const { client } = clientFactice({ suggestion: { ...SUGGESTION, derniere_erreur: 'cle_refusee' }, revisions: [] })
+		const { client } = clientFactice({ suggestion: { ...SUGGESTION, last_error: 'key_rejected' }, revisions: [] })
 		const { acces, appels } = accesFactice({})
 		rendre({ client, acces, ouverture: { type: 'suggestion', id: ID } })
 		expect(await screen.findByText(/L’assistant est mal configuré/)).toBeTruthy()
 		await userEvent.click(screen.getByRole('button', { name: 'Réessayer' }))
-		await waitFor(() => expect(appels.find((a) => a.url.endsWith('/revue'))?.corps).toEqual({}))
+		await waitFor(() => expect(appels.find((a) => a.url.endsWith('/review'))?.corps).toEqual({}))
 	})
 
 	it('une génération en vol ailleurs se dit avec son heure, et « Relire » relit — aucune scrutation', async () => {
-		const { client } = clientFactice({ suggestion: { ...SUGGESTION, generation_depuis: '2026-10-02T11:59:30Z' }, revisions: [] })
+		const { client } = clientFactice({ suggestion: { ...SUGGESTION, generating_since: '2026-10-02T11:59:30Z' }, revisions: [] })
 		rendre({ client, ouverture: { type: 'suggestion', id: ID } })
 		expect(await screen.findByText(/Une génération est en cours depuis/)).toBeTruthy()
 		expect(screen.getByRole('button', { name: 'Relire' })).toBeTruthy()
@@ -442,41 +442,41 @@ describe('Les états sans révision, et la génération d’un autre', () => {
 
 /** Le workflow vivant : la relance porte 9 affaires ; une transition sans libellé propre. */
 const VIVANTE: PropositionIa = {
-	version: 1,
-	workflow: { nom: 'Pipeline' },
-	noeuds: [],
-	etapes: [
-		{ noeud: 'prospection', initiale: true },
-		{ noeud: 'relance', initiale: false },
-		{ noeud: 'negociation', initiale: false },
+	version: 2,
+	workflow: { name: 'Pipeline' },
+	nodes: [],
+	steps: [
+		{ node: 'prospection', is_initial: true },
+		{ node: 'relance', is_initial: false },
+		{ node: 'negociation', is_initial: false },
 	],
 	transitions: [
-		{ de: 'prospection', vers: 'relance', libelle: '', commentaire_requis: false },
-		{ de: 'relance', vers: 'negociation', libelle: 'Relancer', commentaire_requis: false },
+		{ from: 'prospection', to: 'relance', label: '', require_comment: false },
+		{ from: 'relance', to: 'negociation', label: 'Relancer', require_comment: false },
 	],
-	champs: [{ cle: 'budget', libelle: 'Budget', type: 'money', choix: null, devise: 'EUR', aide: null }],
-	regles: [],
-	exigences: [],
+	fields: [{ key: 'budget', label: 'Budget', type: 'money', options: null, currency: 'EUR', help_text: null }],
+	rules: [],
+	required_fields: [],
 }
 
 /** La cible du scénario `modification` du simulateur : la relance retirée, la qualification ajoutée, aucun remappage. */
 const CIBLE: PropositionIa = {
 	...VIVANTE,
-	noeuds: [{ cle: 'qualification-ia', libelle: 'Qualification', nature: 'open', probabilite: 30 }],
-	etapes: [
-		{ noeud: 'prospection', initiale: true },
-		{ noeud: 'qualification-ia', initiale: false },
-		{ noeud: 'negociation', initiale: false },
+	nodes: [{ key: 'qualification-ia', label: 'Qualification', nature: 'open', probability: 30 }],
+	steps: [
+		{ node: 'prospection', is_initial: true },
+		{ node: 'qualification-ia', is_initial: false },
+		{ node: 'negociation', is_initial: false },
 	],
 	transitions: [
-		{ de: 'prospection', vers: 'qualification-ia', libelle: 'Qualifier', commentaire_requis: false },
-		{ de: 'qualification-ia', vers: 'negociation', libelle: '', commentaire_requis: false },
+		{ from: 'prospection', to: 'qualification-ia', label: 'Qualifier', require_comment: false },
+		{ from: 'qualification-ia', to: 'negociation', label: '', require_comment: false },
 	],
-	remappages: [],
+	remappings: [],
 }
 
-const MODIFICATION = { ...SUGGESTION, portee: 'etapes', workflow_id: WF, demande: 'Remplace la relance par une qualification' }
-const REMAPPAGE_REQUIS: DefautIa = { code: 'remappage_requis', chemin: 'remappages', valeurs: { cle: 'relance', affaires: 9 } }
+const MODIFICATION = { ...SUGGESTION, scope: 'steps', workflow_id: WF, request: 'Remplace la relance par une qualification' }
+const REMAPPAGE_REQUIS: DefautIa = { code: 'remapping_required', path: 'remappings', values: { key: 'relance', cards: 9 } }
 
 function rendreModification(options: Options = {}) {
 	const fabrique = clientFactice({
@@ -487,7 +487,7 @@ function rendreModification(options: Options = {}) {
 	})
 	const rappels = rendre({
 		client: fabrique.client,
-		ouverture: { type: 'suggestion', id: ID, portee: 'etapes' },
+		ouverture: { type: 'suggestion', id: ID, portee: 'steps' },
 		workflow: { id: WF, nom: 'Pipeline' },
 	})
 	return { ...fabrique, rappels }
@@ -496,7 +496,7 @@ function rendreModification(options: Options = {}) {
 describe('T3.c — la demande ciblée', () => {
 	it('le titre nomme la portée et le workflow ; la demande part avec la portée et la cible', async () => {
 		const { client } = clientFactice()
-		const { acces, appels } = accesFactice({ generation: () => flux([{ suggestion_id: ID }, { issue: 'revision', defauts: 1 }]) })
+		const { acces, appels } = accesFactice({ generation: () => flux([{ suggestion_id: ID }, { outcome: 'revision', defects: 1 }]) })
 		const rappels = rendre({ client, acces, ouverture: { type: 'demande', portee: 'transitions' }, workflow: { id: WF, nom: 'Pipeline' } })
 		expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Faire évoluer les transitions de «\u00a0Pipeline\u00a0»')
 		expect(screen.getByTestId('ia-panneau').textContent).toContain('Suggestion — rien ne change avant «\u00a0Accepter\u00a0»')
@@ -504,7 +504,7 @@ describe('T3.c — la demande ciblée', () => {
 		await userEvent.click(screen.getByRole('button', { name: /Générer la suggestion/ }))
 		await waitFor(() => expect(rappels.onSuggestionPrete).toHaveBeenCalled())
 		expect(appels.find((a) => a.url.endsWith('/suggestions'))?.corps).toEqual({
-			workspace_id: 'ws-1', portee: 'transitions', workflow_id: WF, demande: 'Ajoute une sortie perdu',
+			workspace_id: 'ws-1', scope: 'transitions', workflow_id: WF, request: 'Ajoute une sortie perdu',
 		})
 	})
 })
@@ -513,7 +513,7 @@ describe('T3.c — relire une modification', () => {
 	it('le différentiel : la qualification ajoutée, la relance retirée, la transition sans libellé dite', async () => {
 		rendreModification()
 		const differentiel = await screen.findByTestId('ia-differentiel')
-		const etapes = within(differentiel).getByTestId('ia-differentiel-etapes')
+		const etapes = within(differentiel).getByTestId('ia-differentiel-steps')
 		expect(etapes.textContent).toContain('Ajouté')
 		expect(etapes.textContent).toContain('Qualification')
 		expect(etapes.textContent).toContain('Retiré')
@@ -524,7 +524,7 @@ describe('T3.c — relire une modification', () => {
 	})
 
 	it('aucun changement se dit en une phrase', async () => {
-		rendreModification({ revisions: [revision(1, [], { ...VIVANTE, remappages: [] })] })
+		rendreModification({ revisions: [revision(1, [], { ...VIVANTE, remappings: [] })] })
 		expect((await screen.findByTestId('ia-differentiel')).textContent).toContain('La suggestion ne change rien au workflow.')
 	})
 
@@ -540,9 +540,9 @@ describe('T3.c — relire une modification', () => {
 	})
 
 	it('choisir la destination écrit le remappage ; accepter l’enregistre D’ABORD, puis annonce le point de retour', async () => {
-		const corrigee = { ...CIBLE, remappages: [{ de: 'relance', vers: 'qualification-ia' }] }
+		const corrigee = { ...CIBLE, remappings: [{ from: 'relance', to: 'qualification-ia' }] }
 		const { ecritures, rappels } = rendreModification({
-			suggestion: { ...MODIFICATION, version_retour_id: 'v-4' },
+			suggestion: { ...MODIFICATION, rollback_version_id: 'v-4' },
 			correction: { data: revision(2, [], corrigee), error: null },
 			version: 4,
 		})
@@ -551,16 +551,16 @@ describe('T3.c — relire une modification', () => {
 		await userEvent.click(screen.getByRole('button', { name: 'Accepter et faire évoluer le workflow' }))
 		await waitFor(() => expect(rappels.onAcceptee).toHaveBeenCalledWith(WF, 'Pipeline', 4))
 		expect(ecritures.map((e) => [e.table, e.verbe])).toEqual([
-			['suggestions_ia_revisions', 'insert'],
-			['accepter_suggestion_ia', 'rpc'],
+			['ai_suggestion_revisions', 'insert'],
+			['accept_ai_suggestion', 'rpc'],
 		])
-		expect((ecritures[0]?.charge as { proposition: PropositionIa }).proposition.remappages).toEqual([{ de: 'relance', vers: 'qualification-ia' }])
+		expect((ecritures[0]?.charge as { proposal: PropositionIa }).proposal.remappings).toEqual([{ from: 'relance', to: 'qualification-ia' }])
 	})
 
 	it('le workflow a changé depuis la suggestion : le refus le dit, et dit quoi faire', async () => {
 		rendreModification({
-			revisions: [revision(1, [], { ...CIBLE, remappages: [{ de: 'relance', vers: 'qualification-ia' }] })],
-			acceptation: { data: null, error: { code: 'PT409', message: 'workflow modifie' } },
+			revisions: [revision(1, [], { ...CIBLE, remappings: [{ from: 'relance', to: 'qualification-ia' }] })],
+			acceptation: { data: null, error: { code: 'PT409', message: 'workflow_modified' } },
 		})
 		await userEvent.click(await screen.findByRole('button', { name: 'Accepter et faire évoluer le workflow' }))
 		expect((await screen.findByTestId('ia-refus-barre')).textContent).toContain('Le workflow a changé depuis cette suggestion')
@@ -585,18 +585,18 @@ describe('CRM-113 T3 — le nom des étapes et les champs natifs (docs/DESIGN_SY
 	const g = (texte: string) => texte.replace(/« /g, '«\u00a0').replace(/ »/g, '\u00a0»')
 
 	it('native_field nomme l’information native par un mot ; une information inconnue n’affiche jamais son code', () => {
-		// RÉVISÉ PAR LA DÉCISION 679 (CRM-113 T5) : l'enveloppe des deux codes nouveaux porte `key`, non plus `cle`.
-		expect(phraseDefaut({ code: 'native_field', chemin: 'champs[0]', valeurs: { key: 'montant', native: 'amount' } }))
+		// RÉVISÉ PAR LA DÉCISION 679 (CRM-113 T5) : l'enveloppe des deux codes nouveaux porte `key`, non plus `key`.
+		expect(phraseDefaut({ code: 'native_field', path: 'fields[0]', values: { key: 'montant', native: 'amount' } }))
 			.toBe(g('Le champ « montant » reprend le montant, déjà porté par l’affaire : retirez-le ou renommez-le.'))
-		expect(phraseDefaut({ code: 'native_field', chemin: 'champs[1]', valeurs: { key: 'societe', native: 'organization' } }))
+		expect(phraseDefaut({ code: 'native_field', path: 'fields[1]', values: { key: 'societe', native: 'organization' } }))
 			.toContain('reprend l’organisation')
-		const inconnue = phraseDefaut({ code: 'native_field', chemin: 'champs[2]', valeurs: { key: 'x', native: 'vitesse' } })
+		const inconnue = phraseDefaut({ code: 'native_field', path: 'fields[2]', values: { key: 'x', native: 'vitesse' } })
 		expect(inconnue).toContain('une information de l’affaire')
 		expect(inconnue).not.toContain('vitesse')
 	})
 
 	it('step_probability_invalid nomme l’étape', () => {
-		expect(phraseDefaut({ code: 'step_probability_invalid', chemin: 'etapes[0].probability', valeurs: { key: 'prospection' } }))
+		expect(phraseDefaut({ code: 'step_probability_invalid', path: 'steps[0].probability', values: { key: 'prospection' } }))
 			.toBe(g('La probabilité de l’étape « prospection » doit être comprise entre 0 et 100.'))
 	})
 
@@ -604,8 +604,8 @@ describe('CRM-113 T3 — le nom des étapes et les champs natifs (docs/DESIGN_SY
 	it('common_field nomme le champ proposé et le champ de l’affaire par son libellé, jamais par son code', () => {
 		const phrase = phraseDefaut({
 			code: 'common_field',
-			chemin: 'champs[1]',
-			valeurs: { key: 'siret', common_key: 'siret', common_label: 'SIRET' },
+			path: 'fields[1]',
+			values: { key: 'siret', common_key: 'siret', common_label: 'SIRET' },
 		})
 		expect(phrase).toBe(
 			g('Le champ « siret » reprend le champ de l’affaire « SIRET », déjà porté par toute affaire de l’espace : retirez-le ou renommez-le.'),
@@ -621,16 +621,16 @@ describe('CRM-113 T3 — le nom des étapes et les champs natifs (docs/DESIGN_SY
 		expect(screen.getByRole('button', { name: 'Retirer l’étape Devis' })).toBeTruthy()
 		await userEvent.click(screen.getByRole('button', { name: 'Enregistrer la correction' }))
 		await waitFor(() => expect(rappels.annoncer).toHaveBeenCalledWith('Correction enregistrée, sans défaut.'))
-		const envoi = ecritures.find((e) => e.verbe === 'insert')?.charge as { proposition: PropositionIa }
+		const envoi = ecritures.find((e) => e.verbe === 'insert')?.charge as { proposal: PropositionIa }
 		// Clés `label` et `probability` depuis la décision 679 (CRM-113 T5) : ce sont elles que la base lit.
-		expect(envoi.proposition.etapes[1]).toEqual({ noeud: 'maquette', initiale: false, label: 'Devis', probability: 45 })
-		expect(envoi.proposition.etapes[0]).toEqual({ noeud: 'prise-de-contact', initiale: true, label: null, probability: null })
+		expect(envoi.proposal.steps[1]).toEqual({ node: 'maquette', is_initial: false, label: 'Devis', probability: 45 })
+		expect(envoi.proposal.steps[0]).toEqual({ node: 'prise-de-contact', is_initial: true, label: null, probability: null })
 	})
 
 	it('« Utiliser le nœud du catalogue » garde le nom du nœud proposé et l’annonce', async () => {
 		const redeclare: PropositionIa = {
 			...PROPOSITION,
-			noeuds: [...PROPOSITION.noeuds, { cle: 'relance', libelle: 'Relance client', nature: 'open', probabilite: 25 }],
+			nodes: [...PROPOSITION.nodes, { key: 'relance', label: 'Relance client', nature: 'open', probability: 25 }],
 		}
 		const { client } = clientFactice({ revisions: [revision(1, [], redeclare)] })
 		const rappels = rendre({ client, ouverture: { type: 'suggestion', id: ID } })
@@ -653,22 +653,22 @@ describe('CRM-112 T2.d.3 — les champs communs exigés (docs/DESIGN_SYSTEM.md �
 	]
 	const COMMUNES: PropositionIa = {
 		...PROPOSITION,
-		exigences_communes: [
-			{ de: 'maquette', vers: 'gagne-web', champ: 'siret' },
-			{ de: 'prise-de-contact', vers: 'maquette', champ: 'ancien' },
-			{ de: 'prise-de-contact', vers: 'maquette', champ: 'inconnu' },
+		required_common_fields: [
+			{ from: 'maquette', to: 'gagne-web', field: 'siret' },
+			{ from: 'prise-de-contact', to: 'maquette', field: 'ancien' },
+			{ from: 'prise-de-contact', to: 'maquette', field: 'inconnu' },
 		],
 	}
 
 	it('les trois codes ont leur phrase, par clé', () => {
-		expect(phraseDefaut({ code: 'exigence_champ_commun_absent', chemin: 'exigences_communes[0]', valeurs: { cle: 'siret' } })).toBe(
+		expect(phraseDefaut({ code: 'required_common_field_missing', path: 'required_common_fields[0]', values: { key: 'siret' } })).toBe(
 			g('Une exigence vise « siret », qui n’est pas un champ commun actif de l’espace.'),
 		)
 		expect(
-			phraseDefaut({ code: 'exigence_commune_transition_absente', chemin: 'exigences_communes[0]', valeurs: { de: 'a', vers: 'b' } }),
+			phraseDefaut({ code: 'required_common_field_transition_missing', path: 'required_common_fields[0]', values: { from: 'a', to: 'b' } }),
 		).toBe(g('Une exigence de champ commun vise la transition absente « a » vers « b ».'))
 		expect(
-			phraseDefaut({ code: 'exigence_commune_en_double', chemin: 'exigences_communes[1]', valeurs: { de: 'a', vers: 'b', champ: 'siret' } }),
+			phraseDefaut({ code: 'required_common_field_duplicate', path: 'required_common_fields[1]', values: { from: 'a', to: 'b', field: 'siret' } }),
 		).toBe(g('L’exigence du champ commun « siret » sur « a » vers « b » est déclarée deux fois.'))
 	})
 
@@ -695,8 +695,8 @@ describe('CRM-112 T2.d.3 — les champs communs exigés (docs/DESIGN_SYSTEM.md �
 		expect(rappels.annoncer).toHaveBeenCalledWith('Exigence retirée.')
 		await userEvent.click(screen.getByRole('button', { name: 'Enregistrer la correction' }))
 		await waitFor(() => expect(rappels.annoncer).toHaveBeenCalledWith('Correction enregistrée, sans défaut.'))
-		const envoi = ecritures.find((e) => e.verbe === 'insert')?.charge as { proposition: PropositionIa }
-		expect(envoi.proposition.exigences_communes).toEqual(COMMUNES.exigences_communes?.slice(1))
+		const envoi = ecritures.find((e) => e.verbe === 'insert')?.charge as { proposal: PropositionIa }
+		expect(envoi.proposal.required_common_fields).toEqual(COMMUNES.required_common_fields?.slice(1))
 	})
 
 	it('une correction d’AUTRE CHOSE garde la liste entière — le défaut trouvé à la lecture du code', async () => {
@@ -705,8 +705,8 @@ describe('CRM-112 T2.d.3 — les champs communs exigés (docs/DESIGN_SYSTEM.md �
 		await userEvent.type(await screen.findByLabelText('Nom du workflow'), ' bis')
 		await userEvent.click(screen.getByRole('button', { name: 'Enregistrer la correction' }))
 		await waitFor(() => expect(rappels.annoncer).toHaveBeenCalled())
-		const envoi = ecritures.find((e) => e.verbe === 'insert')?.charge as { proposition: PropositionIa }
-		expect(envoi.proposition.exigences_communes).toEqual(COMMUNES.exigences_communes)
+		const envoi = ecritures.find((e) => e.verbe === 'insert')?.charge as { proposal: PropositionIa }
+		expect(envoi.proposal.required_common_fields).toEqual(COMMUNES.required_common_fields)
 	})
 
 	it('retirer une étape emporte ses exigences communes, comptées avec les exigences', async () => {
@@ -726,8 +726,8 @@ describe('CRM-112 T2.d.3 — les champs communs exigés (docs/DESIGN_SYSTEM.md �
 		expect(screen.queryByTestId('ia-exigences-communes')).toBeNull()
 		await userEvent.click(screen.getByRole('button', { name: 'Enregistrer la correction' }))
 		await waitFor(() => expect(rappels.annoncer).toHaveBeenCalled())
-		const envoi = ecritures.find((e) => e.verbe === 'insert')?.charge as { proposition: PropositionIa }
-		expect(envoi.proposition).not.toHaveProperty('exigences_communes')
+		const envoi = ecritures.find((e) => e.verbe === 'insert')?.charge as { proposal: PropositionIa }
+		expect(envoi.proposal).not.toHaveProperty('required_common_fields')
 	})
 
 	it('la lecture des champs communs en panne se DIT, et les clés restent affichées', async () => {
@@ -740,14 +740,14 @@ describe('CRM-112 T2.d.3 — les champs communs exigés (docs/DESIGN_SYSTEM.md �
 
 	it('le différentiel d’une modification compare la liste au vivant : ajout et retrait nommés', async () => {
 		rendreModification({
-			revisions: [revision(1, [], { ...CIBLE, exigences_communes: [{ de: 'prospection', vers: 'qualification-ia', champ: 'siret' }] })],
+			revisions: [revision(1, [], { ...CIBLE, required_common_fields: [{ from: 'prospection', to: 'qualification-ia', field: 'siret' }] })],
 			vivant: {
-				composition: { ...VIVANTE, exigences_communes: [{ de: 'relance', vers: 'negociation', champ: 'ancien' }] },
+				composition: { ...VIVANTE, required_common_fields: [{ from: 'relance', to: 'negociation', field: 'ancien' }] },
 				occupation: { prospection: 11, relance: 9, negociation: 8 },
 			},
 			champsCommuns: CHAMPS,
 		})
-		const section = await screen.findByTestId('ia-differentiel-exigences_communes')
+		const section = await screen.findByTestId('ia-differentiel-required_common_fields')
 		await waitFor(() => expect(section.textContent).toContain('exige le champ commun SIRET'))
 		expect(section.textContent).toContain('Ajouté')
 		expect(section.textContent).toContain('Retiré')

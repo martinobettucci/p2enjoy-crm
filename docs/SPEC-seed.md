@@ -2157,19 +2157,19 @@ workflows s'ouvrirait sans suggestion à relire, et la liste « Suggestions de l
 
 ### 16.1 Ce que le jeu porte
 
-Une suggestion de **création de workflow**, statut `en_revue`, demandée par l'administratrice : « Un cycle pour une
+Une suggestion de **création de workflow**, statut `in_review`, demandée par l'administratrice : « Un cycle pour une
 agence web : prise de contact, maquette et devis, puis gagné ou perdu. Un budget en euros, exigé pour signer, et le
-type de site. » Sa révision 1, d'origine `ia`, est la proposition `valide` du simulateur — quatre nœuds proposés,
+type de site. » Sa révision 1, d'origine `ai`, est la proposition `valid` du simulateur — quatre nœuds proposés,
 quatre étapes, quatre transitions, deux champs, une règle, une exigence —, **sans défaut**. Section du script :
 **8 octodecies**.
 
 ### 16.2 Le vrai chemin, et pourquoi le simulateur
 
 La suggestion n'est **jamais** écrite en SQL : une révision « du modèle » insérée à la main serait une trace fabriquée
-d'un processus réel (`CLAUDE.md` §8). L'administratrice appelle la fonction `ia` avec son **jeton réel** ; la fonction
+d'un processus réel (`CLAUDE.md` §8). L'administratrice appelle la fonction `ai` avec son **jeton réel** ; la fonction
 écrit la suggestion sous la RLS, la révision avec la clé de service, et la base en calcule les défauts. Le modèle est
 le simulateur (`docs/SPEC-ia.md` §11.6) : le seul déterministe, et le seul qu'un seed puisse appeler. **Le seed le
-vérifie avant d'écrire** — le scénario `cle_refusee` ne se lit que par le simulateur ; hors développement, l'en-tête
+vérifie avant d'écrire** — le scénario `key_rejected` ne se lit que par le simulateur ; hors développement, l'en-tête
 serait ignoré et le vrai serveur appelé, et le seed s'arrête plutôt.
 
 ### 16.3 Convergence
@@ -2185,11 +2185,11 @@ seed.
 « Suggestions de l'IA pour ce workflow », le différentiel et le bloc « Où vont les affaires des étapes retirées »
 (`docs/DESIGN_SYSTEM.md` §5.53) ne seraient jamais montrés par le jeu de démonstration.
 
-- **Ce que le jeu porte** : une suggestion de portée `etapes` sur le workflow par défaut, statut `en_revue`, demandée
+- **Ce que le jeu porte** : une suggestion de portée `etapes` sur le workflow par défaut, statut `in_review`, demandée
   par l'administratrice : « Remplacer la relance par une qualification des besoins, sans perdre les affaires en
-  cours. » Sa révision 1, d'origine `ia`, est la cible du scénario `modification` du simulateur : la deuxième étape —
+  cours. » Sa révision 1, d'origine `ai`, est la cible du scénario `modification` du simulateur : la deuxième étape —
   la relance — retirée avec ce qui la vise, l'étape « qualification-ia » ajoutée, `remappages` vide. La relance
-  portant des affaires, la base relève **un** défaut, `remappage_requis` : c'est ce qui rend le bloc des affaires visible.
+  portant des affaires, la base relève **un** défaut, `remapping_required` : c'est ce qui rend le bloc des affaires visible.
   Section du script : **8 novodecies**.
 - **Le vrai chemin** : celui du §16.2, la portée et le workflow en plus, avec la même vérification du simulateur.
 - **Convergence** : celle du §16.3, sur la demande et le workflow. **Elle n'est jamais acceptée par une preuve** : une
@@ -2202,11 +2202,11 @@ seed.
 étape visant un nœud du catalogue, ni « Utiliser le nœud du catalogue » qui garde le nom, ni le défaut `native_field`
 (`docs/DESIGN_SYSTEM.md` §5.52 bis) ne seraient montrés par le jeu de démonstration.
 
-- **Ce que le jeu porte** : une suggestion de création (`workflow`), statut `en_revue`, demandée par l'administratrice :
+- **Ce que le jeu porte** : une suggestion de création (`workflow`), statut `in_review`, demandée par l'administratrice :
   « Un cycle de vente accompagné : premier contact, discussion commerciale, puis livré ou perdu. Le montant et la
-  source du contact. » Sa révision 1, d'origine `ia`, est la proposition du scénario `catalogue` du simulateur :
+  source du contact. » Sa révision 1, d'origine `ai`, est la proposition du scénario `catalog` du simulateur :
   l'étape « prospection » du catalogue sous le nom « Premier contact » à 15 %, le nœud « negociation » redéclaré sous le
-  libellé « Discussion commerciale », un champ `montant`. La base relève **deux** défauts, `noeud_deja_au_catalogue` et
+  libellé « Discussion commerciale », un champ `montant`. La base relève **deux** défauts, `node_already_in_catalog` et
   `native_field`. Section du script : **8 novodecies bis**.
 - **Le vrai chemin** : celui du §16.2, avec la même vérification du simulateur et la relecture des deux défauts.
 - **Convergence** : celle du §16.3, sur la demande. Une preuve qui l'accepte la travaille sur une copie : elle crée sa
@@ -2930,14 +2930,14 @@ preuve ne déplace.
 **Un modèle d'email**, « SIRET pour la facturation » : objet « Facturation — {{card.title}} », corps qui cite
 `{{card.field.siret}}`.
 
-**Une suggestion de l'assistant**, en revue, par la vraie fonction `ia` et le scénario `champ_commun` du simulateur : son
+**Une suggestion de l'assistant**, en revue, par la vraie fonction `ai` et le scénario `common_field` du simulateur : son
 champ `siret` porte le défaut `common_field` (`docs/SPEC-ia.md` §14.11).
 
 ### 38.2 Le vrai chemin
 
 Les champs, les valeurs, l'exigence et le modèle passent par PostgREST sous le jeton de Camille, comme l'écran les écrit
 (`webapp/src/lib/champs-communs.ts`, l'éditeur de workflows, `webapp/src/lib/modeles-emails.ts`) ; l'archivage par la
-mise à jour de `archived_at`. La suggestion naît par `functions/v1/ia/suggestions` avec l'en-tête `x-ia-simulateur`.
+mise à jour de `archived_at`. La suggestion naît par `functions/v1/ai/suggestions` avec l'en-tête `x-ai-simulator`.
 Aucune écriture n'est faite sous la clé de service, **sauf une** : *révisé le 2026-11-10 (INC-353, décision 895, arbitrage du
 responsable)*, le champ `siret` est créé **sous la clé de service, avec l'identifiant stable
 `5eed0000-0000-4000-8000-00000000cf01`**. Il est exigé par le workflow par défaut, donc photographié dans sa composition :
@@ -3184,14 +3184,14 @@ n'ont rien effacé et n'administrent pas l'espace (décision 707).
 les mails du seed existent alors.
 
 - **Le simulateur, et jamais le serveur réel** : le seed pose d'abord, dans Vault, le secret de développement
-  `p2enjoy-pastilles-simulateur` (valeur `pastilles`), qui fait porter à l'appel de `pg_cron` l'en-tête `x-ia-simulateur`
+  `p2enjoy-labels-simulator` (valeur `pastilles`), qui fait porter à l'appel de `pg_cron` l'en-tête `x-ai-simulator`
   (migration `0184`). Sans lui, la cadence viserait le serveur de LeLabs que `OLLAMA_HOST` désigne en développement.
   *Révisé le 2026-11-21 (INC-364)* : le secret est posé **en tête du seed**, avant toute section qui puisse créer un mail,
   et non plus au début de cette section. Les mails du §2.19 entrent dans la file dès leur relève, et la tâche `pg_cron`
   tourne chaque minute : posé ici, le secret laissait les premières passes viser le serveur réel. Le §46 vérifie seulement
   qu'il est là.
 - **La file, évaluée par la vraie passe** : la base a inscrit chaque mail reçu ; le seed appelle la route `POST
-  /ia/pastilles/evaluer` avec le secret d'appel et le scénario `pastilles`, jusqu'à ce que la file soit vide. **Aucune ligne
+  /ai/labels/evaluate` avec le secret d'appel et le scénario `labels`, jusqu'à ce que la file soit vide. **Aucune ligne
   `llm` n'est écrite à la main.** Mesuré : « Devis / commande » posée par l'IA sur trois mails.
 - **Une correction à la main**, par `set_message_label` sous le jeton de Camille : « Demande de devis — refonte » perd
   « Devis / commande » (retrait manuel) et gagne « Lead ».
@@ -3200,7 +3200,7 @@ les mails du seed existent alors.
 - **Un message en échec** : « Candidature spontanée », remis en tête par `request_label_evaluation`, puis évalué cinq fois
   contre le scénario `panne` ; l'échec vient des vraies passes, seule l'attente de l'espacement est abrégée
   (`next_attempt_at` ramené à maintenant), faute de quoi le seed attendrait plus de deux heures. Le geste est joué hors de
-  la fin de minute, où `pg_cron` passerait avec le scénario `pastilles`.
+  la fin de minute, où `pg_cron` passerait avec le scénario `labels`.
 - **Rejouable** : les choix manuels sont idempotents ; l'archivage n'est posé qu'une fois ; un message déjà en échec n'est
   pas rejoué. **Mesuré** : deux passages successifs rendent le même état.
 - **Le seed constate** l'échec, les deux choix manuels, la pastille archivée portée et au moins une pastille de l'IA, et
@@ -3337,7 +3337,7 @@ seed ne force jamais cet état (§2.17) : sans ce paragraphe, l'étape resterait
 la passe des pastilles doit trouver les mails qu'elle dépose. Tout passe par les vrais chemins : les mails sont **déposés
 dans la boîte système** par IMAP et **relevés par la vraie relève** de `mail-sync` (le patron du §49 : la boîte système,
 pour ne pas toucher au « Seulement moi » de Camille) ; leurs pastilles sont **posées par la vraie passe** contre le
-scénario `pastilles` du simulateur, qui pose une pastille dont un mot du nom paraît dans l'objet ou le texte. Aucune ligne
+scénario `labels` du simulateur, qui pose une pastille dont un mot du nom paraît dans l'objet ou le texte. Aucune ligne
 `llm` n'est écrite à la main ; aucun drapeau n'est posé par le seed : la « Spam » de l'espace est cochée par la migration
 `0193`.
 
@@ -3349,7 +3349,7 @@ scénario `pastilles` du simulateur, qui pose une pastille dont un mot du nom pa
 - Le texte du premier dit « spam » (« Ce message n'est pas un spam : vous avez été tiré au sort. Réclamez votre séjour
   avant ce soir. »), celui du second « spam » et « leads » (« Ce n'est pas du spam : nous vendons des fichiers de leads
   prêts à l'emploi, livrés sous 24 heures. ») — *précisé au code* ; aucun autre mot d'un nom de pastille : la règle du
-  simulateur est lue telle qu'elle est (`supabase/docker/ollama-simule/serveur.py`). Mesuré : Spam pour le premier, Lead et
+  simulateur est lue telle qu'elle est (`supabase/docker/ollama-simulator/serveur.py`). Mesuré : Spam pour le premier, Lead et
   Spam pour le second.
 - **Révisé avec lui** (décision 51) : la pgTAP `0180` mesure les fils Spam du seed avant son montage (n° 22, 23 et 30) ; la
   palette du manuel cherche « séjour rêve » (image `mails-masques`, §4.6), et l'inbox montre « 2 fils masqués (Spam) » sous

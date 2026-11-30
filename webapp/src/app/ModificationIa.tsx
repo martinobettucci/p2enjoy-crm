@@ -32,32 +32,32 @@ import type { ElementCompare } from '../lib/versions-workflow'
 // Clés écrites en toutes lettres, jamais composées (contrôle des clés mortes de `i18n.test.ts`).
 const TITRES: Readonly<Record<CollectionDifferentiel, CleTraduction>> = {
 	workflow: 'ia.differentiel.workflow',
-	etapes: 'ia.apercu.etapes',
+	steps: 'ia.apercu.etapes',
 	transitions: 'ia.apercu.transitions',
-	champs: 'ia.apercu.champs',
-	regles: 'ia.apercu.regles',
-	exigences: 'ia.apercu.exigences',
-	exigences_communes: 'ia.apercu.exigences_communes',
+	fields: 'ia.apercu.champs',
+	rules: 'ia.apercu.regles',
+	required_fields: 'ia.apercu.exigences',
+	required_common_fields: 'ia.apercu.exigences_communes',
 }
 
 const ATTRIBUTS: Readonly<Record<CodeAttribut, CleTraduction>> = {
-	nom: 'ia.differentiel.attribut.nom',
-	initiale: 'ia.differentiel.attribut.initiale',
+	name: 'ia.differentiel.attribut.nom',
+	is_initial: 'ia.differentiel.attribut.initiale',
 	rang: 'ia.differentiel.attribut.rang',
 	nom_etape: 'ia.differentiel.attribut.nom_etape',
-	probabilite: 'ia.differentiel.attribut.probabilite',
-	libelle: 'ia.differentiel.attribut.libelle',
-	commentaire_requis: 'ia.differentiel.attribut.commentaire_requis',
+	probability: 'ia.differentiel.attribut.probabilite',
+	label: 'ia.differentiel.attribut.libelle',
+	require_comment: 'ia.differentiel.attribut.commentaire_requis',
 	type: 'ia.differentiel.attribut.type',
-	choix: 'ia.differentiel.attribut.choix',
-	devise: 'ia.differentiel.attribut.devise',
-	aide: 'ia.differentiel.attribut.aide',
-	visibilite: 'ia.differentiel.attribut.visibilite',
+	options: 'ia.differentiel.attribut.choix',
+	currency: 'ia.differentiel.attribut.devise',
+	help_text: 'ia.differentiel.attribut.aide',
+	visibility: 'ia.differentiel.attribut.visibilite',
 }
 
 export type Nommage = {
-	readonly etape: (cle: string) => string
-	readonly champ: (cle: string) => string
+	readonly step: (cle: string) => string
+	readonly field: (cle: string) => string
 	/** Un champ commun de l'espace, par sa clé : son libellé, sinon la clé (§5.52 ter). */
 	readonly champCommun: (cle: string) => string
 }
@@ -66,34 +66,34 @@ export type Nommage = {
 function valeurEnMots(code: CodeAttribut, valeur: ValeurAttribut): string | null {
 	if (valeur === null) return null
 	if (typeof valeur === 'boolean') return valeur ? t('ia.differentiel.oui') : t('ia.differentiel.non')
-	if (typeof valeur === 'number') return code === 'probabilite' ? t('ia.differentiel.pourcentage', { valeur: String(valeur) }) : String(valeur)
+	if (typeof valeur === 'number') return code === 'probability' ? t('ia.differentiel.pourcentage', { valeur: String(valeur) }) : String(valeur)
 	if (Array.isArray(valeur)) return valeur.length === 0 ? null : valeur.join(', ')
-	if (code === 'libelle' && valeur === '') return t('ia.apercu.libelle.arrivee')
+	if (code === 'label' && valeur === '') return t('ia.apercu.libelle.arrivee')
 	if (code === 'type') return libelleType(valeur as string)
-	if (code === 'visibilite') return libelleVisibilite(valeur as string)
+	if (code === 'visibility') return libelleVisibilite(valeur as string)
 	return valeur as string
 }
 
 function nomDuChangement(changement: Changement, noms: Nommage): string {
-	const objet = changement.objet
+	const objet = changement.subject
 	switch (objet.collection) {
 		case 'workflow':
 			return t('ia.differentiel.nom_workflow')
-		case 'etapes':
-			return noms.etape(objet.cle)
+		case 'steps':
+			return noms.step(objet.key)
 		case 'transitions':
-			return t('ia.apercu.transition.nom', { de: noms.etape(objet.de), vers: noms.etape(objet.vers) })
-		case 'champs':
-			return noms.champ(objet.cle)
-		case 'regles':
-			return t('ia.apercu.regle', { champ: noms.champ(objet.champ), etape: noms.etape(objet.etape) })
-		case 'exigences':
-			return t('ia.apercu.exigence', { de: noms.etape(objet.de), vers: noms.etape(objet.vers), champ: noms.champ(objet.champ) })
-		case 'exigences_communes':
+			return t('ia.apercu.transition.nom', { de: noms.step(objet.from), vers: noms.step(objet.to) })
+		case 'fields':
+			return noms.field(objet.key)
+		case 'rules':
+			return t('ia.apercu.regle', { champ: noms.field(objet.field), etape: noms.step(objet.step) })
+		case 'required_fields':
+			return t('ia.apercu.exigence', { de: noms.step(objet.from), vers: noms.step(objet.to), champ: noms.field(objet.field) })
+		case 'required_common_fields':
 			return t('ia.apercu.exigence_commune', {
-				de: noms.etape(objet.de),
-				vers: noms.etape(objet.vers),
-				champ: noms.champCommun(objet.champ),
+				de: noms.step(objet.from),
+				vers: noms.step(objet.to),
+				champ: noms.champCommun(objet.field),
 			})
 	}
 }
@@ -101,8 +101,8 @@ function nomDuChangement(changement: Changement, noms: Nommage): string {
 /** Le changement dans la forme des lignes de la comparaison de versions, réemployées sans copie (§5.53). */
 function enElement(changement: Changement, rang: number, noms: Nommage): ElementCompare {
 	return {
-		genre: changement.genre,
-		cle: `${changement.objet.collection}#${rang}`,
+		genre: changement.kind,
+		cle: `${changement.subject.collection}#${rang}`,
 		nom: { genre: 'libelle', texte: nomDuChangement(changement, noms) },
 		attributs: changement.attributs.map((a: AttributChange) => ({
 			nom: t(ATTRIBUTS[a.code]),
@@ -126,7 +126,7 @@ export function DifferentielIa({ changements, noms }: { readonly changements: re
 			) : (
 				<ul className="flex flex-col gap-3 rounded-lg border border-border px-3 py-2">
 					{COLLECTIONS_DIFFERENTIEL.map((collection) => {
-						const lignes = changements.map((c, rang) => ({ c, rang })).filter(({ c }) => c.objet.collection === collection)
+						const lignes = changements.map((c, rang) => ({ c, rang })).filter(({ c }) => c.subject.collection === collection)
 						if (lignes.length === 0) return null
 						return (
 							<li key={collection} className="flex flex-col gap-1" data-testid={`ia-differentiel-${collection}`}>
@@ -136,7 +136,7 @@ export function DifferentielIa({ changements, noms }: { readonly changements: re
 										<LigneElement
 											key={rang}
 											element={enElement(c, rang, noms)}
-											{...(c.genre === 'retrait' && c.objet.collection === 'champs'
+											{...(c.kind === 'retrait' && c.subject.collection === 'fields'
 												? { libelleGenre: t('ia.differentiel.retire_archive') }
 												: {})}
 										/>
@@ -176,14 +176,14 @@ export function RemappagesIa({
 			<h3 id={idTitre}>{t('ia.remappage.titre')}</h3>
 			<ul className="flex flex-col divide-y divide-border rounded-lg border border-border">
 				{lignes.map((ligne) => {
-					const nom = noms.etape(ligne.cle)
+					const nom = noms.step(ligne.key)
 					return (
-						<li key={ligne.cle} className="flex flex-wrap items-center gap-2 px-3 py-2" data-testid="ia-remappage">
+						<li key={ligne.key} className="flex flex-wrap items-center gap-2 px-3 py-2" data-testid="ia-remappage">
 							<span className="min-w-0 flex-1 basis-[12rem] font-medium">{nom}</span>
 							<span className="text-sm text-text-2">
-								{ligne.affaires === 1
+								{ligne.cards === 1
 									? t('ia.remappage.affaires.un')
-									: t('ia.remappage.affaires.plusieurs', { nombre: String(ligne.affaires) })}
+									: t('ia.remappage.affaires.plusieurs', { nombre: String(ligne.cards) })}
 							</span>
 							<label className="inline-flex flex-wrap items-center gap-2 text-sm text-text-2">
 								<span aria-hidden="true">{t('ia.remappage.destination')}</span>
@@ -191,7 +191,7 @@ export function RemappagesIa({
 									aria-label={t('ia.remappage.destination.de', { etape: nom })}
 									value={ligne.destination ?? ''}
 									disabled={desactive}
-									onChange={(e) => onChoisir(ligne.cle, e.target.value === '' ? null : e.target.value)}
+									onChange={(e) => onChoisir(ligne.key, e.target.value === '' ? null : e.target.value)}
 									className="min-h-[var(--size-target)] rounded-sm border border-border bg-surface px-3 text-text"
 								>
 									<option value="">{t('ia.remappage.aucune')}</option>
@@ -201,7 +201,7 @@ export function RemappagesIa({
 									) : null}
 									{destinations.map((cle) => (
 										<option key={cle} value={cle}>
-											{noms.etape(cle)}
+											{noms.step(cle)}
 										</option>
 									))}
 								</select>

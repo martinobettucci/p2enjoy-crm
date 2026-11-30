@@ -21,40 +21,40 @@ delete from public.workflow_transition_required_common_fields
 
 
 select ok(
-	not (app.document_cible_ia('5eed0000-0000-4000-8000-000000000051',
-	                           public.proposition_du_workflow('5eed0000-0000-4000-8000-000000000051')) ? 'required_common_fields'),
+	not (app.ai_target_document('5eed0000-0000-4000-8000-000000000051',
+	                           public.workflow_proposal('5eed0000-0000-4000-8000-000000000051')) ? 'required_common_fields'),
 	'1 — sans exigence de champ commun, le document cible n''a pas la clé');
 
-create temp table pg_temp.champ as
+create temp table pg_temp.field as
 with f as (
 	insert into public.card_common_fields (workspace_id, key, label, type)
 	values ('5eed0000-0000-4000-8000-000000000001', 'tst-siret', 'SIRET', 'text') returning id
 )
 select id from f;
 insert into public.workflow_transition_required_common_fields (transition_id, common_field_id)
-select '5eed0000-0000-4000-8000-000000000071', id from pg_temp.champ;
+select '5eed0000-0000-4000-8000-000000000071', id from pg_temp.field;
 
 -- La proposition qui reproduit le workflow vivant : celle qu'une suggestion acceptée sans changement appliquerait.
-create temp table pg_temp.cible as
-	select app.document_cible_ia('5eed0000-0000-4000-8000-000000000051',
-	                             public.proposition_du_workflow('5eed0000-0000-4000-8000-000000000051')) as d;
+create temp table pg_temp.target as
+	select app.ai_target_document('5eed0000-0000-4000-8000-000000000051',
+	                             public.workflow_proposal('5eed0000-0000-4000-8000-000000000051')) as d;
 
 select is(
-	(select d -> 'required_common_fields' from pg_temp.cible),
+	(select d -> 'required_common_fields' from pg_temp.target),
 	jsonb_build_array(jsonb_build_object(
 		'transition_id', '5eed0000-0000-4000-8000-000000000071',
-		'common_field_id', (select id from pg_temp.champ),
+		'common_field_id', (select id from pg_temp.field),
 		'key', 'tst-siret')),
 	'2 — le document cible reprend l''exigence vivante de la transition gardée');
 
 select lives_ok(
 	$$ select app.appliquer_composition('5eed0000-0000-4000-8000-000000000051', '5eed0000-0000-4000-8000-000000000001',
-	                                    (select d from pg_temp.cible), null) $$,
+	                                    (select d from pg_temp.target), null) $$,
 	'3 — le document cible s''applique');
 
 select ok(
 	exists (select 1 from public.workflow_transition_required_common_fields
-	         where transition_id = '5eed0000-0000-4000-8000-000000000071' and common_field_id = (select id from pg_temp.champ)),
+	         where transition_id = '5eed0000-0000-4000-8000-000000000071' and common_field_id = (select id from pg_temp.field)),
 	'4 — appliquée, la proposition laisse l''exigence du champ commun en place');
 
 select * from finish();

@@ -1,5 +1,5 @@
 // @spec CRM-166 (docs/BACKLOG.md) — tranche T2 : l'assistant de l'inbox, côté écran sans rendu — découper la sélection en lots, demander un lot à
-//       la fonction `ia` (flux NDJSON, « assistant occupé » relancé, annulation), le plan et l'état de chaque fil, appliquer une action par
+//       la fonction `ai` (flux NDJSON, « assistant occupé » relancé, annulation), le plan et l'état de chaque fil, appliquer une action par
 //       le geste de la page, « Tout accepter » qui laisse les actions à confirmation
 // @spec docs/SPEC-ia.md §17.2 (les lots), §17.4 (les actions et leurs gestes), §17.6 (la route, l'occupation), §17.8 (le mode dégradé, l'annulation) ;
 //       docs/SPEC-mail-subsystem.md §36.2 (les états d'un fil), §36.3 (le même chemin que le geste de la page), §36.4 (« Tout accepter ») ;
@@ -25,24 +25,24 @@ export const ATTENTE_OCCUPE_MS = 5_000
 // ── Le plan, tel que la fonction le rend (docs/SPEC-ia.md §17.5) ─────────────────────────────────────────────────────────
 
 export type NomAction =
-	| 'pose_pastille'
-	| 'retire_pastille'
-	| 'classe'
-	| 'declasse'
-	| 'sommeil'
-	| 'lu'
-	| 'non_lu'
-	| 'supprime_ici'
-	| 'supprime_partout'
-	| 'transfere'
-	| 'bloque_expediteur'
+	| 'set_label'
+	| 'remove_label'
+	| 'file_to_card'
+	| 'unfile_from_card'
+	| 'snooze'
+	| 'mark_read'
+	| 'mark_unread'
+	| 'delete_here'
+	| 'delete_everywhere'
+	| 'forward_to_member'
+	| 'block_sender'
 
-export type CibleDuPlan = { readonly genre: 'pastille' | 'affaire' | 'membre' | 'duree'; readonly id: string; readonly libelle: string }
+export type CibleDuPlan = { readonly kind: 'label' | 'card' | 'member' | 'duration'; readonly id: string; readonly label: string }
 
 export type ActionDuPlan = {
 	readonly action: NomAction
-	readonly cible: CibleDuPlan | null
-	readonly motif: string
+	readonly target: CibleDuPlan | null
+	readonly reason: string
 	/** Vrai pour supprimer partout et bloquer l'expéditeur : « Tout accepter » ne les applique pas (§36.4). */
 	readonly confirmation: boolean
 }
@@ -50,8 +50,8 @@ export type ActionDuPlan = {
 export type PlanDeFil = {
 	readonly workspace_id: string
 	readonly thread_key: string
-	readonly objet: string
-	readonly expediteur: string
+	readonly subject: string
+	readonly sender: string
 	readonly actions: readonly ActionDuPlan[]
 }
 
@@ -72,16 +72,16 @@ export function porteeDeLot(portee: PorteeGroupee, fils: readonly FilCoche[]): {
 // ── Demander un lot ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
 export type EchecDeLot =
-	| 'delai_depasse'
-	| 'serveur_injoignable'
-	| 'cle_refusee'
-	| 'reponse_invalide'
+	| 'timeout'
+	| 'server_unreachable'
+	| 'key_rejected'
+	| 'invalid_response'
 	| 'occupe'
 	| 'indisponible'
 	| 'session'
 	| 'refuse'
-	| 'demande_invalide'
-	| 'lecture_impossible'
+	| 'invalid_request'
+	| 'read_failed'
 	| 'reseau'
 	| 'flux_coupe'
 
@@ -116,15 +116,15 @@ async function lireIssue(reponse: Response): Promise<Issue | null> {
 		if (ligne.trim() === '') return
 		try {
 			const objet = JSON.parse(ligne) as Record<string, unknown>
-			if (objet.issue === 'plan' && Array.isArray(objet.plans)) {
+			if (objet.outcome === 'plan' && Array.isArray(objet.plans)) {
 				issue = {
 					issue: 'plan',
 					plans: objet.plans as PlanDeFil[],
-					rejetees: typeof objet.rejetees === 'number' ? objet.rejetees : 0,
-					ecartes: typeof objet.ecartes === 'number' ? objet.ecartes : 0,
+					rejetees: typeof objet.rejected === 'number' ? objet.rejected : 0,
+					ecartes: typeof objet.skipped === 'number' ? objet.skipped : 0,
 				}
-			} else if (objet.issue === 'echec' && typeof objet.echec === 'string') {
-				issue = { issue: 'echec', echec: objet.echec as EchecDeLot }
+			} else if (objet.outcome === 'failure' && typeof objet.failure === 'string') {
+				issue = { issue: 'echec', echec: objet.failure as EchecDeLot }
 			}
 		} catch {
 			// une ligne illisible ne change pas l'issue
@@ -149,7 +149,7 @@ async function lireIssue(reponse: Response): Promise<Issue | null> {
 
 /** Le refus que dit un statut rendu avant tout flux (§17.6). */
 async function refusDe(reponse: Response): Promise<ResultatLot> {
-	let corps: { erreur?: string; raison?: RaisonIndisponible } = {}
+	let corps: { error?: string; reason?: RaisonIndisponible } = {}
 	try {
 		corps = (await reponse.json()) as typeof corps
 	} catch {
@@ -157,34 +157,34 @@ async function refusDe(reponse: Response): Promise<ResultatLot> {
 	}
 	switch (reponse.status) {
 		case 400:
-			return { statut: 'echec', echec: 'demande_invalide' }
+			return { statut: 'echec', echec: 'invalid_request' }
 		case 401:
 			return { statut: 'echec', echec: 'session' }
 		case 403:
 			return { statut: 'echec', echec: 'refuse' }
 		case 503:
-			return corps.erreur === 'assistant_indisponible'
-				? { statut: 'echec', echec: 'indisponible', ...(corps.raison === undefined ? {} : { raison: corps.raison }) }
-				: { statut: 'echec', echec: 'lecture_impossible' }
+			return corps.error === 'assistant_unavailable'
+				? { statut: 'echec', echec: 'indisponible', ...(corps.reason === undefined ? {} : { raison: corps.reason }) }
+				: { statut: 'echec', echec: 'read_failed' }
 		default:
-			return { statut: 'echec', echec: 'serveur_injoignable' }
+			return { statut: 'echec', echec: 'server_unreachable' }
 	}
 }
 
 /**
  * « Assistant occupé » (§17.6) : un `502` ou `504`, ou un `503` SANS corps de la fonction — le runtime ne sert qu'un worker à la fois par
- * répertoire, et le second appel échoue au bout de 10 s. Les `503` de la fonction elle-même (`assistant_indisponible`, `lecture_impossible`)
- * portent une `erreur` : ce ne sont pas des attentes.
+ * répertoire, et le second appel échoue au bout de 10 s. Les `503` de la fonction elle-même (`assistant_unavailable`, `read_failed`)
+ * portent une `error` : ce ne sont pas des attentes.
  */
 async function estOccupe(reponse: Response): Promise<boolean> {
 	if (reponse.status === 502 || reponse.status === 504) return true
 	if (reponse.status !== 503) return false
-	const corps = (await reponse.clone().json().catch(() => ({}))) as { erreur?: unknown }
-	return typeof corps.erreur !== 'string'
+	const corps = (await reponse.clone().json().catch(() => ({}))) as { error?: unknown }
+	return typeof corps.error !== 'string'
 }
 
 /**
- * Demande un lot à la fonction (`POST /ia/inbox/plan`). Un `502`, `503` ou `504` rendu AVANT la première ligne du flux est un « assistant occupé »
+ * Demande un lot à la fonction (`POST /ai/inbox/plan`). Un `502`, `503` ou `504` rendu AVANT la première ligne du flux est un « assistant occupé »
  * (§17.6) : relancé 6 fois au plus, de 5 s en 5 s. Annuler coupe la requête : le lot rend `annule`, les lots déjà rendus restent proposés.
  */
 export async function demanderLot(acces: AccesAssistant, options: OptionsLot): Promise<ResultatLot> {
@@ -201,10 +201,10 @@ export async function demanderLot(acces: AccesAssistant, options: OptionsLot): P
 		if (annule()) return { statut: 'annule' }
 		let reponse: Response
 		try {
-			reponse = await (acces.requete ?? fetch)(`${acces.url.replace(/\/+$/, '')}/functions/v1/ia/inbox/plan`, {
+			reponse = await (acces.requete ?? fetch)(`${acces.url.replace(/\/+$/, '')}/functions/v1/ai/inbox/plan`, {
 				method: 'POST',
 				headers: entetes,
-				body: JSON.stringify({ scope: options.portee, demande: options.demande }),
+				body: JSON.stringify({ scope: options.portee, request: options.demande }),
 				...(options.signal === undefined ? {} : { signal: options.signal }),
 			})
 		} catch {
@@ -234,39 +234,39 @@ export async function demanderLot(acces: AccesAssistant, options: OptionsLot): P
 
 /** Les durées du plan, en jours ajoutés à l'instant — les échéances usuelles du choix de la page (§16.11.3). */
 const JOURS_DE_DUREE: Readonly<Record<string, number>> = {
-	demain: ECHEANCES_USUELLES[0].jours,
-	semaine_prochaine: ECHEANCES_USUELLES[2].jours,
-	mois_prochain: ECHEANCES_USUELLES[3].jours,
+	tomorrow: ECHEANCES_USUELLES[0].jours,
+	next_week: ECHEANCES_USUELLES[2].jours,
+	next_month: ECHEANCES_USUELLES[3].jours,
 }
 
 /**
- * L'action groupée que la page appelle pour ce geste, ou `null` pour ce qui n'en est pas une (`bloque_expediteur` passe par `block_sender`).
+ * L'action groupée que la page appelle pour ce geste, ou `null` pour ce qui n'en est pas une (`block_sender` passe par `block_sender`).
  * Le sommeil reçoit l'ISO de la durée, calculée ICI comme pour le choix de la page.
  */
 export function actionGroupeeDe(action: ActionDuPlan, maintenant: Date = new Date()): ActionGroupee | null {
 	switch (action.action) {
-		case 'pose_pastille':
-		case 'retire_pastille':
-			return action.cible === null ? null : { genre: 'set_label', pastille: action.cible.id, posee: action.action === 'pose_pastille' }
-		case 'classe':
-			return action.cible === null ? null : { genre: 'classify', cardId: action.cible.id }
-		case 'declasse':
+		case 'set_label':
+		case 'remove_label':
+			return action.target === null ? null : { genre: 'set_label', pastille: action.target.id, posee: action.action === 'set_label' }
+		case 'file_to_card':
+			return action.target === null ? null : { genre: 'classify', cardId: action.target.id }
+		case 'unfile_from_card':
 			return { genre: 'unclassify' }
-		case 'sommeil': {
-			const jours = action.cible === null ? undefined : JOURS_DE_DUREE[action.cible.id]
+		case 'snooze': {
+			const jours = action.target === null ? undefined : JOURS_DE_DUREE[action.target.id]
 			return jours === undefined ? null : { genre: 'snooze', jusqua: echeanceUsuelle(jours, maintenant) }
 		}
-		case 'lu':
+		case 'mark_read':
 			return { genre: 'mark_read' }
-		case 'non_lu':
+		case 'mark_unread':
 			return { genre: 'mark_unread' }
-		case 'supprime_ici':
+		case 'delete_here':
 			return { genre: 'delete', partout: false }
-		case 'supprime_partout':
+		case 'delete_everywhere':
 			return { genre: 'delete', partout: true }
-		case 'transfere':
-			return action.cible === null ? null : { genre: 'transfer', destinataire: action.cible.id }
-		case 'bloque_expediteur':
+		case 'forward_to_member':
+			return action.target === null ? null : { genre: 'transfer', destinataire: action.target.id }
+		case 'block_sender':
 			return null
 	}
 }

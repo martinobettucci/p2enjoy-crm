@@ -3,14 +3,14 @@
 //           (docs/DESIGN_SYSTEM.md §5.116 ; docs/SPEC-mail-subsystem.md §36.1 à §36.5, §36.9 ; docs/SPEC-ia.md §17 ; décisions 994 et 997)
 //
 // LE VRAI COMPOSANT ET LE VRAI HOOK ; SEULS LES APPELS RÉSEAU SONT REMPLACÉS (l'état de la fonction, un lot, l'application d'une action, les comptes).
-// Le parcours réel contre la fonction `ia`, le simulateur et la base est `e2e/ui/assistant-inbox.spec.ts`.
+// Le parcours réel contre la fonction `ai`, le simulateur et la base est `e2e/ui/assistant-inbox.spec.ts`.
 
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ResultatLot, PlanDeFil } from '../lib/assistant-inbox'
 
-const etat = { valeur: { disponible: true, modele: 'simule' } as { disponible: boolean; modele: string; raison?: string } | null }
+const etat = { valeur: { available: true, model: 'simule' } as { available: boolean; model: string; reason?: string } | null }
 const lots: { options: { portee: { [cle: string]: unknown }; demande: string; signal?: AbortSignal }; resoudre: (r: ResultatLot) => void }[] = []
 const appliquees: { portee: { fils: { cleFil: string }[] | null; sommeilVisible: boolean }; action: { genre: string } }[] = []
 const reponseApplication: { suivante: { faits: number; refus: Record<string, number>; interruption: null | { nature: string } } } = {
@@ -65,13 +65,13 @@ const fil = (n: number) => ({ workspaceId: 'espace-1', cleFil: `fil-${n}` })
 const plan = (n: number, actions: PlanDeFil['actions']): PlanDeFil => ({
 	workspace_id: 'espace-1',
 	thread_key: `fil-${n}`,
-	objet: `Facture ${n}`,
-	expediteur: `exp${n}@client.test`,
+	subject: `Facture ${n}`,
+	sender: `exp${n}@client.test`,
 	actions,
 })
-const POSE = { action: 'pose_pastille', cible: { genre: 'pastille', id: 'p1', libelle: 'Facture' }, motif: 'Une facture', confirmation: false } as const
-const LU = { action: 'lu', cible: null, motif: 'Déjà traité', confirmation: false } as const
-const SUPPRIME = { action: 'supprime_partout', cible: null, motif: 'Du bruit', confirmation: true } as const
+const POSE = { action: 'set_label', target: { kind: 'label', id: 'p1', label: 'Facture' }, reason: 'Une facture', confirmation: false } as const
+const LU = { action: 'mark_read', target: null, reason: 'Déjà traité', confirmation: false } as const
+const SUPPRIME = { action: 'delete_everywhere', target: null, reason: 'Du bruit', confirmation: true } as const
 
 const onApplique = vi.fn()
 const onAnnonce = vi.fn()
@@ -96,7 +96,7 @@ async function demander(utilisateur: ReturnType<typeof userEvent.setup>, plans: 
 }
 
 beforeEach(() => {
-	etat.valeur = { disponible: true, modele: 'simule' }
+	etat.valeur = { available: true, model: 'simule' }
 	lots.length = 0
 	appliquees.length = 0
 	reponseApplication.suivante = { faits: 1, refus: {}, interruption: null }
@@ -129,7 +129,7 @@ describe('AssistantInbox — la bulle et ses états (CRM-166 T2)', () => {
 	})
 
 	it("sans IA : la raison est dite avec les mots de l'assistant de conception, et aucun champ n'est offert", async () => {
-		etat.valeur = { disponible: false, modele: 'x', raison: 'serveur_injoignable' }
+		etat.valeur = { available: false, model: 'x', reason: 'server_unreachable' }
 		const utilisateur = userEvent.setup()
 		rendre()
 		await ouvrir(utilisateur)
@@ -228,7 +228,7 @@ describe('AssistantInbox — la demande, lot après lot', () => {
 		await waitFor(() => expect(lots).toHaveLength(1))
 		lots[0]!.resoudre({ statut: 'plan', plans: [1, 2, 3, 4, 5].map((n) => plan(n, [LU])), rejetees: 0, ecartes: 0 })
 		await waitFor(() => expect(lots).toHaveLength(2))
-		lots[1]!.resoudre({ statut: 'echec', echec: 'delai_depasse' })
+		lots[1]!.resoudre({ statut: 'echec', echec: 'timeout' })
 		expect((await screen.findByTestId('assistant-echec')).textContent).toContain('trop de temps')
 		expect(screen.getAllByTestId('assistant-fil')).toHaveLength(5)
 		await utilisateur.click(screen.getByTestId('assistant-reessayer-lot'))
@@ -377,7 +377,7 @@ describe('AssistantInbox — accepter, refuser, tout accepter', () => {
 	it("le blocage de l'expéditeur : le nombre de messages, puis la seconde confirmation, puis le blocage", async () => {
 		const utilisateur = userEvent.setup()
 		rendre()
-		await demander(utilisateur, [plan(1, [{ action: 'bloque_expediteur', cible: null, motif: 'Spam', confirmation: true }])])
+		await demander(utilisateur, [plan(1, [{ action: 'block_sender', target: null, reason: 'Spam', confirmation: true }])])
 		await utilisateur.click(screen.getByTestId('assistant-accepter'))
 		expect((await screen.findByTestId('assistant-blocage-impact')).textContent).toContain('4')
 		await utilisateur.click(screen.getByTestId('assistant-blocage-continuer'))

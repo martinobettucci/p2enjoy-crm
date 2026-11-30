@@ -35,7 +35,7 @@ import { bloquerExpediteur } from '../lib/transferts-inbox'
 import type { RaisonIndisponible } from '../lib/assistant-ia'
 
 /** Ce qui rend la demande inutile à retenter lot après lot : on s'arrête, les lots restants sont gardés pour « Réessayer ». */
-const ECHEC_DURABLE: ReadonlySet<EchecDeLot> = new Set(['indisponible', 'session', 'refuse', 'demande_invalide', 'cle_refusee', 'serveur_injoignable', 'occupe'])
+const ECHEC_DURABLE: ReadonlySet<EchecDeLot> = new Set(['indisponible', 'session', 'refuse', 'invalid_request', 'key_rejected', 'server_unreachable', 'occupe'])
 
 export type LecteurEtat =
 	| { readonly statut: 'attente' }
@@ -116,7 +116,7 @@ export function useAssistantInbox({ portee, fils, onApplique, onAnnonce, acces =
 		setEtat({ statut: 'lecture' })
 		const lu: EtatAssistant | null = await lireEtatAssistant(acces)
 		if (lu === null) setEtat({ statut: 'illisible' })
-		else if (!lu.disponible) setEtat({ statut: 'indisponible', raison: lu.raison ?? null })
+		else if (!lu.available) setEtat({ statut: 'indisponible', raison: lu.reason ?? null })
 		else setEtat({ statut: 'pret' })
 	}, [acces])
 
@@ -182,13 +182,13 @@ export function useAssistantInbox({ portee, fils, onApplique, onAnnonce, acces =
 				let cibles: FilCoche[]
 				if (filsRef.current === null) {
 					if (clientCrm === null) {
-						setEchec({ echec: 'lecture_impossible', raison: null, lotsRestants: 0, lotsTotal: 0 })
+						setEchec({ echec: 'read_failed', raison: null, lotsRestants: 0, lotsTotal: 0 })
 						return
 					}
 					const lu = await clientCrm.rpc('inbox_assistant_threads', { p_scope: descriptionPortee({ ...porteeRef.current, fils: null }) })
 					if (ctl.signal.aborted) return
 					if (lu.error !== null) {
-						setEchec({ echec: 'lecture_impossible', raison: null, lotsRestants: 0, lotsTotal: 0 })
+						setEchec({ echec: 'read_failed', raison: null, lotsRestants: 0, lotsTotal: 0 })
 						return
 					}
 					const cles = ((lu.data ?? []) as readonly { workspace_id: string; thread_key: string }[]).map((c) => ({ workspaceId: c.workspace_id, cleFil: c.thread_key }))
@@ -271,10 +271,10 @@ export function useAssistantInbox({ portee, fils, onApplique, onAnnonce, acces =
 	const executeur = useMemo<Executeur>(
 		() => ({
 			appliquer: async (action, plan): Promise<ResultatAction> => {
-				if (action.action === 'bloque_expediteur') {
+				if (action.action === 'block_sender') {
 					const idEspace = porteeRef.current.idWorkspace
 					if (idEspace === null) return { statut: 'refuse', code: 'inconnu' }
-					const issue = await bloquerExpediteur(clientCrm, idEspace, plan.expediteur)
+					const issue = await bloquerExpediteur(clientCrm, idEspace, plan.sender)
 					if ('corbeille' in issue) return { statut: 'fait' }
 					return { statut: 'refuse', code: issue.nature === 'forbidden' ? 'forbidden' : issue.nature === 'network' ? 'reseau' : 'inconnu' }
 				}
@@ -313,7 +313,7 @@ export function useAssistantInbox({ portee, fils, onApplique, onAnnonce, acces =
 			try {
 				const apres = await accepterFil(ligne, executeur)
 				remplacer(cle, apres)
-				const objet = ligne.plan.objet.trim() === '' ? t('inbox.assistant.sans.objet') : ligne.plan.objet
+				const objet = ligne.plan.subject.trim() === '' ? t('inbox.assistant.sans.objet') : ligne.plan.subject
 				const issue = etatDeFil(apres)
 				if (issue === 'applique') rappels.current.onAnnonce(t('inbox.assistant.annonce.applique', { objet }))
 				else if (issue === 'echec' || issue === 'partiel') rappels.current.onAnnonce(t('inbox.assistant.annonce.echec', { objet }))

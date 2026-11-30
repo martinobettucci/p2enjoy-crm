@@ -14,28 +14,28 @@ import { describe, expect, it } from 'vitest'
 import type { PropositionIa } from './brouillon-ia'
 import { differentiel, etapesRetireesOccupees } from './differentiel-ia'
 
-/** Le workflow vivant, tel que `proposition_du_workflow` le rend : une transition sans libellé propre porte « ». */
+/** Le workflow vivant, tel que `workflow_proposal` le rend : une transition sans libellé propre porte « ». */
 const VIVANTE: PropositionIa = {
-	version: 1,
-	workflow: { nom: 'Pipeline' },
-	noeuds: [],
-	etapes: [
-		{ noeud: 'prospection', initiale: true },
-		{ noeud: 'relance', initiale: false },
-		{ noeud: 'negociation', initiale: false },
-		{ noeud: 'perdu', initiale: false },
+	version: 2,
+	workflow: { name: 'Pipeline' },
+	nodes: [],
+	steps: [
+		{ node: 'prospection', is_initial: true },
+		{ node: 'relance', is_initial: false },
+		{ node: 'negociation', is_initial: false },
+		{ node: 'perdu', is_initial: false },
 	],
 	transitions: [
-		{ de: 'prospection', vers: 'relance', libelle: '', commentaire_requis: false },
-		{ de: 'relance', vers: 'negociation', libelle: 'Relancer', commentaire_requis: false },
-		{ de: 'negociation', vers: 'perdu', libelle: 'Perdre', commentaire_requis: true },
+		{ from: 'prospection', to: 'relance', label: '', require_comment: false },
+		{ from: 'relance', to: 'negociation', label: 'Relancer', require_comment: false },
+		{ from: 'negociation', to: 'perdu', label: 'Perdre', require_comment: true },
 	],
-	champs: [
-		{ cle: 'budget', libelle: 'Budget', type: 'money', choix: null, devise: 'EUR', aide: null },
-		{ cle: 'source', libelle: 'Source', type: 'select', choix: ['Salon', 'Site'], devise: null, aide: null },
+	fields: [
+		{ key: 'budget', label: 'Budget', type: 'money', options: null, currency: 'EUR', help_text: null },
+		{ key: 'source', label: 'Source', type: 'select', options: ['Salon', 'Site'], currency: null, help_text: null },
 	],
-	regles: [{ champ: 'budget', etape: 'negociation', visibilite: 'required' }],
-	exigences: [{ de: 'negociation', vers: 'perdu', champ: 'source' }],
+	rules: [{ field: 'budget', step: 'negociation', visibility: 'required' }],
+	required_fields: [{ from: 'negociation', to: 'perdu', field: 'source' }],
 }
 
 const copie = (): PropositionIa => structuredClone(VIVANTE) as PropositionIa
@@ -46,43 +46,43 @@ describe('differentiel', () => {
 	})
 
 	it('le nom du workflow, quand la cible le change, vient en tête', () => {
-		const cible = { ...copie(), workflow: { nom: 'Pipeline revu' } }
+		const cible = { ...copie(), workflow: { name: 'Pipeline revu' } }
 		expect(differentiel(VIVANTE, cible)[0]).toEqual({
-			genre: 'modification',
-			objet: { collection: 'workflow' },
-			attributs: [{ code: 'nom', avant: 'Pipeline', apres: 'Pipeline revu' }],
+			kind: 'modification',
+			subject: { collection: 'workflow' },
+			attributs: [{ code: 'name', avant: 'Pipeline', apres: 'Pipeline revu' }],
 		})
 	})
 
 	it('une étape retirée, une ajoutée : aucune étape conservée ne paraît déplacée', () => {
 		const cible = copie()
-		const sansRelance = { ...cible, etapes: cible.etapes.filter((e) => e.noeud !== 'relance') }
+		const sansRelance = { ...cible, steps: cible.steps.filter((e) => e.node !== 'relance') }
 		const avecQualification = {
 			...sansRelance,
-			etapes: [sansRelance.etapes[0]!, { noeud: 'qualification', initiale: false }, ...sansRelance.etapes.slice(1)],
+			steps: [sansRelance.steps[0]!, { node: 'qualification', is_initial: false }, ...sansRelance.steps.slice(1)],
 		}
-		const etapes = differentiel(VIVANTE, avecQualification).filter((c) => c.objet.collection === 'etapes')
+		const etapes = differentiel(VIVANTE, avecQualification).filter((c) => c.subject.collection === 'steps')
 		expect(etapes).toEqual([
-			{ genre: 'ajout', objet: { collection: 'etapes', cle: 'qualification' }, attributs: [] },
-			{ genre: 'retrait', objet: { collection: 'etapes', cle: 'relance' }, attributs: [] },
+			{ kind: 'ajout', subject: { collection: 'steps', key: 'qualification' }, attributs: [] },
+			{ kind: 'retrait', subject: { collection: 'steps', key: 'relance' }, attributs: [] },
 		])
 	})
 
 	it('deux étapes conservées échangées : leur rang parmi les conservées change, et lui seul', () => {
 		const cible = copie()
-		const echangees = { ...cible, etapes: [cible.etapes[0]!, cible.etapes[2]!, cible.etapes[1]!, cible.etapes[3]!] }
+		const echangees = { ...cible, steps: [cible.steps[0]!, cible.steps[2]!, cible.steps[1]!, cible.steps[3]!] }
 		expect(differentiel(VIVANTE, echangees)).toEqual([
-			{ genre: 'modification', objet: { collection: 'etapes', cle: 'negociation' }, attributs: [{ code: 'rang', avant: 3, apres: 2 }] },
-			{ genre: 'modification', objet: { collection: 'etapes', cle: 'relance' }, attributs: [{ code: 'rang', avant: 2, apres: 3 }] },
+			{ kind: 'modification', subject: { collection: 'steps', key: 'negociation' }, attributs: [{ code: 'rang', avant: 3, apres: 2 }] },
+			{ kind: 'modification', subject: { collection: 'steps', key: 'relance' }, attributs: [{ code: 'rang', avant: 2, apres: 3 }] },
 		])
 	})
 
-	it('l’étape initiale déplacée : deux modifications de « initiale »', () => {
+	it('l’étape initiale déplacée : deux modifications de « is_initial »', () => {
 		const cible = copie()
-		const initiale = { ...cible, etapes: cible.etapes.map((e) => ({ ...e, initiale: e.noeud === 'relance' })) }
-		expect(differentiel(VIVANTE, initiale).map((c) => [c.objet, c.attributs])).toEqual([
-			[{ collection: 'etapes', cle: 'prospection' }, [{ code: 'initiale', avant: true, apres: false }]],
-			[{ collection: 'etapes', cle: 'relance' }, [{ code: 'initiale', avant: false, apres: true }]],
+		const initiale = { ...cible, steps: cible.steps.map((e) => ({ ...e, is_initial: e.node === 'relance' })) }
+		expect(differentiel(VIVANTE, initiale).map((c) => [c.subject, c.attributs])).toEqual([
+			[{ collection: 'steps', key: 'prospection' }, [{ code: 'is_initial', avant: true, apres: false }]],
+			[{ collection: 'steps', key: 'relance' }, [{ code: 'is_initial', avant: false, apres: true }]],
 		])
 	})
 
@@ -91,24 +91,24 @@ describe('differentiel', () => {
 		const transitions = {
 			...cible,
 			transitions: [
-				{ de: 'prospection', vers: 'relance', libelle: 'Relancer le contact', commentaire_requis: false },
-				{ de: 'negociation', vers: 'perdu', libelle: 'Perdre', commentaire_requis: false },
-				{ de: 'prospection', vers: 'perdu', libelle: 'Abandonner', commentaire_requis: true },
+				{ from: 'prospection', to: 'relance', label: 'Relancer le contact', require_comment: false },
+				{ from: 'negociation', to: 'perdu', label: 'Perdre', require_comment: false },
+				{ from: 'prospection', to: 'perdu', label: 'Abandonner', require_comment: true },
 			],
 		}
 		expect(differentiel(VIVANTE, transitions)).toEqual([
 			{
-				genre: 'modification',
-				objet: { collection: 'transitions', de: 'prospection', vers: 'relance' },
-				attributs: [{ code: 'libelle', avant: '', apres: 'Relancer le contact' }],
+				kind: 'modification',
+				subject: { collection: 'transitions', from: 'prospection', to: 'relance' },
+				attributs: [{ code: 'label', avant: '', apres: 'Relancer le contact' }],
 			},
 			{
-				genre: 'modification',
-				objet: { collection: 'transitions', de: 'negociation', vers: 'perdu' },
-				attributs: [{ code: 'commentaire_requis', avant: true, apres: false }],
+				kind: 'modification',
+				subject: { collection: 'transitions', from: 'negociation', to: 'perdu' },
+				attributs: [{ code: 'require_comment', avant: true, apres: false }],
 			},
-			{ genre: 'ajout', objet: { collection: 'transitions', de: 'prospection', vers: 'perdu' }, attributs: [] },
-			{ genre: 'retrait', objet: { collection: 'transitions', de: 'relance', vers: 'negociation' }, attributs: [] },
+			{ kind: 'ajout', subject: { collection: 'transitions', from: 'prospection', to: 'perdu' }, attributs: [] },
+			{ kind: 'retrait', subject: { collection: 'transitions', from: 'relance', to: 'negociation' }, attributs: [] },
 		])
 	})
 
@@ -116,18 +116,18 @@ describe('differentiel', () => {
 		const cible = copie()
 		const champs = {
 			...cible,
-			champs: [{ cle: 'source', libelle: 'Source', type: 'multiselect', choix: ['Salon', 'Site', 'Réseau'], devise: null, aide: null }],
+			fields: [{ key: 'source', label: 'Source', type: 'multiselect', options: ['Salon', 'Site', 'Réseau'], currency: null, help_text: null }],
 		}
-		expect(differentiel(VIVANTE, champs).filter((c) => c.objet.collection === 'champs')).toEqual([
+		expect(differentiel(VIVANTE, champs).filter((c) => c.subject.collection === 'fields')).toEqual([
 			{
-				genre: 'modification',
-				objet: { collection: 'champs', cle: 'source' },
+				kind: 'modification',
+				subject: { collection: 'fields', key: 'source' },
 				attributs: [
 					{ code: 'type', avant: 'select', apres: 'multiselect' },
-					{ code: 'choix', avant: ['Salon', 'Site'], apres: ['Salon', 'Site', 'Réseau'] },
+					{ code: 'options', avant: ['Salon', 'Site'], apres: ['Salon', 'Site', 'Réseau'] },
 				],
 			},
-			{ genre: 'retrait', objet: { collection: 'champs', cle: 'budget' }, attributs: [] },
+			{ kind: 'retrait', subject: { collection: 'fields', key: 'budget' }, attributs: [] },
 		])
 	})
 
@@ -135,35 +135,35 @@ describe('differentiel', () => {
 		const cible = copie()
 		const modifiee = {
 			...cible,
-			regles: [{ champ: 'budget', etape: 'negociation', visibilite: 'visible' }],
-			exigences: [{ de: 'negociation', vers: 'perdu', champ: 'budget' }],
+			rules: [{ field: 'budget', step: 'negociation', visibility: 'visible' }],
+			required_fields: [{ from: 'negociation', to: 'perdu', field: 'budget' }],
 		}
 		expect(differentiel(VIVANTE, modifiee)).toEqual([
 			{
-				genre: 'modification',
-				objet: { collection: 'regles', champ: 'budget', etape: 'negociation' },
-				attributs: [{ code: 'visibilite', avant: 'required', apres: 'visible' }],
+				kind: 'modification',
+				subject: { collection: 'rules', field: 'budget', step: 'negociation' },
+				attributs: [{ code: 'visibility', avant: 'required', apres: 'visible' }],
 			},
-			{ genre: 'ajout', objet: { collection: 'exigences', de: 'negociation', vers: 'perdu', champ: 'budget' }, attributs: [] },
-			{ genre: 'retrait', objet: { collection: 'exigences', de: 'negociation', vers: 'perdu', champ: 'source' }, attributs: [] },
+			{ kind: 'ajout', subject: { collection: 'required_fields', from: 'negociation', to: 'perdu', field: 'budget' }, attributs: [] },
+			{ kind: 'retrait', subject: { collection: 'required_fields', from: 'negociation', to: 'perdu', field: 'source' }, attributs: [] },
 		])
 	})
 })
 
 describe('etapesRetireesOccupees', () => {
-	const cible = (): PropositionIa => ({ ...copie(), etapes: copie().etapes.filter((e) => e.noeud !== 'relance' && e.noeud !== 'perdu') })
+	const cible = (): PropositionIa => ({ ...copie(), steps: copie().steps.filter((e) => e.node !== 'relance' && e.node !== 'perdu') })
 
 	it('seules les étapes retirées QUI PORTENT des affaires, dans l’ordre vivant ; une étape vide ne paraît pas', () => {
 		expect(etapesRetireesOccupees(VIVANTE, cible(), { prospection: 11, relance: 9, perdu: 0 })).toEqual([
-			{ cle: 'relance', affaires: 9, destination: null },
+			{ key: 'relance', cards: 9, destination: null },
 		])
 	})
 
 	it('la destination vient des remappages de la cible ; aucune n’est devinée', () => {
-		const avecRemappage = { ...cible(), remappages: [{ de: 'relance', vers: 'negociation' }] }
+		const avecRemappage = { ...cible(), remappings: [{ from: 'relance', to: 'negociation' }] }
 		expect(etapesRetireesOccupees(VIVANTE, avecRemappage, { relance: 9, perdu: 1 })).toEqual([
-			{ cle: 'relance', affaires: 9, destination: 'negociation' },
-			{ cle: 'perdu', affaires: 1, destination: null },
+			{ key: 'relance', cards: 9, destination: 'negociation' },
+			{ key: 'perdu', cards: 1, destination: null },
 		])
 	})
 })
@@ -175,22 +175,22 @@ describe('CRM-113 T3 — le nom et la probabilité effectifs d’une étape (doc
 	 */
 	const NOMMEE: PropositionIa = {
 		...VIVANTE,
-		etapes: VIVANTE.etapes.map((e) => ({ ...e, label: e.noeud === 'relance' ? 'Relance client' : e.noeud, probability: 20 })),
+		steps: VIVANTE.steps.map((e) => ({ ...e, label: e.node === 'relance' ? 'Relance client' : e.node, probability: 20 })),
 	}
-	const cible = (modif: (e: PropositionIa['etapes'][number]) => PropositionIa['etapes'][number]): PropositionIa => ({
+	const cible = (modif: (e: PropositionIa['steps'][number]) => PropositionIa['steps'][number]): PropositionIa => ({
 		...NOMMEE,
-		etapes: NOMMEE.etapes.map(modif),
+		steps: NOMMEE.steps.map(modif),
 	})
 
 	it('un nom et une probabilité qui changent : l’étape est modifiée, avec ses deux attributs', () => {
-		const changements = differentiel(NOMMEE, cible((e) => (e.noeud === 'relance' ? { ...e, label: 'Rappel', probability: 30 } : e)))
+		const changements = differentiel(NOMMEE, cible((e) => (e.node === 'relance' ? { ...e, label: 'Rappel', probability: 30 } : e)))
 		expect(changements).toEqual([
 			{
-				genre: 'modification',
-				objet: { collection: 'etapes', cle: 'relance' },
+				kind: 'modification',
+				subject: { collection: 'steps', key: 'relance' },
 				attributs: [
 					{ code: 'nom_etape', avant: 'Relance client', apres: 'Rappel' },
-					{ code: 'probabilite', avant: 20, apres: 30 },
+					{ code: 'probability', avant: 20, apres: 30 },
 				],
 			},
 		])
@@ -198,31 +198,31 @@ describe('CRM-113 T3 — le nom et la probabilité effectifs d’une étape (doc
 
 	it('une cible muette — `null`, absente, blanche — garde la surcharge vivante : rien ne change', () => {
 		expect(differentiel(NOMMEE, cible((e) => ({ ...e, label: null, probability: null })))).toEqual([])
-		expect(differentiel(NOMMEE, cible(({ noeud, initiale }) => ({ noeud, initiale })))).toEqual([])
+		expect(differentiel(NOMMEE, cible(({ node: noeud, is_initial: initiale }) => ({ node: noeud, is_initial: initiale })))).toEqual([])
 		expect(differentiel(NOMMEE, cible((e) => ({ ...e, label: '  ' })))).toEqual([])
 	})
 
 	it('T5 — un nom qui ne diffère du vivant que par la casse n’est pas un changement (décision 679)', () => {
-		expect(differentiel(NOMMEE, cible((e) => (e.noeud === 'relance' ? { ...e, label: ' RELANCE CLIENT ' } : e)))).toEqual([])
-		const accent = differentiel(NOMMEE, cible((e) => (e.noeud === 'relance' ? { ...e, label: 'Relance cliént' } : e)))
+		expect(differentiel(NOMMEE, cible((e) => (e.node === 'relance' ? { ...e, label: ' RELANCE CLIENT ' } : e)))).toEqual([])
+		const accent = differentiel(NOMMEE, cible((e) => (e.node === 'relance' ? { ...e, label: 'Relance cliént' } : e)))
 		expect(accent).toHaveLength(1)
 	})
 })
 
 describe('CRM-112 T2.d.3 — les champs communs exigés (docs/SPEC-ia.md §6.1, §12.5)', () => {
-	const vivante: PropositionIa = { ...copie(), exigences_communes: [{ de: 'relance', vers: 'negociation', champ: 'siret' }] }
+	const vivante: PropositionIa = { ...copie(), required_common_fields: [{ from: 'relance', to: 'negociation', field: 'siret' }] }
 
 	it('une cible qui porte la liste se compare au vivant : ajout et retrait, par le triplet', () => {
-		const cible: PropositionIa = { ...copie(), exigences_communes: [{ de: 'negociation', vers: 'perdu', champ: 'siret' }] }
-		expect(differentiel(vivante, cible).filter((c) => c.objet.collection === 'exigences_communes')).toEqual([
-			{ genre: 'ajout', objet: { collection: 'exigences_communes', de: 'negociation', vers: 'perdu', champ: 'siret' }, attributs: [] },
-			{ genre: 'retrait', objet: { collection: 'exigences_communes', de: 'relance', vers: 'negociation', champ: 'siret' }, attributs: [] },
+		const cible: PropositionIa = { ...copie(), required_common_fields: [{ from: 'negociation', to: 'perdu', field: 'siret' }] }
+		expect(differentiel(vivante, cible).filter((c) => c.subject.collection === 'required_common_fields')).toEqual([
+			{ kind: 'ajout', subject: { collection: 'required_common_fields', from: 'negociation', to: 'perdu', field: 'siret' }, attributs: [] },
+			{ kind: 'retrait', subject: { collection: 'required_common_fields', from: 'relance', to: 'negociation', field: 'siret' }, attributs: [] },
 		])
 	})
 
 	it('portée vide, elle retire tout ; un vivant sans liste n’a rien à retirer', () => {
-		expect(differentiel(vivante, { ...copie(), exigences_communes: [] }).map((c) => c.genre)).toEqual(['retrait'])
-		expect(differentiel(copie(), { ...copie(), exigences_communes: [] })).toEqual([])
+		expect(differentiel(vivante, { ...copie(), required_common_fields: [] }).map((c) => c.kind)).toEqual(['retrait'])
+		expect(differentiel(copie(), { ...copie(), required_common_fields: [] })).toEqual([])
 	})
 
 	it('une cible sans la liste — une révision antérieure — garde le vivant : rien à dire', () => {

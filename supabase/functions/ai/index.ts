@@ -1,4 +1,4 @@
-// @spec CRM-097 (docs/BACKLOG.md) — tranche T1 : adaptation Deno de la fonction `ia`
+// @spec CRM-097 (docs/BACKLOG.md) — tranche T1 : adaptation Deno de la fonction `ai`
 // @spec docs/SPEC-ia.md §11.1 (la génération vit dans sa requête : `oneshot` retire le worker après sa réponse) ;
 //       docs/SPEC-edge-functions.md §3 (arborescence)
 

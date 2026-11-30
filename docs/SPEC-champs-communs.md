@@ -41,7 +41,7 @@ Un champ commun sert **partout où sert un champ de l'affaire** (décision 664, 
 - trois tables le référencent : `form_field_rules` (visibilité par **étape**) et `card_field_values`, par le couple
   `(field_id, workflow_id)` ; `workflow_transition_required_fields`, par `field_id` ;
 - trois fonctions le lisent comme une partie de la **composition** du workflow : `app.workflow_composition_document`
-  (versions immuables, `CRM-078`), `copy_workflow_to_track` (copies, `CRM-032`), `app.defauts_proposition_ia`
+  (versions immuables, `CRM-078`), `copy_workflow_to_track` (copies, `CRM-032`), `app.ai_proposal_defects`
   (assistant IA, `CRM-097`) ;
 - politiques : lecture par tout membre de l'espace, insertion et mise à jour par l'administrateur, aucune suppression ;
 - 18 champs et 23 valeurs dans la base de développement seedée.
@@ -435,7 +435,7 @@ rend en lecture seule (§7).
   (`docs/SPEC-ia.md` §14.5). Les champs communs de l'espace rejoignent cette liste (T7). *Spécifié le 2026-11-05, avant
   le code (décision 851)* : `docs/SPEC-ia.md` §14.11. La consigne est envoyée au modèle avec la liste des champs actifs.
   Le défaut bloquant dédié `common_field` (`key`, `common_key`, `common_label`) est relevé par la base, et l'écran le
-  traduit. Le simulateur gagne le scénario `champ_commun`. Connecteur MCP : non.
+  traduit. Le simulateur gagne le scénario `common_field`. Connecteur MCP : non.
 - **`CRM-063`** (modèles d'email) et **`CRM-065`** (recherche globale) voient leurs contrats étendus, dans
   `docs/SPEC-modeles-emails.md` et `docs/SPEC-recherche.md`, par les tranches T5 et T6.
 

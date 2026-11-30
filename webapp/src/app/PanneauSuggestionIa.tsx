@@ -1,14 +1,14 @@
 // @spec CRM-097 (docs/BACKLOG.md) — tranche T2.c : le panneau de suggestion de l'assistant IA
 // @spec docs/SPEC-ia.md §2 (rien n'est créé avant « Accepter »), §12.5 (demander, générer, relire, corriger, faire
 //       revoir, accepter, abandonner ; une génération d'un autre se relit sans scrutation), §12.6 (reprise sans
-//       consigne, issue `sans_suite`), §12.7 (les refus traduits) ; docs/JOURNAL.md décision 618
+//       consigne, issue `superseded`), §12.7 (les refus traduits) ; docs/JOURNAL.md décision 618
 // @spec docs/DESIGN_SYSTEM.md §5.52 (tout le panneau : principe écrit, demande et rappel des données, état de
 //       l'assistant qui n'éteint rien, opération longue, défauts en accent, barre de gestes et ordre d'engagement,
 //       confirmation d'abandon dans le flux, refus près de la cause, historique replié, focus, annonces),
 //       §5.8 (états), §6 (opération longue), §8 (accessibilité), §10 (aucun texte en dur)
 // @spec CRM-097 tranche T3.c — docs/SPEC-ia.md §13.6 (le panneau dans la colonne du workflow, titré par la portée ;
 //       le différentiel ; les affaires des étapes retirées ; accepter, puis l'annonce du point de retour), §13.4
-//       (« workflow modifie », « workflow archive ») ; docs/DESIGN_SYSTEM.md §5.53 ; décision 620
+//       (`workflow_modified`, « workflow archive ») ; docs/DESIGN_SYSTEM.md §5.53 ; décision 620
 // @spec CRM-112 (docs/BACKLOG.md) tranche T7 — docs/SPEC-ia.md §14.11 (`common_field` traduit, le champ de l'affaire nommé
 //       par son libellé) ; docs/DESIGN_SYSTEM.md §5.52 ter ; décision 851
 // @spec CRM-113 (docs/BACKLOG.md) tranches T3 et T5 — docs/SPEC-ia.md §14.5 (`native_field` traduit, `native` nommé par
@@ -18,7 +18,7 @@
 //       nommer ceux qu'une proposition exige), §12.1 (les trois codes de défaut traduits) ; docs/DESIGN_SYSTEM.md
 //       §5.52 ter ; décision 825
 //
-// AUCUN DROIT N'EST CALCULÉ ICI (CLAUDE.md §10) : chaque commande est rendue, la base et la fonction `ia`
+// AUCUN DROIT N'EST CALCULÉ ICI (CLAUDE.md §10) : chaque commande est rendue, la base et la fonction `ai`
 // refusent, et le panneau traduit. Les seules commandes désactivées le sont par l'état de la saisie — rien de
 // modifié, une consigne blanche — ou pendant un geste en vol, jamais selon un rôle.
 
@@ -73,48 +73,48 @@ import type { ClientCrm } from '../lib/supabase'
 // Chaque clé est écrite EN TOUTES LETTRES, jamais composée : une clé composée échappe au contrôle des clés mortes
 // (`i18n.test.ts`) et à la recherche — la convention de `LIBELLES_TYPE` dans l'éditeur.
 const CLES_DEFAUT: Readonly<Record<string, CleTraduction>> = {
-	nom_absent: 'ia.defaut.nom_absent',
-	cle_invalide: 'ia.defaut.cle_invalide',
-	noeud_en_double: 'ia.defaut.noeud_en_double',
-	noeud_deja_au_catalogue: 'ia.defaut.noeud_deja_au_catalogue',
-	noeud_archive: 'ia.defaut.noeud_archive',
-	libelle_absent: 'ia.defaut.libelle_absent',
-	nature_invalide: 'ia.defaut.nature_invalide',
-	probabilite_invalide: 'ia.defaut.probabilite_invalide',
-	noeud_inutilise: 'ia.defaut.noeud_inutilise',
-	aucune_etape: 'ia.defaut.aucune_etape',
-	etape_en_double: 'ia.defaut.etape_en_double',
-	noeud_inconnu: 'ia.defaut.noeud_inconnu',
-	etape_initiale: 'ia.defaut.etape_initiale',
-	transition_etape_absente: 'ia.defaut.transition_etape_absente',
-	transition_boucle: 'ia.defaut.transition_boucle',
-	transition_en_double: 'ia.defaut.transition_en_double',
-	transition_sans_libelle: 'ia.defaut.transition_sans_libelle',
-	champ_en_double: 'ia.defaut.champ_en_double',
-	type_inconnu: 'ia.defaut.type_inconnu',
-	choix_requis: 'ia.defaut.choix_requis',
-	choix_invalide: 'ia.defaut.choix_invalide',
-	devise_requise: 'ia.defaut.devise_requise',
-	regle_champ_absent: 'ia.defaut.regle_champ_absent',
-	regle_etape_absente: 'ia.defaut.regle_etape_absente',
-	regle_en_double: 'ia.defaut.regle_en_double',
-	visibilite_invalide: 'ia.defaut.visibilite_invalide',
-	exigence_transition_absente: 'ia.defaut.exigence_transition_absente',
-	exigence_champ_absent: 'ia.defaut.exigence_champ_absent',
-	exigence_en_double: 'ia.defaut.exigence_en_double',
+	name_missing: 'ia.defaut.nom_absent',
+	key_invalid: 'ia.defaut.cle_invalide',
+	node_duplicate: 'ia.defaut.noeud_en_double',
+	node_already_in_catalog: 'ia.defaut.noeud_deja_au_catalogue',
+	node_archived: 'ia.defaut.noeud_archive',
+	label_missing: 'ia.defaut.libelle_absent',
+	nature_invalid: 'ia.defaut.nature_invalide',
+	probability_invalid: 'ia.defaut.probabilite_invalide',
+	node_unused: 'ia.defaut.noeud_inutilise',
+	no_step: 'ia.defaut.aucune_etape',
+	step_duplicate: 'ia.defaut.etape_en_double',
+	node_unknown: 'ia.defaut.noeud_inconnu',
+	initial_step_count: 'ia.defaut.etape_initiale',
+	transition_step_missing: 'ia.defaut.transition_etape_absente',
+	transition_loop: 'ia.defaut.transition_boucle',
+	transition_duplicate: 'ia.defaut.transition_en_double',
+	transition_label_missing: 'ia.defaut.transition_sans_libelle',
+	field_duplicate: 'ia.defaut.champ_en_double',
+	type_unknown: 'ia.defaut.type_inconnu',
+	options_required: 'ia.defaut.choix_requis',
+	options_invalid: 'ia.defaut.choix_invalide',
+	currency_required: 'ia.defaut.devise_requise',
+	rule_field_missing: 'ia.defaut.regle_champ_absent',
+	rule_step_missing: 'ia.defaut.regle_etape_absente',
+	rule_duplicate: 'ia.defaut.regle_en_double',
+	visibility_invalid: 'ia.defaut.visibilite_invalide',
+	required_field_transition_missing: 'ia.defaut.exigence_transition_absente',
+	required_field_missing: 'ia.defaut.exigence_champ_absent',
+	required_field_duplicate: 'ia.defaut.exigence_en_double',
 	// `CRM-097` T3 — les cinq codes d'une modification (docs/SPEC-ia.md §13.3).
-	type_non_modifiable: 'ia.defaut.type_non_modifiable',
-	remappage_requis: 'ia.defaut.remappage_requis',
-	remappage_origine_inconnue: 'ia.defaut.remappage_origine_inconnue',
-	remappage_cible_absente: 'ia.defaut.remappage_cible_absente',
-	remappage_en_double: 'ia.defaut.remappage_en_double',
+	type_not_editable: 'ia.defaut.type_non_modifiable',
+	remapping_required: 'ia.defaut.remappage_requis',
+	remapping_source_unknown: 'ia.defaut.remappage_origine_inconnue',
+	remapping_target_missing: 'ia.defaut.remappage_cible_absente',
+	remapping_duplicate: 'ia.defaut.remappage_en_double',
 	// `CRM-113` (docs/SPEC-ia.md §14.3, §14.5).
 	native_field: 'ia.defaut.native_field',
 	step_probability_invalid: 'ia.defaut.step_probability_invalid',
 	// `CRM-112` T2.d (docs/SPEC-ia.md §12.1, décision 825).
-	exigence_champ_commun_absent: 'ia.defaut.exigence_champ_commun_absent',
-	exigence_commune_transition_absente: 'ia.defaut.exigence_commune_transition_absente',
-	exigence_commune_en_double: 'ia.defaut.exigence_commune_en_double',
+	required_common_field_missing: 'ia.defaut.exigence_champ_commun_absent',
+	required_common_field_transition_missing: 'ia.defaut.exigence_commune_transition_absente',
+	required_common_field_duplicate: 'ia.defaut.exigence_commune_en_double',
 	// `CRM-112` T7 (docs/SPEC-ia.md §14.11, décision 851).
 	common_field: 'ia.defaut.common_field',
 }
@@ -135,7 +135,7 @@ const CLES_NATIF: Readonly<Record<string, CleTraduction>> = {
 
 /** La phrase d'un défaut : sa clé de traduction et les valeurs que la base a écrites (docs/SPEC-ia.md §12.1). */
 export function phraseDefaut(defaut: DefautIa): string {
-	const valeurs = Object.fromEntries(Object.entries(defaut.valeurs ?? {}).map(([cle, valeur]) => [cle, String(valeur)]))
+	const valeurs = Object.fromEntries(Object.entries(defaut.values ?? {}).map(([cle, valeur]) => [cle, String(valeur)]))
 	if (valeurs.native !== undefined) {
 		const natif = Object.hasOwn(CLES_NATIF, valeurs.native) ? CLES_NATIF[valeurs.native] : undefined
 		valeurs.native = t(natif ?? 'ia.natif.inconnu')
@@ -167,21 +167,21 @@ function compte(cles: Compte, nombre: number): string {
 }
 
 const ECHECS: Readonly<Record<EchecGeneration, CleTraduction>> = {
-	delai_depasse: 'ia.echec.delai_depasse',
-	serveur_injoignable: 'ia.echec.serveur_injoignable',
-	cle_refusee: 'ia.echec.cle_refusee',
-	reponse_invalide: 'ia.echec.reponse_invalide',
+	timeout: 'ia.echec.delai_depasse',
+	server_unreachable: 'ia.echec.serveur_injoignable',
+	key_rejected: 'ia.echec.cle_refusee',
+	invalid_response: 'ia.echec.reponse_invalide',
 }
 export const RAISONS: Readonly<Record<RaisonIndisponible, CleTraduction>> = {
-	cle_absente: 'ia.etat.raison.cle_absente',
-	serveur_injoignable: 'ia.etat.raison.serveur_injoignable',
-	cle_refusee: 'ia.etat.raison.cle_refusee',
-	modele_absent: 'ia.etat.raison.modele_absent',
+	key_missing: 'ia.etat.raison.cle_absente',
+	server_unreachable: 'ia.etat.raison.serveur_injoignable',
+	key_rejected: 'ia.etat.raison.cle_refusee',
+	model_missing: 'ia.etat.raison.modele_absent',
 }
 const REFUS_GENERATION: Readonly<Record<Exclude<RefusGeneration, 'indisponible'>, CleTraduction>> = {
-	workflow_introuvable: 'ia.refus.workflow_introuvable',
-	demande_invalide: 'ia.refus.demande_invalide',
-	consigne_invalide: 'ia.refus.consigne_invalide',
+	workflow_not_found: 'ia.refus.workflow_introuvable',
+	invalid_request: 'ia.refus.demande_invalide',
+	invalid_instruction: 'ia.refus.consigne_invalide',
 	session: 'ia.refus.session',
 	refuse: 'ia.refus.refuse',
 	introuvable: 'ia.refus.introuvable',
@@ -235,9 +235,9 @@ export function texteRefusAcceptation(refus: RefusAcceptation, defauts?: number)
 /** Ce que dit la fin d'un flux : une issue, ou son absence — la connexion coupée. */
 function annonceIssue(issue: IssueFlux | null): { readonly annonce: string; readonly refus: string | null } {
 	if (issue === null) return { annonce: t('ia.issue.coupee'), refus: t('ia.issue.coupee') }
-	if (issue.issue === 'revision') return { annonce: compte(PRETE, issue.defauts), refus: null }
-	if (issue.issue === 'sans_suite') return { annonce: t('ia.issue.sans_suite'), refus: t('ia.issue.sans_suite') }
-	return { annonce: texteEchec(issue.echec), refus: texteEchec(issue.echec) }
+	if (issue.outcome === 'revision') return { annonce: compte(PRETE, issue.defects), refus: null }
+	if (issue.outcome === 'superseded') return { annonce: t('ia.issue.sans_suite'), refus: t('ia.issue.sans_suite') }
+	return { annonce: texteEchec(issue.failure), refus: texteEchec(issue.failure) }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -288,9 +288,9 @@ export type OuverturePanneauIa =
 	| { readonly type: 'suggestion'; readonly id: string; readonly portee?: PorteeModification }
 
 const TITRES_MODIFICATION: Readonly<Record<PorteeModification, CleTraduction>> = {
-	etapes: 'ia.modification.titre.etapes',
+	steps: 'ia.modification.titre.etapes',
 	transitions: 'ia.modification.titre.transitions',
-	champs: 'ia.modification.titre.champs',
+	fields: 'ia.modification.titre.champs',
 }
 
 export type ProprietesPanneauIa = {
@@ -423,13 +423,13 @@ function VueDemande({
 				void generer()
 			}}
 		>
-			{etat !== 'lecture' && (etat === null || !etat.disponible) ? (
+			{etat !== 'lecture' && (etat === null || !etat.available) ? (
 				<p role="status" data-testid="ia-etat" className="flex items-start gap-2 rounded-sm bg-accent-soft px-3 py-2 text-sm text-accent-on-soft">
 					<TriangleAlert aria-hidden="true" size={16} strokeWidth={2} className="mt-[2px] shrink-0" />
 					<span>
 						{etat === null
 							? t('ia.etat.illisible')
-							: t('ia.etat.indisponible', { raison: t(RAISONS[etat.raison ?? 'serveur_injoignable']) })}
+							: t('ia.etat.indisponible', { raison: t(RAISONS[etat.reason ?? 'server_unreachable']) })}
 					</span>
 				</p>
 			) : null}
@@ -523,7 +523,7 @@ function VueSuggestion({
 					new Map(
 						noeuds.donnees.map((n) => {
 							const probabilite = n.default_probability ?? null
-							return [n.key, { libelle: n.label, probabilite: probabilite === null ? null : Number(probabilite) }]
+							return [n.key, { label: n.label, probability: probabilite === null ? null : Number(probabilite) }]
 						}),
 					),
 				)
@@ -570,7 +570,7 @@ function VueSuggestion({
 	// Le brouillon repart de la dernière révision dès qu'elle change — jamais d'une autre.
 	useEffect(() => {
 		if (derniere === null) return
-		setBrouillon((courant) => (courant?.revision === derniere.id ? courant : { revision: derniere.id, proposition: derniere.proposition }))
+		setBrouillon((courant) => (courant?.revision === derniere.id ? courant : { revision: derniere.id, proposition: derniere.proposal }))
 	}, [derniere])
 
 	// Ouvrir une suggestion, ou recevoir une révision, place le focus sur le titre du panneau (§5.52).
@@ -594,10 +594,10 @@ function VueSuggestion({
 	if (lue.donnees === null) return <EtatVide titre={t('ia.panneau.introuvable.titre')} corps={t('ia.panneau.introuvable.corps')} />
 
 	const { suggestion, revisions } = lue.donnees
-	const proposition = brouillon !== null && derniere !== null && brouillon.revision === derniere.id ? brouillon.proposition : derniere?.proposition ?? null
-	const modifie = derniere !== null && proposition !== null && !memesPropositions(proposition, derniere.proposition)
+	const proposition = brouillon !== null && derniere !== null && brouillon.revision === derniere.id ? brouillon.proposition : derniere?.proposal ?? null
+	const modifie = derniere !== null && proposition !== null && !memesPropositions(proposition, derniere.proposal)
 	const occupe = geste !== null || generation !== null
-	const defauts = derniere?.defauts ?? []
+	const defauts = derniere?.defects ?? []
 	const bloquee = !modifie && defauts.length > 0
 
 	const enregistrer = async (): Promise<RevisionIa | null> => {
@@ -610,7 +610,7 @@ function VueSuggestion({
 			setRefus({ lieu: 'barre', message: texteRefusCorrection(resultat.refus) })
 			return null
 		}
-		annoncer(compte(CORRECTION, resultat.revision.defauts.length))
+		annoncer(compte(CORRECTION, resultat.revision.defects.length))
 		relire()
 		return resultat.revision
 	}
@@ -644,7 +644,7 @@ function VueSuggestion({
 		if (modifie) {
 			const ecrite = await enregistrer()
 			if (ecrite === null) return
-			nombre = ecrite.defauts.length
+			nombre = ecrite.defects.length
 			if (nombre > 0) {
 				setRefus({ lieu: 'barre', message: texteRefusAcceptation('non_conforme', nombre) })
 				return
@@ -663,11 +663,11 @@ function VueSuggestion({
 		let version: number | null = null
 		if (suggestion.workflow_id !== null) {
 			const relue = await lireSuggestion(client, id)
-			const idVersion = relue.statut === 'pret' ? (relue.donnees?.suggestion.version_retour_id ?? null) : null
+			const idVersion = relue.statut === 'pret' ? (relue.donnees?.suggestion.rollback_version_id ?? null) : null
 			version = idVersion === null ? null : await lireNumeroVersion(client, idVersion)
 		}
 		setGeste(null)
-		onAcceptee(resultat.idWorkflow, proposition.workflow.nom.trim(), version)
+		onAcceptee(resultat.idWorkflow, proposition.workflow.name.trim(), version)
 	}
 
 	const abandonner = async () => {
@@ -692,31 +692,31 @@ function VueSuggestion({
 	const noms: Nommage = {
 		// Le nom EFFECTIF (§5.52 bis) : dans la proposition, sinon dans le workflow vivant — une étape retirée n'est plus
 		// que là —, sinon au catalogue.
-		etape: (cle) =>
-			(proposition === null ? undefined : proposition.etapes.find((e) => e.noeud === cle)?.label?.trim()) ||
-			(proposition === null ? undefined : noeudPropose(proposition, cle)?.libelle) ||
-			vivante?.composition.etapes.find((e) => e.noeud === cle)?.label?.trim() ||
-			catalogue.get(cle)?.libelle ||
+		step: (cle) =>
+			(proposition === null ? undefined : proposition.steps.find((e) => e.node === cle)?.label?.trim()) ||
+			(proposition === null ? undefined : noeudPropose(proposition, cle)?.label) ||
+			vivante?.composition.steps.find((e) => e.node === cle)?.label?.trim() ||
+			catalogue.get(cle)?.label ||
 			cle,
-		champ: (cle) =>
-			proposition?.champs.find((c) => c.cle === cle)?.libelle || vivante?.composition.champs.find((c) => c.cle === cle)?.libelle || cle,
+		field: (cle) =>
+			proposition?.fields.find((c) => c.key === cle)?.label || vivante?.composition.fields.find((c) => c.key === cle)?.label || cle,
 		champCommun: (cle) => (champsCommuns.statut === 'pret' ? champsCommuns.donnees.get(cle)?.libelle : undefined) || cle,
 	}
-	const enVolAilleurs = generation === null && suggestion.statut === 'en_revue' && generationEnVol(suggestion, maintenant())
-	const depuis = suggestion.generation_depuis === null ? null : formaterHorodatage(suggestion.generation_depuis, 'heure')
+	const enVolAilleurs = generation === null && suggestion.status === 'in_review' && generationEnVol(suggestion, maintenant())
+	const depuis = suggestion.generating_since === null ? null : formaterHorodatage(suggestion.generating_since, 'heure')
 
 	return (
 		<div className="flex flex-col gap-4">
 			<div className="flex flex-col gap-1">
 				<p className="text-sm font-medium text-text-2">{t('ia.panneau.demande')}</p>
 				<blockquote data-testid="ia-demande" className="whitespace-pre-wrap border-l-[3px] border-border pl-3 text-text-2">
-					{suggestion.demande}
+					{suggestion.request}
 				</blockquote>
 			</div>
 
-			{suggestion.statut !== 'en_revue' ? (
+			{suggestion.status !== 'in_review' ? (
 				<p role="status" className="rounded-sm bg-hover px-3 py-2 text-sm text-text-2">
-					{suggestion.statut === 'acceptee' ? t('ia.panneau.acceptee') : t('ia.panneau.abandonnee')}
+					{suggestion.status === 'accepted' ? t('ia.panneau.acceptee') : t('ia.panneau.abandonnee')}
 				</p>
 			) : null}
 
@@ -734,13 +734,13 @@ function VueSuggestion({
 			) : null}
 
 			{/* Aucune révision : la première génération a échoué ou n'a rien rendu ; elle se reprend sans consigne. */}
-			{derniere === null && generation === null && !enVolAilleurs && suggestion.statut === 'en_revue' ? (
+			{derniere === null && generation === null && !enVolAilleurs && suggestion.status === 'in_review' ? (
 				<div className="flex flex-col gap-2">
-					{suggestion.derniere_erreur === null ? (
+					{suggestion.last_error === null ? (
 						<p className="text-sm text-text-2">{t('ia.panneau.sans_revision')}</p>
 					) : (
 						<p role="status" className="text-sm">
-							<span className="font-medium">{t('ia.echec.titre')}</span> — {texteEchec(suggestion.derniere_erreur)}
+							<span className="font-medium">{t('ia.echec.titre')}</span> — {texteEchec(suggestion.last_error)}
 						</p>
 					)}
 					{refusDe('generation')}
@@ -793,9 +793,9 @@ function VueSuggestion({
 								<DifferentielIa changements={differentiel(vivante.composition, proposition)} noms={noms} />
 								<RemappagesIa
 									lignes={etapesRetireesOccupees(vivante.composition, proposition, vivante.occupation)}
-									destinations={proposition.etapes.map((e) => e.noeud)}
+									destinations={proposition.steps.map((e) => e.node)}
 									noms={noms}
-									desactive={occupe || suggestion.statut !== 'en_revue'}
+									desactive={occupe || suggestion.status !== 'in_review'}
 									onChoisir={(de, vers) => setBrouillon({ revision: derniere.id, proposition: definirRemappage(proposition, de, vers) })}
 								/>
 							</>
@@ -803,9 +803,9 @@ function VueSuggestion({
 					) : null}
 
 					<ApercuPropositionIa
-						proposition={proposition}
-						catalogue={catalogue}
-						desactive={occupe || suggestion.statut !== 'en_revue'}
+						proposal={proposition}
+						catalog={catalogue}
+						desactive={occupe || suggestion.status !== 'in_review'}
 						vivante={vivante?.composition ?? null}
 						champsCommuns={champsCommuns}
 						onChange={(nouvelle, annonce) => {
@@ -820,7 +820,7 @@ function VueSuggestion({
 						</p>
 					) : null}
 
-					{suggestion.statut === 'en_revue' ? (
+					{suggestion.status === 'in_review' ? (
 						<>
 							<div className="flex flex-col gap-2">
 								<label htmlFor={`${prefixe}-consigne`} className="text-sm text-text-2">
@@ -839,9 +839,9 @@ function VueSuggestion({
 								<span id={`${prefixe}-consigne-aide`} className="text-sm text-text-3">
 									{t('ia.consigne.aide')}
 								</span>
-								{suggestion.derniere_erreur !== null && refus?.lieu !== 'consigne' ? (
+								{suggestion.last_error !== null && refus?.lieu !== 'consigne' ? (
 									<p role="status" className="text-sm">
-										<span className="font-medium">{t('ia.echec.titre')}</span> — {texteEchec(suggestion.derniere_erreur)}
+										<span className="font-medium">{t('ia.echec.titre')}</span> — {texteEchec(suggestion.last_error)}
 									</p>
 								) : null}
 								{refusDe('consigne')}
@@ -874,7 +874,7 @@ function VueSuggestion({
 										variante="discret"
 										disabled={occupe || !modifie}
 										onClick={() => {
-											setBrouillon({ revision: derniere.id, proposition: derniere.proposition })
+											setBrouillon({ revision: derniere.id, proposition: derniere.proposal })
 											annoncer(t('ia.annonce.retablie'))
 										}}
 									>
@@ -892,7 +892,7 @@ function VueSuggestion({
 								{refusDe('barre')}
 								{confirmation ? (
 									<ConfirmationAbandon
-										demande={suggestion.demande}
+										demande={suggestion.request}
 										enCours={geste === 'abandonner'}
 										onConfirmer={() => void abandonner()}
 										onAnnuler={() => {
@@ -964,14 +964,14 @@ function Historique({ revisions }: { readonly revisions: readonly RevisionIa[] }
 				{revisions.map((revision) => (
 					<li key={revision.id} className="flex flex-col gap-1 px-3 py-2 text-sm">
 						<div className="flex flex-wrap items-center gap-2">
-							<span className="font-medium">{t('ia.historique.revision', { numero: String(revision.numero) })}</span>
+							<span className="font-medium">{t('ia.historique.revision', { numero: String(revision.number) })}</span>
 							<code>{formaterHorodatage(revision.created_at) ?? ''}</code>
 							<span className="rounded-full bg-hover px-2 text-xs text-text-2">
-								{revision.origine === 'ia' ? t('ia.historique.origine.ia') : t('ia.historique.origine.correction')}
+								{revision.origin === 'ai' ? t('ia.historique.origine.ia') : t('ia.historique.origine.correction')}
 							</span>
-							<span className="text-text-2">{compte(DEFAUTS_REVISION, revision.defauts.length)}</span>
+							<span className="text-text-2">{compte(DEFAUTS_REVISION, revision.defects.length)}</span>
 						</div>
-						{revision.consigne === null ? null : <p className="whitespace-pre-wrap text-text-2">{revision.consigne}</p>}
+						{revision.instruction === null ? null : <p className="whitespace-pre-wrap text-text-2">{revision.instruction}</p>}
 					</li>
 				))}
 			</ol>

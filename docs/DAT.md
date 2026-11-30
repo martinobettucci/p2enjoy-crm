@@ -707,12 +707,12 @@ mot de passe du rôle `pgbouncer` et les variables `POOLER_*` et `VAULT_ENC_KEY`
 client SQL éphémère apparaîtrait — runtime edge attaquant la base directement, accès SQL externe
 en production — le pooler revient avec l'unité qui le réclame.
 
-### 3.7 bis Assistant IA — fonction `ia` et serveur LLM (`CRM-097` ; socle livré en développement par T1)
+### 3.7 bis Assistant IA — fonction `ai` et serveur LLM (`CRM-097` ; socle livré en développement par T1)
 
-`docs/SPEC-ia.md`, décision 617. Une fonction edge `ia`, la seule à connaître `OLLAMA_API_KEY`, appelle le
+`docs/SPEC-ia.md`, décision 617. Une fonction edge `ai`, la seule à connaître `OLLAMA_API_KEY`, appelle le
 serveur Ollama de LeLabs (`OLLAMA_HOST`, modèle `OLLAMA_MODEL`) côté serveur — jamais depuis le navigateur.
 Elle authentifie l'appelant par son jeton de session et écrit les suggestions **avec ce jeton** : la RLS des
-tables `suggestions_ia` et `suggestions_ia_revisions` réserve l'assistant aux administrateurs. **Rien n'est
+tables `ai_suggestions` et `ai_suggestion_revisions` réserve l'assistant aux administrateurs. **Rien n'est
 écrit dans la configuration avant l'acceptation**, geste SQL qui revalide la proposition comme un geste
 manuel et, pour un workflow existant, reprend l'algorithme de restauration de `CRM-078` (point de retour,
 remappage des affaires sans destination devinée). Sans clé ou sans serveur, l'assistant se déclare
@@ -724,36 +724,36 @@ le worker dès sa réponse, ce qui interdit une tâche de fond (mesuré). La ré
 l'identifiant de la suggestion aussitôt, un battement toutes les 15 s sous le délai de lecture de Kong,
 l'issue en dernier — et l'issue s'écrit aussi en base. **La base décide avant le modèle** : la suggestion, ou
 le verrou d'une revue, est écrite avec le jeton de l'appelant ; seule la fin de la génération s'écrit avec la
-clé de service, le jeton interne (300 s au plus) pouvant expirer en route. **Le simulateur** (`ollama-simule`,
-`docker-compose.dev.yml` seul) n'est visé que si `IA_SIMULATEUR_HOST` est posée — en développement — et que la
-requête porte l'en-tête `x-ia-simulateur`.
+clé de service, le jeton interne (300 s au plus) pouvant expirer en route. **Le simulateur** (`ollama-simulator`,
+`docker-compose.dev.yml` seul) n'est visé que si `AI_SIMULATOR_HOST` est posée — en développement — et que la
+requête porte l'en-tête `x-ai-simulator`.
 
 **La passe des pastilles a sa propre voie** (`CRM-163`, `docs/SPEC-ia.md` §16) : en `oneshot`, le runtime ne sert qu'un
 worker à la fois par répertoire de fonction — un second appel attend 10 s, puis échoue. `main` sert donc la route
-`ia/pastilles/…` depuis `supabase/functions/_ia-pastilles` (le même code, l'environnement et la borne de `ia`), et
+`ai/pastilles/…` depuis `supabase/functions/_ai-labels` (le même code, l'environnement et la borne de `ai`), et
 l'assistant n'attend plus jamais une passe. `pg_cron` ne réveille une passe que s'il prend le **bail de la passe**
 (`app.label_pass_lease`, 160 s), que la passe rend en finissant. **Compromis connu** : deux générations de l'assistant lancées
-en même temps restent sur le répertoire `ia`, et la seconde échoue à 10 s (§16.5).
+en même temps restent sur le répertoire `ai`, et la seconde échoue à 10 s (§16.5).
 
 **T2 — l'acceptation et le juge unique** (`docs/SPEC-ia.md` §12, décision 618). Les défauts d'une proposition
 sont calculés **par la base**, une seule fois, pour toute révision — du modèle comme de l'administrateur — et
 de nouveau à l'acceptation : trois copies des mêmes règles, dans la fonction, l'écran et la base, auraient
-divergé. La fonction `ia` ne fait plus que vérifier la forme de la sortie du modèle et normaliser ses clés.
-L'acceptation est un geste SQL `security definer`, `public.accepter_suggestion_ia`, qui crée tout le workflow
+divergé. La fonction `ai` ne fait plus que vérifier la forme de la sortie du modèle et normaliser ses clés.
+L'acceptation est un geste SQL `security definer`, `public.accept_ai_suggestion`, qui crée tout le workflow
 en une transaction. L'écran lit le flux de génération par `fetch` avec le jeton de session ; corrections et
 abandon passent par PostgREST, sous la RLS.
 
 **T3 — faire évoluer un workflow existant** (`docs/SPEC-ia.md` §13, décision 620). Une suggestion sur un workflow
 ouvert porte la composition **cible entière**, ses objets identifiés par leurs clés, et des remappages facultatifs.
-`public.proposition_du_workflow` et `public.occupation_du_workflow` (`security invoker`) rendent la composition
+`public.workflow_proposal` et `public.occupation_du_workflow` (`security invoker`) rendent la composition
 vivante et le nombre d'affaires par étape. L'acceptation n'a pas d'algorithme propre : elle publie le point de
-retour, traduit la cible en document de composition (`app.document_cible_ia`) et l'applique par
+retour, traduit la cible en document de composition (`app.ai_target_document`) et l'applique par
 **`app.appliquer_composition`, le cœur extrait de `restore_workflow_version`** (migration `0086`) — restaurer et
 accepter une modification sont un seul code. Le cœur pose les étapes qu'il crée AVANT de déplacer les affaires, qui
 peuvent donc les viser — y compris l'étape qu'une restauration rétablit (INC-270) ; compromis : l'unicité d'un nœud
 par workflow est ajournable, et le cœur seul l'ajourne, le temps qu'une étape rétablie côtoie l'étape retirée qui lui
 cède son nœud. Un workflow modifié
-depuis la création de la suggestion est refusé en `PT409` : l'administrateur relit avant d'accepter. La fonction `ia`
+depuis la création de la suggestion est refusé en `PT409` : l'administrateur relit avant d'accepter. La fonction `ai`
 lit la composition vivante et l'occupation **avec le jeton de l'appelant**, avant de créer la suggestion : un workflow
 illisible n'en ouvre aucune, et le modèle ne reçoit que la configuration et des nombres d'affaires (`docs/SPEC-ia.md`
 §13.5).
@@ -1548,10 +1548,10 @@ section « Aujourd'hui » vide deux heures par nuit. `scripts/lib/fuseau.sh` por
 fuseau, partagée par le seed et `scripts/verify-ma-journee.sh`.
 
 **La suggestion de l'assistant IA** (`CRM-097` T2, `docs/SPEC-seed.md` §16) suit la même règle : elle est demandée
-par l'administratrice à la vraie fonction `ia`, et le modèle est le simulateur — le seed vérifie qu'il répond avant
+par l'administratrice à la vraie fonction `ai`, et le modèle est le simulateur — le seed vérifie qu'il répond avant
 d'écrire, faute de quoi il appellerait le vrai serveur. **Depuis T3** (`docs/SPEC-seed.md` §16 bis), une seconde
 suggestion, de portée « étapes », fait évoluer le workflow par défaut par le scénario `modification` du simulateur ;
-elle porte le défaut `remappage_requis` qui rend visible le choix de destination des affaires, et aucune preuve ne
+elle porte le défaut `remapping_required` qui rend visible le choix de destination des affaires, et aucune preuve ne
 l'accepte.
 
 ## 12. Choix techniques et compromis

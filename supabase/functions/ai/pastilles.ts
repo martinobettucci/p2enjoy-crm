@@ -14,7 +14,7 @@ import type { Message } from './ollama.ts'
 export const LONGUEUR_TEXTE = 2_000
 /** Une évaluation est bornée à 30 s (docs/SPEC-ia.md §15.2). */
 export const BORNE_PASTILLE_MS = 30_000
-/** Une passe s'arrête de prendre au-delà de 100 s, sous la borne de 150 s du worker `ia` (docs/SPEC-ia.md §15.4). */
+/** Une passe s'arrête de prendre au-delà de 100 s, sous la borne de 150 s du worker `ai` (docs/SPEC-ia.md §15.4). */
 export const BUDGET_PASSE_MS = 100_000
 
 /** Une pastille active de l'espace, telle que la base la rend à la prise. */
@@ -91,25 +91,25 @@ export function demandeDePastilles(message: MessageAEvaluer): Demande {
 	const schema = {
 		type: 'object',
 		properties: {
-			pastilles: { type: 'array', items: { type: 'string', enum: [...cles.keys()] }, uniqueItems: true },
+			labels: { type: 'array', items: { type: 'string', enum: [...cles.keys()] }, uniqueItems: true },
 		},
-		required: ['pastilles'],
+		required: ['labels'],
 		additionalProperties: false,
 	}
 	return { messages: [{ role: 'system', content: CONSIGNE }, { role: 'user', content: contenu }], schema, cles }
 }
 
 /** La sortie contrôlée : les pastilles gardées, et le nombre de clés rejetées ; `null` si la forme est fausse. */
-export type Sortie = { readonly ids: readonly string[]; readonly rejetees: number }
+export type Sortie = { readonly ids: readonly string[]; readonly rejected: number }
 
 /**
  * Le contrôle de la sortie (docs/SPEC-ia.md §15.3) : un objet `{ pastilles: string[] }`, rien d'autre. Une clé inconnue
  * est REJETÉE et comptée, jamais rapprochée d'une autre ; les doublons tombent ; une forme fausse rend `null`, qui est
- * l'échec `reponse_invalide`.
+ * l'échec `invalid_response`.
  */
 export function controlerSortie(contenu: unknown, cles: ReadonlyMap<string, string>): Sortie | null {
 	if (typeof contenu !== 'object' || contenu === null || Array.isArray(contenu)) return null
-	const pastilles = (contenu as Record<string, unknown>).pastilles
+	const pastilles = (contenu as Record<string, unknown>).labels
 	if (!Array.isArray(pastilles) || !pastilles.every((cle) => typeof cle === 'string')) return null
 	const ids = new Set<string>()
 	let rejetees = 0
@@ -118,5 +118,5 @@ export function controlerSortie(contenu: unknown, cles: ReadonlyMap<string, stri
 		if (id === undefined) rejetees += 1
 		else ids.add(id)
 	}
-	return { ids: [...ids], rejetees }
+	return { ids: [...ids], rejected: rejetees }
 }

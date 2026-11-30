@@ -1,11 +1,11 @@
-// @verifies CRM-163 (docs/BACKLOG.md) — pendant une passe des pastilles longue, l'assistant répond : `GET /ia/etat` rend
+// @verifies CRM-163 (docs/BACKLOG.md) — pendant une passe des pastilles longue, l'assistant répond : `GET /ai/status` rend
 //           `200` en moins de 5 s, là où il rendait `502` à 10 s ; et le réveil de la minute n'appelle pas une seconde
 //           passe tant que la première tient le bail
 // @verifies docs/SPEC-ia.md §16.2 (la passe sur sa propre voie), §16.3 (le bail de la passe), §16.6 ;
 //           docs/SPEC-mail-subsystem.md §31.5
 //
 // LA PASSE EST LONGUE PAR LE VRAI CHEMIN : le scénario du simulateur que lit `app.pastilles_reveiller` passe, le temps de la
-// preuve, de `pastilles` à `pastilles_lentes` (4 s par évaluation), cinq mails sont posés, et le réveil est appelé comme
+// preuve, de `labels` à `labels_slow` (4 s par évaluation), cinq mails sont posés, et le réveil est appelé comme
 // `pg_cron` l'appelle. Le scénario d'origine est rendu quoi qu'il arrive, et les mails retirés une fois évalués.
 
 import { execFileSync } from 'node:child_process'
@@ -15,7 +15,7 @@ import { URL_API, enTetesAuthentifies, enTetesService, jetonDe } from './jetons'
 
 const ESPACE = '5eed0000-0000-4000-8000-000000000001'
 const CARD_C1 = '5eed0000-0000-4000-8000-0000000000c1'
-const SCENARIO = 'p2enjoy-pastilles-simulateur'
+const SCENARIO = 'p2enjoy-labels-simulator'
 const suffixe = Date.now().toString(36)
 const json = (entetes: Record<string, string>) => ({ ...entetes, 'Content-Type': 'application/json' })
 
@@ -68,7 +68,7 @@ test.afterAll(async ({ request }, testInfo) => {
 
 test('pendant une passe longue, l’assistant répond, et le réveil suivant n’appelle pas une seconde passe', async ({ request }) => {
 	test.setTimeout(300_000)
-	poserScenario('pastilles_lentes')
+	poserScenario('labels_slow')
 	// Une passe déjà en route — réveillée avant la bascule du scénario — prendrait les mails de la preuve en mode rapide :
 	// la preuve attend que le bail soit libre (160 s au plus).
 	await expect
@@ -77,11 +77,11 @@ test('pendant une passe longue, l’assistant répond, et le réveil suivant n�
 	for (let rang = 1; rang <= 5; rang++) await poserMail(request, rang)
 
 	// Le réveil, tel que `pg_cron` l'appelle — et la tâche de la minute peut le devancer : toute passe réveillée désormais
-	// vise `pastilles_lentes`. La passe a pris son premier mail : elle tient le worker de sa voie.
+	// vise `labels_slow`. La passe a pris son premier mail : elle tient le worker de sa voie.
 	await expect
 		.poll(
 			() => {
-				sql('select app.pastilles_reveiller()')
+				sql('select app.labels_wake()')
 				return restants()
 			},
 			{ timeout: 30_000, intervals: [1_000] },
@@ -90,12 +90,12 @@ test('pendant une passe longue, l’assistant répond, et le réveil suivant n�
 
 	const jeton = await jetonDe('admin@p2enjoy.test')
 	const debut = Date.now()
-	const etat = await request.get(`${URL_API}/functions/v1/ia/etat`, { headers: enTetesAuthentifies(jeton), timeout: 30_000 })
+	const etat = await request.get(`${URL_API}/functions/v1/ai/status`, { headers: enTetesAuthentifies(jeton), timeout: 30_000 })
 	const duree = Date.now() - debut
 	expect(etat.status(), `l'assistant répond pendant la passe (${duree} ms)`).toBe(200)
 	expect(duree, 'sans attendre la fin de la passe').toBeLessThan(5_000)
 	expect(restants(), 'la passe était bien en cours pendant l’appel').toBeGreaterThan(0)
 
 	// Une passe est en cours : le réveil de la minute n'appelle pas une seconde passe (le bail, §16.3).
-	expect(sql('select app.pastilles_reveiller()'), 'aucune requête pg_net pendant une passe en cours').toBe('')
+	expect(sql('select app.labels_wake()'), 'aucune requête pg_net pendant une passe en cours').toBe('')
 })

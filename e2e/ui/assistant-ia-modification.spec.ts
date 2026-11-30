@@ -51,7 +51,7 @@ const NBSP = ' '
 const guillemets = (texte: string) => `«${NBSP}${texte}${NBSP}»`
 
 const rest = (chemin: string) => `${URL_API}/rest/v1/${chemin}`
-const FILTRE = `demande=like.${encodeURIComponent(`${PREFIXE}*`)}`
+const FILTRE = `request=like.${encodeURIComponent(`${PREFIXE}*`)}`
 
 test.use({ viewport: { width: 1440, height: 900 } })
 
@@ -66,12 +66,12 @@ async function inserer(requete: APIRequestContext, table: string, ligne: Record<
 	expect(reponse.status(), `${table} : ${await reponse.text()}`).toBe(201)
 }
 
-type Jetable = { workflow: string; nom: string; negociation: string; affaire: string; prospection: string }
+type Jetable = { workflow: string; name: string; negociation: string; card: string; prospection: string }
 const jetables: string[] = []
 
 /** Le workflow jetable : prospection (initiale) → négociation → signature ; une affaire sur la négociation. */
 async function workflowJetable(requete: APIRequestContext): Promise<Jetable> {
-	const ids = { workflow: randomUUID(), prospection: randomUUID(), negociation: randomUUID(), signature: randomUUID(), channel: randomUUID(), affaire: randomUUID() }
+	const ids = { workflow: randomUUID(), prospection: randomUUID(), negociation: randomUUID(), signature: randomUUID(), channel: randomUUID(), card: randomUUID() }
 	const nom = `${PREFIXE} ${ids.workflow.slice(0, 8)}`
 	await inserer(requete, 'workflows', { id: ids.workflow, workspace_id: ESPACE, name: nom, scope: 'global', is_default: false })
 	jetables.push(ids.workflow)
@@ -86,9 +86,9 @@ async function workflowJetable(requete: APIRequestContext): Promise<Jetable> {
 		id: ids.channel, workspace_id: ESPACE, track_id: TRACK_SEED, name: `tst ia ui ${ids.channel}`, slug: `tst-ia-ui-${ids.channel}`, workflow_id: ids.workflow, position: 99,
 	})
 	await inserer(requete, 'cards', {
-		id: ids.affaire, workspace_id: ESPACE, channel_id: ids.channel, workflow_id: ids.workflow, current_step_id: ids.negociation, title: 'tst ia ui affaire', position: 1,
+		id: ids.card, workspace_id: ESPACE, channel_id: ids.channel, workflow_id: ids.workflow, current_step_id: ids.negociation, title: 'tst ia ui affaire', position: 1,
 	})
-	return { workflow: ids.workflow, nom, negociation: ids.negociation, affaire: ids.affaire, prospection: ids.prospection }
+	return { workflow: ids.workflow, name: nom, negociation: ids.negociation, card: ids.card, prospection: ids.prospection }
 }
 
 test.afterEach(async ({ request }) => {
@@ -100,16 +100,16 @@ test.afterEach(async ({ request }) => {
 		await request.delete(rest(`channels?workflow_id=eq.${workflow}`), { headers: enTetesService() })
 		expect((await request.delete(rest(`workflows?id=eq.${workflow}`), { headers: enTetesService() })).status()).toBe(204)
 	}
-	await request.delete(rest(`suggestions_ia?${FILTRE}`), { headers: enTetesService() })
+	await request.delete(rest(`ai_suggestions?${FILTRE}`), { headers: enTetesService() })
 	await request.delete(rest(`workflow_nodes_catalog?workspace_id=eq.${ESPACE}&key=eq.${QUALIFICATION}`), { headers: enTetesService() })
-	expect(await lireService(request, `suggestions_ia?select=id&${FILTRE}`), 'aucune suggestion de sonde ne doit rester').toEqual([])
+	expect(await lireService(request, `ai_suggestions?select=id&${FILTRE}`), 'aucune suggestion de sonde ne doit rester').toEqual([])
 	expect(await lireService(request, `workflow_nodes_catalog?select=id&workspace_id=eq.${ESPACE}&key=eq.${QUALIFICATION}`)).toEqual([])
 })
 
-/** Ajoute l'en-tête du simulateur à toute requête de la page vers la fonction `ia`. */
+/** Ajoute l'en-tête du simulateur à toute requête de la page vers la fonction `ai`. */
 async function simuler(page: Page): Promise<void> {
-	await page.route('**/functions/v1/ia/**', async (route) => {
-		await route.continue({ headers: { ...route.request().headers(), 'x-ia-simulateur': 'modification' } })
+	await page.route('**/functions/v1/ai/**', async (route) => {
+		await route.continue({ headers: { ...route.request().headers(), 'x-ai-simulator': 'modification' } })
 	})
 }
 
@@ -142,12 +142,12 @@ test.describe('Faire évoluer un workflow avec l’IA (docs/SPEC-ia.md §13)', (
 		const w = await workflowJetable(request)
 		await simuler(page)
 		await connecterAvecLeLabs(page, ADMIN)
-		await ouvrirLeWorkflow(page, w.nom)
+		await ouvrirLeWorkflow(page, w.name)
 
-		const commande = page.getByRole('button', { name: suggerer('étapes', w.nom) })
+		const commande = page.getByRole('button', { name: suggerer('étapes', w.name) })
 		await commande.click()
 		await expect(commande).toHaveAttribute('aria-expanded', 'true')
-		await expect(panneau(page).getByRole('heading', { level: 2 })).toHaveText(`Faire évoluer les étapes de ${guillemets(w.nom)}`)
+		await expect(panneau(page).getByRole('heading', { level: 2 })).toHaveText(`Faire évoluer les étapes de ${guillemets(w.name)}`)
 		await expect(page.getByLabel('Décrivez ce qui doit changer')).toBeFocused()
 		// Le workflow reste visible sous le panneau (§5.53).
 		await expect(page.getByTestId('ligne-etape')).toHaveCount(3)
@@ -160,8 +160,8 @@ test.describe('Faire évoluer un workflow avec l’IA (docs/SPEC-ia.md §13)', (
 			`Affaires sans destination : l’étape retirée ${guillemets('negociation')} en porte 1.`,
 		])
 		const differentiel = page.getByTestId('ia-differentiel')
-		await expect(differentiel.getByTestId('ia-differentiel-etapes')).toContainText('AjoutéQualification')
-		await expect(differentiel.getByTestId('ia-differentiel-etapes')).toContainText('RetiréNégociation')
+		await expect(differentiel.getByTestId('ia-differentiel-steps')).toContainText('AjoutéQualification')
+		await expect(differentiel.getByTestId('ia-differentiel-steps')).toContainText('RetiréNégociation')
 		const remappage = page.getByTestId('ia-remappages')
 		await expect(remappage.getByTestId('ia-remappage')).toContainText('Négociation1 affaire')
 		const destination = remappage.getByLabel('Destination des affaires de Négociation')
@@ -182,16 +182,16 @@ test.describe('Faire évoluer un workflow avec l’IA (docs/SPEC-ia.md §13)', (
 		await expect(page.getByTestId('ligne-etape')).toHaveCount(3)
 		await expect(page.getByTestId('liste-etapes')).toContainText('Qualification')
 		await expect(page.getByTestId('liste-etapes')).not.toContainText('Négociation')
-		await expect(page.getByRole('button', { name: suggerer('étapes', w.nom) })).toBeFocused()
+		await expect(page.getByRole('button', { name: suggerer('étapes', w.name) })).toBeFocused()
 		await expect(page.getByRole('status').filter({ hasText: 'Point de retour : version' })).toHaveCount(1)
 		await capturer(page, 'ia-modification-acceptee-xl-1440', UNITE)
 
 		// Les effets réels, relus par la clé de service : l'affaire sur l'étape NOUVELLE, le point de retour publié.
-		const [suggestion] = await lireService<{ statut: string; version_retour_id: string | null }>(request, `suggestions_ia?select=statut,version_retour_id&${FILTRE}`)
-		expect(suggestion?.statut).toBe('acceptee')
-		const [version] = await lireService<{ note: string | null }>(request, `workflow_versions?id=eq.${suggestion?.version_retour_id}&select=note`)
+		const [suggestion] = await lireService<{ status: string; rollback_version_id: string | null }>(request, `ai_suggestions?select=status,rollback_version_id&${FILTRE}`)
+		expect(suggestion?.status).toBe('accepted')
+		const [version] = await lireService<{ note: string | null }>(request, `workflow_versions?id=eq.${suggestion?.rollback_version_id}&select=note`)
 		expect(version?.note).toBe("Point de retour avant une suggestion de l'IA")
-		const [affaire] = await lireService<{ current_step_id: string }>(request, `card_placements?card_id=eq.${w.affaire}&select=current_step_id`)
+		const [affaire] = await lireService<{ current_step_id: string }>(request, `card_placements?card_id=eq.${w.card}&select=current_step_id`)
 		const [etape] = await lireService<{ node: { key: string } }>(request, `workflow_steps?id=eq.${affaire?.current_step_id}&select=node:workflow_nodes_catalog(key)`)
 		expect(etape?.node.key).toBe(QUALIFICATION)
 	})
@@ -200,8 +200,8 @@ test.describe('Faire évoluer un workflow avec l’IA (docs/SPEC-ia.md §13)', (
 		const w = await workflowJetable(request)
 		await simuler(page)
 		await connecterAvecLeLabs(page, ADMIN)
-		await ouvrirLeWorkflow(page, w.nom)
-		const nom = suggerer('transitions', w.nom)
+		await ouvrirLeWorkflow(page, w.name)
+		const nom = suggerer('transitions', w.name)
 
 		await tabulerJusqua(page, nom)
 		await page.keyboard.press('Enter')
@@ -226,16 +226,16 @@ test.describe('Faire évoluer un workflow avec l’IA (docs/SPEC-ia.md §13)', (
 		await page.keyboard.press('Enter')
 		await expect(panneau(page)).toHaveCount(0)
 		await expect(page.getByRole('button', { name: nom })).toBeFocused()
-		const [suggestion] = await lireService<{ statut: string }>(request, `suggestions_ia?select=statut&${FILTRE}`)
-		expect(suggestion?.statut).toBe('acceptee')
+		const [suggestion] = await lireService<{ status: string }>(request, `ai_suggestions?select=status&${FILTRE}`)
+		expect(suggestion?.status).toBe('accepted')
 	})
 
 	test('le workflow change pendant la relecture : l’acceptation est refusée, et le refus dit le seul recours', async ({ page, request }) => {
 		const w = await workflowJetable(request)
 		await simuler(page)
 		await connecterAvecLeLabs(page, ADMIN)
-		await ouvrirLeWorkflow(page, w.nom)
-		await page.getByRole('button', { name: suggerer('champs', w.nom) }).click()
+		await ouvrirLeWorkflow(page, w.name)
+		await page.getByRole('button', { name: suggerer('champs', w.name) }).click()
 		await page.getByLabel('Décrivez ce qui doit changer').fill(`${PREFIXE} — concurrence`)
 		await page.getByRole('button', { name: 'Générer la suggestion' }).click()
 		await page.getByTestId('ia-remappages').getByLabel('Destination des affaires de Négociation').selectOption(QUALIFICATION)
@@ -251,23 +251,23 @@ test.describe('Faire évoluer un workflow avec l’IA (docs/SPEC-ia.md §13)', (
 		const refus = page.getByTestId('ia-refus-barre')
 		await expect(refus).toContainText('Le workflow a changé depuis cette suggestion : elle ne peut plus être acceptée.')
 		await expect(refus).toHaveAttribute('role', 'alert')
-		// MESURÉ : un `PT409` fait porter au statut HTTP le message de l'exception — « 409 (workflow modifie) » —, et non
+		// MESURÉ : un `PT409` fait porter au statut HTTP le message de l'exception — « 409 (workflow_modified) » —, et non
 		// le « Conflict » d'une violation de clé (`ERREUR_RESSOURCE_HTTP[409]`).
-		autoriserErreursConsole(page, ['console.error: Failed to load resource: the server responded with a status of 409 (workflow modifie)'])
+		autoriserErreursConsole(page, ['console.error: Failed to load resource: the server responded with a status of 409 (workflow_modified)'])
 		await capturer(page, 'ia-modification-refus-409-xl-1440', UNITE)
-		const [suggestion] = await lireService<{ statut: string }>(request, `suggestions_ia?select=statut&${FILTRE}`)
-		expect(suggestion?.statut).toBe('en_revue')
+		const [suggestion] = await lireService<{ status: string }>(request, `ai_suggestions?select=status&${FILTRE}`)
+		expect(suggestion?.status).toBe('in_review')
 	})
 
 	test('le commercial voit « Suggérer » ÉTEINT, avec le motif de l’administration (CRM-093)', async ({ page, request }) => {
 		const w = await workflowJetable(request)
 		await simuler(page)
 		await connecterAvecLeLabs(page, BIZDEV)
-		await ouvrirLeWorkflow(page, w.nom)
+		await ouvrirLeWorkflow(page, w.name)
 		await expect(page.getByTestId('ia-suggestions-du-workflow')).toHaveCount(0)
 		// RÉVISÉ PAR `CRM-093` (docs/SPEC-droits-interface.md §3, §5) : la commande refusée reste montée, désactivée, et
 		// cite son motif ; le `403` de l'assistant reste prouvé hors interface (`e2e/api/assistant-ia.spec.ts`).
-		const commande = page.getByRole('button', { name: suggerer('étapes', w.nom) })
+		const commande = page.getByRole('button', { name: suggerer('étapes', w.name) })
 		await expect(commande).toBeVisible()
 		await expect(commande).toBeDisabled()
 		// Pendant la lecture de la capacité, la commande est éteinte SANS motif (§4) : attendre le motif, c'est attendre
@@ -275,7 +275,7 @@ test.describe('Faire évoluer un workflow avec l’IA (docs/SPEC-ia.md §13)', (
 		await expect(commande).toHaveAttribute('aria-describedby', /.+/)
 		const motif = page.locator(`[id="${await commande.getAttribute('aria-describedby')}"]`)
 		await expect(motif).toContainText('réservées aux administrateurs')
-		expect(await lireService(request, `suggestions_ia?select=id&${FILTRE}`)).toEqual([])
+		expect(await lireService(request, `ai_suggestions?select=id&${FILTRE}`)).toEqual([])
 	})
 
 	for (const palier of PALIERS) {

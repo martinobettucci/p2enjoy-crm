@@ -1972,48 +1972,50 @@ Mesuré : `401` et `42501`, « permission denied for function entonnoir_conversi
 `docs/SPEC-ia.md` §5, décision 617. Rien de ce que propose l'IA n'entre dans la configuration avant
 l'acceptation ; ces deux tables portent la suggestion et son historique de revue.
 
-### `suggestions_ia`
+### `ai_suggestions` *(ex-`suggestions_ia`, migration `0213`)*
 
 | Colonne | Type | Contraintes |
 |---|---|---|
 | `id` | `uuid` | PK, `gen_random_uuid()` |
 | `workspace_id` | `uuid` | non nul, FK `workspaces` |
 | `workflow_id` | `uuid` | nullable : nul pour un workflow à créer ; sinon FK composite `(workflow_id, workspace_id) → workflows` |
-| `portee` | `text` | non nul, `CHECK` : `workflow`, `etapes`, `transitions`, `champs` |
-| `demande` | `text` | non nul, non blanc, 4 000 caractères au plus : le besoin décrit par l'administrateur, conservé dès la requête (la génération est asynchrone) |
-| `statut` | `text` | non nul, défaut `en_revue`, `CHECK` : `en_revue`, `acceptee`, `abandonnee` |
-| `empreinte_initiale` | `text` | nullable ; pour un workflow existant, l'empreinte de composition lue à la création (refus d'acceptation si elle a changé) |
-| `generation_depuis` | `timestamptz` | nullable ; non nul pendant une génération — une seule en vol par suggestion |
-| `derniere_erreur` | `text` | nullable, `CHECK` : `delai_depasse`, `serveur_injoignable`, `cle_refusee`, `reponse_invalide` ; le dernier échec de génération (`docs/SPEC-ia.md` §11.4) |
-| `version_retour_id` | `uuid` | nullable ; la version publiée en point de retour à l'acceptation d'une modification |
-| `workflow_cree_id` | `uuid` | nullable ; le workflow créé à l'acceptation d'une création |
+| `scope` | `text` | non nul, `CHECK` : `workflow`, `steps`, `transitions`, `fields` *(ex-`portee`, valeurs `etapes` et `champs`)* |
+| `request` | `text` | non nul, non blanc, 4 000 caractères au plus : le besoin décrit par l'administrateur, conservé dès la requête (la génération est asynchrone) *(ex-`demande`)* |
+| `status` | `text` | non nul, défaut `in_review`, `CHECK` : `in_review`, `accepted`, `abandoned` *(ex-`statut`, valeurs `en_revue`, `acceptee`, `abandonnee`)* |
+| `initial_fingerprint` | `text` | nullable ; pour un workflow existant, l'empreinte de composition lue à la création (refus d'acceptation si elle a changé) *(ex-`empreinte_initiale`)* |
+| `generating_since` | `timestamptz` | nullable ; non nul pendant une génération — une seule en vol par suggestion *(ex-`generation_depuis`)* |
+| `last_error` | `text` | nullable, `CHECK` : `timeout`, `server_unreachable`, `key_rejected`, `invalid_response` ; le dernier échec de génération (`docs/SPEC-ia.md` §11.4) *(ex-`derniere_erreur`, codes `delai_depasse`, `serveur_injoignable`, `cle_refusee`, `reponse_invalide`)* |
+| `rollback_version_id` | `uuid` | nullable ; la version publiée en point de retour à l'acceptation d'une modification *(ex-`version_retour_id`)* |
+| `created_workflow_id` | `uuid` | nullable ; le workflow créé à l'acceptation d'une création *(ex-`workflow_cree_id`)* |
 | `created_by`, `decided_by` | `uuid` | `created_by` non nul ; `decided_by` à la décision ; FK `profiles` |
 | `created_at`, `decided_at` | `timestamptz` | `created_at` `now()` ; `decided_at` à la décision |
 
-### `suggestions_ia_revisions`
+### `ai_suggestion_revisions` *(ex-`suggestions_ia_revisions`, migration `0213`)*
 
 | Colonne | Type | Contraintes |
 |---|---|---|
 | `id` | `uuid` | PK |
-| `suggestion_id` | `uuid` | non nul, FK `suggestions_ia`, `ON DELETE CASCADE` |
+| `suggestion_id` | `uuid` | non nul, FK `ai_suggestions`, `ON DELETE CASCADE` |
 | `workspace_id` | `uuid` | non nul, dénormalisé pour la RLS |
-| `numero` | `integer` | non nul, unique par suggestion, croissant |
-| `origine` | `text` | non nul, `CHECK` : `ia`, `correction` |
-| `consigne` | `text` | nullable ; la demande initiale ou la consigne de revue |
-| `proposition` | `jsonb` | non nul ; la proposition de composition, `version: 1` (`docs/SPEC-ia.md` §6) |
-| `defauts` | `jsonb` | non nul, défaut `[]`, **tableau** de `{code, chemin, valeurs}` : les défauts de la proposition, **écrits par la base** à la création de toute révision depuis la migration 84 (`docs/SPEC-ia.md` §12.1) — un client ne les fournit pas ; une proposition qui en porte ne peut pas être acceptée en l'état |
-| `modele`, `jetons_entree`, `jetons_sortie`, `duree_ms` | `text`, `integer` | nuls pour une correction ; renseignés pour une révision de l'IA |
+| `number` | `integer` | non nul, unique par suggestion, croissant *(ex-`numero`)* |
+| `origin` | `text` | non nul, `CHECK` : `ai`, `correction` *(ex-`origine`, valeur `ia`)* |
+| `instruction` | `text` | nullable ; la demande initiale ou la consigne de revue *(ex-`consigne`)* |
+| `proposal` | `jsonb` | non nul ; la proposition de composition, **`version: 2`** (`docs/SPEC-ia.md` §6 pour le principe, §18.2 E pour les clés) *(ex-`proposition`, `version: 1` et clés françaises)* |
+| `defects` | `jsonb` | non nul, défaut `[]`, **tableau** de `{code, path, values}` : les défauts de la proposition, **écrits par la base** à la création de toute révision *(ex-`defauts`, `{code, chemin, valeurs}` ; codes et clés de `values` en anglais, `docs/SPEC-ia.md` §18.2 D)* |
+| `model`, `input_tokens`, `output_tokens`, `duration_ms` | `text`, `integer` | nuls pour une correction ; renseignés pour une révision de l'IA *(ex-`modele`, `jetons_entree`, `jetons_sortie`, `duree_ms`)* |
 | `created_by` | `uuid` | non nul, FK `profiles` |
 | `created_at` | `timestamptz` | `now()` |
 
-**RLS** : lecture et écriture par les **administrateurs** de l'espace ; aucune politique de suppression.
-Une suggestion acceptée ou abandonnée est figée et n'accepte plus de révision (gardes par trigger).
+**RLS** : lecture et écriture par les **administrateurs** de l'espace ; aucune politique de suppression ; les cinq politiques sont `ai_suggestions_{select,insert,update}_admin` et `ai_suggestion_revisions_{select,insert}_admin`.
+Une suggestion acceptée ou abandonnée est figée et n'accepte plus de révision (gardes par déclencheur : `ai_suggestions_before_insert`, `ai_suggestions_before_update`, `ai_suggestion_revisions_before_insert`, `ai_suggestion_revisions_refuse_update`).
 **Ce qu'un client peut écrire, et rien de plus** : créer une suggestion (son empreinte initiale est calculée
 par la base, jamais reçue) ; poser le verrou de génération et abandonner — l'acceptation est réservée au
-geste d'acceptation (`T2`) ; ajouter une révision d'origine `correction` — une révision d'origine `ia`
+geste d'acceptation (`public.accept_ai_suggestion`) ; ajouter une révision d'origine `correction` — une révision d'origine `ai`
 n'est écrite que par la fonction, avec la clé de service. Les révisions sont **immuables en modification** ;
 aucun client ne les supprime, mais la cascade d'une suggestion ou d'un espace les emporte. Aucune donnée
 personnelle par conception : une proposition est une structure de configuration.
+
+*Les paragraphes de cette section qui suivent la migration `0083` (migrations `0084` à `0163`) décrivent les objets **tels qu'ils s'appelaient alors** : un nom d'avant `0213` s'y lit par sa correspondance (`docs/SPEC-ia.md` §18.2).*
 
 ### Migration `0210` — `CRM-130` T4 / `INC-381` : la lecture des couloirs par ensemble (`0210_couloirs_lecture_par_ensemble.sql` ; mesurée et prouvée le 2026-11-29)
 
@@ -2040,6 +2042,29 @@ personnelle par conception : une proposition est une structure de configuration.
 - **`card_placements`** gagne `card_placements_lane_members_channel` : un rattachement qui change de channel perd ses affectations. **`public.move_track`** est redéfinie à l'identique, plus les couloirs : ceux de portée `channel` et `track` suivent le track ; ceux de portée `workspace` restent et leurs liens vers les channels déplacés sont retirés (`docs/SPEC-couloirs.md` §5.5).
 - **Preuves** : pgTAP `0194_couloirs` (96 assertions) et `0195_couloirs_deplacement_track` (14) ; API `e2e/api/couloirs.spec.ts` ; les guards de comptes de `0016`, `0099` et `0133` révisés (225 politiques, sept déclencheurs, 55 levées « introuvable »).
 - **Retour arrière** : `supabase/rollback/0209_couloirs.inverse.sql` — hors du runner ; ce qui a été rangé dans des couloirs est perdu, aucune affaire.
+
+### Migration `0213` — `INC-286` lot 4 : l'assistant IA en anglais, de bout en bout (`0213_assistant_ia_anglais.sql` ; spécifiée le 2026-11-29, avant le code)
+
+`docs/SPEC-ia.md` §18 ; décisions 1050, 1076 et 1077. **Rejouable** (la garde d'ensemble R3 de `docs/SPEC-test-harness.md` §3.24, `public.suggestions_ia` existe encore) ; **une transaction, aucune donnée perdue** :
+les deux tables, leurs colonnes, contraintes, index et déclencheurs sont renommés ; les **valeurs** (portée, statut, origine, derniers échecs des **deux** tables), les **propositions** stockées (`version: 1` → `2`, récursif, exact) et les **défauts** de chaque révision sont **convertis** ;
+onze fonctions sont **remplacées** (aucun alias) avec leurs privilèges, un par un, cinq sont reprises (`record_label_evaluation`, `verify_label_dispatch`, `move_track`, `track_move_preview`, `app.track_move_people`), cinq politiques, la tâche `pg_cron` de la passe des pastilles et deux secrets du coffre (valeur conservée) sont renommés.
+
+| Avant | Après |
+|---|---|
+| `suggestions_ia`, `suggestions_ia_revisions` | `ai_suggestions`, `ai_suggestion_revisions` (colonnes : voir leurs sections) |
+| `public.accepter_suggestion_ia`, `public.proposition_du_workflow` | `public.accept_ai_suggestion`, `public.workflow_proposal` |
+| `app.defauts_proposition_ia`, `app.proposition_ia_bien_formee`, `app.document_cible_ia`, `app.cle_de_libelle_ia` | `app.ai_proposal_defects`, `app.ai_proposal_is_well_formed`, `app.ai_target_document`, `app.ai_key_from_label` |
+| quatre fonctions de déclencheur `app.suggestions_ia_*` (avant création, avant mise à jour, révisions : avant création, refus de mutation) | `app.ai_suggestions_before_insert`, `…_before_update`, `app.ai_suggestion_revisions_before_insert`, `…_refuse_update` (le déclencheur porte le même nom) |
+| `app.pastilles_reveiller` ; tâche `p2enjoy-pastilles-evaluation` ; secrets `p2enjoy-pastilles-dispatch`, `p2enjoy-pastilles-simulateur` | `app.labels_wake` ; `p2enjoy-label-evaluation` ; `p2enjoy-labels-dispatch`, `p2enjoy-labels-simulator` |
+
+- **Valeurs** : `scope` `etapes`/`champs` → `steps`/`fields` ; `status` `en_revue`/`acceptee`/`abandonnee` → `in_review`/`accepted`/`abandoned` ; `origin` `ia` → `ai` ; `last_error` (**et** `mail_label_evaluations.last_error`) `delai_depasse`/`serveur_injoignable`/`cle_refusee`/`reponse_invalide` → `timeout`/`server_unreachable`/`key_rejected`/`invalid_response`.
+- **Propositions** : `version: 2`, clés `workflow.name`, `nodes`, `steps` (`node`, `is_initial`), `transitions` (`from`, `to`, `label`, `require_comment`), `fields` (`options`, `currency`, `help_text`), `rules`, `required_fields`, `required_common_fields`, `remappings` (`docs/SPEC-ia.md` §18.2 E). **Une clé ou une version inconnue fait lever la migration** (`inc286_valeur_inconnue`) ; la conversion de chaque proposition est vérifiée par sa conversion inverse.
+- **Défauts** : `{code, path, values}` ; trente-sept codes et neuf clés de valeurs convertis (`docs/SPEC-ia.md` §18.2 D).
+- **Le coffre et l'URL** (précisés à l'exécution, décision 1091) : le secret `p2enjoy-labels-simulator` (développement seulement) change de **valeur** — un nom de scénario du simulateur : `pastilles` → `labels` — et `app.labels_wake` appelle **`http://functions:9000/ai/labels/evaluate`** (l'URL d'un corps de fonction est un contrat, comme un nom). Les trois codes `step_probability_invalid`, `native_field` et `common_field` étaient **déjà** anglais, avec la clé de valeur `key` : ils la gardent, à l'aller comme au retour.
+- **Les révisions sont immuables** : la conversion est la seule écriture permise (les déclencheurs sont absents le temps de la transaction).
+- **Inchangés** (lot 7) : les messages d'exception **partagés** avec le domaine des workflows (`authentification requise`, `workflow archive`).
+- **Garde finale** : la migration lève (`inc286_ancien_nom`) si un corps de fonction, une valeur stockée, une clé de proposition, un code de défaut, un secret ou une tâche porte encore un ancien nom.
+- **Preuves** : pgTAP `0198_assistant_ia_anglais` et les suites du domaine mises à jour ; conversion sur copie jetable avec l'attendu calculé par une référence indépendante ; rejeu sans effet ; inverse (`supabase/rollback/0213_assistant_ia_anglais.inverse.sql`, hors du runner, qui ramène aussi les propositions en `version: 1`) ; garde de clôture `scripts/verify-ia-anglais.sh`.
 
 ### Migration `0212` — `INC-286` lot 3 : le temps et le coût du personnel en anglais (`0212_temps_cout_anglais.sql` ; spécifiée le 2026-11-29, avant le code)
 

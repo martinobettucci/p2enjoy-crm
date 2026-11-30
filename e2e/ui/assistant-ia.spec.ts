@@ -9,8 +9,8 @@
 // @verifies CRM-093 (docs/BACKLOG.md) — le scénario du commercial révisé : la commande refusée est éteinte avec le motif de l'administr
 //           ation (docs/SPEC-droits-interface.md §3, §5)
 //
-// LE SERVEUR LLM N'EST JAMAIS APPELÉ (docs/SPEC-ia.md §8) : chaque requête de la page vers la fonction `ia` reçoit
-// l'en-tête `x-ia-simulateur`, qui choisit le scénario du simulateur — instrumentation du seul développement
+// LE SERVEUR LLM N'EST JAMAIS APPELÉ (docs/SPEC-ia.md §8) : chaque requête de la page vers la fonction `ai` reçoit
+// l'en-tête `x-ai-simulator`, qui choisit le scénario du simulateur — instrumentation du seul développement
 // (§11.6). La génération peut être RETENUE par la preuve, le temps d'observer l'attente : aucune temporisation.
 // Les suggestions créées portent un préfixe ; après chaque scénario, la clé de service retire les workflows
 // qu'elles ont créés, les nœuds de catalogue ajoutés, puis les suggestions — retrait CONSTATÉ. La suggestion du
@@ -38,7 +38,7 @@ const NOEUDS_SIMULES = ['prise-de-contact', 'maquette', 'gagne-web', 'perdu-web'
 const DEMANDE_SEED = 'Un cycle pour une agence web : prise de contact, maquette et devis'
 
 const rest = (chemin: string) => `${URL_API}/rest/v1/${chemin}`
-const FILTRE = `demande=like.${encodeURIComponent(`${PREFIXE}*`)}`
+const FILTRE = `request=like.${encodeURIComponent(`${PREFIXE}*`)}`
 
 test.use({ viewport: { width: 1440, height: 900 } })
 
@@ -49,27 +49,27 @@ async function lireService<T>(requete: APIRequestContext, chemin: string): Promi
 }
 
 test.afterEach(async ({ request }) => {
-	const creees = await lireService<{ workflow_cree_id: string | null }>(request, `suggestions_ia?select=workflow_cree_id&${FILTRE}&workflow_cree_id=not.is.null`)
-	for (const { workflow_cree_id } of creees) {
+	const creees = await lireService<{ created_workflow_id: string | null }>(request, `ai_suggestions?select=created_workflow_id&${FILTRE}&created_workflow_id=not.is.null`)
+	for (const { created_workflow_id: workflow_cree_id } of creees) {
 		expect((await request.delete(rest(`workflows?id=eq.${workflow_cree_id}`), { headers: enTetesService() })).status()).toBe(204)
 	}
 	await request.delete(rest(`workflow_nodes_catalog?workspace_id=eq.${ESPACE}&key=in.(${NOEUDS_SIMULES.join(',')})`), { headers: enTetesService() })
-	await request.delete(rest(`suggestions_ia?${FILTRE}`), { headers: enTetesService() })
-	expect(await lireService(request, `suggestions_ia?select=id&${FILTRE}`), 'aucune suggestion de sonde ne doit rester').toEqual([])
+	await request.delete(rest(`ai_suggestions?${FILTRE}`), { headers: enTetesService() })
+	expect(await lireService(request, `ai_suggestions?select=id&${FILTRE}`), 'aucune suggestion de sonde ne doit rester').toEqual([])
 	expect(await lireService(request, `workflow_nodes_catalog?select=id&workspace_id=eq.${ESPACE}&key=in.(${NOEUDS_SIMULES.join(',')})`)).toEqual([])
 })
 
 type Simulateur = { scenario: string; retenir: Promise<void> | null }
 
 /**
- * Ajoute l'en-tête du simulateur à toute requête de la page vers la fonction `ia`. `retenir`, quand il est posé,
+ * Ajoute l'en-tête du simulateur à toute requête de la page vers la fonction `ai`. `retenir`, quand il est posé,
  * suspend la GÉNÉRATION (pas l'état de l'assistant) jusqu'à ce que la preuve la libère.
  */
 async function simuler(page: Page, simulateur: Simulateur): Promise<void> {
-	await page.route('**/functions/v1/ia/**', async (route) => {
+	await page.route('**/functions/v1/ai/**', async (route) => {
 		const requete = route.request()
 		if (requete.method() === 'POST' && simulateur.retenir !== null) await simulateur.retenir
-		await route.continue({ headers: { ...requete.headers(), 'x-ia-simulateur': simulateur.scenario } })
+		await route.continue({ headers: { ...requete.headers(), 'x-ai-simulator': simulateur.scenario } })
 	})
 }
 
@@ -97,7 +97,7 @@ async function demander(page: Page, demande: string): Promise<void> {
 test.describe('Créer un workflow avec l’IA (docs/SPEC-ia.md §12)', () => {
 	test('à la souris : demander, attendre, relire, corriger, enregistrer, accepter — le workflow créé est choisi', async ({ page, request }) => {
 		let liberer = () => {}
-		const simulateur: Simulateur = { scenario: 'valide', retenir: new Promise<void>((r) => (liberer = r)) }
+		const simulateur: Simulateur = { scenario: 'valid', retenir: new Promise<void>((r) => (liberer = r)) }
 		await simuler(page, simulateur)
 		await connecterAvecLeLabs(page, ADMIN)
 		await page.goto(EDITEUR)
@@ -149,15 +149,15 @@ test.describe('Créer un workflow avec l’IA (docs/SPEC-ia.md §12)', () => {
 		await capturer(page, 'ia-acceptee-xl-1440', UNITE)
 
 		// L'effet réel, relu en base par la clé de service.
-		const [suggestion] = await lireService<{ statut: string; workflow_cree_id: string }>(request, `suggestions_ia?select=statut,workflow_cree_id&${FILTRE}`)
-		expect(suggestion?.statut).toBe('acceptee')
-		const [workflow] = await lireService<{ name: string }>(request, `workflows?id=eq.${suggestion?.workflow_cree_id}&select=name`)
+		const [suggestion] = await lireService<{ status: string; created_workflow_id: string }>(request, `ai_suggestions?select=status,created_workflow_id&${FILTRE}`)
+		expect(suggestion?.status).toBe('accepted')
+		const [workflow] = await lireService<{ name: string }>(request, `workflows?id=eq.${suggestion?.created_workflow_id}&select=name`)
 		expect(workflow?.name).toBe(nom)
-		expect((await lireService(request, `workflow_steps?workflow_id=eq.${suggestion?.workflow_cree_id}&select=id`)).length).toBe(3)
+		expect((await lireService(request, `workflow_steps?workflow_id=eq.${suggestion?.created_workflow_id}&select=id`)).length).toBe(3)
 	})
 
 	test('au clavier seul : ouvrir, `Échap`, rouvrir, demander, puis accepter — le focus suit chaque geste', async ({ page, request }) => {
-		await simuler(page, { scenario: 'valide', retenir: null })
+		await simuler(page, { scenario: 'valid', retenir: null })
 		await connecterAvecLeLabs(page, ADMIN)
 		await page.goto(EDITEUR)
 		await expect(page.getByRole('button', { name: 'Créer avec l’IA' })).toBeVisible()
@@ -180,12 +180,12 @@ test.describe('Créer un workflow avec l’IA (docs/SPEC-ia.md §12)', () => {
 		await page.keyboard.press('Enter')
 		const choisi = page.getByRole('navigation', { name: 'Choisir un workflow' }).getByRole('button', { name: /Cycle d'une agence web/ })
 		await expect(choisi).toBeFocused()
-		const [suggestion] = await lireService<{ statut: string }>(request, `suggestions_ia?select=statut&${FILTRE}`)
-		expect(suggestion?.statut).toBe('acceptee')
+		const [suggestion] = await lireService<{ status: string }>(request, `ai_suggestions?select=status&${FILTRE}`)
+		expect(suggestion?.status).toBe('accepted')
 	})
 
 	test('une proposition incohérente : ses défauts en tête, « Accepter » retenu ; corrigée à la main, elle s’accepte', async ({ page, request }) => {
-		await simuler(page, { scenario: 'incoherente', retenir: null })
+		await simuler(page, { scenario: 'inconsistent', retenir: null })
 		await connecterAvecLeLabs(page, ADMIN)
 		await page.goto(EDITEUR)
 		await demander(page, `${PREFIXE} — incohérente`)
@@ -211,12 +211,12 @@ test.describe('Créer un workflow avec l’IA (docs/SPEC-ia.md §12)', () => {
 		await expect(accepter).toBeEnabled()
 		await accepter.click()
 		await expect(page.getByTestId('ia-panneau')).toHaveCount(0)
-		const [suggestion] = await lireService<{ statut: string }>(request, `suggestions_ia?select=statut&${FILTRE}`)
-		expect(suggestion?.statut).toBe('acceptee')
+		const [suggestion] = await lireService<{ status: string }>(request, `ai_suggestions?select=status&${FILTRE}`)
+		expect(suggestion?.status).toBe('accepted')
 	})
 
 	test('faire revoir avec une consigne : une révision de l’IA s’ajoute à l’historique', async ({ page }) => {
-		await simuler(page, { scenario: 'valide', retenir: null })
+		await simuler(page, { scenario: 'valid', retenir: null })
 		await connecterAvecLeLabs(page, ADMIN)
 		await page.goto(EDITEUR)
 		await demander(page, `${PREFIXE} — revue`)
@@ -232,7 +232,7 @@ test.describe('Créer un workflow avec l’IA (docs/SPEC-ia.md §12)', () => {
 	})
 
 	test('abandonner : la confirmation nomme la demande ; confirmée, la suggestion quitte la liste et rien n’est créé', async ({ page, request }) => {
-		await simuler(page, { scenario: 'valide', retenir: null })
+		await simuler(page, { scenario: 'valid', retenir: null })
 		await connecterAvecLeLabs(page, ADMIN)
 		await page.goto(EDITEUR)
 		await demander(page, `${PREFIXE} — abandon`)
@@ -249,26 +249,26 @@ test.describe('Créer un workflow avec l’IA (docs/SPEC-ia.md §12)', () => {
 		await expect(page.getByTestId('ia-panneau')).toHaveCount(0)
 		await expect(page.getByRole('button', { name: 'Créer avec l’IA' })).toBeFocused()
 		await expect(page.getByTestId('ia-suggestions-en-revue').getByRole('button', { name: new RegExp(`${PREFIXE} — abandon`) })).toHaveCount(0)
-		const [suggestion] = await lireService<{ statut: string }>(request, `suggestions_ia?select=statut&${FILTRE}`)
-		expect(suggestion?.statut).toBe('abandonnee')
+		const [suggestion] = await lireService<{ status: string }>(request, `ai_suggestions?select=status&${FILTRE}`)
+		expect(suggestion?.status).toBe('abandoned')
 		expect((await lireService(request, `workflows?select=id&workspace_id=eq.${ESPACE}`)).length).toBe(avant)
 	})
 
 	test('une première génération échouée se dit, et « Réessayer » la reprend sans consigne', async ({ page }) => {
-		const simulateur: Simulateur = { scenario: 'cle_refusee', retenir: null }
+		const simulateur: Simulateur = { scenario: 'key_rejected', retenir: null }
 		await simuler(page, simulateur)
 		await connecterAvecLeLabs(page, ADMIN)
 		await page.goto(EDITEUR)
 		await demander(page, `${PREFIXE} — échec`)
 		await expect(panneau(page)).toContainText('L’assistant est mal configuré : son serveur refuse sa clé.')
 		await capturer(page, 'ia-echec-xl-1440', UNITE)
-		simulateur.scenario = 'valide'
+		simulateur.scenario = 'valid'
 		await page.getByRole('button', { name: 'Réessayer' }).click()
 		await expect(page.getByTestId('ia-etape')).toHaveCount(4)
 	})
 
 	test('le commercial voit « Créer avec l’IA » ÉTEINT, avec le motif de l’administration — aucune liste ne lui est montrée (CRM-093)', async ({ page, request }) => {
-		await simuler(page, { scenario: 'valide', retenir: null })
+		await simuler(page, { scenario: 'valid', retenir: null })
 		await connecterAvecLeLabs(page, BIZDEV)
 		await page.goto(EDITEUR)
 		// RÉVISÉ PAR `CRM-093` (docs/SPEC-droits-interface.md §3, §5) : la capacité d'administrer est rendue par la base
@@ -285,13 +285,13 @@ test.describe('Créer un workflow avec l’IA (docs/SPEC-ia.md §12)', () => {
 		// La RLS ne lui rend aucune suggestion, pas même celle du seed : l'écran ne nomme pas ce qu'il ne montre pas.
 		await expect(page.getByTestId('ia-suggestions-en-revue')).toHaveCount(0)
 		await capturer(page, 'ia-refus-commercial-xl-1440', UNITE)
-		expect(await lireService(request, `suggestions_ia?select=id&${FILTRE}`)).toEqual([])
+		expect(await lireService(request, `ai_suggestions?select=id&${FILTRE}`)).toEqual([])
 	})
 
 	for (const palier of PALIERS) {
 		test(`la suggestion du seed au palier ${palier.nom} : le panneau dans le cadre, la page sans défilement de côté`, async ({ page }) => {
 			await page.setViewportSize({ width: palier.largeur, height: palier.hauteur })
-			await simuler(page, { scenario: 'valide', retenir: null })
+			await simuler(page, { scenario: 'valid', retenir: null })
 			await connecterAvecLeLabs(page, ADMIN)
 			await page.goto(EDITEUR)
 			await page.getByTestId('ia-suggestions-en-revue').getByRole('button', { name: new RegExp(DEMANDE_SEED) }).click()

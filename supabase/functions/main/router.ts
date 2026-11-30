@@ -1,7 +1,7 @@
 // @spec CRM-016 (docs/BACKLOG.md) — résolution sûre d'une fonction edge
 // @spec docs/SPEC-edge-functions.md §4 (routeur principal)
-// @spec CRM-166 (docs/BACKLOG.md) — `repertoireDe` : le plan de l'assistant de l'inbox servi depuis `_ia-inbox` (docs/SPEC-ia.md §17.6)
-// @spec CRM-163 (docs/BACKLOG.md) — `repertoireDe` : la passe des pastilles servie depuis sa propre voie, `_ia-pastilles`
+// @spec CRM-166 (docs/BACKLOG.md) — `repertoireDe` : le plan de l'assistant de l'inbox servi depuis `_ai-inbox` (docs/SPEC-ia.md §17.6)
+// @spec CRM-163 (docs/BACKLOG.md) — `repertoireDe` : la passe des pastilles servie depuis sa propre voie, `_ai-labels`
 //       (docs/SPEC-ia.md §16.2 ; docs/SPEC-edge-functions.md §4)
 
 const FUNCTION_NAME = /^[a-z0-9](?:[a-z0-9-]{0,62})$/
@@ -25,14 +25,14 @@ export function resolveFunctionRoute(pathname: string): FunctionRoute {
 
 /**
  * Le répertoire qui sert une requête. Le runtime ne sert qu'un worker à la fois par répertoire (`oneshot`, docs/SPEC-ia.md
- * §16.1) : la passe des pastilles — `ia/pastilles/…` — a le sien, pour ne jamais retenir l'assistant. Son nom commence par
+ * §16.1) : la passe des pastilles — `ai/labels/…` — a le sien, pour ne jamais retenir l'assistant. Son nom commence par
  * `_`, que `resolveFunctionRoute` refuse : seul ce routage y mène. L'environnement et la borne restent ceux de la fonction.
  */
 export function repertoireDe(functionName: string, pathname: string): string {
 	const [, deuxieme] = pathname.split('/').filter(Boolean)
-	if (functionName === 'ia' && deuxieme === 'pastilles') return '_ia-pastilles'
+	if (functionName === 'ai' && deuxieme === 'labels') return '_ai-labels'
 	// `CRM-166` : le plan de l'assistant de l'inbox a sa voie, pour ne bloquer ni l'assistant de conception ni la passe (docs/SPEC-ia.md §17.6).
-	if (functionName === 'ia' && deuxieme === 'inbox') return '_ia-inbox'
+	if (functionName === 'ai' && deuxieme === 'inbox') return '_ai-inbox'
 	return functionName
 }
 

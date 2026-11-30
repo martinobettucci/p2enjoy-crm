@@ -251,9 +251,9 @@ const ID_MOTIF_WORKFLOWS = 'workflows-lecture-seule'
 
 /** Le nom accessible de « Suggérer », par portée — clés écrites en toutes lettres (`i18n.test.ts`). */
 const NOMS_SUGGERER: Readonly<Record<PorteeModification, CleTraduction>> = {
-	etapes: 'ia.suggerer.etapes',
+	steps: 'ia.suggerer.etapes',
 	transitions: 'ia.suggerer.transitions',
-	champs: 'ia.suggerer.champs',
+	fields: 'ia.suggerer.champs',
 }
 
 /** Traduit un refus, ou l'absence d'effet, en un texte destiné à l'utilisateur. */
@@ -1993,7 +1993,7 @@ function CommandeComparaison({
 export type ProprietesAdministrationWorkflows = {
 	/** Injectable pour les preuves ; en production, le client réel du module `supabase`. */
 	readonly client?: ClientCrm | null
-	/** L'accès à la fonction `ia` (`CRM-097` T2), injectable pour les preuves. */
+	/** L'accès à la fonction `ai` (`CRM-097` T2), injectable pour les preuves. */
 	readonly acces?: AccesAssistant | null
 }
 
@@ -2448,12 +2448,12 @@ export function AdministrationWorkflows({
 								>
 									<span className="flex items-start gap-2">
 										<Sparkles aria-hidden="true" size={16} strokeWidth={2} className="mt-[3px] shrink-0 text-brand" />
-										<span className="line-clamp-2">{suggestion.demande}</span>
+										<span className="line-clamp-2">{suggestion.request}</span>
 									</span>
 									<span className="flex flex-wrap gap-2 text-sm text-text-2">
 										{date === null ? null : <code>{t('ia.liste.creee', { date })}</code>}
 										{generationEnVol(suggestion, Date.now()) ? <span>{t('ia.liste.en_cours')}</span> : null}
-										{suggestion.derniere_erreur === null ? null : <span>{t('ia.liste.echec')}</span>}
+										{suggestion.last_error === null ? null : <span>{t('ia.liste.echec')}</span>}
 									</span>
 								</button>
 							</li>
@@ -2497,7 +2497,7 @@ export function AdministrationWorkflows({
 										setPanneauModification({
 											type: 'suggestion',
 											id: suggestion.id,
-											...(estPorteeModification(suggestion.portee) ? { portee: suggestion.portee } : {}),
+											...(estPorteeModification(suggestion.scope) ? { portee: suggestion.scope } : {}),
 										})
 									}
 									aria-current={ouverte ? 'true' : undefined}
@@ -2508,12 +2508,12 @@ export function AdministrationWorkflows({
 								>
 									<span className="flex items-start gap-2">
 										<Sparkles aria-hidden="true" size={16} strokeWidth={2} className="mt-[3px] shrink-0 text-brand" />
-										<span className="line-clamp-2">{suggestion.demande}</span>
+										<span className="line-clamp-2">{suggestion.request}</span>
 									</span>
 									<span className="flex flex-wrap gap-2 text-sm text-text-2">
 										{date === null ? null : <code>{t('ia.liste.creee', { date })}</code>}
 										{generationEnVol(suggestion, Date.now()) ? <span>{t('ia.liste.en_cours')}</span> : null}
-										{suggestion.derniere_erreur === null ? null : <span>{t('ia.liste.echec')}</span>}
+										{suggestion.last_error === null ? null : <span>{t('ia.liste.echec')}</span>}
 									</span>
 								</button>
 							</li>
@@ -3256,19 +3256,19 @@ export function AdministrationWorkflows({
 											setAnnonce(message)
 										}}
 										onAcceptee={(idWorkflow, nom, version) =>
-											void apresModificationIa(idWorkflow, nom, version, panneauModification.portee ?? 'etapes')
+											void apresModificationIa(idWorkflow, nom, version, panneauModification.portee ?? 'steps')
 										}
 										onAbandonnee={() => {
 											relireSuggestionsIa()
-											fermerLePanneauModification(panneauModification.portee ?? 'etapes')
+											fermerLePanneauModification(panneauModification.portee ?? 'steps')
 										}}
-										onFermer={() => fermerLePanneauModification(panneauModification.portee ?? 'etapes')}
+										onFermer={() => fermerLePanneauModification(panneauModification.portee ?? 'steps')}
 										annoncer={setAnnonce}
 									/>
 								)}
 								<div className="flex flex-wrap items-center justify-between gap-2">
 									<h3 className="font-medium">{t('admin.workflows.steps.title')}</h3>
-									{commandeSuggerer('etapes', choisi.name)}
+									{commandeSuggerer('steps', choisi.name)}
 								</div>
 								{etapes.statut === 'chargement' ? (
 									<SkeletonListe lignes={5} libelle={t('state.loading.aria')} />
@@ -3599,7 +3599,7 @@ export function AdministrationWorkflows({
 											<div className="flex flex-col gap-1">
 												<div className="flex flex-wrap items-center justify-between gap-2">
 													<h3 className="font-medium">{t('admin.workflows.fields.title')}</h3>
-													{commandeSuggerer('champs', choisi.name)}
+													{commandeSuggerer('fields', choisi.name)}
 												</div>
 												<p className="text-sm text-text-2">{t('admin.workflows.fields.intro')}</p>
 											</div>

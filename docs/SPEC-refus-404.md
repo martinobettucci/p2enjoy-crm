@@ -23,7 +23,7 @@ Trois sondes ont été appelées par l'API de la pile, à la clé de service, pu
 **Retenue : la forme `PGRST`**, celle que visait la décision 762. C'est la seule qui laisse le **corps inchangé**, code
 `P0002` et message compris, et ne change que le statut. Les clients qui lisent le code ou le message n'ont rien à
 modifier pour continuer de classer : `webapp/src/lib/creer-affaire.ts`, `rgpd.ts`, `webhooks.ts`, `export-csv.ts`. La
-forme `PT404`, déjà employée par `accepter_suggestion_ia` et `app.suggestions_ia_revisions_avant_creation` (2026-10-02),
+forme `PT404`, déjà employée par `accept_ai_suggestion` et `app.ai_suggestion_revisions_before_insert` (2026-10-02),
 change le code rendu : elle reste en place pour ces deux-là, qui rendent déjà 404, et n'est pas étendue.
 
 **Une seule fonction lève**, pour que la forme ne soit écrite qu'une fois :
@@ -69,8 +69,8 @@ vigueur, et non dans les migrations, qui en portent d'anciennes) :
 | `public.reprogrammer_envoi` | `outbox_not_reschedulable` | **409** (décision 797) |
 
 Vingt-huit fonctions et trente levées, toutes de la même forme
-(`raise exception '<message>' using errcode = 'P0002';`). Trois autres mentionnent `P0002` en commentaire seulement (`accepter_suggestion_ia`,
-`app.suggestions_ia_revisions_avant_creation`, `snooze_thread`) et ne changent pas. **Les messages ne changent pas**, pas
+(`raise exception '<message>' using errcode = 'P0002';`). Trois autres mentionnent `P0002` en commentaire seulement (`accept_ai_suggestion`,
+`app.ai_suggestion_revisions_before_insert`, `snooze_thread`) et ne changent pas. **Les messages ne changent pas**, pas
 même ceux de `set_default_workflow` et le premier de `creer_affaire`, qui contiennent une espace : le connecteur ne le traduit donc pas, comme aujourd'hui.
 
 **`outbox_not_reschedulable` rend 409** (décision 797). L'envoi existe, mais son état, ni `queued` ni `sending`,

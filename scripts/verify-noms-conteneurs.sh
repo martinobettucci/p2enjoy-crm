@@ -36,7 +36,7 @@ trap 'rm -rf "$TRAVAIL"' EXIT
 
 # Les noms que la pile a portés : ceux du fichier de base et de l'overlay de développement avant la tranche, plus ceux
 # de la production (Caddy) et de la cellule.
-MOTIF='p2enjoy-(db|rest|kong|storage|functions|mail-sync|mcp|studio|meta|minio|minio-createbucket|keycloak|webapp|stalwart|stalwart-init|roundcube|clamav|migrations|ollama-simule|caddy)\b|p2enjoy-realtime'
+MOTIF='p2enjoy-(db|rest|kong|storage|functions|mail-sync|mcp|studio|meta|minio|minio-createbucket|keycloak|webapp|stalwart|stalwart-init|roundcube|clamav|migrations|ollama-simulator|caddy)\b|p2enjoy-realtime'
 
 # LES EXCEPTIONS, et elles seules (docs/SPEC-pile-par-session.md §6, §6 bis ; décision 703) :
 # - les fichiers que seule la production exécute, ou qui la décrivent : ses noms y restent ;

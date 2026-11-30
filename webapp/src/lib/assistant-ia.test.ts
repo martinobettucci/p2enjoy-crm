@@ -2,8 +2,8 @@
 // @verifies docs/SPEC-ia.md §11.1 (le flux : identifiant aussitôt, battement ignoré, issue en dernier ; flux coupé),
 //           §12.6 (revue sans consigne : un corps SANS consigne), §12.2, §12.3, §12.4, §12.7 (chaque refus classé)
 // @verifies docs/SPEC-webapp.md §6.4 (une panne n'est jamais un succès)
-// @verifies CRM-097 tranche T3.c — docs/SPEC-ia.md §13.5 (portée et cible envoyées ; `workflow_introuvable`), §13.2 (la
-//           composition vivante et l'occupation), §13.4 (`PT409` « workflow modifie », « workflow archive », le point
+// @verifies CRM-097 tranche T3.c — docs/SPEC-ia.md §13.5 (portée et cible envoyées ; `workflow_not_found`), §13.2 (la
+//           composition vivante et l'occupation), §13.4 (`PT409` `workflow_modified`, « workflow archive », le point
 //           de retour), §13.6 (les suggestions d'un workflow) ; décision 620
 
 import { describe, expect, it } from 'vitest'
@@ -62,39 +62,39 @@ function acces(reponse: Response | Error): { acces: AccesAssistant; appels: { ur
 describe('lireFlux', () => {
 	it('signale l’identifiant dès sa ligne, ignore le battement, rend l’issue — même coupés au milieu d’une ligne', async () => {
 		const vus: string[] = []
-		const lu = await lireFlux(flux([`{"suggestion_id":"${ID}"}\n{"atte`, 'nte":true}\n', '{"issue":"revision","defauts":2}']), (id) => vus.push(id))
+		const lu = await lireFlux(flux([`{"suggestion_id":"${ID}"}\n{"atte`, 'nte":true}\n', '{"outcome":"revision","defects":2}']), (id) => vus.push(id))
 		expect(vus).toEqual([ID])
-		expect(lu).toEqual({ suggestionId: ID, issue: { issue: 'revision', defauts: 2 } })
+		expect(lu).toEqual({ suggestionId: ID, issue: { outcome: 'revision', defects: 2 } })
 	})
 
 	it('un flux fermé sans issue rend `issue: null` — l’écran relira la suggestion', async () => {
-		expect(await lireFlux(flux([`{"suggestion_id":"${ID}"}\n{"attente":true}\n`]), () => {})).toEqual({ suggestionId: ID, issue: null })
+		expect(await lireFlux(flux([`{"suggestion_id":"${ID}"}\n{"waiting":true}\n`]), () => {})).toEqual({ suggestionId: ID, issue: null })
 	})
 
-	it('les issues `echec` et `sans_suite`', async () => {
-		expect((await lireFlux(flux(['{"issue":"echec","echec":"delai_depasse"}\n']), () => {})).issue).toEqual({ issue: 'echec', echec: 'delai_depasse' })
-		expect((await lireFlux(flux(['{"issue":"sans_suite"}\n']), () => {})).issue).toEqual({ issue: 'sans_suite' })
+	it('les issues `echec` et `superseded`', async () => {
+		expect((await lireFlux(flux(['{"outcome":"failure","failure":"timeout"}\n']), () => {})).issue).toEqual({ outcome: 'failure', failure: 'timeout' })
+		expect((await lireFlux(flux(['{"outcome":"superseded"}\n']), () => {})).issue).toEqual({ outcome: 'superseded' })
 	})
 })
 
 describe('genererSuggestion et revoirSuggestion', () => {
 	it('202 : la demande part avec le jeton de session et la clé anonyme ; l’issue revient', async () => {
-		const { acces: a, appels } = acces(flux([`{"suggestion_id":"${ID}"}\n`, '{"issue":"revision","defauts":0}\n']))
+		const { acces: a, appels } = acces(flux([`{"suggestion_id":"${ID}"}\n`, '{"outcome":"revision","defects":0}\n']))
 		const vus: string[] = []
 		expect(await genererSuggestion(a, 'ws-1', 'Un cycle', (id) => vus.push(id))).toEqual({
-			statut: 'fini', suggestionId: ID, issue: { issue: 'revision', defauts: 0 },
+			statut: 'fini', suggestionId: ID, issue: { outcome: 'revision', defects: 0 },
 		})
 		expect(vus).toEqual([ID])
-		expect(appels[0]?.url).toBe('http://api.test/functions/v1/ia/suggestions')
+		expect(appels[0]?.url).toBe('http://api.test/functions/v1/ai/suggestions')
 		expect(appels[0]?.init?.headers).toMatchObject({ apikey: 'cle-anonyme', authorization: 'Bearer jeton-session' })
-		expect(JSON.parse(String(appels[0]?.init?.body))).toEqual({ workspace_id: 'ws-1', portee: 'workflow', demande: 'Un cycle' })
+		expect(JSON.parse(String(appels[0]?.init?.body))).toEqual({ workspace_id: 'ws-1', scope: 'workflow', request: 'Un cycle' })
 	})
 
 	it.each([
-		[400, { erreur: 'demande_invalide' }, { refus: 'demande_invalide' }],
-		[401, { erreur: 'session_requise' }, { refus: 'session' }],
-		[403, { erreur: 'refuse' }, { refus: 'refuse' }],
-		[503, { erreur: 'assistant_indisponible', raison: 'cle_absente' }, { refus: 'indisponible', raison: 'cle_absente' }],
+		[400, { error: 'invalid_request' }, { refus: 'invalid_request' }],
+		[401, { error: 'session_required' }, { refus: 'session' }],
+		[403, { error: 'forbidden' }, { refus: 'refuse' }],
+		[503, { error: 'assistant_unavailable', reason: 'key_missing' }, { refus: 'indisponible', raison: 'key_missing' }],
 		[500, {}, { refus: 'inconnu' }],
 	])('%i : refus classé', async (statut, corps, attendu) => {
 		const { acces: a } = acces(new Response(JSON.stringify(corps), { status: statut }))
@@ -107,23 +107,23 @@ describe('genererSuggestion et revoirSuggestion', () => {
 	})
 
 	it('une revue SANS consigne envoie un corps sans consigne — la reprise d’une première génération (§12.6)', async () => {
-		const { acces: a, appels } = acces(flux(['{"issue":"revision","defauts":1}\n']))
-		expect(await revoirSuggestion(a, ID, null)).toEqual({ statut: 'fini', suggestionId: ID, issue: { issue: 'revision', defauts: 1 } })
-		expect(appels[0]?.url).toBe(`http://api.test/functions/v1/ia/suggestions/${ID}/revue`)
+		const { acces: a, appels } = acces(flux(['{"outcome":"revision","defects":1}\n']))
+		expect(await revoirSuggestion(a, ID, null)).toEqual({ statut: 'fini', suggestionId: ID, issue: { outcome: 'revision', defects: 1 } })
+		expect(appels[0]?.url).toBe(`http://api.test/functions/v1/ai/suggestions/${ID}/review`)
 		expect(JSON.parse(String(appels[0]?.init?.body))).toEqual({})
 	})
 
 	it.each([
-		[{ erreur: 'suggestion_figee' }, 'figee'],
-		[{ erreur: 'generation_en_cours' }, 'en_cours'],
+		[{ error: 'suggestion_frozen' }, 'figee'],
+		[{ error: 'generation_in_progress' }, 'en_cours'],
 	])('409 %j : %s', async (corps, refus) => {
 		const { acces: a } = acces(new Response(JSON.stringify(corps), { status: 409 }))
 		expect(await revoirSuggestion(a, ID, 'Encore')).toEqual({ statut: 'refus', refus })
 	})
 
 	it('l’état de l’assistant ; une réponse illisible rend `null`', async () => {
-		expect(await lireEtatAssistant(acces(new Response('{"disponible":false,"raison":"cle_refusee","modele":"gemma4:e2b"}')).acces)).toEqual({
-			disponible: false, raison: 'cle_refusee', modele: 'gemma4:e2b',
+		expect(await lireEtatAssistant(acces(new Response('{"available":false,"reason":"key_rejected","model":"gemma4:e2b"}')).acces)).toEqual({
+			available: false, reason: 'key_rejected', model: 'gemma4:e2b',
 		})
 		expect(await lireEtatAssistant(acces(new Response('nope', { status: 502 })).acces)).toBeNull()
 	})
@@ -146,23 +146,23 @@ function client(reponse: { data: unknown; error: { code: string; message: string
 }
 
 const PROPOSITION = {
-	version: 1, workflow: { nom: 'x' }, noeuds: [], etapes: [], transitions: [], champs: [], regles: [], exigences: [],
+	version: 2, workflow: { name: 'x' }, nodes: [], steps: [], transitions: [], fields: [], rules: [], required_fields: [],
 } as PropositionIa
 
 describe('corriger, accepter, abandonner', () => {
 	it('la correction envoie la proposition entière, origine `correction`, SANS défauts — la base les calcule', async () => {
-		const revision = { id: 'r', numero: 2, origine: 'correction', consigne: null, proposition: PROPOSITION, defauts: [], modele: null, created_at: '' }
+		const revision = { id: 'r', number: 2, origin: 'correction', instruction: null, proposal: PROPOSITION, defects: [], model: null, created_at: '' }
 		const { client: c, envois } = client({ data: revision, error: null })
 		expect(await enregistrerCorrection(c, ID, PROPOSITION)).toEqual({ ok: true, revision })
-		expect(envois[0]).toEqual({ suggestion_id: ID, origine: 'correction', proposition: PROPOSITION })
+		expect(envois[0]).toEqual({ suggestion_id: ID, origin: 'correction', proposal: PROPOSITION })
 	})
 
 	it.each([
 		[{ code: '42501', message: 'permission denied' }, 'refuse'],
-		[{ code: 'PT404', message: 'suggestion introuvable' }, 'introuvable'],
-		[{ code: '22023', message: 'proposition mal formee' }, 'mal_formee'],
-		[{ code: 'P0001', message: 'suggestion figee' }, 'figee'],
-		[{ code: 'P0001', message: 'generation en cours' }, 'en_cours'],
+		[{ code: 'PT404', message: 'suggestion_not_found' }, 'introuvable'],
+		[{ code: '22023', message: 'proposal_malformed' }, 'mal_formee'],
+		[{ code: 'P0001', message: 'suggestion_frozen' }, 'figee'],
+		[{ code: 'P0001', message: 'generation_in_progress' }, 'en_cours'],
 		[{ code: 'XX000', message: '?' }, 'panne'],
 	])('correction refusée %j : %s', async (error, refus) => {
 		expect(await enregistrerCorrection(client({ data: null, error }).client, ID, PROPOSITION)).toEqual({ ok: false, refus })
@@ -171,18 +171,18 @@ describe('corriger, accepter, abandonner', () => {
 	it('accepter rend le workflow créé ; une réponse sans identifiant est une panne', async () => {
 		const { client: c, envois } = client({ data: WF, error: null })
 		expect(await accepterSuggestion(c, ID)).toEqual({ ok: true, idWorkflow: WF })
-		expect(envois[0]).toEqual({ nom: 'accepter_suggestion_ia', params: { p_suggestion: ID } })
+		expect(envois[0]).toEqual({ nom: 'accept_ai_suggestion', params: { p_suggestion: ID } })
 		expect(await accepterSuggestion(client({ data: null, error: null }).client, ID)).toEqual({ ok: false, refus: 'panne' })
 	})
 
 	it.each([
 		[{ code: '42501', message: 'authentification requise' }, { refus: 'session' }],
-		[{ code: 'PT404', message: 'suggestion introuvable' }, { refus: 'introuvable' }],
-		[{ code: 'P0001', message: 'suggestion figee' }, { refus: 'figee' }],
+		[{ code: 'PT404', message: 'suggestion_not_found' }, { refus: 'introuvable' }],
+		[{ code: 'P0001', message: 'suggestion_frozen' }, { refus: 'figee' }],
 		[{ code: 'P0001', message: 'portee non livree' }, { refus: 'panne' }],
-		[{ code: 'P0001', message: 'generation en cours' }, { refus: 'en_cours' }],
-		[{ code: 'P0001', message: 'aucune revision' }, { refus: 'aucune_revision' }],
-		[{ code: 'P0001', message: 'proposition non conforme', details: '2 defaut(s)' }, { refus: 'non_conforme', defauts: 2 }],
+		[{ code: 'P0001', message: 'generation_in_progress' }, { refus: 'en_cours' }],
+		[{ code: 'P0001', message: 'no_revision' }, { refus: 'aucune_revision' }],
+		[{ code: 'P0001', message: 'proposal_not_conforming', details: '2 defaut(s)' }, { refus: 'non_conforme', defauts: 2 }],
 		[{ code: 'P0001', message: 'autre chose' }, { refus: 'panne' }],
 	])('acceptation refusée %j', async (error, attendu) => {
 		expect(await accepterSuggestion(client({ data: null, error }).client, ID)).toEqual({ ok: false, ...attendu })
@@ -191,18 +191,18 @@ describe('corriger, accepter, abandonner', () => {
 	it('abandonner : une ligne est un abandon, zéro ligne est SANS EFFET, figée est dite', async () => {
 		const { client: c, envois } = client({ data: [{ id: ID }], error: null })
 		expect(await abandonnerSuggestion(c, ID)).toEqual({ ok: true })
-		expect(envois[0]).toEqual({ statut: 'abandonnee' })
+		expect(envois[0]).toEqual({ status: 'abandoned' })
 		expect(await abandonnerSuggestion(client({ data: [], error: null }).client, ID)).toEqual({ ok: false, refus: 'sans_effet' })
-		expect(await abandonnerSuggestion(client({ data: null, error: { code: 'P0001', message: 'suggestion figee' } }).client, ID)).toEqual({ ok: false, refus: 'figee' })
+		expect(await abandonnerSuggestion(client({ data: null, error: { code: 'P0001', message: 'suggestion_frozen' } }).client, ID)).toEqual({ ok: false, refus: 'figee' })
 	})
 })
 
 describe('petites règles', () => {
 	it('une génération est en vol si son verrou a moins de 180 s', () => {
 		const maintenant = Date.parse('2026-10-02T12:00:00Z')
-		expect(generationEnVol({ generation_depuis: null }, maintenant)).toBe(false)
-		expect(generationEnVol({ generation_depuis: '2026-10-02T11:58:30Z' }, maintenant)).toBe(true)
-		expect(generationEnVol({ generation_depuis: '2026-10-02T11:56:00Z' }, maintenant)).toBe(false)
+		expect(generationEnVol({ generating_since: null }, maintenant)).toBe(false)
+		expect(generationEnVol({ generating_since: '2026-10-02T11:58:30Z' }, maintenant)).toBe(true)
+		expect(generationEnVol({ generating_since: '2026-10-02T11:56:00Z' }, maintenant)).toBe(false)
 	})
 
 	it('un horodatage illisible rend `null`, jamais « Invalid Date »', () => {
@@ -213,24 +213,24 @@ describe('petites règles', () => {
 
 describe('T3.c — faire évoluer un workflow existant', () => {
 	it('une demande ciblée envoie sa portée et le workflow', async () => {
-		const { acces: a, appels } = acces(flux([`{"suggestion_id":"${ID}"}\n`, '{"issue":"revision","defauts":1}\n']))
-		await genererSuggestion(a, 'ws-1', 'Ajoute une qualification', () => {}, { portee: 'etapes', idWorkflow: WF })
+		const { acces: a, appels } = acces(flux([`{"suggestion_id":"${ID}"}\n`, '{"outcome":"revision","defects":1}\n']))
+		await genererSuggestion(a, 'ws-1', 'Ajoute une qualification', () => {}, { portee: 'steps', idWorkflow: WF })
 		expect(JSON.parse(String(appels[0]?.init?.body))).toEqual({
-			workspace_id: 'ws-1', portee: 'etapes', workflow_id: WF, demande: 'Ajoute une qualification',
+			workspace_id: 'ws-1', scope: 'steps', workflow_id: WF, request: 'Ajoute une qualification',
 		})
 	})
 
-	it('404 `workflow_introuvable` est distinct d’une suggestion introuvable', async () => {
-		const { acces: a } = acces(new Response('{"erreur":"workflow_introuvable"}', { status: 404 }))
-		expect(await genererSuggestion(a, 'ws-1', 'x', () => {}, { portee: 'champs', idWorkflow: WF })).toEqual({
-			statut: 'refus', refus: 'workflow_introuvable',
+	it('404 `workflow_not_found` est distinct d’une suggestion introuvable', async () => {
+		const { acces: a } = acces(new Response('{"error":"workflow_not_found"}', { status: 404 }))
+		expect(await genererSuggestion(a, 'ws-1', 'x', () => {}, { portee: 'fields', idWorkflow: WF })).toEqual({
+			statut: 'refus', refus: 'workflow_not_found',
 		})
-		const { acces: b } = acces(new Response('{"erreur":"suggestion_introuvable"}', { status: 404 }))
+		const { acces: b } = acces(new Response('{"error":"suggestion_not_found"}', { status: 404 }))
 		expect(await revoirSuggestion(b, ID, 'x')).toEqual({ statut: 'refus', refus: 'introuvable' })
 	})
 
 	it.each([
-		[{ code: 'PT409', message: 'workflow modifie' }, 'workflow_modifie'],
+		[{ code: 'PT409', message: 'workflow_modified' }, 'workflow_modifie'],
 		[{ code: 'P0001', message: 'workflow archive' }, 'workflow_archive'],
 	])('acceptation d’une modification refusée %j : %s', async (error, refus) => {
 		expect(await accepterSuggestion(client({ data: null, error }).client, ID)).toEqual({ ok: false, refus })
@@ -253,32 +253,32 @@ describe('T3.c — faire évoluer un workflow existant', () => {
 
 	it('le workflow vivant : sa composition et son occupation ; une occupation non numérique est écartée', async () => {
 		const { client: c } = clientLectures({
-			proposition_du_workflow: { data: { ...PROPOSITION, workflow: { nom: 'Pipeline' } }, error: null },
+			workflow_proposal: { data: { ...PROPOSITION, workflow: { name: 'Pipeline' } }, error: null },
 			occupation_du_workflow: { data: { relance: 9, perdu: 'x' }, error: null },
 		})
 		expect(await lireWorkflowVivant(c, WF)).toEqual({
 			statut: 'pret',
-			donnees: { composition: { ...PROPOSITION, workflow: { nom: 'Pipeline' } }, occupation: { relance: 9 } },
+			donnees: { composition: { ...PROPOSITION, workflow: { name: 'Pipeline' } }, occupation: { relance: 9 } },
 		})
 	})
 
 	it('un workflow illisible rend `null` ; une erreur reste une erreur, jamais un vide', async () => {
 		const illisible = clientLectures({
-			proposition_du_workflow: { data: null, error: null },
+			workflow_proposal: { data: null, error: null },
 			occupation_du_workflow: { data: {}, error: null },
 		})
 		expect(await lireWorkflowVivant(illisible.client, WF)).toEqual({ statut: 'pret', donnees: null })
 		const panne = clientLectures({
-			proposition_du_workflow: { data: null, error: { message: 'boom' }, status: 500 },
+			workflow_proposal: { data: null, error: { message: 'boom' }, status: 500 },
 			occupation_du_workflow: { data: {}, error: null },
 		})
 		expect((await lireWorkflowVivant(panne.client, WF)).statut).toBe('erreur')
 	})
 
 	it('les suggestions d’un workflow : en revue, de CE workflow', async () => {
-		const { client: c, filtres } = clientLectures({ suggestions_ia: { data: [], error: null } })
+		const { client: c, filtres } = clientLectures({ ai_suggestions: { data: [], error: null } })
 		expect(await lireSuggestionsDuWorkflow(c, WF)).toEqual({ statut: 'pret', donnees: [] })
-		expect(filtres).toContainEqual(['eq', 'statut', 'en_revue'])
+		expect(filtres).toContainEqual(['eq', 'status', 'in_review'])
 		expect(filtres).toContainEqual(['eq', 'workflow_id', WF])
 	})
 

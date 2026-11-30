@@ -24,8 +24,8 @@ begin
 end;
 $$;
 
-create or replace function pg_temp.etape(document jsonb, etape uuid) returns jsonb language sql as $$
-	select e from jsonb_array_elements(document -> 'steps') e where e ->> 'id' = etape::text
+create or replace function pg_temp.step(document jsonb, step uuid) returns jsonb language sql as $$
+	select e from jsonb_array_elements(document -> 'steps') e where e ->> 'id' = step::text
 $$;
 
 -- Les descriptions du seed (`docs/SPEC-seed.md`) sont retirées : chaque preuve part de deux colonnes nulles.
@@ -68,7 +68,7 @@ select is(
 -- Le document de composition (§7 sexies.3) : la description du nœud n'y entre pas, la surcharge seulement si posée.
 -- ------------------------------------------------------------------------------------------------------------------
 select ok(
-	not (pg_temp.etape(app.workflow_composition_document('5eed0000-0000-4000-8000-000000000051'),
+	not (pg_temp.step(app.workflow_composition_document('5eed0000-0000-4000-8000-000000000051'),
 	                   '5eed0000-0000-4000-8000-000000000063') ? 'description_override'),
 	'6 — sans surcharge, l''étape du document n''a pas la clé');
 select is(app.workflow_composition_fingerprint('5eed0000-0000-4000-8000-000000000051'),
@@ -85,7 +85,7 @@ select is(
 	'Proposition envoyée, en attente du retour du client.',
 	'8 — posée, la surcharge prime sur la description du nœud');
 select is(
-	pg_temp.etape(app.workflow_composition_document('5eed0000-0000-4000-8000-000000000051'),
+	pg_temp.step(app.workflow_composition_document('5eed0000-0000-4000-8000-000000000051'),
 	              '5eed0000-0000-4000-8000-000000000063') ->> 'description_override',
 	'Proposition envoyée, en attente du retour du client.',
 	'9 — posée, la surcharge entre dans le document');
@@ -103,14 +103,14 @@ grant select on pg_temp.base to authenticated;
 select pg_temp.endosser('5eed0000-0000-4000-8000-000000000011');
 select public.publish_workflow_version('5eed0000-0000-4000-8000-000000000051', 'preuve CRM-133');
 reset role;
-create temp table pg_temp.cible as
+create temp table pg_temp.target as
 	select id from public.workflow_versions
 	 where workflow_id = '5eed0000-0000-4000-8000-000000000051' order by version_number desc limit 1;
-grant select on pg_temp.cible to authenticated;
+grant select on pg_temp.target to authenticated;
 
 select pg_temp.endosser('5eed0000-0000-4000-8000-000000000011');
 create temp table pg_temp.comparaison as
-	select public.compare_workflow_versions((select id from pg_temp.base), (select id from pg_temp.cible)) as c;
+	select public.compare_workflow_versions((select id from pg_temp.base), (select id from pg_temp.target)) as c;
 reset role;
 select is((select c -> 'summary' from pg_temp.comparaison), '{"added": 0, "removed": 0, "modified": 1}'::jsonb,
 	'11 — la version qui ne diffère que par la surcharge compte UNE étape modifiée');
@@ -127,7 +127,7 @@ reset role;
 select is((select description_override from public.workflow_steps where id = '5eed0000-0000-4000-8000-000000000063'),
 	null, '13 — une version sans la clé rétablit la surcharge à NULL');
 select pg_temp.endosser('5eed0000-0000-4000-8000-000000000011');
-select public.restore_workflow_version((select id from pg_temp.cible));
+select public.restore_workflow_version((select id from pg_temp.target));
 reset role;
 select is((select description_override from public.workflow_steps where id = '5eed0000-0000-4000-8000-000000000063'),
 	'Proposition envoyée, en attente du retour du client.',
@@ -163,9 +163,9 @@ select is((select c -> 'summary' from pg_temp.divergence), '{"added": 0, "remove
 -- La suggestion de l'assistant acceptée garde la surcharge (décision 882).
 -- ------------------------------------------------------------------------------------------------------------------
 create temp table pg_temp.document_ia as
-	select app.document_cible_ia('5eed0000-0000-4000-8000-000000000051',
-	                             public.proposition_du_workflow('5eed0000-0000-4000-8000-000000000051')) as d;
-select is(pg_temp.etape((select d from pg_temp.document_ia), '5eed0000-0000-4000-8000-000000000063') ->> 'description_override',
+	select app.ai_target_document('5eed0000-0000-4000-8000-000000000051',
+	                             public.workflow_proposal('5eed0000-0000-4000-8000-000000000051')) as d;
+select is(pg_temp.step((select d from pg_temp.document_ia), '5eed0000-0000-4000-8000-000000000063') ->> 'description_override',
 	'Proposition envoyée, en attente du retour du client.',
 	'18 — le document cible de l''assistant reprend la surcharge vivante de l''étape gardée');
 select lives_ok(

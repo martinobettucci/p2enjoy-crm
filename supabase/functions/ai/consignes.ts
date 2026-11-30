@@ -20,14 +20,14 @@ import type { Message } from './ollama.ts'
 import type { Defaut } from './proposition.ts'
 
 /** Un champ commun de l'espace, que le modèle peut exiger par sa clé sans le déclarer (décision 825). */
-export type ChampCommun = { readonly cle: string; readonly libelle: string; readonly type: string }
+export type ChampCommun = { readonly key: string; readonly label: string; readonly type: string }
 
 export type NoeudDuCatalogue = {
-	readonly cle: string
-	readonly libelle: string
+	readonly key: string
+	readonly label: string
 	readonly nature: string
 	/** La probabilité par défaut du nœud, `null` quand le catalogue n'en pose pas. */
-	readonly probabilite: number | null
+	readonly probability: number | null
 }
 
 /**
@@ -46,12 +46,12 @@ export const INFORMATIONS_NATIVES = [
 ] as const
 
 /** Les portées d'une modification (docs/SPEC-ia.md §13.5) ; `workflow` est celle d'une création. */
-export const PORTEES_DE_MODIFICATION = ['etapes', 'transitions', 'champs'] as const
+export const PORTEES_DE_MODIFICATION = ['steps', 'transitions', 'fields'] as const
 export type PorteeDeModification = (typeof PORTEES_DE_MODIFICATION)[number]
 
 /**
  * Le workflow qu'une suggestion fait évoluer, tel que la base le rend avec le jeton de l'appelant
- * (`proposition_du_workflow`, `occupation_du_workflow`, docs/SPEC-ia.md §13.2). L'occupation est un NOMBRE
+ * (`workflow_proposal`, `occupation_du_workflow`, docs/SPEC-ia.md §13.2). L'occupation est un NOMBRE
  * d'affaires par clé d'étape : rien d'une affaire ne l'accompagne (§3).
  */
 export type ContexteDeModification = {
@@ -59,24 +59,24 @@ export type ContexteDeModification = {
 	 * La portée de la suggestion. La base admet aussi `workflow` avec une cible (une suggestion écrite par un client
 	 * hors de la fonction) : aucune phrase de portée n'est alors envoyée, le modèle n'est pas orienté.
 	 */
-	readonly portee: string
+	readonly scope: string
 	readonly composition: unknown
 	readonly occupation: Readonly<Record<string, number>>
 }
 
 const REGLES = `Tu conçois des workflows commerciaux pour un CRM. Réponds uniquement par le JSON demandé, en français.
 Règles :
-- un workflow est une suite d'étapes ; chaque étape vise un nœud (« noeud ») par sa clé ;
-- une étape vise soit un nœud du catalogue existant, soit un nœud que tu déclares dans « noeuds » ;
+- un workflow est une suite d'étapes ; chaque étape vise un nœud (« node ») par sa clé ;
+- une étape vise soit un nœud du catalogue existant, soit un nœud que tu déclares dans « nodes » ;
 - un nœud n'est utilisé que par une seule étape ;
-- exactement une étape est initiale (« initiale » vrai) ;
+- exactement une étape est initiale (« is_initial » vrai) ;
 - prévois des nœuds de nature « won » (gagné) et « lost » (perdu), et rends « perdu » atteignable depuis
   chaque étape ouverte où une affaire peut être abandonnée ;
-- chaque transition relie deux étapes du workflow, de clé « de » vers clé « vers », avec un libellé
-  d'action court ; « commentaire_requis » est vrai quand le passage exige un motif (par exemple perdu) ;
+- chaque transition relie deux étapes du workflow, de clé « from » vers clé « to », avec un libellé
+  d'action court ; « require_comment » est vrai quand le passage exige un motif (par exemple perdu) ;
 - les champs sont les informations à saisir sur une affaire ; un champ « select » ou « multiselect » a
-  des « choix » ; un champ « money » a une « devise » de trois lettres (EUR par défaut) ;
-- les « regles » disent sur quelle étape un champ est visible, requis ou caché ; les « exigences » disent
+  des « options » ; un champ « money » a une « currency » de trois lettres (EUR par défaut) ;
+- les « rules » disent sur quelle étape un champ est visible, requis ou caché ; les « required_fields » disent
   quel champ doit être rempli pour franchir une transition ;
 - les clés sont courtes, en minuscules, sans accent, mots séparés par des tirets ;
 - quand un nœud du catalogue joue déjà le rôle d'une étape, vise ce nœud et écris le nom voulu dans le « label »
@@ -86,23 +86,23 @@ Règles :
 ${INFORMATIONS_NATIVES.map((information) => `  - ${information} ;`).join('\n')}
   ne déclare jamais de champ pour ces informations ;
   une règle ou une exigence ne vise qu'un champ déclaré, et un champ natif ne s'exige pas ici ;
-- les « exigences_communes » disent quel champ COMMUN de l'espace doit être rempli pour franchir une transition :
-  « champ » est la clé d'un champ commun listé plus bas ; ne déclare jamais un champ commun dans « champs », et
-  laisse « exigences_communes » vide quand aucun ne convient.`
+- les « required_common_fields » disent quel champ COMMUN de l'espace doit être rempli pour franchir une transition :
+  « field » est la clé d'un champ commun listé plus bas ; ne déclare jamais un champ commun dans « fields », et
+  laisse « required_common_fields » vide quand aucun ne convient.`
 
 const REGLES_DE_MODIFICATION = `Tu fais évoluer un workflow EXISTANT, décrit plus bas. Rends la composition cible ENTIÈRE, jamais une liste de différences :
-- garde la clé de chaque étape (son nœud), de chaque transition (son couple « de » → « vers ») et de chaque champ
+- garde la clé de chaque étape (son nœud), de chaque transition (son couple « from » → « to ») et de chaque champ
   que tu conserves ; une clé nouvelle crée l'objet, une clé absente le retire ;
 - ne change jamais le type d'un champ conservé ;
-- une étape que tu retires et qui porte des affaires a besoin d'un remappage dans « remappages » :
-  { « de » : la clé de l'étape retirée, « vers » : la clé d'une étape de la cible } ; sans destination sûre,
-  laisse « remappages » vide, l'administrateur choisira ;
+- une étape que tu retires et qui porte des affaires a besoin d'un remappage dans « remappings » :
+  { « from » : la clé de l'étape retirée, « to » : la clé d'une étape de la cible } ; sans destination sûre,
+  laisse « remappings » vide, l'administrateur choisira ;
 - un libellé de transition vide garde le libellé de l'étape d'arrivée.`
 
 const PHRASES_DE_PORTEE: Readonly<Record<PorteeDeModification, string>> = {
-	etapes: 'Ne fais évoluer que les étapes, et ce qui dépend d’une étape retirée ; garde les champs à l’identique.',
+	steps: 'Ne fais évoluer que les étapes, et ce qui dépend d’une étape retirée ; garde les champs à l’identique.',
 	transitions: 'Ne fais évoluer que les transitions et leurs exigences ; garde les étapes et les champs à l’identique.',
-	champs:
+	fields:
 		'Ne fais évoluer que les champs, leurs règles de visibilité et leurs exigences ; garde les étapes et les transitions à l’identique.',
 }
 
@@ -110,21 +110,21 @@ function catalogueEnTexte(catalogue: readonly NoeudDuCatalogue[]): string {
 	if (catalogue.length === 0) return 'Le catalogue de nœuds de l’espace est vide.'
 	return [
 		'Nœuds déjà au catalogue de l’espace (une étape peut les viser par leur clé, sans les redéclarer) :',
-		...catalogue.map((n) => `- ${n.cle} — ${n.libelle} (${n.nature}${n.probabilite === null ? '' : `, ${n.probabilite} %`})`),
+		...catalogue.map((n) => `- ${n.key} — ${n.label} (${n.nature}${n.probability === null ? '' : `, ${n.probability} %`})`),
 	].join('\n')
 }
 
 /** `CRM-112` T7 (docs/SPEC-ia.md §14.11) : la consigne qui accompagne la liste des champs communs, jamais envoyée sans elle. */
 export const CONSIGNE_CHAMPS_COMMUNS =
-	'Toute affaire de l’espace porte déjà ces champs : ne déclare jamais dans « champs » un champ pour l’une de ces ' +
+	'Toute affaire de l’espace porte déjà ces champs : ne déclare jamais dans « fields » un champ pour l’une de ces ' +
 	'informations, même sous une autre clé ou un autre libellé ; pour en exiger un à une transition, utilise ' +
-	'« exigences_communes ».'
+	'« required_common_fields ».'
 
 function champsCommunsEnTexte(champs: readonly ChampCommun[]): string {
-	if (champs.length === 0) return 'L’espace n’a aucun champ commun : « exigences_communes » reste vide.'
+	if (champs.length === 0) return 'L’espace n’a aucun champ commun : « required_common_fields » reste vide.'
 	return [
-		'Champs communs de l’espace (une transition peut les exiger dans « exigences_communes », par leur clé) :',
-		...champs.map((c) => `- ${c.cle} — ${c.libelle} (${c.type})`),
+		'Champs communs de l’espace (une transition peut les exiger dans « required_common_fields », par leur clé) :',
+		...champs.map((c) => `- ${c.key} — ${c.label} (${c.type})`),
 		// `CRM-112` T7 (docs/SPEC-ia.md §14.11, décision 851) : la base relève `common_field` sur un tel doublon.
 		CONSIGNE_CHAMPS_COMMUNS,
 	].join('\n')
@@ -157,8 +157,8 @@ function contexteEnMessages(contexte: ContexteDeModification | null): Message[] 
 				JSON.stringify(contexte.composition),
 				'Le nombre d’affaires par étape (JSON) :',
 				JSON.stringify(contexte.occupation),
-				...(Object.hasOwn(PHRASES_DE_PORTEE, contexte.portee)
-					? [PHRASES_DE_PORTEE[contexte.portee as PorteeDeModification]]
+				...(Object.hasOwn(PHRASES_DE_PORTEE, contexte.scope)
+					? [PHRASES_DE_PORTEE[contexte.scope as PorteeDeModification]]
 					: []),
 			].join('\n'),
 		},
@@ -204,7 +204,7 @@ export function messagesDeRevue(
 				JSON.stringify(derniere),
 				...(defauts.length === 0
 					? []
-					: ['Le produit y a relevé ces défauts (code et valeurs) ; corrige-les :', JSON.stringify(defauts.map(({ code, valeurs }) => ({ code, valeurs })))]),
+					: ['Le produit y a relevé ces défauts (code et valeurs) ; corrige-les :', JSON.stringify(defauts.map(({ code, values: valeurs }) => ({ code, values: valeurs })))]),
 				'Reprends-la en appliquant cette consigne, et rends la proposition complète :',
 				consigne,
 			].join('\n'),

@@ -2,14 +2,14 @@
 // @spec docs/SPEC-ia.md §6.1 (le format `version: 1`), §12.5 (« Corriger à la main » : ce qui se corrige dans
 //       l'aperçu, et « un retrait emporte ce qui en dépend, comme la base l'emporterait ») ; docs/JOURNAL.md
 //       décision 618 (point 7 : l'aperçu n'est pas un second éditeur)
-// @spec CRM-097 tranche T3.c — docs/SPEC-ia.md §13.1 (`remappages` : où vont les affaires d'une étape retirée, en
+// @spec CRM-097 tranche T3.c — docs/SPEC-ia.md §13.1 (`remappings` : où vont les affaires d'une étape retirée, en
 //       clés), §13.6 (choisir une destination écrit le remappage dans le brouillon) ; décision 620
 // @spec CRM-113 (docs/BACKLOG.md) tranche T3 — docs/SPEC-ia.md §14.3 (l'étape porte `label` et `probability`), §14.7
 //       (le nom et la probabilité de toute étape se corrigent ; « Utiliser le nœud du catalogue » les garde) ;
 //       docs/DESIGN_SYSTEM.md §5.52 bis (le nom effectif partout) ; décisions 646 et 677
 // @spec CRM-113 tranche T5 — décision 679 : les clés `label` et `probability` de l'étape ; un libellé qui ne diffère de
 //       celui du catalogue que par la casse n'est pas reporté (docs/SPEC-ia.md §14.3, §14.7)
-// @spec CRM-112 (docs/BACKLOG.md) tranche T2.d.3 — docs/SPEC-ia.md §6.1 (`exigences_communes`, facultative : portée,
+// @spec CRM-112 (docs/BACKLOG.md) tranche T2.d.3 — docs/SPEC-ia.md §6.1 (`required_common_fields`, facultative : portée,
 //       même vide, elle décide ; absente, les exigences vivantes restent) et §12.5 (une correction garde la liste telle
 //       qu'elle est ; une exigence commune se retire ; les retraits en cascade l'emportent) ; docs/DESIGN_SYSTEM.md
 //       §5.52 ter ; décision 825
@@ -20,61 +20,61 @@
 
 export type NatureNoeud = 'open' | 'won' | 'lost'
 
-export type NoeudIa = { readonly cle: string; readonly libelle: string; readonly nature: string; readonly probabilite: number | null }
+export type NoeudIa = { readonly key: string; readonly label: string; readonly nature: string; readonly probability: number | null }
 /**
  * `label` et `probability` : le nom affiché et la probabilité de l'étape, `null` ou absents quand le nœud convient
  * (docs/SPEC-ia.md §14.3). Absents d'une révision antérieure à `CRM-113`, ils le restent jusqu'à la normalisation.
- * Clés anglaises : elles sont nouvelles (décision 679) ; `noeud` et `initiale` existaient avant l'unité.
+ * Clés anglaises : elles sont nouvelles (décision 679) ; `node` et `is_initial` existaient avant l'unité.
  */
 export type EtapeIa = {
-	readonly noeud: string
-	readonly initiale: boolean
+	readonly node: string
+	readonly is_initial: boolean
 	readonly label?: string | null
 	readonly probability?: number | null
 }
 /** Ce que le catalogue dit d'un nœud vivant : son libellé et sa probabilité par défaut. */
-export type NoeudDuCatalogueIa = { readonly libelle: string; readonly probabilite: number | null }
-export type TransitionIa = { readonly de: string; readonly vers: string; readonly libelle: string; readonly commentaire_requis: boolean }
+export type NoeudDuCatalogueIa = { readonly label: string; readonly probability: number | null }
+export type TransitionIa = { readonly from: string; readonly to: string; readonly label: string; readonly require_comment: boolean }
 export type ChampIa = {
-	readonly cle: string
-	readonly libelle: string
+	readonly key: string
+	readonly label: string
 	readonly type: string
-	readonly choix: readonly string[] | null
-	readonly devise: string | null
-	readonly aide: string | null
+	readonly options: readonly string[] | null
+	readonly currency: string | null
+	readonly help_text: string | null
 }
-export type RegleIa = { readonly champ: string; readonly etape: string; readonly visibilite: string }
-export type ExigenceIa = { readonly de: string; readonly vers: string; readonly champ: string }
+export type RegleIa = { readonly field: string; readonly step: string; readonly visibility: string }
+export type ExigenceIa = { readonly from: string; readonly to: string; readonly field: string }
 /** L'exigence d'un champ COMMUN de l'espace, par sa clé : la proposition ne le crée pas (docs/SPEC-ia.md §6.1). */
-export type ExigenceCommuneIa = { readonly de: string; readonly vers: string; readonly champ: string }
+export type ExigenceCommuneIa = { readonly from: string; readonly to: string; readonly field: string }
 /** Où vont les affaires d'une étape retirée — une modification seulement (docs/SPEC-ia.md §13.1). */
-export type RemappageIa = { readonly de: string; readonly vers: string }
+export type RemappageIa = { readonly from: string; readonly to: string }
 
 export type PropositionIa = {
-	readonly version: 1
-	readonly workflow: { readonly nom: string }
-	readonly noeuds: readonly NoeudIa[]
-	readonly etapes: readonly EtapeIa[]
+	readonly version: 2
+	readonly workflow: { readonly name: string }
+	readonly nodes: readonly NoeudIa[]
+	readonly steps: readonly EtapeIa[]
 	readonly transitions: readonly TransitionIa[]
-	readonly champs: readonly ChampIa[]
-	readonly regles: readonly RegleIa[]
-	readonly exigences: readonly ExigenceIa[]
+	readonly fields: readonly ChampIa[]
+	readonly rules: readonly RegleIa[]
+	readonly required_fields: readonly ExigenceIa[]
 	/** Facultative : absente d'une création, elle le reste. */
-	readonly remappages?: readonly RemappageIa[]
+	readonly remappings?: readonly RemappageIa[]
 	/**
 	 * Facultative, et sa PRÉSENCE est une donnée : portée, même vide, elle décide des exigences de champ commun ;
 	 * absente — une révision antérieure à `CRM-112` —, elle les laisse telles qu'elles vivent (docs/SPEC-ia.md §6.1).
 	 * Aucun geste ne l'ajoute ni ne la retire entière.
 	 */
-	readonly exigences_communes?: readonly ExigenceCommuneIa[]
+	readonly required_common_fields?: readonly ExigenceCommuneIa[]
 }
 
 /** Ce qu'un retrait a emporté avec lui, pour l'annonce. */
-export type Emportes = { readonly transitions: number; readonly regles: number; readonly exigences: number }
+export type Emportes = { readonly transitions: number; readonly rules: number; readonly required_fields: number }
 
-export type Retrait = { readonly proposition: PropositionIa; readonly emportes: Emportes }
+export type Retrait = { readonly proposal: PropositionIa; readonly emportes: Emportes }
 
-const AUCUN: Emportes = { transitions: 0, regles: 0, exigences: 0 }
+const AUCUN: Emportes = { transitions: 0, rules: 0, required_fields: 0 }
 
 /** Deux propositions sont les mêmes si elles s'écrivent pareil : l'ordre des clés est celui de ce module. */
 export function memesPropositions(a: PropositionIa, b: PropositionIa): boolean {
@@ -84,37 +84,37 @@ export function memesPropositions(a: PropositionIa, b: PropositionIa): boolean {
 /** La forme canonique d'une proposition : l'ordre des clés fixé, pour comparer et pour envoyer. */
 export function normaliser(p: PropositionIa): PropositionIa {
 	return {
-		version: 1,
-		workflow: { nom: p.workflow.nom },
-		noeuds: p.noeuds.map((n) => ({ cle: n.cle, libelle: n.libelle, nature: n.nature, probabilite: n.probabilite })),
-		etapes: p.etapes.map((e) => ({ noeud: e.noeud, initiale: e.initiale, label: e.label ?? null, probability: e.probability ?? null })),
-		transitions: p.transitions.map((t) => ({ de: t.de, vers: t.vers, libelle: t.libelle, commentaire_requis: t.commentaire_requis })),
-		champs: p.champs.map((c) => ({ cle: c.cle, libelle: c.libelle, type: c.type, choix: c.choix, devise: c.devise, aide: c.aide })),
-		regles: p.regles.map((r) => ({ champ: r.champ, etape: r.etape, visibilite: r.visibilite })),
-		exigences: p.exigences.map((x) => ({ de: x.de, vers: x.vers, champ: x.champ })),
-		...(p.remappages === undefined ? {} : { remappages: p.remappages.map((r) => ({ de: r.de, vers: r.vers })) }),
-		...(p.exigences_communes === undefined
+		version: 2,
+		workflow: { name: p.workflow.name },
+		nodes: p.nodes.map((n) => ({ key: n.key, label: n.label, nature: n.nature, probability: n.probability })),
+		steps: p.steps.map((e) => ({ node: e.node, is_initial: e.is_initial, label: e.label ?? null, probability: e.probability ?? null })),
+		transitions: p.transitions.map((t) => ({ from: t.from, to: t.to, label: t.label, require_comment: t.require_comment })),
+		fields: p.fields.map((c) => ({ key: c.key, label: c.label, type: c.type, options: c.options, currency: c.currency, help_text: c.help_text })),
+		rules: p.rules.map((r) => ({ field: r.field, step: r.step, visibility: r.visibility })),
+		required_fields: p.required_fields.map((x) => ({ from: x.from, to: x.to, field: x.field })),
+		...(p.remappings === undefined ? {} : { remappings: p.remappings.map((r) => ({ from: r.from, to: r.to })) }),
+		...(p.required_common_fields === undefined
 			? {}
-			: { exigences_communes: p.exigences_communes.map((x) => ({ de: x.de, vers: x.vers, champ: x.champ })) }),
+			: { required_common_fields: p.required_common_fields.map((x) => ({ from: x.from, to: x.to, field: x.field })) }),
 	}
 }
 
 /** Les exigences communes gardées par un filtre — et la liste absente reste absente. */
-function filtrerCommunes(p: PropositionIa, garder: (x: ExigenceCommuneIa) => boolean): Pick<PropositionIa, 'exigences_communes'> {
-	return p.exigences_communes === undefined ? {} : { exigences_communes: p.exigences_communes.filter(garder) }
+function filtrerCommunes(p: PropositionIa, garder: (x: ExigenceCommuneIa) => boolean): Pick<PropositionIa, 'required_common_fields'> {
+	return p.required_common_fields === undefined ? {} : { required_common_fields: p.required_common_fields.filter(garder) }
 }
 
-const nombreCommunes = (p: PropositionIa) => p.exigences_communes?.length ?? 0
+const nombreCommunes = (p: PropositionIa) => p.required_common_fields?.length ?? 0
 
 export function renommerWorkflow(p: PropositionIa, nom: string): PropositionIa {
-	return { ...p, workflow: { nom } }
+	return { ...p, workflow: { name: nom } }
 }
 
 /** Le nœud proposé qui porte cette clé, s'il y en a un. */
-export const noeudPropose = (p: PropositionIa, cle: string): NoeudIa | undefined => p.noeuds.find((n) => n.cle === cle)
+export const noeudPropose = (p: PropositionIa, cle: string): NoeudIa | undefined => p.nodes.find((n) => n.key === cle)
 
-export function modifierNoeud(p: PropositionIa, cle: string, modification: Partial<Omit<NoeudIa, 'cle'>>): PropositionIa {
-	return { ...p, noeuds: p.noeuds.map((n) => (n.cle === cle ? { ...n, ...modification } : n)) }
+export function modifierNoeud(p: PropositionIa, cle: string, modification: Partial<Omit<NoeudIa, 'key'>>): PropositionIa {
+	return { ...p, nodes: p.nodes.map((n) => (n.key === cle ? { ...n, ...modification } : n)) }
 }
 
 /**
@@ -124,14 +124,14 @@ export function modifierNoeud(p: PropositionIa, cle: string, modification: Parti
 export function modifierEtape(
 	p: PropositionIa,
 	cle: string,
-	modification: { readonly libelle?: string | null; readonly probabilite?: number | null },
+	modification: { readonly label?: string | null; readonly probability?: number | null },
 ): PropositionIa {
 	return {
 		...p,
-		etapes: p.etapes.map((e) => {
-			if (e.noeud !== cle) return e
-			const libelle = modification.libelle === undefined ? e.label : modification.libelle?.trim() === '' ? null : modification.libelle
-			const probabilite = modification.probabilite === undefined ? e.probability : modification.probabilite
+		steps: p.steps.map((e) => {
+			if (e.node !== cle) return e
+			const libelle = modification.label === undefined ? e.label : modification.label?.trim() === '' ? null : modification.label
+			const probabilite = modification.probability === undefined ? e.probability : modification.probability
 			return { ...e, label: libelle ?? null, probability: probabilite ?? null }
 		}),
 	}
@@ -142,8 +142,8 @@ export function modifierEtape(
  * sinon le libellé du nœud proposé, sinon celui du catalogue, sinon sa clé.
  */
 export function nomEffectifEtape(p: PropositionIa, cle: string, catalogue: ReadonlyMap<string, NoeudDuCatalogueIa>): string {
-	const etape = p.etapes.find((e) => e.noeud === cle)
-	return etape?.label?.trim() || noeudPropose(p, cle)?.libelle || catalogue.get(cle)?.libelle || cle
+	const etape = p.steps.find((e) => e.node === cle)
+	return etape?.label?.trim() || noeudPropose(p, cle)?.label || catalogue.get(cle)?.label || cle
 }
 
 /**
@@ -156,7 +156,7 @@ export function memeLibelle(a: string | null | undefined, b: string | null | und
 
 /** L'étape initiale est UNIQUE : la désigner retire la marque des autres. */
 export function designerInitiale(p: PropositionIa, cle: string): PropositionIa {
-	return { ...p, etapes: p.etapes.map((e) => ({ ...e, initiale: e.noeud === cle })) }
+	return { ...p, steps: p.steps.map((e) => ({ ...e, is_initial: e.node === cle })) }
 }
 
 /**
@@ -170,18 +170,18 @@ export function designerInitiale(p: PropositionIa, cle: string): PropositionIa {
  */
 export function utiliserNoeudDuCatalogue(p: PropositionIa, cle: string, duCatalogue?: NoeudDuCatalogueIa): PropositionIa {
 	const propose = noeudPropose(p, cle)
-	const sansNoeud = { ...p, noeuds: p.noeuds.filter((n) => n.cle !== cle) }
+	const sansNoeud = { ...p, nodes: p.nodes.filter((n) => n.key !== cle) }
 	if (propose === undefined || duCatalogue === undefined) return sansNoeud
-	const libelle = propose.libelle.trim()
+	const libelle = propose.label.trim()
 	return {
 		...sansNoeud,
-		etapes: p.etapes.map((e) =>
-			e.noeud !== cle
+		steps: p.steps.map((e) =>
+			e.node !== cle
 				? e
 				: {
 						...e,
-						label: e.label?.trim() || (libelle !== '' && !memeLibelle(libelle, duCatalogue.libelle) ? libelle : null),
-						probability: e.probability ?? (propose.probabilite !== duCatalogue.probabilite ? propose.probabilite : null),
+						label: e.label?.trim() || (libelle !== '' && !memeLibelle(libelle, duCatalogue.label) ? libelle : null),
+						probability: e.probability ?? (propose.probability !== duCatalogue.probability ? propose.probability : null),
 					},
 		),
 	}
@@ -193,26 +193,26 @@ export function utiliserNoeudDuCatalogue(p: PropositionIa, cle: string, duCatalo
  * visaient : une destination absente n'en est plus une.
  */
 export function retirerEtape(p: PropositionIa, cle: string): Retrait {
-	const touchees = (t: { de: string; vers: string }) => t.de === cle || t.vers === cle
+	const touchees = (t: { from: string; to: string }) => t.from === cle || t.to === cle
 	const transitions = p.transitions.filter((t) => !touchees(t))
-	const exigences = p.exigences.filter((x) => !touchees(x))
+	const exigences = p.required_fields.filter((x) => !touchees(x))
 	const communes = filtrerCommunes(p, (x) => !touchees(x))
-	const regles = p.regles.filter((r) => r.etape !== cle)
+	const regles = p.rules.filter((r) => r.step !== cle)
 	return {
-		proposition: {
+		proposal: {
 			...p,
-			noeuds: p.noeuds.filter((n) => n.cle !== cle),
-			etapes: p.etapes.filter((e) => e.noeud !== cle),
+			nodes: p.nodes.filter((n) => n.key !== cle),
+			steps: p.steps.filter((e) => e.node !== cle),
 			transitions,
-			regles,
-			exigences,
-			...(p.remappages === undefined ? {} : { remappages: p.remappages.filter((r) => r.vers !== cle) }),
+			rules: regles,
+			required_fields: exigences,
+			...(p.remappings === undefined ? {} : { remappings: p.remappings.filter((r) => r.to !== cle) }),
 			...communes,
 		},
 		emportes: {
 			transitions: p.transitions.length - transitions.length,
-			regles: p.regles.length - regles.length,
-			exigences: p.exigences.length - exigences.length + nombreCommunes(p) - (communes.exigences_communes?.length ?? 0),
+			rules: p.rules.length - regles.length,
+			required_fields: p.required_fields.length - exigences.length + nombreCommunes(p) - (communes.required_common_fields?.length ?? 0),
 		},
 	}
 }
@@ -220,7 +220,7 @@ export function retirerEtape(p: PropositionIa, cle: string): Retrait {
 export function modifierTransition(
 	p: PropositionIa,
 	rang: number,
-	modification: Partial<Pick<TransitionIa, 'libelle' | 'commentaire_requis'>>,
+	modification: Partial<Pick<TransitionIa, 'label' | 'require_comment'>>,
 ): PropositionIa {
 	return { ...p, transitions: p.transitions.map((t, i) => (i === rang ? { ...t, ...modification } : t)) }
 }
@@ -232,51 +232,51 @@ export function ajouterTransition(p: PropositionIa, transition: TransitionIa): P
 /** Retire une transition et les exigences — de champs communs comprises — qui portaient sur elle. */
 export function retirerTransition(p: PropositionIa, rang: number): Retrait {
 	const visee = p.transitions[rang]
-	if (visee === undefined) return { proposition: p, emportes: AUCUN }
-	const autre = (x: { de: string; vers: string }) => !(x.de === visee.de && x.vers === visee.vers)
-	const exigences = p.exigences.filter(autre)
+	if (visee === undefined) return { proposal: p, emportes: AUCUN }
+	const autre = (x: { from: string; to: string }) => !(x.from === visee.from && x.to === visee.to)
+	const exigences = p.required_fields.filter(autre)
 	const communes = filtrerCommunes(p, autre)
 	return {
-		proposition: { ...p, transitions: p.transitions.filter((_, i) => i !== rang), exigences, ...communes },
+		proposal: { ...p, transitions: p.transitions.filter((_, i) => i !== rang), required_fields: exigences, ...communes },
 		emportes: {
 			transitions: 0,
-			regles: 0,
-			exigences: p.exigences.length - exigences.length + nombreCommunes(p) - (communes.exigences_communes?.length ?? 0),
+			rules: 0,
+			required_fields: p.required_fields.length - exigences.length + nombreCommunes(p) - (communes.required_common_fields?.length ?? 0),
 		},
 	}
 }
 
-export function modifierChamp(p: PropositionIa, rang: number, modification: Partial<Omit<ChampIa, 'cle'>>): PropositionIa {
-	return { ...p, champs: p.champs.map((c, i) => (i === rang ? { ...c, ...modification } : c)) }
+export function modifierChamp(p: PropositionIa, rang: number, modification: Partial<Omit<ChampIa, 'key'>>): PropositionIa {
+	return { ...p, fields: p.fields.map((c, i) => (i === rang ? { ...c, ...modification } : c)) }
 }
 
 /** Retire un champ, ses règles et ses exigences. */
 export function retirerChamp(p: PropositionIa, rang: number): Retrait {
-	const vise = p.champs[rang]
-	if (vise === undefined) return { proposition: p, emportes: AUCUN }
-	const regles = p.regles.filter((r) => r.champ !== vise.cle)
-	const exigences = p.exigences.filter((x) => x.champ !== vise.cle)
+	const vise = p.fields[rang]
+	if (vise === undefined) return { proposal: p, emportes: AUCUN }
+	const regles = p.rules.filter((r) => r.field !== vise.key)
+	const exigences = p.required_fields.filter((x) => x.field !== vise.key)
 	return {
-		proposition: { ...p, champs: p.champs.filter((_, i) => i !== rang), regles, exigences },
-		emportes: { transitions: 0, regles: p.regles.length - regles.length, exigences: p.exigences.length - exigences.length },
+		proposal: { ...p, fields: p.fields.filter((_, i) => i !== rang), rules: regles, required_fields: exigences },
+		emportes: { transitions: 0, rules: p.rules.length - regles.length, required_fields: p.required_fields.length - exigences.length },
 	}
 }
 
 export function modifierRegle(p: PropositionIa, rang: number, visibilite: string): PropositionIa {
-	return { ...p, regles: p.regles.map((r, i) => (i === rang ? { ...r, visibilite } : r)) }
+	return { ...p, rules: p.rules.map((r, i) => (i === rang ? { ...r, visibility: visibilite } : r)) }
 }
 
 export function retirerRegle(p: PropositionIa, rang: number): PropositionIa {
-	return { ...p, regles: p.regles.filter((_, i) => i !== rang) }
+	return { ...p, rules: p.rules.filter((_, i) => i !== rang) }
 }
 
 export function retirerExigence(p: PropositionIa, rang: number): PropositionIa {
-	return { ...p, exigences: p.exigences.filter((_, i) => i !== rang) }
+	return { ...p, required_fields: p.required_fields.filter((_, i) => i !== rang) }
 }
 
 /** Retire une exigence de champ commun ; la liste reste portée, même vidée — elle décide encore (§6.1). */
 export function retirerExigenceCommune(p: PropositionIa, rang: number): PropositionIa {
-	return { ...p, ...filtrerCommunes(p, (x) => p.exigences_communes?.indexOf(x) !== rang) }
+	return { ...p, ...filtrerCommunes(p, (x) => p.required_common_fields?.indexOf(x) !== rang) }
 }
 
 /**
@@ -284,7 +284,7 @@ export function retirerExigenceCommune(p: PropositionIa, rang: number): Proposit
  * quoi la ligne qu'on vient d'ajouter disparaîtrait — et c'est la base qui dira un choix sans clé.
  */
 export function modifierChoix(p: PropositionIa, rang: number, choix: readonly string[]): PropositionIa {
-	return modifierChamp(p, rang, { choix })
+	return modifierChamp(p, rang, { options: choix })
 }
 
 /**
@@ -292,6 +292,6 @@ export function modifierChoix(p: PropositionIa, rang: number, choix: readonly st
  * destination », jamais devinée. Un seul remappage par étape d'origine.
  */
 export function definirRemappage(p: PropositionIa, de: string, vers: string | null): PropositionIa {
-	const autres = (p.remappages ?? []).filter((r) => r.de !== de)
-	return { ...p, remappages: vers === null ? autres : [...autres, { de, vers }] }
+	const autres = (p.remappings ?? []).filter((r) => r.from !== de)
+	return { ...p, remappings: vers === null ? autres : [...autres, { from: de, to: vers }] }
 }

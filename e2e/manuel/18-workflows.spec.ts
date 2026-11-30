@@ -20,7 +20,7 @@
 // serveur (clé prise, transition déjà déclarée, rôle retiré en cours de page). Ce que l'écran crée — un workflow vide, un
 // workflow jetable que l'IA fait évoluer, les suggestions — porte un nom propre au scénario et est retiré par la clé de
 // service après chaque test. Les points de checklist et les modèles archivés le temps d'une image sont désarchivés par
-// l'écran. Le serveur d'IA n'est jamais appelé : l'en-tête `x-ia-simulateur` choisit le scénario du simulateur.
+// l'écran. Le serveur d'IA n'est jamais appelé : l'en-tête `x-ai-simulator` choisit le scénario du simulateur.
 // *Révisé le 2026-11-21 (`CRM-161` T2.a, docs/SPEC-espace-courant.md §15.5, décision 51)* : les pages d'un espace sont sous
 // le slug de l'espace (`/p2enjoy/…`) ; les adresses et leurs attentes suivent, sans changer ce que la preuve prouve.
 
@@ -99,8 +99,8 @@ const entete = (page: Page) => page.getByTestId('entete-workflow')
 const panneauIa = (page: Page) => page.getByTestId('ia-panneau')
 
 async function simuler(page: Page, scenario: string): Promise<void> {
-	await page.route('**/functions/v1/ia/**', async (route) => {
-		await route.continue({ headers: { ...route.request().headers(), 'x-ia-simulateur': scenario } })
+	await page.route('**/functions/v1/ai/**', async (route) => {
+		await route.continue({ headers: { ...route.request().headers(), 'x-ai-simulator': scenario } })
 	})
 }
 
@@ -127,12 +127,12 @@ async function ranger(request: APIRequestContext): Promise<void> {
 	await roleDe(request, 'Camille Aubert', 'admin')
 	await roleDe(request, 'Farida Nowak', 'viewer')
 	for (const demande of DEMANDES) {
-		const creees = await lireService<{ workflow_cree_id: string | null }[]>(
+		const creees = await lireService<{ created_workflow_id: string | null }[]>(
 			request,
-			`suggestions_ia?demande=eq.${encodeURIComponent(demande)}&select=workflow_cree_id`,
+			`ai_suggestions?request=eq.${encodeURIComponent(demande)}&select=created_workflow_id`,
 		)
-		for (const { workflow_cree_id } of creees) if (workflow_cree_id !== null) await service(request, 'delete', `workflows?id=eq.${workflow_cree_id}`)
-		await service(request, 'delete', `suggestions_ia?demande=eq.${encodeURIComponent(demande)}`)
+		for (const { created_workflow_id: workflow_cree_id } of creees) if (workflow_cree_id !== null) await service(request, 'delete', `workflows?id=eq.${workflow_cree_id}`)
+		await service(request, 'delete', `ai_suggestions?request=eq.${encodeURIComponent(demande)}`)
 	}
 	await service(request, 'delete', `cards?id=eq.${JETABLE.affaire}`)
 	await service(request, 'delete', `channels?id=eq.${JETABLE.channel}`)
@@ -248,7 +248,7 @@ test.describe('dans un espace sans workflow', () => {
 })
 
 test('créer un workflow avec l’IA : demander, relire, corriger, abandonner', async ({ page }) => {
-	await simuler(page, 'valide')
+	await simuler(page, 'valid')
 	await connecterAvecLeLabs(page, ADMIN)
 	await page.goto(EDITEUR)
 	// Une étape qui garde le nom donné par une suggestion porte la mention « Libellé surchargé » : le seed en a une.
@@ -292,33 +292,33 @@ test('créer avec l’IA : les champs communs exigés', async ({ page, request }
 		{ workspace_id: WORKSPACE_SEED, key: archive, label: 'Ancien code client', type: 'text', archived_at: new Date().toISOString() },
 	])
 	const id = 'e1120000-0000-4000-8000-0000000000a1'
-	await service(request, 'post', 'suggestions_ia', { id, workspace_id: WORKSPACE_SEED, portee: 'workflow', demande: DEMANDE_CHAMPS_COMMUNS })
-	await service(request, 'post', 'suggestions_ia_revisions', {
+	await service(request, 'post', 'ai_suggestions', { id, workspace_id: WORKSPACE_SEED, scope: 'workflow', request: DEMANDE_CHAMPS_COMMUNS })
+	await service(request, 'post', 'ai_suggestion_revisions', {
 		suggestion_id: id,
-		origine: 'correction',
-		proposition: {
-			version: 1,
-			workflow: { nom: 'Devis avec TVA' },
-			noeuds: [
-				{ cle: 'demande-de-devis', libelle: 'Demande de devis', nature: 'open', probabilite: 20 },
-				{ cle: 'devis-envoye', libelle: 'Devis envoyé', nature: 'open', probabilite: 50 },
-				{ cle: 'devis-signe', libelle: 'Devis signé', nature: 'won', probabilite: 100 },
+		origin: 'correction',
+		proposal: {
+			version: 2,
+			workflow: { name: 'Devis avec TVA' },
+			nodes: [
+				{ key: 'demande-de-devis', label: 'Demande de devis', nature: 'open', probability: 20 },
+				{ key: 'devis-envoye', label: 'Devis envoyé', nature: 'open', probability: 50 },
+				{ key: 'devis-signe', label: 'Devis signé', nature: 'won', probability: 100 },
 			],
-			etapes: [
-				{ noeud: 'demande-de-devis', initiale: true, label: null, probability: null },
-				{ noeud: 'devis-envoye', initiale: false, label: null, probability: null },
-				{ noeud: 'devis-signe', initiale: false, label: null, probability: null },
+			steps: [
+				{ node: 'demande-de-devis', is_initial: true, label: null, probability: null },
+				{ node: 'devis-envoye', is_initial: false, label: null, probability: null },
+				{ node: 'devis-signe', is_initial: false, label: null, probability: null },
 			],
 			transitions: [
-				{ de: 'demande-de-devis', vers: 'devis-envoye', libelle: 'Envoyer le devis', commentaire_requis: false },
-				{ de: 'devis-envoye', vers: 'devis-signe', libelle: 'Signer', commentaire_requis: false },
+				{ from: 'demande-de-devis', to: 'devis-envoye', label: 'Envoyer le devis', require_comment: false },
+				{ from: 'devis-envoye', to: 'devis-signe', label: 'Signer', require_comment: false },
 			],
-			champs: [],
-			regles: [],
-			exigences: [],
-			exigences_communes: [
-				{ de: 'devis-envoye', vers: 'devis-signe', champ: actif },
-				{ de: 'devis-envoye', vers: 'devis-signe', champ: archive },
+			fields: [],
+			rules: [],
+			required_fields: [],
+			required_common_fields: [
+				{ from: 'devis-envoye', to: 'devis-signe', field: actif },
+				{ from: 'devis-envoye', to: 'devis-signe', field: archive },
 			],
 		},
 	})
@@ -378,7 +378,7 @@ test('les champs communs à toute affaire : l’écran, et l’archivage d’un 
 })
 
 test('créer avec l’IA : un nœud du catalogue redéclaré, un champ « montant », un échec, un refus', async ({ page, request }) => {
-	await simuler(page, 'catalogue')
+	await simuler(page, 'catalog')
 	await connecterAvecLeLabs(page, ADMIN)
 	await page.goto(EDITEUR)
 	await page.getByRole('button', { name: 'Créer avec l’IA' }).click()
@@ -397,7 +397,7 @@ test('créer avec l’IA : un nœud du catalogue redéclaré, un champ « montan
 
 	// Un échec de génération : la suggestion le dit, et « Réessayer » relance la même demande.
 	await page.unrouteAll({ behavior: 'wait' })
-	await simuler(page, 'invalide')
+	await simuler(page, 'invalid')
 	await page.goto(EDITEUR)
 	await page.getByRole('button', { name: 'Créer avec l’IA' }).click()
 	await page.getByLabel('Décrivez le workflow').fill(DEMANDE_ECHEC)
@@ -409,7 +409,7 @@ test('créer avec l’IA : un nœud du catalogue redéclaré, un champ « montan
 
 	// Le refus du serveur : l'administratrice perd son rôle pendant que le panneau est ouvert.
 	await page.unrouteAll({ behavior: 'wait' })
-	await simuler(page, 'valide')
+	await simuler(page, 'valid')
 	await page.goto(EDITEUR)
 	await page.getByRole('button', { name: 'Créer avec l’IA' }).click()
 	await page.getByLabel('Décrivez le workflow').fill(DEMANDE_CREATION)

@@ -1,13 +1,13 @@
 // @verifies CRM-141 (docs/BACKLOG.md) — tranche T2 : l'évaluation des pastilles de bout en bout sur la vraie base — la
-//           tâche de la minute, la fonction `ia`, le simulateur, la clôture ; la main qui prime ; le vrai modèle quand il
+//           tâche de la minute, la fonction `ai`, le simulateur, la clôture ; la main qui prime ; le vrai modèle quand il
 //           est joignable
 // @verifies docs/SPEC-mail-subsystem.md §31.5 (un mail reçu entre dans la file ; `pg_cron` réveille la passe ; la clôture
 //           ne touche aucun choix manuel), §31.4 ; docs/SPEC-ia.md §15.4 (le secret exigé, derrière Kong comme sur le
-//           réseau interne), §15.5 (le scénario `pastilles`) ; CLAUDE.md §15 (contre le vrai modèle quand il est joignable)
+//           réseau interne), §15.5 (le scénario `labels`) ; CLAUDE.md §15 (contre le vrai modèle quand il est joignable)
 //
 // LES DEUX MAILS SONT PROPRES À LA PREUVE, posés par la clé de service dans « Refonte du site vitrine » (`…00c1`) que
 // l'administratrice lit, et retirés à la fin quoi qu'il arrive. En développement, la tâche de la minute vise le simulateur
-// (le secret `p2enjoy-pastilles-simulateur` du seed) : l'issue est déterministe.
+// (le secret `p2enjoy-labels-simulator` du seed) : l'issue est déterministe.
 
 import { execFileSync } from 'node:child_process'
 import { type APIRequestContext, expect, test } from '@playwright/test'
@@ -16,7 +16,7 @@ import { CLE_ANONYME, URL_API, enTetesAuthentifies, enTetesService, jetonDe } fr
 
 const ESPACE = '5eed0000-0000-4000-8000-000000000001'
 const CARD_C1 = '5eed0000-0000-4000-8000-0000000000c1'
-const ROUTE = `${URL_API}/functions/v1/ia/pastilles/evaluer`
+const ROUTE = `${URL_API}/functions/v1/ai/labels/evaluate`
 const json = (entetes: Record<string, string>) => ({ ...entetes, 'Content-Type': 'application/json' })
 const suffixe = Date.now().toString(36)
 
@@ -74,7 +74,7 @@ test.afterAll(async ({ request }) => {
 })
 
 test('P1 — la route refuse un appel sans le secret, ou avec un faux, même derrière Kong', async ({ request }) => {
-	const essais: Record<string, string>[] = [{ apikey: CLE_ANONYME }, { apikey: CLE_ANONYME, 'x-pastilles-dispatch': 'faux' }]
+	const essais: Record<string, string>[] = [{ apikey: CLE_ANONYME }, { apikey: CLE_ANONYME, 'x-labels-dispatch': 'faux' }]
 	for (const entetes of essais) {
 		const reponse = await request.post(ROUTE, { headers: entetes })
 		expect(reponse.status()).toBe(401)
@@ -105,25 +105,25 @@ test('P2 — la tâche de la minute évalue un mail reçu ; un retrait manuel po
 
 test('P3 — contre le vrai modèle, quand il est joignable : la passe aboutit et ne rend que des comptes', async ({ request }) => {
 	test.setTimeout(200_000)
-	const etatReel = await request.get(`${URL_API}/functions/v1/ia/etat`, { headers: { apikey: CLE_ANONYME } })
-	const disponible = ((await etatReel.json()) as { disponible?: boolean }).disponible === true
+	const etatReel = await request.get(`${URL_API}/functions/v1/ai/status`, { headers: { apikey: CLE_ANONYME } })
+	const disponible = ((await etatReel.json()) as { available?: boolean }).available === true
 	test.skip(!disponible, 'le serveur Ollama réel n’est pas joignable depuis cette pile (docs/SPEC-ia.md §3)')
 
 	const secret = execFileSync(
 		'docker',
 		['exec', conteneur('db'), 'psql', '-U', 'postgres', '-d', 'postgres', '-qtAc',
-			"select decrypted_secret from vault.decrypted_secrets where name = 'p2enjoy-pastilles-dispatch'"],
+			"select decrypted_secret from vault.decrypted_secrets where name = 'p2enjoy-labels-dispatch'"],
 		{ encoding: 'utf8' },
 	).trim()
 	const message = await poserMail(request, 'Demande de devis pour une refonte', 'Bonjour, nous souhaitons un devis.')
 	// La tâche de la minute, en développement, viserait le simulateur : la passe réelle est appelée ici, SANS l'en-tête
 	// du simulateur, jusqu'à ce qu'elle prenne le message de la preuve.
-	let bilan: { evalues?: number; echecs?: number; raison?: string } = {}
+	let bilan: { evaluated?: number; failures?: number; reason?: string } = {}
 	for (let essai = 0; essai < 3 && (await etat(request, message)) === 'pending'; essai++) {
-		const reponse = await request.post(ROUTE, { headers: { apikey: CLE_ANONYME, 'x-pastilles-dispatch': secret } })
+		const reponse = await request.post(ROUTE, { headers: { apikey: CLE_ANONYME, 'x-labels-dispatch': secret } })
 		expect(reponse.status()).toBe(200)
 		bilan = (await reponse.json()) as typeof bilan
 	}
-	expect(Object.keys(bilan).every((cle) => ['evalues', 'echecs', 'rejetees', 'raison'].includes(cle))).toBe(true)
+	expect(Object.keys(bilan).every((cle) => ['evaluated', 'failures', 'rejected', 'reason'].includes(cle))).toBe(true)
 	expect(await etat(request, message)).toBe('done')
 })

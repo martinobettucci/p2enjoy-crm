@@ -31,9 +31,9 @@ describe('aucune fonction edge ne rend 204 (§2 bis)', () => {
 		const fautifs = modules(RACINE).flatMap((chemin) =>
 			readFileSync(chemin, 'utf8')
 				.split('\n')
-				.map((ligne, i) => ({ ligne: ligne.trim(), numero: i + 1 }))
+				.map((ligne, i) => ({ ligne: ligne.trim(), number: i + 1 }))
 				.filter(({ ligne }) => !ligne.startsWith('//') && !ligne.startsWith('*') && STATUT_204.test(ligne))
-				.map(({ numero }) => `${chemin.slice(RACINE.length + 1)}:${numero}`),
+				.map(({ number: numero }) => `${chemin.slice(RACINE.length + 1)}:${numero}`),
 		)
 		expect(fautifs).toEqual([])
 	})

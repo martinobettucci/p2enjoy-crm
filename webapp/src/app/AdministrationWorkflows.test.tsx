@@ -394,8 +394,8 @@ function clientFactice(options: Options = {}): {
 				// Les suggestions de l'IA (`CRM-097` T2) sont routées pour la même raison : sans cette branche,
 				// la liste « en revue » recevait des nœuds du catalogue — un double qui ment sur la forme. T3 :
 				// le filtre `workflow_id` distingue les suggestions d'un workflow de celles qui en créent un.
-				if (table === 'suggestions_ia') return lectureSuggestions()
-				if (table === 'suggestions_ia_revisions') return lecture([])
+				if (table === 'ai_suggestions') return lectureSuggestions()
+				if (table === 'ai_suggestion_revisions') return lecture([])
 				// `CRM-112` T3.b : routées explicitement, pour la même raison que les autres.
 				if (table === 'card_common_fields') return lecture(options.champsCommuns ?? [])
 				if (table === 'workflow_transition_required_common_fields') return lecture(options.exigencesCommunes ?? [])
@@ -2310,10 +2310,10 @@ describe('le signal du workflow de départ (CRM-094, docs/SPEC-onboarding.md §1
 
 const SUGGESTION_EN_REVUE = {
 	id: '0c970000-0000-4000-8000-0000000000a1',
-	demande: 'Un cycle pour les missions de formation',
+	request: 'Un cycle pour les missions de formation',
 	created_at: '2026-10-02T11:50:00Z',
-	generation_depuis: null,
-	derniere_erreur: null,
+	generating_since: null,
+	last_error: null,
 }
 
 describe('l’assistant IA dans l’éditeur (CRM-097 T2)', () => {
@@ -2373,11 +2373,11 @@ describe('l’assistant IA dans l’éditeur (CRM-097 T2)', () => {
 
 const SUGGESTION_DU_WORKFLOW = {
 	id: '0c970000-0000-4000-8000-0000000000a2',
-	portee: 'etapes',
-	demande: 'Remplace la relance par une qualification',
+	scope: 'steps',
+	request: 'Remplace la relance par une qualification',
 	created_at: '2026-10-03T09:00:00Z',
-	generation_depuis: null,
-	derniere_erreur: null,
+	generating_since: null,
+	last_error: null,
 }
 
 describe('faire évoluer le workflow choisi (CRM-097 T3)', () => {

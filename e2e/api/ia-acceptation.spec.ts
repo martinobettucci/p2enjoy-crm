@@ -5,7 +5,7 @@
 // @verifies CLAUDE.md §10 (le commercial et la lectrice refusés par la base, avec leurs jetons réels), §15 (effets
 //           en base relus)
 //
-// Toutes les générations passent par le simulateur (en-tête `x-ia-simulateur`). Les suggestions portent un préfixe ;
+// Toutes les générations passent par le simulateur (en-tête `x-ai-simulator`). Les suggestions portent un préfixe ;
 // après chaque scénario, la clé de service retire les workflows qu'elles ont créés, les nœuds de catalogue que ces
 // acceptations ont ajoutés, puis les suggestions — retrait CONSTATÉ.
 
@@ -17,16 +17,16 @@ const BIZDEV = COMPTES_SEED[1]
 const VIEWER = COMPTES_SEED[2]
 const ESPACE = '5eed0000-0000-4000-8000-000000000001'
 const PREFIXE = 'Sonde 097 T2'
-const IA = `${URL_API}/functions/v1/ia`
+const IA = `${URL_API}/functions/v1/ai`
 const rest = (chemin: string) => `${URL_API}/rest/v1/${chemin}`
-const FILTRE = `demande=like.${encodeURIComponent(`${PREFIXE}*`)}`
-/** Les clés des nœuds que la proposition `valide` du simulateur ajoute au catalogue. */
+const FILTRE = `request=like.${encodeURIComponent(`${PREFIXE}*`)}`
+/** Les clés des nœuds que la proposition `valid` du simulateur ajoute au catalogue. */
 const NOEUDS_SIMULES = ['prise-de-contact', 'maquette', 'gagne-web', 'perdu-web']
 
-type Revision = { numero: number; origine: string; consigne: string | null; defauts: { code: string }[]; proposition: Record<string, unknown> }
-type Suggestion = { id: string; statut: string; generation_depuis: string | null; derniere_erreur: string | null; workflow_cree_id: string | null }
+type Revision = { number: number; origin: string; instruction: string | null; defects: { code: string }[]; proposal: Record<string, unknown> }
+type Suggestion = { id: string; status: string; generating_since: string | null; last_error: string | null; created_workflow_id: string | null }
 
-const simule = (enTetes: Record<string, string>, scenario: string) => ({ ...enTetes, 'x-ia-simulateur': scenario })
+const simule = (enTetes: Record<string, string>, scenario: string) => ({ ...enTetes, 'x-ai-simulator': scenario })
 
 async function lignesDuFlux(reponse: APIResponse): Promise<Record<string, unknown>[]> {
 	expect(reponse.headers()['content-type']).toContain('application/x-ndjson')
@@ -43,64 +43,64 @@ async function lireService<T>(requete: APIRequestContext, chemin: string): Promi
 async function suggerer(requete: APIRequestContext, jeton: string, scenario: string, nom: string): Promise<string> {
 	const reponse = await requete.post(`${IA}/suggestions`, {
 		headers: simule(enTetesAuthentifies(jeton), scenario),
-		data: { workspace_id: ESPACE, portee: 'workflow', demande: `${PREFIXE} — ${nom}` },
+		data: { workspace_id: ESPACE, scope: 'workflow', request: `${PREFIXE} — ${nom}` },
 	})
 	expect(reponse.status(), await reponse.text()).toBe(202)
 	return (await lignesDuFlux(reponse))[0]?.suggestion_id as string
 }
 
 const suggestion = async (requete: APIRequestContext, id: string) =>
-	(await lireService<Suggestion>(requete, `suggestions_ia?id=eq.${id}&select=id,statut,generation_depuis,derniere_erreur,workflow_cree_id`))[0] as Suggestion
+	(await lireService<Suggestion>(requete, `ai_suggestions?id=eq.${id}&select=id,status,generating_since,last_error,created_workflow_id`))[0] as Suggestion
 
 const accepter = (requete: APIRequestContext, jeton: string, id: string) =>
-	requete.post(rest('rpc/accepter_suggestion_ia'), { headers: enTetesAuthentifies(jeton), data: { p_suggestion: id } })
+	requete.post(rest('rpc/accept_ai_suggestion'), { headers: enTetesAuthentifies(jeton), data: { p_suggestion: id } })
 
 test.describe('L’assistant IA — corriger, accepter, abandonner (docs/SPEC-ia.md §12)', () => {
 	test.afterEach(async ({ request }) => {
-		const creees = await lireService<{ workflow_cree_id: string | null }>(request, `suggestions_ia?select=workflow_cree_id&${FILTRE}&workflow_cree_id=not.is.null`)
-		for (const { workflow_cree_id } of creees) {
+		const creees = await lireService<{ created_workflow_id: string | null }>(request, `ai_suggestions?select=created_workflow_id&${FILTRE}&created_workflow_id=not.is.null`)
+		for (const { created_workflow_id: workflow_cree_id } of creees) {
 			const retrait = await request.delete(rest(`workflows?id=eq.${workflow_cree_id}`), { headers: enTetesService() })
 			expect(retrait.status()).toBe(204)
 		}
 		await request.delete(rest(`workflow_nodes_catalog?workspace_id=eq.${ESPACE}&key=in.(${NOEUDS_SIMULES.join(',')})`), { headers: enTetesService() })
-		await request.delete(rest(`suggestions_ia?${FILTRE}`), { headers: enTetesService() })
-		expect(await lireService(request, `suggestions_ia?select=id&${FILTRE}`), 'aucune suggestion de sonde ne doit rester').toEqual([])
+		await request.delete(rest(`ai_suggestions?${FILTRE}`), { headers: enTetesService() })
+		expect(await lireService(request, `ai_suggestions?select=id&${FILTRE}`), 'aucune suggestion de sonde ne doit rester').toEqual([])
 		expect(await lireService(request, `workflow_nodes_catalog?select=id&workspace_id=eq.${ESPACE}&key=in.(${NOEUDS_SIMULES.join(',')})`),
 			'aucun nœud de sonde ne doit rester').toEqual([])
 	})
 
 	test('corriger : la base écrit les défauts de la correction ; le client ne les fournit pas ; une forme invalide est refusée', async ({ request }) => {
 		const jeton = await jetonDe(ADMIN.adresse)
-		const id = await suggerer(request, jeton, 'valide', 'corriger')
-		const [premiere] = await lireService<Revision>(request, `suggestions_ia_revisions?suggestion_id=eq.${id}&select=proposition`)
-		const proposition = premiere?.proposition as { etapes: { noeud: string; initiale: boolean }[] }
-		const fautive = { ...proposition, etapes: proposition.etapes.map((e) => ({ ...e, initiale: true })) }
+		const id = await suggerer(request, jeton, 'valid', 'corriger')
+		const [premiere] = await lireService<Revision>(request, `ai_suggestion_revisions?suggestion_id=eq.${id}&select=proposal`)
+		const proposition = premiere?.proposal as { steps: { node: string; is_initial: boolean }[] }
+		const fautive = { ...proposition, steps: proposition.steps.map((e) => ({ ...e, is_initial: true })) }
 
-		const correction = await request.post(rest('suggestions_ia_revisions?select=numero,origine,defauts'), {
+		const correction = await request.post(rest('ai_suggestion_revisions?select=number,origin,defects'), {
 			headers: { ...enTetesAuthentifies(jeton), prefer: 'return=representation' },
-			data: { suggestion_id: id, origine: 'correction', proposition: fautive },
+			data: { suggestion_id: id, origin: 'correction', proposal: fautive },
 		})
 		expect(correction.status(), await correction.text()).toBe(201)
 		const [ecrite] = (await correction.json()) as Revision[]
-		expect(ecrite?.numero).toBe(2)
-		expect(ecrite?.defauts).toEqual([{ code: 'etape_initiale', chemin: 'etapes', valeurs: { nombre: 4 } }])
+		expect(ecrite?.number).toBe(2)
+		expect(ecrite?.defects).toEqual([{ code: 'initial_step_count', path: 'steps', values: { count: 4 } }])
 
-		const avecDefauts = await request.post(rest('suggestions_ia_revisions'), {
+		const avecDefauts = await request.post(rest('ai_suggestion_revisions'), {
 			headers: enTetesAuthentifies(jeton),
-			data: { suggestion_id: id, origine: 'correction', proposition, defauts: [] },
+			data: { suggestion_id: id, origin: 'correction', proposal: proposition, defects: [] },
 		})
 		expect(avecDefauts.status(), 'le client ne fournit pas les défauts').toBe(403)
-		const malFormee = await request.post(rest('suggestions_ia_revisions'), {
+		const malFormee = await request.post(rest('ai_suggestion_revisions'), {
 			headers: enTetesAuthentifies(jeton),
-			data: { suggestion_id: id, origine: 'correction', proposition: { version: 1, etapes: {} } },
+			data: { suggestion_id: id, origin: 'correction', proposal: { version: 2, steps: {} } },
 		})
 		expect([malFormee.status(), ((await malFormee.json()) as { code: string }).code]).toEqual([400, '22023'])
-		expect((await lireService<Revision>(request, `suggestions_ia_revisions?suggestion_id=eq.${id}&select=numero`)).length).toBe(2)
+		expect((await lireService<Revision>(request, `ai_suggestion_revisions?suggestion_id=eq.${id}&select=number`)).length).toBe(2)
 	})
 
 	test('accepter : l’administratrice crée le workflow entier par la RPC ; relu, il est complet, et la suggestion le nomme', async ({ request }) => {
 		const jeton = await jetonDe(ADMIN.adresse)
-		const id = await suggerer(request, jeton, 'valide', 'accepter')
+		const id = await suggerer(request, jeton, 'valid', 'accepter')
 		const reponse = await accepter(request, jeton, id)
 		expect(reponse.status(), await reponse.text()).toBe(200)
 		const idWorkflow = (await reponse.json()) as string
@@ -120,62 +120,62 @@ test.describe('L’assistant IA — corriger, accepter, abandonner (docs/SPEC-ia
 			{ key: 'type-de-site', type: 'select', options: { choices: [{ key: 'vitrine', label: 'Vitrine' }, { key: 'e-commerce', label: 'E-commerce' }] } },
 		])
 		expect(await lireService(request, `form_field_rules?workflow_id=eq.${idWorkflow}&select=visibility`)).toEqual([{ visibility: 'required' }])
-		expect(await suggestion(request, id)).toMatchObject({ statut: 'acceptee', workflow_cree_id: idWorkflow })
+		expect(await suggestion(request, id)).toMatchObject({ status: 'accepted', created_workflow_id: idWorkflow })
 
 		const encore = await accepter(request, jeton, id)
-		expect([encore.status(), ((await encore.json()) as { message: string }).message]).toEqual([400, 'suggestion figee'])
+		expect([encore.status(), ((await encore.json()) as { message: string }).message]).toEqual([400, 'suggestion_frozen'])
 	})
 
 	test('le commercial et la lectrice : la suggestion leur est introuvable (404), et rien n’est créé', async ({ request }) => {
-		const id = await suggerer(request, await jetonDe(ADMIN.adresse), 'valide', 'refus')
+		const id = await suggerer(request, await jetonDe(ADMIN.adresse), 'valid', 'refus')
 		const avant = (await lireService(request, `workflows?select=id&workspace_id=eq.${ESPACE}`)).length
 		for (const compte of [BIZDEV, VIEWER]) {
 			const reponse = await accepter(request, await jetonDe(compte.adresse), id)
-			expect([reponse.status(), ((await reponse.json()) as { message: string }).message], compte.role).toEqual([404, 'suggestion introuvable'])
+			expect([reponse.status(), ((await reponse.json()) as { message: string }).message], compte.role).toEqual([404, 'suggestion_not_found'])
 		}
 		expect((await lireService(request, `workflows?select=id&workspace_id=eq.${ESPACE}`)).length).toBe(avant)
-		expect((await suggestion(request, id)).statut).toBe('en_revue')
+		expect((await suggestion(request, id)).status).toBe('in_review')
 	})
 
 	test('une proposition incohérente n’est pas acceptée : la base la refuse et dit combien de défauts elle porte', async ({ request }) => {
 		const jeton = await jetonDe(ADMIN.adresse)
-		const id = await suggerer(request, jeton, 'incoherente', 'incoherente')
+		const id = await suggerer(request, jeton, 'inconsistent', 'inconsistent')
 		const reponse = await accepter(request, jeton, id)
 		expect(reponse.status()).toBe(400)
-		expect(await reponse.json()).toMatchObject({ code: 'P0001', message: 'proposition non conforme', details: '2 defaut(s)' })
-		expect((await suggestion(request, id)).statut).toBe('en_revue')
+		expect(await reponse.json()).toMatchObject({ code: 'P0001', message: 'proposal_not_conforming', details: '2 defaut(s)' })
+		expect((await suggestion(request, id)).status).toBe('in_review')
 	})
 
 	test('abandonner : le commercial est sans effet (zéro ligne) ; l’administratrice abandonne, et l’acceptation est refusée', async ({ request }) => {
 		const jeton = await jetonDe(ADMIN.adresse)
-		const id = await suggerer(request, jeton, 'valide', 'abandonner')
+		const id = await suggerer(request, jeton, 'valid', 'abandonner')
 		const abandonner = async (j: string) =>
-			request.patch(rest(`suggestions_ia?id=eq.${id}&select=id,statut`), {
+			request.patch(rest(`ai_suggestions?id=eq.${id}&select=id,status`), {
 				headers: { ...enTetesAuthentifies(j), prefer: 'return=representation' },
-				data: { statut: 'abandonnee' },
+				data: { status: 'abandoned' },
 			})
 		const parLeCommercial = await abandonner(await jetonDe(BIZDEV.adresse))
 		expect([parLeCommercial.status(), await parLeCommercial.json()]).toEqual([200, []])
 		const parLAdministratrice = await abandonner(jeton)
-		expect([parLAdministratrice.status(), await parLAdministratrice.json()]).toEqual([200, [{ id, statut: 'abandonnee' }]])
+		expect([parLAdministratrice.status(), await parLAdministratrice.json()]).toEqual([200, [{ id, status: 'abandoned' }]])
 		const reponse = await accepter(request, jeton, id)
-		expect([reponse.status(), ((await reponse.json()) as { message: string }).message]).toEqual([400, 'suggestion figee'])
+		expect([reponse.status(), ((await reponse.json()) as { message: string }).message]).toEqual([400, 'suggestion_frozen'])
 	})
 
 	test('reprendre une première génération échouée : une revue SANS consigne rejoue la demande', async ({ request }) => {
 		const jeton = await jetonDe(ADMIN.adresse)
-		const id = await suggerer(request, jeton, 'cle_refusee', 'reprendre')
-		expect(await suggestion(request, id)).toMatchObject({ derniere_erreur: 'cle_refusee', generation_depuis: null })
+		const id = await suggerer(request, jeton, 'key_rejected', 'reprendre')
+		expect(await suggestion(request, id)).toMatchObject({ last_error: 'key_rejected', generating_since: null })
 
-		const reprise = await request.post(`${IA}/suggestions/${id}/revue`, { headers: simule(enTetesAuthentifies(jeton), 'valide'), data: {} })
+		const reprise = await request.post(`${IA}/suggestions/${id}/review`, { headers: simule(enTetesAuthentifies(jeton), 'valid'), data: {} })
 		expect(reprise.status()).toBe(202)
-		expect((await lignesDuFlux(reprise)).at(-1)).toEqual({ issue: 'revision', defauts: 0 })
-		expect(await suggestion(request, id)).toMatchObject({ derniere_erreur: null, generation_depuis: null })
-		const revisions = await lireService<Revision>(request, `suggestions_ia_revisions?suggestion_id=eq.${id}&select=numero,origine,consigne`)
-		expect(revisions).toEqual([{ numero: 1, origine: 'ia', consigne: `${PREFIXE} — reprendre` }])
+		expect((await lignesDuFlux(reprise)).at(-1)).toEqual({ outcome: 'revision', defects: 0 })
+		expect(await suggestion(request, id)).toMatchObject({ last_error: null, generating_since: null })
+		const revisions = await lireService<Revision>(request, `ai_suggestion_revisions?suggestion_id=eq.${id}&select=number,origin,instruction`)
+		expect(revisions).toEqual([{ number: 1, origin: 'ai', instruction: `${PREFIXE} — reprendre` }])
 
 		// Une révision existe désormais : sans consigne, la revue est refusée.
-		const sansConsigne = await request.post(`${IA}/suggestions/${id}/revue`, { headers: simule(enTetesAuthentifies(jeton), 'valide'), data: {} })
-		expect([sansConsigne.status(), await sansConsigne.json()]).toEqual([400, { erreur: 'consigne_invalide' }])
+		const sansConsigne = await request.post(`${IA}/suggestions/${id}/review`, { headers: simule(enTetesAuthentifies(jeton), 'valid'), data: {} })
+		expect([sansConsigne.status(), await sansConsigne.json()]).toEqual([400, { error: 'invalid_instruction' }])
 	})
 })

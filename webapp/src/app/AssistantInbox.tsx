@@ -3,7 +3,7 @@
 //       de la page), §5.13 (dans le flux, le focus), §5.8 (états), §8 (jamais la couleur seule) ; docs/SPEC-mail-subsystem.md §36.1 à §36.9 ; docs/SPEC-ia.md §17 ;
 //       docs/JOURNAL.md décisions 994 et 997 ; CLAUDE.md §10 (la base refuse, l'écran le dit), §22 (clavier), §23 (textes centralisés)
 //
-// Rendu par `RouteInbox` seulement. L'assistant ne lit pas la liste : il reçoit la portée de la sélection et envoie des clés de fil à la fonction `ia`.
+// Rendu par `RouteInbox` seulement. L'assistant ne lit pas la liste : il reçoit la portée de la sélection et envoie des clés de fil à la fonction `ai`.
 
 import { useEffect, useId, useRef, useState } from 'react'
 import {
@@ -38,44 +38,44 @@ const texteActions = (n: number) => accord(n, 'inbox.assistant.actions.un', 'inb
 const texteMails = (n: number) => accord(n, 'inbox.assistant.mails.un', 'inbox.assistant.mails.plusieurs')
 
 const CLES_ACTION: Readonly<Record<NomAction, CleTraduction>> = {
-	pose_pastille: 'inbox.assistant.action.pose_pastille',
-	retire_pastille: 'inbox.assistant.action.retire_pastille',
-	classe: 'inbox.assistant.action.classe',
-	declasse: 'inbox.assistant.action.declasse',
-	sommeil: 'inbox.assistant.action.sommeil',
-	lu: 'inbox.assistant.action.lu',
-	non_lu: 'inbox.assistant.action.non_lu',
-	supprime_ici: 'inbox.assistant.action.supprime_ici',
-	supprime_partout: 'inbox.assistant.action.supprime_partout',
-	transfere: 'inbox.assistant.action.transfere',
-	bloque_expediteur: 'inbox.assistant.action.bloque_expediteur',
+	set_label: 'inbox.assistant.action.pose_pastille',
+	remove_label: 'inbox.assistant.action.retire_pastille',
+	file_to_card: 'inbox.assistant.action.classe',
+	unfile_from_card: 'inbox.assistant.action.declasse',
+	snooze: 'inbox.assistant.action.sommeil',
+	mark_read: 'inbox.assistant.action.lu',
+	mark_unread: 'inbox.assistant.action.non_lu',
+	delete_here: 'inbox.assistant.action.supprime_ici',
+	delete_everywhere: 'inbox.assistant.action.supprime_partout',
+	forward_to_member: 'inbox.assistant.action.transfere',
+	block_sender: 'inbox.assistant.action.bloque_expediteur',
 }
 
 const ICONES_ACTION = {
-	pose_pastille: Tag,
-	retire_pastille: Tag,
-	classe: FolderInput,
-	declasse: FolderOutput,
-	sommeil: AlarmClock,
-	lu: MailOpen,
-	non_lu: Mail,
-	supprime_ici: Trash2,
-	supprime_partout: Trash2,
-	transfere: Forward,
-	bloque_expediteur: ShieldBan,
+	set_label: Tag,
+	remove_label: Tag,
+	file_to_card: FolderInput,
+	unfile_from_card: FolderOutput,
+	snooze: AlarmClock,
+	mark_read: MailOpen,
+	mark_unread: Mail,
+	delete_here: Trash2,
+	delete_everywhere: Trash2,
+	forward_to_member: Forward,
+	block_sender: ShieldBan,
 } as const
 
 const CLES_ECHEC: Readonly<Record<EchecDeLot, CleTraduction>> = {
-	delai_depasse: 'inbox.assistant.echec.delai_depasse',
-	serveur_injoignable: 'inbox.assistant.echec.serveur_injoignable',
-	cle_refusee: 'inbox.assistant.echec.cle_refusee',
-	reponse_invalide: 'inbox.assistant.echec.reponse_invalide',
+	timeout: 'inbox.assistant.echec.delai_depasse',
+	server_unreachable: 'inbox.assistant.echec.serveur_injoignable',
+	key_rejected: 'inbox.assistant.echec.cle_refusee',
+	invalid_response: 'inbox.assistant.echec.reponse_invalide',
 	occupe: 'inbox.assistant.echec.occupe',
 	indisponible: 'inbox.assistant.echec.indisponible',
 	session: 'inbox.assistant.echec.session',
 	refuse: 'inbox.assistant.echec.refuse',
-	demande_invalide: 'inbox.assistant.echec.demande_invalide',
-	lecture_impossible: 'inbox.assistant.echec.lecture_impossible',
+	invalid_request: 'inbox.assistant.echec.demande_invalide',
+	read_failed: 'inbox.assistant.echec.lecture_impossible',
 	reseau: 'inbox.assistant.echec.reseau',
 	flux_coupe: 'inbox.assistant.echec.flux_coupe',
 }
@@ -109,9 +109,9 @@ const CLES_ETAT_ACTION: Readonly<Record<'faite' | 'refusee' | 'declinee', CleTra
 }
 
 const libelleAction = (action: ActionDuPlan): string =>
-	t(CLES_ACTION[action.action], action.cible === null ? {} : { cible: action.cible.libelle })
+	t(CLES_ACTION[action.action], action.target === null ? {} : { cible: action.target.label })
 
-const objetDe = (plan: PlanDeFil): string => (plan.objet.trim() === '' ? t('inbox.assistant.sans.objet') : plan.objet)
+const objetDe = (plan: PlanDeFil): string => (plan.subject.trim() === '' ? t('inbox.assistant.sans.objet') : plan.subject)
 
 // =================================================================================================
 // Les confirmations des gestes irréversibles — celles de la page (§5.109), dans le panneau, sous la ligne
@@ -356,8 +356,8 @@ function LigneDuPlan({
 				<p className="font-medium text-ink truncate" title={objet}>
 					{objet}
 				</p>
-				<p className="text-sm text-text-2 truncate" title={ligne.plan.expediteur}>
-					{ligne.plan.expediteur}
+				<p className="text-sm text-text-2 truncate" title={ligne.plan.sender}>
+					{ligne.plan.sender}
 				</p>
 			</div>
 			<ul className="flex flex-col gap-2">
@@ -384,7 +384,7 @@ function LigneDuPlan({
 									<span className="text-text-2">· {t(CLES_ETAT_ACTION[etatAction])}</span>
 								) : null}
 							</span>
-							{action.motif.trim() !== '' ? <span className="text-sm text-text-2">{action.motif}</span> : null}
+							{action.reason.trim() !== '' ? <span className="text-sm text-text-2">{action.reason}</span> : null}
 							{refus !== undefined ? (
 								<span role="alert" className="text-sm text-danger" data-testid="assistant-refus">
 									{texteRefus(refus)}
@@ -429,10 +429,10 @@ function LigneDuPlan({
 				) : null}
 			</div>
 			{confirmation !== null && confirmation.cle === cleDeLigne(ligne.plan) ? (
-				confirmation.action.action === 'supprime_partout' ? (
+				confirmation.action.action === 'delete_everywhere' ? (
 					<ConfirmationSuppression porteeFil={porteeFil} retention={retention} onDecider={confirmation.decider} />
 				) : (
-					<ConfirmationBlocage idEspace={idEspace} adresse={ligne.plan.expediteur} onDecider={confirmation.decider} />
+					<ConfirmationBlocage idEspace={idEspace} adresse={ligne.plan.sender} onDecider={confirmation.decider} />
 				)
 			) : null}
 		</li>

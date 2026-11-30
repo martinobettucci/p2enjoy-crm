@@ -77,8 +77,8 @@ describe('la demande (§15.1, §15.2)', () => {
 		const { schema } = demandeDePastilles(MESSAGE)
 		expect(schema).toEqual({
 			type: 'object',
-			properties: { pastilles: { type: 'array', items: { type: 'string', enum: ['p1', 'p2'] }, uniqueItems: true } },
-			required: ['pastilles'],
+			properties: { labels: { type: 'array', items: { type: 'string', enum: ['p1', 'p2'] }, uniqueItems: true } },
+			required: ['labels'],
 			additionalProperties: false,
 		})
 	})
@@ -88,27 +88,27 @@ describe('la sortie n’est jamais crue (§15.3)', () => {
 	const { cles } = demandeDePastilles(MESSAGE)
 
 	it('garde les clés connues, REJETTE et compte les inconnues, fait tomber les doublons', () => {
-		expect(controlerSortie({ pastilles: ['p1', 'p99', 'p1', 'p2', 'Spam'] }, cles)).toEqual({
+		expect(controlerSortie({ labels: ['p1', 'p99', 'p1', 'p2', 'Spam'] }, cles)).toEqual({
 			ids: [PASTILLES[0]!.id, PASTILLES[1]!.id],
-			rejetees: 2,
+			rejected: 2,
 		})
 	})
 
 	it('une liste vide est une réponse valide : le mail ne porte aucune pastille', () => {
-		expect(controlerSortie({ pastilles: [] }, cles)).toEqual({ ids: [], rejetees: 0 })
+		expect(controlerSortie({ labels: [] }, cles)).toEqual({ ids: [], rejected: 0 })
 	})
 
-	it('une forme fausse rend `null` — l’échec `reponse_invalide`', () => {
+	it('une forme fausse rend `null` — l’échec `invalid_response`', () => {
 		expect(controlerSortie(['p1'], cles)).toBeNull()
-		expect(controlerSortie({ pastilles: 'p1' }, cles)).toBeNull()
-		expect(controlerSortie({ pastilles: [1] }, cles)).toBeNull()
+		expect(controlerSortie({ labels: 'p1' }, cles)).toBeNull()
+		expect(controlerSortie({ labels: [1] }, cles)).toBeNull()
 		expect(controlerSortie(null, cles)).toBeNull()
 	})
 })
 
 type Banc = {
 	d: DependancesIa
-	clotures: { id: string; ids: readonly string[] | null; echec: EchecGeneration | null }[]
+	clotures: { id: string; ids: readonly string[] | null; failure: EchecGeneration | null }[]
 	appels: { messages: readonly Message[]; schema: unknown }[]
 	journal: string[]
 	prises: number
@@ -116,10 +116,10 @@ type Banc = {
 }
 
 function banc(options: {
-	cle?: string | null
+	key?: string | null
 	file?: MessageAEvaluer[]
 	generations?: Generation[]
-	disponible?: boolean
+	available?: boolean
 	secret?: string
 	/** Le temps écoulé à chaque lecture de l'horloge. */
 	pasMs?: number
@@ -141,20 +141,20 @@ function banc(options: {
 		| 'libererPasse'
 	> = {
 		configuration: lireConfiguration((nom) =>
-			({ OLLAMA_HOST: 'https://llm.example.test', OLLAMA_API_KEY: options.cle === undefined ? 'sk-secret' : options.cle ?? undefined })[nom],
+			({ OLLAMA_HOST: 'https://llm.example.test', OLLAMA_API_KEY: options.key === undefined ? 'sk-secret' : options.key ?? undefined })[nom],
 		),
 		lireEtat: async (cible, modele) =>
 			cible === null
-				? { disponible: false, raison: 'cle_absente', modele }
-				: options.disponible === false
-					? { disponible: false, raison: 'serveur_injoignable', modele }
-					: { disponible: true, modele },
+				? { available: false, reason: 'key_missing', model: modele }
+				: options.available === false
+					? { available: false, reason: 'server_unreachable', model: modele }
+					: { available: true, model: modele },
 		verifierDispatch: async (secret) => secret === (options.secret ?? 'secret-de-la-base'),
 		prendreEvaluation: async () => (b.prises++, file.shift() ?? null),
-		cloreEvaluation: async (id, ids, echec) => void b.clotures.push({ id, ids, echec }),
+		cloreEvaluation: async (id, ids, echec) => void b.clotures.push({ id, ids, failure: echec }),
 		genererPastilles: async (_cible, messages, schema) => {
 			b.appels.push({ messages, schema })
-			return generations.shift() ?? { ok: true, contenu: { pastilles: ['p1'] }, jetonsEntree: 300, jetonsSortie: 9, dureeMs: 2_000 }
+			return generations.shift() ?? { ok: true, contenu: { labels: ['p1'] }, jetonsEntree: 300, jetonsSortie: 9, dureeMs: 2_000 }
 		},
 		maintenantMs: () => (horloge += options.pasMs ?? 1_000),
 		journaliser: (e) => void b.journal.push(JSON.stringify(e)),
@@ -165,7 +165,7 @@ function banc(options: {
 	return b
 }
 
-const cibleReelle = { hote: 'https://llm.example.test', cle: 'sk-secret', simulee: false }
+const cibleReelle = { hote: 'https://llm.example.test', key: 'sk-secret', simulated: false }
 
 describe('la passe (§15.4)', () => {
 	it('évalue la file une à une et clôt chaque message avec ses pastilles traduites', async () => {
@@ -173,47 +173,47 @@ describe('la passe (§15.4)', () => {
 		const b = banc({
 			file: [MESSAGE, autre],
 			generations: [
-				{ ok: true, contenu: { pastilles: ['p1', 'p99'] }, jetonsEntree: 1, jetonsSortie: 1, dureeMs: 1 },
-				{ ok: true, contenu: { pastilles: [] }, jetonsEntree: 1, jetonsSortie: 1, dureeMs: 1 },
+				{ ok: true, contenu: { labels: ['p1', 'p99'] }, jetonsEntree: 1, jetonsSortie: 1, dureeMs: 1 },
+				{ ok: true, contenu: { labels: [] }, jetonsEntree: 1, jetonsSortie: 1, dureeMs: 1 },
 			],
 		})
-		expect(await passePastilles(b.d, cibleReelle)).toEqual({ evalues: 2, echecs: 0, rejetees: 1 })
+		expect(await passePastilles(b.d, cibleReelle)).toEqual({ evaluated: 2, failures: 0, rejected: 1 })
 		expect(b.clotures).toEqual([
-			{ id: MESSAGE.message_id, ids: [PASTILLES[0]!.id], echec: null },
-			{ id: autre.message_id, ids: [], echec: null },
+			{ id: MESSAGE.message_id, ids: [PASTILLES[0]!.id], failure: null },
+			{ id: autre.message_id, ids: [], failure: null },
 		])
 	})
 
 	it('sans clé, ou l’assistant indisponible : RIEN n’est pris, les messages restent en attente', async () => {
-		const sansCle = banc({ cle: null })
-		expect(await passePastilles(sansCle.d, null)).toEqual({ evalues: 0, echecs: 0, rejetees: 0, raison: 'cle_absente' })
+		const sansCle = banc({ key: null })
+		expect(await passePastilles(sansCle.d, null)).toEqual({ evaluated: 0, failures: 0, rejected: 0, reason: 'key_missing' })
 		expect(sansCle.prises).toBe(0)
-		const injoignable = banc({ disponible: false })
-		expect((await passePastilles(injoignable.d, cibleReelle)).raison).toBe('serveur_injoignable')
+		const injoignable = banc({ available: false })
+		expect((await passePastilles(injoignable.d, cibleReelle)).reason).toBe('server_unreachable')
 		expect(injoignable.prises).toBe(0)
 	})
 
 	it('un échec s’écrit sur son message et ARRÊTE la passe — l’espacement de la base reprend la main', async () => {
 		const b = banc({
 			file: [MESSAGE, { ...MESSAGE, message_id: '0c141000-0000-4000-8000-000000000003' }],
-			generations: [{ ok: false, echec: 'delai_depasse' }],
+			generations: [{ ok: false, failure: 'timeout' }],
 		})
-		expect(await passePastilles(b.d, cibleReelle)).toEqual({ evalues: 0, echecs: 1, rejetees: 0 })
-		expect(b.clotures).toEqual([{ id: MESSAGE.message_id, ids: null, echec: 'delai_depasse' }])
+		expect(await passePastilles(b.d, cibleReelle)).toEqual({ evaluated: 0, failures: 1, rejected: 0 })
+		expect(b.clotures).toEqual([{ id: MESSAGE.message_id, ids: null, failure: 'timeout' }])
 		expect(b.prises).toBe(1)
 	})
 
-	it('une sortie hors schéma est l’échec `reponse_invalide`', async () => {
+	it('une sortie hors schéma est l’échec `invalid_response`', async () => {
 		const b = banc({ generations: [{ ok: true, contenu: { autre: 1 }, jetonsEntree: 1, jetonsSortie: 1, dureeMs: 1 }] })
 		await passePastilles(b.d, cibleReelle)
-		expect(b.clotures).toEqual([{ id: MESSAGE.message_id, ids: null, echec: 'reponse_invalide' }])
+		expect(b.clotures).toEqual([{ id: MESSAGE.message_id, ids: null, failure: 'invalid_response' }])
 	})
 
 	it('un espace sans pastille active : aucun appel au modèle, le mail n’en porte aucune', async () => {
 		const b = banc({ file: [{ ...MESSAGE, labels: [] }] })
 		await passePastilles(b.d, cibleReelle)
 		expect(b.appels).toHaveLength(0)
-		expect(b.clotures).toEqual([{ id: MESSAGE.message_id, ids: [], echec: null }])
+		expect(b.clotures).toEqual([{ id: MESSAGE.message_id, ids: [], failure: null }])
 	})
 
 	it('cesse de prendre une fois son budget de 100 s épuisé', async () => {
@@ -221,9 +221,9 @@ describe('la passe (§15.4)', () => {
 		// Chaque lecture de l'horloge avance de 20 s : la passe s'arrête avant d'avoir tout pris.
 		const b = banc({ file, pasMs: 20_000 })
 		const bilan = await passePastilles(b.d, cibleReelle)
-		expect(bilan.evalues).toBeGreaterThan(0)
-		expect(bilan.evalues).toBeLessThan(BUDGET_PASSE_MS / 20_000)
-		expect(b.prises).toBe(bilan.evalues)
+		expect(bilan.evaluated).toBeGreaterThan(0)
+		expect(bilan.evaluated).toBeLessThan(BUDGET_PASSE_MS / 20_000)
+		expect(b.prises).toBe(bilan.evaluated)
 	})
 
 	it('le journal ne porte que des comptes : ni objet, ni adresse, ni texte, ni pastille', async () => {
@@ -233,13 +233,13 @@ describe('la passe (§15.4)', () => {
 		for (const fragment of ['Demande de devis', 'lea@client.test', 'chiffrer', 'Devis / commande', PASTILLES[0]!.id]) {
 			expect(journal).not.toContain(fragment)
 		}
-		expect(journal).toContain('"evalues":1')
+		expect(journal).toContain('"evaluated":1')
 	})
 })
 
-describe('la route `POST /ia/pastilles/evaluer` (§15.4)', () => {
+describe('la route `POST /ai/labels/evaluate` (§15.4)', () => {
 	const appel = (b: Banc, entetes: Record<string, string>, methode = 'POST') =>
-		traiterIa(new Request('http://functions:9000/ia/pastilles/evaluer', { method: methode, headers: entetes }), b.d)
+		traiterIa(new Request('http://functions:9000/ai/labels/evaluate', { method: methode, headers: entetes }), b.d)
 
 	it('exige le secret que la base vérifie : sans lui, ou faux, `401` et rien n’est pris', async () => {
 		const essais: Record<string, string>[] = [{}, { [EN_TETE_DISPATCH_PASTILLES]: 'faux' }]
@@ -255,18 +255,18 @@ describe('la route `POST /ia/pastilles/evaluer` (§15.4)', () => {
 		const b = banc()
 		const reponse = await appel(b, { [EN_TETE_DISPATCH_PASTILLES]: 'secret-de-la-base' })
 		expect(reponse.status).toBe(200)
-		expect(await reponse.json()).toEqual({ evalues: 1, echecs: 0, rejetees: 0 })
+		expect(await reponse.json()).toEqual({ evaluated: 1, failures: 0, rejected: 0 })
 	})
 
 	it('`CRM-163` : la passe rend le bail en finissant — réussie, en échec, ou sans clé —, une fois', async () => {
 		const reussie = banc()
 		await appel(reussie, { [EN_TETE_DISPATCH_PASTILLES]: 'secret-de-la-base' })
 		expect(reussie.liberations).toBe(1)
-		const enEchec = banc({ generations: [{ ok: false, echec: 'delai_depasse' }] })
-		expect(await (await appel(enEchec, { [EN_TETE_DISPATCH_PASTILLES]: 'secret-de-la-base' })).json()).toMatchObject({ echecs: 1 })
+		const enEchec = banc({ generations: [{ ok: false, failure: 'timeout' }] })
+		expect(await (await appel(enEchec, { [EN_TETE_DISPATCH_PASTILLES]: 'secret-de-la-base' })).json()).toMatchObject({ failures: 1 })
 		expect(enEchec.liberations).toBe(1)
-		const sansCle = banc({ cle: null })
-		expect(await (await appel(sansCle, { [EN_TETE_DISPATCH_PASTILLES]: 'secret-de-la-base' })).json()).toMatchObject({ raison: 'cle_absente' })
+		const sansCle = banc({ key: null })
+		expect(await (await appel(sansCle, { [EN_TETE_DISPATCH_PASTILLES]: 'secret-de-la-base' })).json()).toMatchObject({ reason: 'key_missing' })
 		expect(sansCle.liberations).toBe(1)
 	})
 
@@ -282,9 +282,9 @@ describe('la route `POST /ia/pastilles/evaluer` (§15.4)', () => {
 		expect((await appel(banc(), {}, 'GET')).status).toBe(405)
 	})
 
-	it('l’en-tête du simulateur est IGNORÉ sans `IA_SIMULATEUR_HOST` : la cible reste le serveur réel', async () => {
+	it('l’en-tête du simulateur est IGNORÉ sans `AI_SIMULATOR_HOST` : la cible reste le serveur réel', async () => {
 		const b = banc()
-		await appel(b, { [EN_TETE_DISPATCH_PASTILLES]: 'secret-de-la-base', 'x-ia-simulateur': 'pastilles' })
-		expect(b.journal.join('\n')).toContain('"simulee":false')
+		await appel(b, { [EN_TETE_DISPATCH_PASTILLES]: 'secret-de-la-base', 'x-ai-simulator': 'labels' })
+		expect(b.journal.join('\n')).toContain('"simulated":false')
 	})
 })

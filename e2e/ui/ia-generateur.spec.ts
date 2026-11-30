@@ -1,7 +1,7 @@
 // @verifies CRM-113 (docs/BACKLOG.md) — tranche T3 : le générateur connaît l'affaire et le catalogue, sur la pile réelle,
 //           à la souris et au clavier ; quatre paliers
 // @verifies docs/SPEC-ia.md §14.7 (le nom et la probabilité de toute étape ; « Utiliser le nœud du catalogue » garde le
-//           nom ; le défaut `native_field` traduit), §14.8 (le parcours : générer avec le scénario `catalogue`, voir les
+//           nom ; le défaut `native_field` traduit), §14.8 (le parcours : générer avec le scénario `catalog`, voir les
 //           deux défauts, utiliser le nœud du catalogue en gardant le nom, retirer `montant`, accepter ; l'éditeur
 //           montre l'étape sous son nom surchargé) ; §14.3 (les surcharges relues en base)
 // @verifies docs/DESIGN_SYSTEM.md §5.52 bis (deux champs par étape, l'exemple à la valeur du nœud, le focus après
@@ -9,7 +9,7 @@
 //           docs/SPEC-seed.md §16 ter (la suggestion du seed) ; décisions 646 et 677
 // @verifies CLAUDE.md §15 (état déterministe, effets en base relus), §16 (captures observées)
 //
-// LE SERVEUR LLM N'EST JAMAIS APPELÉ (docs/SPEC-ia.md §8) : chaque requête de la page vers la fonction `ia` reçoit
+// LE SERVEUR LLM N'EST JAMAIS APPELÉ (docs/SPEC-ia.md §8) : chaque requête de la page vers la fonction `ai` reçoit
 // l'en-tête `x-ia-simulateur: catalogue`. Les suggestions créées portent un préfixe ; après chaque scénario, la clé de
 // service retire les workflows qu'elles ont créés, puis les suggestions — retrait CONSTATÉ. Le scénario ne crée aucun
 // nœud de catalogue une fois « negociation » rendu au catalogue ; la suggestion du seed n'est jamais décidée.
@@ -29,7 +29,7 @@ const DEMANDE_SEED = 'Un cycle de vente accompagné : premier contact, discussio
 const NBSP = ' '
 
 const rest = (chemin: string) => `${URL_API}/rest/v1/${chemin}`
-const FILTRE = `demande=like.${encodeURIComponent(`${PREFIXE}*`)}`
+const FILTRE = `request=like.${encodeURIComponent(`${PREFIXE}*`)}`
 
 test.use({ viewport: { width: 1440, height: 900 } })
 
@@ -40,20 +40,20 @@ async function lireService<T>(requete: APIRequestContext, chemin: string): Promi
 }
 
 test.afterEach(async ({ request }) => {
-	const creees = await lireService<{ workflow_cree_id: string | null }>(request, `suggestions_ia?select=workflow_cree_id&${FILTRE}&workflow_cree_id=not.is.null`)
-	for (const { workflow_cree_id } of creees) {
+	const creees = await lireService<{ created_workflow_id: string | null }>(request, `ai_suggestions?select=created_workflow_id&${FILTRE}&created_workflow_id=not.is.null`)
+	for (const { created_workflow_id: workflow_cree_id } of creees) {
 		expect((await request.delete(rest(`workflows?id=eq.${workflow_cree_id}`), { headers: enTetesService() })).status()).toBe(204)
 	}
-	await request.delete(rest(`suggestions_ia?${FILTRE}`), { headers: enTetesService() })
-	expect(await lireService(request, `suggestions_ia?select=id&${FILTRE}`), 'aucune suggestion de sonde ne doit rester').toEqual([])
+	await request.delete(rest(`ai_suggestions?${FILTRE}`), { headers: enTetesService() })
+	expect(await lireService(request, `ai_suggestions?select=id&${FILTRE}`), 'aucune suggestion de sonde ne doit rester').toEqual([])
 	// Le catalogue du seed est intact : « negociation » garde son libellé, aucun nœud n'a été ajouté par le scénario.
 	const [negociation] = await lireService<{ label: string }>(request, `workflow_nodes_catalog?select=label&workspace_id=eq.${ESPACE}&key=eq.negociation`)
 	expect(negociation?.label).toBe('Négociation')
 })
 
 async function simuler(page: Page): Promise<void> {
-	await page.route('**/functions/v1/ia/**', async (route) => {
-		await route.continue({ headers: { ...route.request().headers(), 'x-ia-simulateur': 'catalogue' } })
+	await page.route('**/functions/v1/ai/**', async (route) => {
+		await route.continue({ headers: { ...route.request().headers(), 'x-ai-simulator': 'catalog' } })
 	})
 }
 
@@ -129,17 +129,17 @@ test.describe('Le générateur connaît l’affaire et le catalogue (docs/SPEC-i
 		await capturer(page, 'ia-catalogue-acceptee-xl-1440', UNITE)
 
 		// L'effet réel, relu en base : les surcharges posées, et aucune là où le nœud convient.
-		const [suggestion] = await lireService<{ statut: string; workflow_cree_id: string }>(request, `suggestions_ia?select=statut,workflow_cree_id&${FILTRE}`)
-		expect(suggestion?.statut).toBe('acceptee')
+		const [suggestion] = await lireService<{ status: string; created_workflow_id: string }>(request, `ai_suggestions?select=status,created_workflow_id&${FILTRE}`)
+		expect(suggestion?.status).toBe('accepted')
 		const lignes = await lireService<{ label_override: string | null; probability_override: number | null; workflow_nodes_catalog: { key: string } }>(
-			request, `workflow_steps?workflow_id=eq.${suggestion?.workflow_cree_id}&select=label_override,probability_override,workflow_nodes_catalog(key)&order=position`)
+			request, `workflow_steps?workflow_id=eq.${suggestion?.created_workflow_id}&select=label_override,probability_override,workflow_nodes_catalog(key)&order=position`)
 		expect(lignes).toEqual([
 			{ label_override: 'Premier contact', probability_override: 15, workflow_nodes_catalog: { key: 'prospection' } },
 			{ label_override: 'Discussion commerciale', probability_override: null, workflow_nodes_catalog: { key: 'negociation' } },
 			{ label_override: null, probability_override: null, workflow_nodes_catalog: { key: 'livre' } },
 			{ label_override: null, probability_override: null, workflow_nodes_catalog: { key: 'perdu' } },
 		])
-		expect(await lireService(request, `form_fields?workflow_id=eq.${suggestion?.workflow_cree_id}&key=eq.montant&select=id`)).toEqual([])
+		expect(await lireService(request, `form_fields?workflow_id=eq.${suggestion?.created_workflow_id}&key=eq.montant&select=id`)).toEqual([])
 	})
 
 	test('au clavier seul : nommer une étape, utiliser le nœud du catalogue, retirer « montant », accepter', async ({ page, request }) => {
@@ -162,9 +162,9 @@ test.describe('Le générateur connaît l’affaire et le catalogue (docs/SPEC-i
 		await page.keyboard.press('Enter')
 		await expect(page.getByTestId('ia-panneau')).toHaveCount(0)
 
-		const [suggestion] = await lireService<{ workflow_cree_id: string }>(request, `suggestions_ia?select=workflow_cree_id&${FILTRE}`)
+		const [suggestion] = await lireService<{ created_workflow_id: string }>(request, `ai_suggestions?select=created_workflow_id&${FILTRE}`)
 		const [livre] = await lireService<{ label_override: string | null }>(
-			request, `workflow_steps?workflow_id=eq.${suggestion?.workflow_cree_id}&select=label_override,workflow_nodes_catalog!inner(key)&workflow_nodes_catalog.key=eq.livre`)
+			request, `workflow_steps?workflow_id=eq.${suggestion?.created_workflow_id}&select=label_override,workflow_nodes_catalog!inner(key)&workflow_nodes_catalog.key=eq.livre`)
 		expect(livre?.label_override).toBe('Contrat signé')
 	})
 

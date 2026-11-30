@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import type { Cible } from './configuration.ts'
 import { TEMPERATURE, generer, lireEtat } from './ollama.ts'
 
-const CIBLE: Cible = { hote: 'https://llm.example.test', cle: 'sk-secret', simulee: false }
+const CIBLE: Cible = { hote: 'https://llm.example.test', key: 'sk-secret', simulated: false }
 const json = (statut: number, corps: unknown) =>
 	new Response(JSON.stringify(corps), { status: statut, headers: { 'content-type': 'application/json' } })
 
@@ -14,7 +14,7 @@ describe('lireEtat', () => {
 	it('sans cible : indisponible, clé absente — sans aucun appel', async () => {
 		let appels = 0
 		const etat = await lireEtat(null, 'gemma4:e2b', async () => (appels++, json(200, {})))
-		expect(etat).toEqual({ disponible: false, raison: 'cle_absente', modele: 'gemma4:e2b' })
+		expect(etat).toEqual({ available: false, reason: 'key_missing', model: 'gemma4:e2b' })
 		expect(appels).toBe(0)
 	})
 
@@ -24,26 +24,26 @@ describe('lireEtat', () => {
 			autorisation = new Headers(init?.headers).get('authorization') ?? ''
 			return json(200, { models: [{ name: 'all-minilm:latest' }, { name: 'gemma4:e2b' }] })
 		})
-		expect(etat).toEqual({ disponible: true, modele: 'gemma4:e2b' })
+		expect(etat).toEqual({ available: true, model: 'gemma4:e2b' })
 		expect(autorisation).toBe('Bearer sk-secret')
 	})
 
 	it.each([
-		[401, 'cle_refusee'],
-		[403, 'cle_refusee'],
-		[502, 'serveur_injoignable'],
+		[401, 'key_rejected'],
+		[403, 'key_rejected'],
+		[502, 'server_unreachable'],
 	] as const)('HTTP %s : %s', async (statut, raison) => {
 		expect(await lireEtat(CIBLE, 'gemma4:e2b', async () => json(statut, { error: 'origine non autorisée pour cette clé' }))).toEqual({
-			disponible: false,
-			raison,
-			modele: 'gemma4:e2b',
+			available: false,
+			reason: raison,
+			model: 'gemma4:e2b',
 		})
 	})
 
-	it('modèle non servi : modele_absent ; réseau coupé : serveur_injoignable', async () => {
-		expect((await lireEtat(CIBLE, 'gemma4:e2b', async () => json(200, { models: [{ name: 'autre' }] }))).disponible).toBe(false)
-		expect(await lireEtat(CIBLE, 'm', async () => json(200, { models: [] }))).toMatchObject({ raison: 'modele_absent' })
-		expect(await lireEtat(CIBLE, 'm', async () => { throw new TypeError('fetch failed') })).toMatchObject({ raison: 'serveur_injoignable' })
+	it('modèle non servi : model_missing ; réseau coupé : server_unreachable', async () => {
+		expect((await lireEtat(CIBLE, 'gemma4:e2b', async () => json(200, { models: [{ name: 'autre' }] }))).available).toBe(false)
+		expect(await lireEtat(CIBLE, 'm', async () => json(200, { models: [] }))).toMatchObject({ reason: 'model_missing' })
+		expect(await lireEtat(CIBLE, 'm', async () => { throw new TypeError('fetch failed') })).toMatchObject({ reason: 'server_unreachable' })
 	})
 })
 
@@ -56,7 +56,7 @@ describe('generer', () => {
 			async (_url, init) => {
 				corpsEnvoye = JSON.parse(String(init?.body))
 				instant += 32_500
-				return json(200, { message: { content: '{"workflow":{"nom":"X"}}' }, prompt_eval_count: 537, eval_count: 668 })
+				return json(200, { message: { content: '{"workflow":{"name":"X"}}' }, prompt_eval_count: 537, eval_count: 668 })
 			},
 			() => instant,
 		)
@@ -66,10 +66,10 @@ describe('generer', () => {
 			format: { type: 'object' },
 			options: { num_ctx: 36_864, temperature: TEMPERATURE },
 		})
-		expect(issue).toEqual({ ok: true, contenu: { workflow: { nom: 'X' } }, jetonsEntree: 537, jetonsSortie: 668, dureeMs: 32_500 })
+		expect(issue).toEqual({ ok: true, contenu: { workflow: { name: 'X' } }, jetonsEntree: 537, jetonsSortie: 668, dureeMs: 32_500 })
 	})
 
-	it('le dépassement de la borne est `delai_depasse` — borne injectée, aucune preuve n’attend deux minutes', async () => {
+	it('le dépassement de la borne est `timeout` — borne injectée, aucune preuve n’attend deux minutes', async () => {
 		const issue = await generer(
 			CIBLE, 'm', 1, [], {},
 			(_url, init) =>
@@ -79,18 +79,18 @@ describe('generer', () => {
 			() => 0,
 			20,
 		)
-		expect(issue).toEqual({ ok: false, echec: 'delai_depasse' })
+		expect(issue).toEqual({ ok: false, failure: 'timeout' })
 	})
 
 	it.each([
-		['401', async () => json(401, { error: 'clé API manquante' }), 'cle_refusee'],
-		['403', async () => json(403, { error: 'origine non autorisée pour cette clé' }), 'cle_refusee'],
-		['500', async () => json(500, {}), 'serveur_injoignable'],
-		['réseau', async () => { throw new TypeError('fetch failed') }, 'serveur_injoignable'],
-		['contenu non JSON', async () => json(200, { message: { content: 'Voici votre workflow :' } }), 'reponse_invalide'],
-		['message absent', async () => json(200, {}), 'reponse_invalide'],
+		['401', async () => json(401, { error: 'clé API manquante' }), 'key_rejected'],
+		['403', async () => json(403, { error: 'origine non autorisée pour cette clé' }), 'key_rejected'],
+		['500', async () => json(500, {}), 'server_unreachable'],
+		['réseau', async () => { throw new TypeError('fetch failed') }, 'server_unreachable'],
+		['contenu non JSON', async () => json(200, { message: { content: 'Voici votre workflow :' } }), 'invalid_response'],
+		['message absent', async () => json(200, {}), 'invalid_response'],
 	] as const)('%s : %s, sans jamais rendre le texte du serveur', async (_nom, reponse, echec) => {
 		const issue = await generer(CIBLE, 'm', 1, [], {}, reponse as never)
-		expect(issue).toEqual({ ok: false, echec })
+		expect(issue).toEqual({ ok: false, failure: echec })
 	})
 })

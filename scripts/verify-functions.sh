@@ -129,14 +129,14 @@ fi
 # Bornés aux fichiers de CRM-016 et au service principal : les tests de l'échangeur (`session/`)
 # sont comptés par `scripts/verify-session-sso.sh`. 6 d'origine, plus les 5 de l'environnement par
 # fonction (CRM-092) = 11 ; **14 depuis `CRM-097` T1** (décision 617), qui a ajouté à l'environnement par
-# fonction les trois preuves de la fonction `ia` — ses variables `OLLAMA_*`, sa clé confinée, sa borne de
+# fonction les trois preuves de la fonction `ai` — ses variables `OLLAMA_*`, sa clé confinée, sa borne de
 # 150 s — sans réviser ce compteur : dérive relevée le 2026-10-03 par T3.b, valeur COMPTÉE.
 # **17 depuis la décision 686** (INC-292) : `main/aucun-204.test.ts` ajoute trois preuves — les modules relus, aucun
 # statut `204` posé, les formes reconnues —, la règle « aucune fonction ne rend `204` » (SPEC-edge-functions §2 bis).
 # **24 depuis `CRM-163`** : 21 COMPTÉS avant lui — `CRM-073` et `CRM-127` avaient ajouté à l'environnement par fonction les deux
 # preuves de `webhooks` et les deux de `mail-connection-test` sans réviser ce compteur (dérive relevée le 2026-11-21) —, plus
 # les trois preuves de la voie de la passe des pastilles (`repertoireDe`, docs/SPEC-ia.md §16.2).
-# **25 depuis `CRM-166`** : une preuve de plus au routeur — le plan de l'assistant de l'inbox est servi depuis `_ia-inbox` (docs/SPEC-ia.md §17.6).
+# **25 depuis `CRM-166`** : une preuve de plus au routeur — le plan de l'assistant de l'inbox est servi depuis `_ai-inbox` (docs/SPEC-ia.md §17.6).
 if npm run --silent test:unit -- ../supabase/functions/main ../supabase/functions/example >"$WORK/unit.log" 2>&1 \
 	&& grep -qE 'Tests +25 passed' "$WORK/unit.log"; then
 	ok "25 tests unitaires du routeur et de ses voies, de l'environnement par fonction, du handler d'exemple et de la règle sans 204"

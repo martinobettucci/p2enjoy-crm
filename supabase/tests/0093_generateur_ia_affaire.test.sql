@@ -27,18 +27,18 @@ begin
 end;
 $$;
 
-create temporary table ids (nom text primary key, valeur uuid not null) on commit drop;
+create temporary table ids (name text primary key, valeur uuid not null) on commit drop;
 insert into ids values
 	('W',   '0c113000-0000-4000-8000-0000000000e1'),
 	('ADM', '0c113000-0000-4000-8000-000000000011');
 grant select on ids to authenticated, service_role;
-create or replace function pg_temp.id(nom text) returns uuid
-language sql stable as $$ select valeur from ids where ids.nom = $1 $$;
+create or replace function pg_temp.id(name text) returns uuid
+language sql stable as $$ select valeur from ids where ids.name = $1 $$;
 
-create temporary table mesures (cle text primary key, valeur text) on commit drop;
+create temporary table mesures (key text primary key, valeur text) on commit drop;
 grant all on mesures to authenticated, service_role;
-create or replace function pg_temp.m(cle text) returns uuid
-language sql stable as $$ select valeur::uuid from mesures where mesures.cle = $1 $$;
+create or replace function pg_temp.m(key text) returns uuid
+language sql stable as $$ select valeur::uuid from mesures where mesures.key = $1 $$;
 
 insert into public.workspaces (id, name, slug) values (pg_temp.id('W'), 'Espace 0093', 'espace-0093');
 insert into public.profiles (id, full_name) values (pg_temp.id('ADM'), 'Administratrice 0093');
@@ -53,28 +53,28 @@ insert into public.workflow_nodes_catalog (workspace_id, key, label, kind, color
 -- Une création : une étape du catalogue renommée, une étape du catalogue sous son propre nom (espaces de bord
 -- compris), une étape d'un nœud proposé dont le libellé ne diffère que par la casse (décision 679 : aucune surcharge).
 create or replace function pg_temp.base() returns jsonb language sql immutable as $$
-	select '{"version": 1, "workflow": {"nom": "Ventes 0093"},
-	  "noeuds": [{"cle": "perdu-x", "libelle": "Perdu", "nature": "lost", "probabilite": 0}],
-	  "etapes": [{"noeud": "prospection", "initiale": true, "label": "Qualification", "probability": 40},
-	             {"noeud": "gagne", "initiale": false, "label": "  Gagné  ", "probability": 100},
-	             {"noeud": "perdu-x", "initiale": false, "label": "perdu"}],
-	  "transitions": [{"de": "prospection", "vers": "gagne", "libelle": "Gagner", "commentaire_requis": false},
-	                  {"de": "prospection", "vers": "perdu-x", "libelle": "Perdre", "commentaire_requis": true}],
-	  "champs": [{"cle": "canal", "libelle": "Canal", "type": "text", "choix": null, "devise": null, "aide": null}],
-	  "regles": [], "exigences": []}'::jsonb
+	select '{"version": 2, "workflow": {"name": "Ventes 0093"},
+	  "nodes": [{"key": "perdu-x", "label": "Perdu", "nature": "lost", "probability": 0}],
+	  "steps": [{"node": "prospection", "is_initial": true, "label": "Qualification", "probability": 40},
+	             {"node": "gagne", "is_initial": false, "label": "  Gagné  ", "probability": 100},
+	             {"node": "perdu-x", "is_initial": false, "label": "perdu"}],
+	  "transitions": [{"from": "prospection", "to": "gagne", "label": "Gagner", "require_comment": false},
+	                  {"from": "prospection", "to": "perdu-x", "label": "Perdre", "require_comment": true}],
+	  "fields": [{"key": "canal", "label": "Canal", "type": "text", "options": null, "currency": null, "help_text": null}],
+	  "rules": [], "required_fields": []}'::jsonb
 $$;
 create or replace function pg_temp.codes(p jsonb, workflow uuid default null) returns text language sql as $$
 	select coalesce(string_agg(d ->> 'code', ',' order by o), '')
-	  from jsonb_array_elements(app.defauts_proposition_ia(pg_temp.id('W'), p, workflow)) with ordinality as x(d, o)
+	  from jsonb_array_elements(app.ai_proposal_defects(pg_temp.id('W'), p, workflow)) with ordinality as x(d, o)
 $$;
 create or replace function pg_temp.plus(p jsonb, liste text, element jsonb) returns jsonb language sql immutable as $$
 	select jsonb_set(p, array[liste], (p -> liste) || jsonb_build_array(element))
 $$;
 -- Les surcharges d'une étape du workflow, lues par la clé de son nœud.
-create or replace function pg_temp.surcharges(workflow uuid, cle text) returns text language sql as $$
+create or replace function pg_temp.surcharges(workflow uuid, node_key text) returns text language sql as $$
 	select coalesce(s.label_override, '∅') || '|' || coalesce(s.probability_override::int::text, '∅')
 	  from public.workflow_steps s join public.workflow_nodes_catalog n on n.id = s.node_id
-	 where s.workflow_id = workflow and n.key = cle
+	 where s.workflow_id = workflow and n.key = node_key
 $$;
 
 -- =============================================================================================
@@ -86,7 +86,7 @@ select is(
 	'35|10', '1 — la liste réservée : trente-cinq clés pour dix informations natives (§14.5)');
 select is(
 	(select string_agg(key || '>' || native_field, ',' order by key) from app.reserved_native_fields()
-	  where key in ('montant', 'societe', 'echeance', 'interlocuteur', 'nom')),
+	  where key in ('montant', 'societe', 'echeance', 'interlocuteur', 'nom')), -- ia-anglais: ancien nom (clé RÉSERVÉE d'un champ natif de l'espace, une donnée d'un autre domaine)
 	'echeance>next_action_at,interlocuteur>contacts,montant>amount,nom>title,societe>organization',
 	'2 — chaque clé nomme l''information native qu''elle doublonne');
 select ok(
@@ -105,59 +105,59 @@ select ok(
 
 select is(pg_temp.codes(pg_temp.base()), '', '5 — la proposition de base, qui porte les deux clés, ne porte aucun défaut');
 select is(
-	pg_temp.codes(jsonb_set(pg_temp.base(), '{etapes}', (select jsonb_agg(e - 'label' - 'probability' order by o)
-		from jsonb_array_elements(pg_temp.base() -> 'etapes') with ordinality x(e, o)))),
+	pg_temp.codes(jsonb_set(pg_temp.base(), '{steps}', (select jsonb_agg(e - 'label' - 'probability' order by o)
+		from jsonb_array_elements(pg_temp.base() -> 'steps') with ordinality x(e, o)))),
 	'', '6 — une révision `version: 1` antérieure, sans les deux clés, reste valide');
 select is(
-	pg_temp.codes(jsonb_set(jsonb_set(pg_temp.base(), '{etapes,0,label}', 'null'), '{etapes,0,probability}', 'null')),
+	pg_temp.codes(jsonb_set(jsonb_set(pg_temp.base(), '{steps,0,label}', 'null'), '{steps,0,probability}', 'null')),
 	'', '7 — `null` est admis pour les deux clés');
-select throws_ok($$select app.defauts_proposition_ia(pg_temp.id('W'), jsonb_set(pg_temp.base(), '{etapes,0,label}', '12'))$$,
-	'22023', 'proposition mal formee', '8 — un libellé d''étape qui n''est pas un texte est une forme invalide');
-select throws_ok($$select app.defauts_proposition_ia(pg_temp.id('W'), jsonb_set(pg_temp.base(), '{etapes,0,probability}', '"40"'))$$,
-	'22023', 'proposition mal formee', '9 — une probabilité d''étape qui n''est pas un nombre est une forme invalide');
+select throws_ok($$select app.ai_proposal_defects(pg_temp.id('W'), jsonb_set(pg_temp.base(), '{steps,0,label}', '12'))$$,
+	'22023', 'proposal_malformed', '8 — un libellé d''étape qui n''est pas un texte est une forme invalide');
+select throws_ok($$select app.ai_proposal_defects(pg_temp.id('W'), jsonb_set(pg_temp.base(), '{steps,0,probability}', '"40"'))$$,
+	'22023', 'proposal_malformed', '9 — une probabilité d''étape qui n''est pas un nombre est une forme invalide');
 
 -- =============================================================================================
 -- 3. `step_probability_invalid`
 -- =============================================================================================
 
-select is(app.defauts_proposition_ia(pg_temp.id('W'), jsonb_set(pg_temp.base(), '{etapes,0,probability}', '140')),
-	'[{"code": "step_probability_invalid", "chemin": "etapes[0].probability", "valeurs": {"key": "prospection"}}]'::jsonb,
+select is(app.ai_proposal_defects(pg_temp.id('W'), jsonb_set(pg_temp.base(), '{steps,0,probability}', '140')),
+	'[{"code": "step_probability_invalid", "path": "steps[0].probability", "values": {"key": "prospection"}}]'::jsonb,
 	'10 — step_probability_invalid : son chemin et la clé de l''étape');
-select is(pg_temp.codes(jsonb_set(pg_temp.base(), '{etapes,2,probability}', '-1')), 'step_probability_invalid',
+select is(pg_temp.codes(jsonb_set(pg_temp.base(), '{steps,2,probability}', '-1')), 'step_probability_invalid',
 	'11 — step_probability_invalid, sous zéro');
-select is(pg_temp.codes(jsonb_set(jsonb_set(pg_temp.base(), '{etapes,1,initiale}', 'true'), '{etapes,0,probability}', '101')),
-	'etape_initiale,step_probability_invalid', '12 — rendu APRÈS etape_initiale');
+select is(pg_temp.codes(jsonb_set(jsonb_set(pg_temp.base(), '{steps,1,is_initial}', 'true'), '{steps,0,probability}', '101')),
+	'initial_step_count,step_probability_invalid', '12 — rendu APRÈS initial_step_count');
 
 -- =============================================================================================
 -- 4. `native_field`
 -- =============================================================================================
 
-select is(app.defauts_proposition_ia(pg_temp.id('W'), pg_temp.plus(pg_temp.base(), 'champs',
-		'{"cle": "montant", "libelle": "Montant", "type": "money", "choix": null, "devise": "EUR", "aide": null}')),
-	'[{"code": "native_field", "chemin": "champs[1]", "valeurs": {"key": "montant", "native": "amount"}}]'::jsonb,
+select is(app.ai_proposal_defects(pg_temp.id('W'), pg_temp.plus(pg_temp.base(), 'fields',
+		'{"key": "montant", "label": "Montant", "type": "money", "options": null, "currency": "EUR", "help_text": null}')),
+	'[{"code": "native_field", "path": "fields[1]", "values": {"key": "montant", "native": "amount"}}]'::jsonb,
 	'13 — native_field par la clé : son chemin, la clé et l''information native');
-select is(app.defauts_proposition_ia(pg_temp.id('W'), pg_temp.plus(pg_temp.base(), 'champs',
-		'{"cle": "client-final", "libelle": "  Société ", "type": "text", "choix": null, "devise": null, "aide": null}')),
-	'[{"code": "native_field", "chemin": "champs[1]", "valeurs": {"key": "client-final", "native": "organization"}}]'::jsonb,
+select is(app.ai_proposal_defects(pg_temp.id('W'), pg_temp.plus(pg_temp.base(), 'fields',
+		'{"key": "client-final", "label": "  Société ", "type": "text", "options": null, "currency": null, "help_text": null}')),
+	'[{"code": "native_field", "path": "fields[1]", "values": {"key": "client-final", "native": "organization"}}]'::jsonb,
 	'14 — native_field par le libellé mis à la forme des clés (« Société » → societe)');
-select is(pg_temp.codes(pg_temp.plus(pg_temp.plus(pg_temp.base(), 'champs',
-		'{"cle": "montant-ht", "libelle": "Montant HT", "type": "number", "choix": null, "devise": null, "aide": null}'), 'champs',
-		'{"cle": "valeur-a-vie", "libelle": "Valeur à vie", "type": "number", "choix": null, "devise": null, "aide": null}')),
+select is(pg_temp.codes(pg_temp.plus(pg_temp.plus(pg_temp.base(), 'fields',
+		'{"key": "montant-ht", "label": "Montant HT", "type": "number", "options": null, "currency": null, "help_text": null}'), 'fields',
+		'{"key": "valeur-a-vie", "label": "Valeur à vie", "type": "number", "options": null, "currency": null, "help_text": null}')),
 	'', '15 — la comparaison est EXACTE : montant-ht et valeur-a-vie passent');
-select is(pg_temp.codes(pg_temp.plus(pg_temp.plus(pg_temp.base(), 'champs',
-		'{"cle": "devise", "libelle": "Devise", "type": "text", "choix": null, "devise": null, "aide": null}'), 'champs',
-		'{"cle": "devise", "libelle": "Monnaie", "type": "text", "choix": null, "devise": null, "aide": null}')),
-	'native_field,champ_en_double,native_field', '16 — rendu APRÈS champ_en_double, pour chaque champ');
+select is(pg_temp.codes(pg_temp.plus(pg_temp.plus(pg_temp.base(), 'fields',
+		'{"key": "currency", "label": "Devise", "type": "text", "options": null, "currency": null, "help_text": null}'), 'fields',
+		'{"key": "currency", "label": "Monnaie", "type": "text", "options": null, "currency": null, "help_text": null}')),
+	'native_field,field_duplicate,native_field', '16 — rendu APRÈS field_duplicate, pour chaque champ');
 
 -- =============================================================================================
 -- 5. Accepter une création : les surcharges posées, l'égalité qui rend `null`
 -- =============================================================================================
 
 select pg_temp.endosser(pg_temp.id('ADM'));
-with cree as (insert into public.suggestions_ia (workspace_id, portee, demande) values (pg_temp.id('W'), 'workflow', 'Création 0093') returning id)
+with cree as (insert into public.ai_suggestions (workspace_id, scope, request) values (pg_temp.id('W'), 'workflow', 'Création 0093') returning id)
 insert into mesures select 'SC', id::text from cree;
-insert into public.suggestions_ia_revisions (suggestion_id, origine, proposition) values (pg_temp.m('SC'), 'correction', pg_temp.base());
-insert into mesures select 'WF', public.accepter_suggestion_ia(pg_temp.m('SC'))::text;
+insert into public.ai_suggestion_revisions (suggestion_id, origin, proposal) values (pg_temp.m('SC'), 'correction', pg_temp.base());
+insert into mesures select 'WF', public.accept_ai_suggestion(pg_temp.m('SC'))::text;
 reset role;
 
 select is(pg_temp.surcharges(pg_temp.m('WF'), 'prospection'), 'Qualification|40',
@@ -174,48 +174,48 @@ select is(pg_temp.surcharges(pg_temp.m('WF'), 'perdu-x'), '∅|∅',
 -- =============================================================================================
 
 select is(
-	(select jsonb_agg(jsonb_build_object('noeud', e ->> 'noeud', 'label', e ->> 'label', 'probability', (e ->> 'probability')::numeric::int) order by o)
-	   from jsonb_array_elements(public.proposition_du_workflow(pg_temp.m('WF')) -> 'etapes') with ordinality x(e, o)),
-	'[{"noeud": "prospection", "label": "Qualification", "probability": 40},
-	  {"noeud": "gagne", "label": "Gagné", "probability": 100},
-	  {"noeud": "perdu-x", "label": "Perdu", "probability": 0}]'::jsonb,
+	(select jsonb_agg(jsonb_build_object('node', e ->> 'node', 'label', e ->> 'label', 'probability', (e ->> 'probability')::numeric::int) order by o)
+	   from jsonb_array_elements(public.workflow_proposal(pg_temp.m('WF')) -> 'steps') with ordinality x(e, o)),
+	'[{"node": "prospection", "label": "Qualification", "probability": 40},
+	  {"node": "gagne", "label": "Gagné", "probability": 100},
+	  {"node": "perdu-x", "label": "Perdu", "probability": 0}]'::jsonb,
 	'20 — chaque étape porte son nom et sa probabilité effectifs, surcharge sinon nœud');
-select is(pg_temp.codes(public.proposition_du_workflow(pg_temp.m('WF')), pg_temp.m('WF')), '',
+select is(pg_temp.codes(public.workflow_proposal(pg_temp.m('WF')), pg_temp.m('WF')), '',
 	'21 — la composition vivante, relue comme une cible, ne porte aucun défaut');
 
 -- Un champ vivant qui doublonne une information native — posé à la main, comme un workflow existant peut en porter.
 insert into public.form_fields (workflow_id, workspace_id, key, label, type, options, position)
 values (pg_temp.m('WF'), pg_temp.id('W'), 'montant', 'Montant', 'number', '{}', 2);
 
-select is(pg_temp.codes(public.proposition_du_workflow(pg_temp.m('WF')), pg_temp.m('WF')), '',
+select is(pg_temp.codes(public.workflow_proposal(pg_temp.m('WF')), pg_temp.m('WF')), '',
 	'22 — un champ vivant conservé n''est jamais relevé, même s''il doublonne une information native');
-select is(pg_temp.codes(pg_temp.plus(public.proposition_du_workflow(pg_temp.m('WF')), 'champs',
-		'{"cle": "responsable", "libelle": "Responsable", "type": "user", "choix": null, "devise": null, "aide": null}'), pg_temp.m('WF')),
+select is(pg_temp.codes(pg_temp.plus(public.workflow_proposal(pg_temp.m('WF')), 'fields',
+		'{"key": "responsable", "label": "Responsable", "type": "user", "options": null, "currency": null, "help_text": null}'), pg_temp.m('WF')),
 	'native_field', '23 — dans la même modification, un champ NOUVEAU qui doublonne est relevé');
-select is(pg_temp.codes(public.proposition_du_workflow(pg_temp.m('WF')), null), 'native_field',
+select is(pg_temp.codes(public.workflow_proposal(pg_temp.m('WF')), null), 'native_field',
 	'24 — le même champ, dans une création, est relevé : il y serait nouveau');
 
 -- =============================================================================================
 -- 7. Accepter une modification : la clé absente garde, la valeur différente pose, l'égalité retire
 -- =============================================================================================
 
-create temporary table cible as select public.proposition_du_workflow(pg_temp.m('WF')) as p;
-update cible set p = jsonb_set(p, '{etapes,0}', (p -> 'etapes' -> 0) - 'label' || '{"probability": null}');
-update cible set p = jsonb_set(jsonb_set(p, '{etapes,1,label}', '"Victoire"'), '{etapes,1,probability}', '90');
-update cible set p = jsonb_set(p, '{etapes,2,label}', '"PERDU"');
-update cible set p = jsonb_set(p, '{etapes}', (p -> 'etapes') || '[{"noeud": "relance", "initiale": false}]');
-update cible set p = jsonb_set(p, '{transitions}', (p -> 'transitions')
-	|| '[{"de": "prospection", "vers": "relance", "libelle": "Relancer", "commentaire_requis": false}]');
-grant select on cible to authenticated;
+create temporary table target as select public.workflow_proposal(pg_temp.m('WF')) as p;
+update target set p = jsonb_set(p, '{steps,0}', (p -> 'steps' -> 0) - 'label' || '{"probability": null}');
+update target set p = jsonb_set(jsonb_set(p, '{steps,1,label}', '"Victoire"'), '{steps,1,probability}', '90');
+update target set p = jsonb_set(p, '{steps,2,label}', '"PERDU"');
+update target set p = jsonb_set(p, '{steps}', (p -> 'steps') || '[{"node": "relance", "is_initial": false}]');
+update target set p = jsonb_set(p, '{transitions}', (p -> 'transitions')
+	|| '[{"from": "prospection", "to": "relance", "label": "Relancer", "require_comment": false}]');
+grant select on target to authenticated;
 
-select is(pg_temp.codes((select p from cible), pg_temp.m('WF')), '', '25 — la cible de la modification est conforme');
+select is(pg_temp.codes((select p from target), pg_temp.m('WF')), '', '25 — la cible de la modification est conforme');
 
 select pg_temp.endosser(pg_temp.id('ADM'));
-with cree as (insert into public.suggestions_ia (workspace_id, workflow_id, portee, demande)
-              values (pg_temp.id('W'), pg_temp.m('WF'), 'etapes', 'Modification 0093') returning id)
+with cree as (insert into public.ai_suggestions (workspace_id, workflow_id, scope, request)
+              values (pg_temp.id('W'), pg_temp.m('WF'), 'steps', 'Modification 0093') returning id)
 insert into mesures select 'SM', id::text from cree;
-insert into public.suggestions_ia_revisions (suggestion_id, origine, proposition) values (pg_temp.m('SM'), 'correction', (select p from cible));
-select is(public.accepter_suggestion_ia(pg_temp.m('SM')), pg_temp.m('WF'), '26 — l''administratrice accepte la modification');
+insert into public.ai_suggestion_revisions (suggestion_id, origin, proposal) values (pg_temp.m('SM'), 'correction', (select p from target));
+select is(public.accept_ai_suggestion(pg_temp.m('SM')), pg_temp.m('WF'), '26 — l''administratrice accepte la modification');
 reset role;
 
 select is(pg_temp.surcharges(pg_temp.m('WF'), 'prospection'), 'Qualification|40',
@@ -228,7 +228,7 @@ select is(pg_temp.surcharges(pg_temp.m('WF'), 'relance'), '∅|∅',
 	'30 — une étape nouvelle sans libellé ni probabilité ne surcharge rien');
 select is(
 	(select string_agg(e ->> 'label', ',' order by o)
-	   from jsonb_array_elements(public.proposition_du_workflow(pg_temp.m('WF')) -> 'etapes') with ordinality x(e, o)),
+	   from jsonb_array_elements(public.workflow_proposal(pg_temp.m('WF')) -> 'steps') with ordinality x(e, o)),
 	'Qualification,Victoire,Perdu,Relance', '31 — relue, la composition nomme les étapes comme l''écran les montrera');
 select is(
 	(select key || ':' || (archived_at is null)::text from public.form_fields where workflow_id = pg_temp.m('WF') and key = 'montant'),
@@ -238,17 +238,17 @@ select is(
 -- 8. Une seconde modification : une différence de casse seule ne change pas une surcharge vivante (décision 679)
 -- =============================================================================================
 
-create temporary table cible2 as select public.proposition_du_workflow(pg_temp.m('WF')) as p;
-update cible2 set p = jsonb_set(p, '{etapes,0,label}', '" qualification "');
-update cible2 set p = jsonb_set(p, '{etapes,1,label}', '"VICTOIRE"');
+create temporary table cible2 as select public.workflow_proposal(pg_temp.m('WF')) as p;
+update cible2 set p = jsonb_set(p, '{steps,0,label}', '" qualification "');
+update cible2 set p = jsonb_set(p, '{steps,1,label}', '"VICTOIRE"');
 grant select on cible2 to authenticated;
 
 select pg_temp.endosser(pg_temp.id('ADM'));
-with cree as (insert into public.suggestions_ia (workspace_id, workflow_id, portee, demande)
-              values (pg_temp.id('W'), pg_temp.m('WF'), 'etapes', 'Casse 0093') returning id)
+with cree as (insert into public.ai_suggestions (workspace_id, workflow_id, scope, request)
+              values (pg_temp.id('W'), pg_temp.m('WF'), 'steps', 'Casse 0093') returning id)
 insert into mesures select 'SK', id::text from cree;
-insert into public.suggestions_ia_revisions (suggestion_id, origine, proposition) values (pg_temp.m('SK'), 'correction', (select p from cible2));
-select is(public.accepter_suggestion_ia(pg_temp.m('SK')), pg_temp.m('WF'), '33 — l''administratrice accepte la seconde modification');
+insert into public.ai_suggestion_revisions (suggestion_id, origin, proposal) values (pg_temp.m('SK'), 'correction', (select p from cible2));
+select is(public.accept_ai_suggestion(pg_temp.m('SK')), pg_temp.m('WF'), '33 — l''administratrice accepte la seconde modification');
 reset role;
 
 select is(pg_temp.surcharges(pg_temp.m('WF'), 'prospection'), 'Qualification|40',
