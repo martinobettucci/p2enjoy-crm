@@ -43420,3 +43420,8 @@ api 1446/1448 ; pgTAP et mcp rouges après la campagne d'interface seulement. **
 fichiers / 6 118 assertions, mcp 136, les quatre ui (23/23), demarrage et manuel (15/15) : **tous verts. Aucun défaut du lot.**
 **À la révision livrée** : types verts, unitaires 298 fichiers / 6 874 tests ; manuel committé construit sans écart, garde 171 ;
 captures 130 changées, observées, committées.
+**Exécutée** le 2026-11-30 après-midi à la révision `b4fdd548` : `pg_dump` `avant-0212-0213-20261130T141653Z.dump` ; le runner à
+double nom a lu le registre sous l'ancien nom et appliqué 0212 puis 0213 (registre à 210, tranche 5a constatée) ; temps et coûts
+à empreintes égales, assistant IA converti ; `functions` recréée (`ai`), images `mcp` et `mail-sync` saines ; webapp ; manuel (619) ;
+`verifier.sh` 35/36 (`realtime`). Le recompte d'INC-383 (décision 1085) s'est arrêté au geste 3.4 : code 137, l'outil tué par la limite
+de 256 Mio du conteneur (`OOMKilled`), rien d'écrit, service sain ; correction confiée à dd, geste à rejouer.

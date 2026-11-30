@@ -13,6 +13,16 @@ d'exécuter le code attendu.
 
 ## [Non publié]
 
+_Rien à publier pour le moment._
+
+## [Publié]
+
+### Déployé en production, 2026-11-30 après-midi — les migrations 212 et 213, la fonction `ai`, les images `mcp` et `mail-sync`, la webapp et le manuel
+
+Cellule Spark `crm`, révision `b4fdd548` (décision 1094, un `pg_dump -Fc` avant). **Vérifié** : registre à 210 (runner à double nom) ;
+temps et coûts du personnel à empreintes égales ; assistant IA converti ; services sains ; `verifier.sh` 35/36 (`realtime`) ;
+manuel publié (619 fichiers). Le recompte de production d'INC-383 est arrêté (mémoire), à rejouer. Constats d'usage à faire (§2.93, §2.94).
+
 ### Le runner lit et inscrit sous l'un OU l'autre nom du registre — `INC-286` lot 5, tranche 5a (décisions 1087 et 1088)
 
 - Première moitié du renommage du registre des migrations (`app.migrations_appliquees` → `app.applied_migrations`, que le responsable a voulu en **deux livraisons**) : `apply-migrations.sh` résout le registre **à l'exécution** — lecture par `to_regclass`, inscription par un bloc `DO` joué dans la transaction de la migration, après elle —, de sorte que la migration qui renommera le registre (la `0214`, tranche 5b) s'inscrira sous son nom nouveau, atomiquement. Les deux noms ensemble sont un refus ; le journal du passage dit sous quel nom le registre a été lu. **Aucun effet tant que le registre garde son ancien nom** (il le garde : la `0214` n'est pas livrée).
@@ -43,8 +53,6 @@ d'exécuter le code attendu.
 ### Le temps et le coût du personnel en anglais — `INC-286` lot 3 (décisions 1050, 1056 et 1073)
 
 - **Migration `0212`** : `saisies_temps` devient `time_entries` (`jour` → `worked_on`), `couts_personnel` `staff_costs` (`date_effet` → `effective_on`, `cout_quart` → `day_quarter_cost` — le coût d'un quart de journée —, `devise` → `currency`), `temps_valorise` `valued_time` (`montant`, `devise` → `amount`, `currency`), sept politiques, six fonctions d'appui renommées, sept reprises. **Un renommage pur : aucune ligne touchée**, empreinte comparée avant et après ; rejouable ; migration inverse hors du runner. La webapp, le service `mcp`, le seed, les tests et les documents suivent. **À livrer avec la webapp et l'image `mcp`, dans la même fenêtre, après la `0211`** (contrat `docs/PROD_MIGRATIONS.md` §2.93). Les écrans « Temps » et « Coût du personnel » sont identiques à l'œil.
-
-## [Publié]
 
 ### Déployé en production, 2026-11-30 — seize empreintes réinscrites, la migration 211, la webapp et le manuel
 
