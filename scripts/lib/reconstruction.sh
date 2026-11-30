@@ -20,6 +20,9 @@
 #       était recréé, démarrait avant `storage`, `realtime`, `meta` et `studio`, décalait toutes les adresses du réseau, et les workers de Kong qui tenaient l'ancienne
 #       adresse de `rest` servaient la page de Studio — le seed échouait en 404 HTML.
 #
+# @spec INC-298 (b) (docs/INCONSISTENCY_REPORT.md), docs/SPEC-test-harness.md §3.25 (étape 5, résultat de l'A/B du 2026-11-30) ; docs/JOURNAL.md décision 1101 — après la remontée, Kong est RECHARGÉ :
+#       sur une adresse d'amont changée, chacun de ses seize workers garde l'ancienne (seize sur seize en échec sans geste, aucun après `kong reload`, mesuré). Voir `reconstruction_recharger_kong`.
+#
 # RÉSERVÉ AU DÉVELOPPEMENT : refusé, sans rien arrêter, si le fichier d'environnement ne porte pas le profil
 # `dev`. Deux sessions sur la même pile se suivent par un verrou de l'hôte.
 #
@@ -70,6 +73,14 @@ reconstruction_attendre_api() {
 		[ "$(date +%s)" -lt "$limite" ] || return 1
 		sleep 2
 	done
+}
+
+# @spec INC-298 (b) (docs/INCONSISTENCY_REPORT.md), docs/SPEC-test-harness.md §3.25 (étape 5 : l'A/B du 2026-11-30, neuf tours sur une permutation forcée de l'adresse de `storage`) ; docs/JOURNAL.md décision 1101
+# — Kong garde, PAR WORKER, l'adresse qu'un amont avait quand le worker l'a résolue : l'amont recréé ou déplacé reçoit seize refus de connexion (un par worker, masqués au client par la reprise de Kong) jusqu'à ce que
+# chaque worker l'ait essayé ; un `kong reload` purge cet état d'un coup (mesuré : 16 workers sur 16 en échec sans geste, 0 après le rechargement, comme Kong recréé). La reconstruction recrée la base et ses dérivés,
+# jamais Kong : elle le recharge, après sa remontée et AVANT la sonde d'INC-366 (`reconstruction_attendre_api`). Développement seulement : en production, recharger ou recréer Kong est un arbitrage du responsable (CLAUDE.md §9).
+reconstruction_recharger_kong() {
+	docker exec "$(conteneur kong)" kong reload
 }
 
 # @spec INC-383 (b) (docs/INCONSISTENCY_REPORT.md), docs/SPEC-test-harness.md §3.26 (b) ; docs/JOURNAL.md décision 1078 — un seed qui meurt de façon intermittente (une pièce sur cinq, le
@@ -162,6 +173,9 @@ reconstruire_base_dev() {
 		citer_journal() { sed '/^=== docker logs --tail 200 /,$d' "$RECONSTRUCTION_JOURNAL" | tail -n 15 | sed 's/^/        /' >&2; }
 		compose up -d --wait --no-recreate >"$RECONSTRUCTION_JOURNAL" 2>&1 \
 			|| { echo "reconstruire_base_dev : la pile ne remonte pas (docker compose up --wait) — $RECONSTRUCTION_JOURNAL :" >&2; citer_journal; exit 1; }
+		# INC-298 (b) : Kong est rechargé AVANT la sonde d'INC-366 et le seed — il ne tient plus l'ancienne adresse d'un amont que la remontée vient de recréer.
+		reconstruction_recharger_kong >>"$RECONSTRUCTION_JOURNAL" 2>&1 \
+			|| { echo "reconstruire_base_dev : « kong reload » échoue — Kong peut tenir l'ancienne adresse d'un amont recréé (INC-298) — $RECONSTRUCTION_JOURNAL :" >&2; citer_journal; exit 1; }
 		if [ "$seed" = true ]; then
 			# INC-366 : l'API doit servir une route REST en JSON AVANT le seed ; puis un seul nouvel essai s'il échoue quand même.
 			reconstruction_attendre_api "http://127.0.0.1:$(sed -n 's/^KONG_HTTP_PORT=//p' "$fichier" | tail -n 1 | tr -d "\"'\r")" \

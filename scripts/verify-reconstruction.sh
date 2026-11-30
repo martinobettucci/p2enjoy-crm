@@ -11,6 +11,8 @@
 # @verifies INC-298 (docs/INCONSISTENCY_REPORT.md) — la remontée ne recrée pas les services qu'elle n'a pas retirés : l'image de `webapp` reconstruite avant elle
 #           (ce que fait `verify-scripts.sh` §7) ne le fait pas recréer, aucune adresse ne glisse, et Kong ne sert aucune page de Studio sur `/rest/v1/`
 #           (docs/SPEC-test-harness.md §3.25, étapes 8 et 9 ; docs/JOURNAL.md décisions 1067 et 1074)
+# @verifies INC-298 (b) (docs/INCONSISTENCY_REPORT.md) — la remontée RECHARGE Kong : sur une adresse d'amont changée (permutation forcée de `storage`), seize workers sur seize échouent sans rechargement, aucun avec
+#           (docs/SPEC-test-harness.md §3.25, étapes 5 et 6, résultat de l'A/B du 2026-11-30 ; docs/JOURNAL.md décision 1101)
 #
 # Éprouve `reconstruire_base_dev` (`scripts/lib/reconstruction.sh`) sur la pile de développement réelle :
 #
@@ -25,6 +27,8 @@
 #      `rest` garde son adresse, et 200 requêtes à connexion neuve sur `/rest/v1/` ne rendent aucune page de Studio (INC-298, décision 1067) ;
 #   4. le seed y est convergent (`scripts/verify-seed.sh` sans anomalie), et chaque conteneur cite les deux
 #      fichiers Compose (docs/CloudWorker.md §2.2 bis).
+#   5. Kong est rechargé après la remontée (INC-298 b) : `storage` change d'adresse (l'ancienne est reprise par un écouteur qui refuse la connexion) ; SANS rechargement, au moins douze workers de Kong sur seize
+#      échouent à leur première requête (le test a des dents) ; AVEC `reconstruction_recharger_kong`, aucun ; la pile est rendue saine, `storage` à son adresse d'origine. JOUÉE EN DERNIER : elle décale l'allocateur d'adresses.
 #
 # DESTRUCTIF POUR LA BASE DE DÉVELOPPEMENT, comme tout harnais qui restaure : elle est reconstruite et
 # seedée. La pile doit tourner (`./runDev.sh`).
@@ -32,6 +36,7 @@
 # Usage :
 #   scripts/verify-reconstruction.sh
 #   scripts/verify-reconstruction.sh --seed-seul   # la seule section 0 (INC-366) : rien n'est reconstruit
+#   scripts/verify-reconstruction.sh --kong-seul   # les sections 0 et 5 (INC-366, INC-298 b) : rien n'est reconstruit ; `storage` change brièvement d'adresse (SOUS VERROU de campagne)
 
 set -euo pipefail
 
@@ -55,7 +60,7 @@ rendre_image_webapp() {
 	[ -z "$IMAGE_ESSAI_ID" ] || docker rmi "$IMAGE_ESSAI_ID" >/dev/null 2>&1 || true
 	IMAGE_GARDE=''
 }
-trap 'rendre_image_webapp; rm -rf "$TRAVAIL"' EXIT
+trap 'rendre_image_webapp; declare -F remettre_storage >/dev/null && remettre_storage; rm -rf "$TRAVAIL"' EXIT
 
 if [ ! -f .env ]; then
 	echo "ERREUR : fichier .env absent. Lancez ./runDev.sh, qui l'amorce depuis .env.example." >&2
@@ -156,6 +161,121 @@ fi
 
 # `--seed-seul` : ne joue que la section 0, qui ne touche à rien (ni base, ni pile) — la preuve d'INC-366 sans reconstruire.
 if [ "${1:-}" = "--seed-seul" ]; then
+	echo
+	if [ "$failures" -eq 0 ]; then printf '\033[32m%d contrôles, aucune anomalie.\033[0m\n' "$checks"; exit 0; fi
+	printf '\033[31m%d contrôles, %d en échec.\033[0m\n' "$checks" "$failures"
+	exit 1
+fi
+
+# --- 5. INC-298 (b) : Kong est rechargé après la remontée (docs/SPEC-test-harness.md §3.25, étapes 5 et 6 ; décision 1101) -----------------------------
+# L'A/B du 2026-11-30, rejouée comme preuve : `storage` quitte le réseau et y revient à une autre adresse (l'ancienne est reprise par un écouteur qui REFUSE le port 5000, comme `studio` reprend celle de `rest`) ;
+# on compte, au journal d'erreurs de Kong, les WORKERS (`pid`) qui ont subi un refus de connexion sur 200 requêtes à connexion neuve lancées 12 s plus tard (au-delà de 5 s de TTL DNS et 4 s de péremption).
+# Touche à la pile (jamais à la base ni au seed) ; `storage` est remis sous ses alias de service, à une adresse LIBRE — jamais à l'ancienne : un Kong recréé a pu la prendre (mesuré, le 2026-11-30).
+
+# JOUÉE EN DERNIER (ou seule, avec `--kong-seul`) : elle déplace `storage` sur le réseau, ce qui décale l'allocateur d'adresses de Docker ; jouée avant les sections 2 et 3 ter, elle y aurait fait glisser `rest` (mesuré le 2026-11-30 : « rest a changé d'adresse : .15 puis .16 »).
+# `storage` est remis à son adresse D'ORIGINE (libre : aucun Kong n'est recréé ici), à défaut sous ses alias à une adresse libre.
+
+section_kong() {
+	echo
+	echo "5. Kong est rechargé après la remontée : une adresse d'amont changée ne laisse aucun worker sur l'ancienne (INC-298 b, docs/SPEC-test-harness.md §3.25 étapes 5 et 6)"
+
+	K_KONG=$(conteneur kong); K_STO=$(conteneur storage); K_OCC="inc298b-occupant-$$"
+	K_RESEAU=$(docker inspect -f '{{range $k,$v := .NetworkSettings.Networks}}{{$k}}{{end}}' "$K_STO")
+	K_PORT=$(sed -n 's/^KONG_HTTP_PORT=//p' .env | tail -n 1 | tr -d "\"'\r"); K_ANON=$(sed -n 's/^ANON_KEY=//p' .env | tail -n 1 | tr -d "\"'\r")
+	K_X0=$(docker inspect -f "{{(index .NetworkSettings.Networks \"$K_RESEAU\").IPAddress}}" "$K_STO")
+	K_ALIAS=$(docker inspect -f "{{range (index .NetworkSettings.Networks \"$K_RESEAU\").Aliases}}--alias {{.}} {{end}}" "$K_STO")
+	K_IMAGE=$(docker inspect -f '{{.Config.Image}}' "$K_KONG")
+	ip_de() { docker inspect -f "{{(index .NetworkSettings.Networks \"$K_RESEAU\").IPAddress}}" "$1" 2>/dev/null || true; }
+	balayer_kong() { # <n> — n requêtes à connexion NEUVE vers /storage/v1/ ; rend l'histogramme des codes
+		local i
+		for i in $(seq "$1"); do
+			curl -s -o /dev/null -w '%{http_code}\n' --no-keepalive --max-time 15 -H "apikey: $K_ANON" "http://127.0.0.1:$K_PORT/storage/v1/bucket" || true
+		done | sort | uniq -c | awk '{printf "%s×%s ", $1, $2}'
+	}
+	adresse_libre() { # première adresse libre de la bande haute du réseau
+		local base n
+		base=$(ip_de "$K_STO"); base=${base%.*}
+		for n in $(seq 200 250); do
+			if ! docker network inspect "$K_RESEAU" --format '{{range .Containers}}{{.IPv4Address}} {{end}}' | grep -q "$base.$n/"; then echo "$base.$n"; return 0; fi
+		done
+	}
+	remettre_storage() { # l'écouteur est retiré ; `storage` revient sous ses alias de service, à son adresse d'ORIGINE si elle est libre (sinon à une adresse libre)
+		docker rm -f "$K_OCC" >/dev/null 2>&1 || true
+		[ "$(ip_de "$K_STO")" != "$K_X0" ] || return 0
+		docker network disconnect "$K_RESEAU" "$K_STO" >/dev/null 2>&1 || true
+		docker network connect --ip "$K_X0" $K_ALIAS "$K_RESEAU" "$K_STO" >/dev/null 2>&1 \
+			|| docker network connect $K_ALIAS "$K_RESEAU" "$K_STO" >/dev/null 2>&1 || true
+	}
+	deplacer_storage() { # <nouvelle adresse> — `storage` change d'adresse ; l'ancienne est reprise par un écouteur qui refuse le port 5000
+		local ancienne
+		ancienne=$(ip_de "$K_STO")
+		docker network disconnect "$K_RESEAU" "$K_STO" >/dev/null && docker network connect --ip "$1" $K_ALIAS "$K_RESEAU" "$K_STO" >/dev/null || return 1
+		docker rm -f "$K_OCC" >/dev/null 2>&1 || true
+		docker run -d --rm --name "$K_OCC" --network "$K_RESEAU" --ip "$ancienne" --entrypoint sleep "$K_IMAGE" 900 >/dev/null
+	}
+	experience_kong() { # <avec|sans> — pose K_SAIN, K_WORKERS (workers en échec), K_REFUS, K_CODES, K_TOTAL (workers de Kong)
+		local bras=$1 neuve t_base t_change t_balayage reste journal
+		neuve=$(adresse_libre)
+		[ -n "$neuve" ] || return 1
+		balayer_kong 300 >/dev/null # chaque worker tient l'adresse courante de storage
+		t_base=$(date -u +%Y-%m-%dT%H:%M:%S.%NZ)
+		K_SAIN=$(balayer_kong 200)
+		K_REFUS_BASE=$(docker logs --since "$t_base" "$K_KONG" 2>&1 | grep -c 'connect() failed (111' || true)
+		deplacer_storage "$neuve" || return 1
+		t_change=$(date +%s)
+		if [ "$bras" = avec ]; then reconstruction_recharger_kong >/dev/null 2>&1 || true; fi
+		reste=$((12 - ($(date +%s) - t_change)))
+		if [ "$reste" -gt 0 ]; then sleep "$reste"; fi
+		K_TOTAL=$(docker top "$K_KONG" -eo pid,args 2>/dev/null | grep -c 'nginx: worker process' || true)
+		t_balayage=$(date -u +%Y-%m-%dT%H:%M:%S.%NZ)
+		K_CODES=$(balayer_kong 200)
+		journal=$(docker logs --since "$t_balayage" "$K_KONG" 2>&1 | grep 'connect() failed (111' || true)
+		K_REFUS=$(printf '%s' "$journal" | grep -c . || true)
+		K_WORKERS=$(printf '%s' "$journal" | sed -nE 's/.*\[error\] ([0-9]+)#0:.*/\1/p' | sort -u | wc -l | tr -d ' ')
+		docker rm -f "$K_OCC" >/dev/null 2>&1 || true
+	}
+
+	if [ -z "$K_RESEAU" ] || [ -z "$K_PORT" ] || [ -z "$K_ANON" ]; then
+		fail "le réseau de storage, le port de Kong ou la clé anonyme sont introuvables : la permutation forcée ne peut pas être jouée"
+	elif ! experience_kong sans; then
+		remettre_storage
+		fail "la permutation forcée de storage n'a pas pu être posée (adresse libre ou déplacement)"
+	else
+		# LE TÉMOIN : sans rechargement, la permutation fait échouer les workers — sinon le contrôle « avec » ne prouverait rien.
+		[ "$K_REFUS_BASE" = 0 ] && ok "départ sain : 200 requêtes, aucun refus de connexion au journal de Kong ($K_SAIN)" \
+			|| fail "le départ n'est pas sain : $K_REFUS_BASE refus de connexion avant la permutation ($K_SAIN)"
+		if [ "$K_WORKERS" -ge 12 ]; then
+			ok "SANS rechargement, la permutation forcée de storage fait échouer $K_WORKERS workers de Kong sur $K_TOTAL ($K_REFUS refus) : le contrôle a des dents"
+		else
+			fail "SANS rechargement, seulement $K_WORKERS worker(s) sur $K_TOTAL échouent : l'A/B ne se reproduit pas, le contrôle suivant ne prouverait rien"
+		fi
+		if declare -F reconstruction_recharger_kong >/dev/null; then
+			if experience_kong avec; then
+				[ "$K_WORKERS" = 0 ] && [ "$K_REFUS" = 0 ] \
+					&& ok "AVEC reconstruction_recharger_kong, la même permutation ne fait échouer aucun worker : 0 refus sur 200 requêtes ($K_CODES)" \
+					|| fail "AVEC le rechargement, $K_WORKERS worker(s) sur $K_TOTAL échouent encore ($K_REFUS refus) : Kong garde l'ancienne adresse"
+			else
+				remettre_storage
+				fail "la permutation forcée de storage n'a pas pu être posée pour le bras « avec »"
+			fi
+		else
+			fail "reconstruction_recharger_kong n'existe pas : Kong garde l'ancienne adresse d'un amont recréé (seize workers sur seize en échec, mesuré)"
+		fi
+		# La pile est rendue saine : storage sous ses alias, l'écouteur retiré, Kong rechargé, aucune réponse d'erreur.
+		remettre_storage
+		docker exec "$K_KONG" kong reload >/dev/null 2>&1 || true
+		sleep 3
+		rendu=$(balayer_kong 200)
+		# Un `000` isolé (aucun code HTTP) s'est vu, inexpliqué, dans quatre balayages sur neuf de l'A/B — y compris sans aucun refus au journal : il ne juge pas la pile, un 5xx ou un manque de 200 la jugent.
+		n200=$(printf '%s\n' "$rendu" | tr ' ' '\n' | sed -n 's/^\([0-9]*\)×200$/\1/p'); n200=${n200:-0}
+		[ "$n200" -ge 199 ] && ! printf '%s' "$rendu" | grep -q '×5' && ok "la pile est rendue saine : storage à $(ip_de "$K_STO") (d'origine : $K_X0) sous ses alias, Kong rechargé, au moins 199 réponses 200 sur 200" \
+			|| fail "la pile n'est pas rendue saine après la permutation : $rendu (storage à « $(ip_de "$K_STO") »)"
+	fi
+}
+
+# `--kong-seul` : les sections 0 et 5 seulement — rien n'est reconstruit.
+if [ "${1:-}" = "--kong-seul" ]; then
+	section_kong
 	echo
 	if [ "$failures" -eq 0 ]; then printf '\033[32m%d contrôles, aucune anomalie.\033[0m\n' "$checks"; exit 0; fi
 	printf '\033[31m%d contrôles, %d en échec.\033[0m\n' "$checks" "$failures"
@@ -340,6 +460,8 @@ for c in $(docker ps --filter "label=com.docker.compose.project=$projet" --forma
 	[ "$n" = 2 ] || nus="$nus $c"
 done
 [ -z "$nus" ] && ok "chaque conteneur cite les deux fichiers Compose" || fail "conteneurs recréés nus :$nus"
+
+section_kong
 
 echo
 if [ "$failures" -eq 0 ]; then
