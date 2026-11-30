@@ -21317,7 +21317,6 @@ le simulateur ; seed ; captures observées ; manuel ; contrat. La campagne compl
 ## Correctifs — le recompte de production arrêté au geste 3.4, puis INC-390 à INC-392 et INC-298 (b) (gel levé le 2026-11-30, ordre de la session de livraison)
 
 *Le recompte de production (`docs/PROD_MIGRATIONS.md` §2.93, geste 3) a été tué par le noyau au geste 3.4 : code 137, `OOMKilled` — l'outil, lancé par `docker exec` dans le conteneur du service (plafond 256 Mio), a dépassé le plafond ; rien n'a été écrit. Connecteur MCP : sans objet. Ordre : (1) le correctif du recompte, rouge d'abord ; (2) INC-390 ; (3) INC-391 ; (4) INC-392 ; (5) INC-298 (b).*
-*Prise en charge : p2enjoy-crm-dd (session interactive 152dd27d) depuis 2026-11-30 14:22 UTC — état avant : [ ] ; ordre confié par la session de livraison (c2) ; verrous de 25 minutes au plus, rendus entre deux tours.*
 
 - [P] **(1) Recompte : mémoire bornée et conteneur à part** (FAIT le 2026-11-30, décision 1096 : rouge 137 puis vert 0 en conteneur à part, pic 103 Mio ; reste : le geste 3 en production, par la session de livraison) — l'outil lit un message à la fois, ignore au-delà d'une taille (`--taille-max-mio`), dit sa mémoire de pointe ; le geste 3 se joue dans un conteneur à part (`--memory`), jamais dans celui du service ; rouge en développement (plafond abaissé, lot de 25 = code 137), vert (code 0).
 - [x] **(2) INC-390** — la spec fautive est `api/comptes-entrants.spec.ts` (FAIT le 2026-11-30, décisions 1099 et 1100) : elle rend l'état de la boîte système qu'elle a pris.
