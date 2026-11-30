@@ -2,6 +2,8 @@
 # @spec CRM-001 (docs/BACKLOG.md) — conteneur d'application des migrations applicatives
 # @spec CRM-087 (docs/BACKLOG.md) — rechargement du cache de PostgREST en fin de passage
 # @spec CRM-096 (docs/BACKLOG.md) — tranche T2 : le registre des migrations
+# @spec INC-286 (docs/BACKLOG.md « Lot K — INC-286 lot 5 », tranche 5a) — le registre porte, le temps d'une transition, l'un OU l'autre nom
+# @spec docs/SPEC-session-sso.md §17.4 (le registre du runner, en deux livraisons), docs/JOURNAL.md décisions 1087 et 1088
 # @spec docs/DAT.md §3.2 (base de données), §3.2 bis (le registre, ses refus, l'adoption), §9 (déploiement)
 # @spec docs/SCHEMA.md §8 (`app.migrations_appliquees`)
 # @spec docs/PROD_MIGRATIONS.md §3 (migrations en attente), §3.1 (fenêtre de maintenance)
@@ -23,6 +25,14 @@
 # En production, ce chemin est **désactivé par défaut** (`APPLY_MIGRATIONS=false`) : les
 # migrations s'appliquent dans une fenêtre de maintenance ouverte par `./runProd.sh --migrate`,
 # qui surcharge `APPLY_MIGRATIONS` pour sa seule invocation (CLAUDE.md §9, décision 489).
+#
+# **Le registre à DEUX NOMS — `INC-286` lot 5, tranche 5a (décisions 1087 et 1088).** Le registre se renomme en deux livraisons : d'abord
+# CE runner, qui lit et inscrit sous `app.migrations_appliquees` (colonnes `fichier`, `empreinte`) OU `app.applied_migrations` (colonnes
+# `file`, `fingerprint`), sans rien renommer ; ensuite la migration `0214`, qui renomme la table. Le nom est résolu AU MOMENT DE
+# L'EXÉCUTION : à la lecture (`to_regclass`), et à l'inscription par un bloc `DO` joué APRÈS la migration, dans la même transaction —
+# la migration qui renomme le registre s'inscrit ainsi sous son nom nouveau, et si elle échoue rien n'est renommé ni inscrit. Les deux
+# noms présents ensemble sont un REFUS. Le repli sur l'ancien nom est une aide de livraison : la tranche 5c le retire (aucun alias
+# durable, `docs/DAT.md` §12 bis règle 10).
 #
 # **Rechargement du cache de schéma de PostgREST — décision 489.** MESURÉ : 18 migrations sur 52
 # se terminent par `notify pgrst, 'reload schema'` ; les 34 autres non. En développement, la
@@ -77,6 +87,30 @@ empreinte() {
 INSCRIPTION=$(mktemp)
 trap 'rm -f "$INSCRIPTION"' EXIT
 
+# L'état du registre, lu sur la base : `nouveau` (`app.applied_migrations`), `ancien` (`app.migrations_appliquees`), `absent`, ou `deux` (refus).
+etat_du_registre() {
+	lire "select case
+		when to_regclass('app.applied_migrations') is not null and to_regclass('app.migrations_appliquees') is not null then 'deux'
+		when to_regclass('app.applied_migrations') is not null then 'nouveau'
+		when to_regclass('app.migrations_appliquees') is not null then 'ancien'
+		else 'absent' end"
+}
+
+# Écrit dans `$INSCRIPTION` l'instruction qui inscrit des fichiers. `$1` : leurs valeurs, `('nom', 'empreinte', 'mode'), …`. Un bloc `DO` : la
+# table est choisie QUAND il s'exécute — après la migration qui précède, dans la même transaction — et non quand le runner l'écrit. La branche
+# non prise n'est jamais résolue : PL/pgSQL ne cherche une table qu'à l'exécution de l'instruction qui la nomme.
+ecrire_inscription() {
+	{
+		printf '%s\n' 'do $inscription$' 'begin'
+		printf "\tif to_regclass('app.applied_migrations') is not null then\n"
+		printf "\t\tinsert into app.applied_migrations (file, fingerprint, mode) values %s;\n" "$1"
+		printf '\telse\n'
+		printf "\t\tinsert into app.migrations_appliquees (fichier, empreinte, mode) values %s;\n" "$1"
+		printf '\tend if;\n'
+		printf '%s\n' 'end $inscription$;'
+	} > "$INSCRIPTION"
+}
+
 # Le NOM SEUL entre au registre ; sa forme est contrôlée avant tout usage, comme la base l'exige
 # (`migrations_appliquees_fichier_check`).
 for migration in "$@"; do
@@ -119,11 +153,19 @@ $nom
 	fi
 done
 
-existe=$(lire "select to_regclass('app.migrations_appliquees') is not null")
+etat_registre=$(etat_du_registre)
 inscrits=
-if [ "$existe" = t ]; then
+case "$etat_registre" in
+deux)
+	refuser "les deux registres, app.migrations_appliquees et app.applied_migrations, existent ensemble : un renommage a été fait à moitié, à la main — en garder un seul avant tout passage"
+	;;
+nouveau)
+	inscrits=$(lire "select file || ':' || fingerprint from app.applied_migrations order by file collate \"C\"")
+	;;
+ancien)
 	inscrits=$(lire "select fichier || ':' || empreinte from app.migrations_appliquees order by fichier collate \"C\"")
-fi
+	;;
+esac
 
 # Le rôle d'une migration : `postgres` par défaut, `supabase_admin` sur marqueur, rien d'autre.
 role_de() {
@@ -140,8 +182,7 @@ appliquer() {
 	# $1 : le fichier ; $2 : `inscrire` pour l'inscrire dans la même transaction.
 	role_de "$1"
 	if [ "${2:-}" = inscrire ]; then
-		printf "insert into app.migrations_appliquees (fichier, empreinte, mode) values ('%s', '%s', 'application');\n" \
-			"$(basename "$1")" "$(empreinte "$1")" > "$INSCRIPTION"
+		ecrire_inscription "('$(basename "$1")', '$(empreinte "$1")', 'application')"
 		echo "migrations : application de $(basename "$1") (rôle $migration_role, inscrite au registre)"
 		PGUSER=$migration_role psql --no-psqlrc --quiet --set ON_ERROR_STOP=1 \
 			--single-transaction --file "$1" --file "$INSCRIPTION"
@@ -160,14 +201,18 @@ if [ -z "$inscrits" ]; then
 		appliquer "$migration"
 		appliques=$((appliques + 1))
 	done
-	existe=$(lire "select to_regclass('app.migrations_appliquees') is not null")
-	if [ "$existe" = t ]; then
-		{
-			for migration in "$@"; do
-				printf "insert into app.migrations_appliquees (fichier, empreinte, mode) values ('%s', '%s', 'adoption');\n" \
-					"$(basename "$migration")" "$(empreinte "$migration")"
-			done
-		} > "$INSCRIPTION"
+	# Le nom du registre se relit APRÈS le rejeu : un répertoire qui le crée sous l'ancien nom puis le renomme l'a nouveau.
+	etat_registre=$(etat_du_registre)
+	if [ "$etat_registre" = deux ]; then
+		echo "migrations : le rejeu laisse les DEUX registres (app.migrations_appliquees et app.applied_migrations) : rien n'est inscrit." >&2
+		exit 1
+	fi
+	if [ "$etat_registre" = ancien ] || [ "$etat_registre" = nouveau ]; then
+		valeurs=
+		for migration in "$@"; do
+			valeurs="${valeurs:+$valeurs, }('$(basename "$migration")', '$(empreinte "$migration")', 'adoption')"
+		done
+		ecrire_inscription "$valeurs"
 		psql --no-psqlrc --quiet --set ON_ERROR_STOP=1 --single-transaction --file "$INSCRIPTION"
 		echo "migrations : $# fichier(s) inscrit(s) au registre en mode adoption."
 	else
@@ -201,6 +246,7 @@ $nom:"*) continue ;;
 		a_appliquer="$a_appliquer $nom"
 	done
 	# 3. Le delta, chaque fichier dans une seule transaction avec son inscription.
+	echo "migrations : registre lu sous le nom $([ "$etat_registre" = nouveau ] && echo app.applied_migrations || echo app.migrations_appliquees)."
 	echo "migrations : registre de $(printf '%s\n' "$inscrits" | wc -l | tr -d ' ') fichier(s) ; $(printf '%s' "$a_appliquer" | wc -w | tr -d ' ') à appliquer."
 	# Les noms ne portent ni espace ni caractère spécial (forme contrôlée plus haut) : la liste se découpe
 	# sans risque ; le répertoire, lui, reste entre guillemets.

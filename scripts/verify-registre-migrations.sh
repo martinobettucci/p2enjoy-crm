@@ -3,6 +3,8 @@
 # @verifies docs/DAT.md §3.2 bis (le passage : contrôle des inscrits, contrôle de l'ordre, delta
 #           transactionnel, adoption) ; docs/SCHEMA.md §8 (`app.migrations_appliquees`) ;
 #           docs/JOURNAL.md décision 616
+# @verifies INC-286 (docs/BACKLOG.md « Lot K — INC-286 lot 5 », tranche 5a) — le runner lit et inscrit sous l'un OU l'autre nom du registre ;
+#           docs/SPEC-session-sso.md §17.4 et §17.9 (le runner) ; docs/SCHEMA.md §8 ; docs/JOURNAL.md décisions 1087 et 1088
 # @verifies CLAUDE.md §15 (preuve sur une vraie base, pas sur un simulacre), §18 (chaque garde vue
 #           rouge sous dégradation)
 #
@@ -23,7 +25,14 @@
 #   G. migration en échec : ni appliquée ni inscrite, son effet annulé ;
 #   H. nom hors forme : refus avant tout ;
 #   I. base peuplée sans registre, puis registre VIDE : deux adoptions, rejeu complet puis inscription ;
-#   J. non-complaisance : chaque garde retirée du runner fait tomber sa preuve.
+#   K. le registre RENOMMÉ par une migration du passage (`INC-286` lot 5, tranche 5a) : cette migration, puis la suivante, s'inscrivent sous le nom
+#      NOUVEAU ; le passage suivant lit le registre renommé (rien à appliquer, un fichier modifié, absent ou inséré dans le passé refusé, un
+#      fichier nouveau inscrit) ;
+#   L. la migration qui renomme le registre PUIS échoue : l'ancien nom reste, aucune inscription, rien de renommé ;
+#   M. l'adoption d'un répertoire qui crée le registre puis le renomme : tout est inscrit sous le nom nouveau, aussi après un registre vidé ;
+#   N. les DEUX noms ensemble : refus, rien d'appliqué ;
+#   J. non-complaisance : chaque garde retirée du runner fait tomber sa preuve — dont les deux comportements du runner d'AVANT (il ne lit que
+#      l'ancien nom ; il inscrit à nom fixe) : c'est le « rouge avant » de la tranche 5a.
 #
 # ---------------------------------------------------------------------------------------------
 # Ce que ce harnais NE prouve PAS, et le dit.
@@ -42,7 +51,8 @@ ok()   { checks=$((checks + 1)); printf '  \033[32mOK\033[0m    %s\n' "$1"; }
 fail() { checks=$((checks + 1)); failures=$((failures + 1)); printf '  \033[31mECHEC\033[0m %s\n' "$1"; }
 titre() { printf '\n\033[1m%s\033[0m\n' "$1"; }
 
-RUNNER="$PWD/supabase/docker/migrations-runner/apply-migrations.sh"
+# `RUNNER=<chemin>` rejoue le harnais contre une AUTRE version du runner (le « rouge avant » : celle d'avant la tranche 5a).
+RUNNER=${RUNNER:-"$PWD/supabase/docker/migrations-runner/apply-migrations.sh"}
 REGISTRE="$PWD/supabase/migrations/0082_registre_migrations.sql"
 IMAGE=postgres:17-alpine
 BASE="crm-registre-$$"
@@ -101,6 +111,21 @@ passage() {
 empreinte() { sha256sum "$1" | cut -d ' ' -f 1; }
 registre() { sql "$1" "select fichier || ':' || mode || ':' || empreinte from app.migrations_appliquees order by fichier"; }
 existe() { sql "$1" "select to_regclass('$2') is not null"; }
+registre_nouveau() { sql "$1" "select file || ':' || mode || ':' || fingerprint from app.applied_migrations order by file"; }
+
+# Ce que la `0214` fait au registre (docs/SPEC-session-sso.md §17.4) : la table, ses trois colonnes qui changent de nom, ses contraintes.
+renommage_registre() {
+	cat <<'SQL'
+alter table app.migrations_appliquees rename to applied_migrations;
+alter table app.applied_migrations rename column fichier to file;
+alter table app.applied_migrations rename column empreinte to fingerprint;
+alter table app.applied_migrations rename column inscrite_le to registered_at;
+alter table app.applied_migrations rename constraint migrations_appliquees_pkey to applied_migrations_pkey;
+alter table app.applied_migrations rename constraint migrations_appliquees_fichier_check to applied_migrations_file_check;
+alter table app.applied_migrations rename constraint migrations_appliquees_empreinte_check to applied_migrations_fingerprint_check;
+alter table app.applied_migrations rename constraint migrations_appliquees_mode_check to applied_migrations_mode_check;
+SQL
+}
 
 # Le répertoire de fixture : `0001` compte ses applications, `0002` est la vraie migration du registre.
 fixture() {
@@ -234,6 +259,138 @@ else
 fi
 
 # ---------------------------------------------------------------------------------------------
+# INC-286 lot 5, tranche 5a : le registre porte l'un OU l'autre nom (docs/SPEC-session-sso.md §17.4).
+# ---------------------------------------------------------------------------------------------
+titre "K. Une migration qui renomme le registre s'inscrit sous le nom NOUVEAU, la suivante aussi"
+nouvelle_base k
+DK=$(fixture k)
+passage k "$DK" "$TRAVAIL/k0.log"
+renommage_registre >"$DK/0003_renomme_registre.sql"
+printf '%s\n' 'create table public.t_apres (n int);' >"$DK/0004_apres_renommage.sql"
+if passage k "$DK" "$TRAVAIL/k1.log" \
+	&& [ "$(existe k app.applied_migrations)" = t ] && [ "$(existe k app.migrations_appliquees)" = f ] \
+	&& [ "$(registre_nouveau k)" = "0001_socle.sql:adoption:$(empreinte "$DK/0001_socle.sql")
+0002_registre_migrations.sql:adoption:$(empreinte "$DK/0002_registre_migrations.sql")
+0003_renomme_registre.sql:application:$(empreinte "$DK/0003_renomme_registre.sql")
+0004_apres_renommage.sql:application:$(empreinte "$DK/0004_apres_renommage.sql")" ] \
+	&& grep -q "registre lu sous le nom app.migrations_appliquees" "$TRAVAIL/k1.log"; then
+	ok "lu sous l'ancien nom, renommé par 0003 : 0003 et 0004 (jouée APRÈS le renommage, au même passage) sont inscrites sous app.applied_migrations, aux empreintes des fichiers"
+else
+	fail "la migration qui renomme le registre ne s'inscrit pas sous le nom nouveau : $(tr '\n' ' ' <"$TRAVAIL/k1.log")"
+fi
+
+if passage k "$DK" "$TRAVAIL/k2.log" \
+	&& [ "$(sql k 'select count(*) from public.sonde')" = 1 ] \
+	&& [ "$(sql k 'select count(*) from app.applied_migrations')" = 4 ] \
+	&& grep -q "0 à appliquer" "$TRAVAIL/k2.log" && grep -q "registre lu sous le nom app.applied_migrations" "$TRAVAIL/k2.log"; then
+	ok "le passage suivant lit le registre renommé : rien n'est rejoué (la sonde n'a qu'une ligne), « 0 à appliquer »"
+else
+	fail "le registre renommé n'est pas lu : $(tr '\n' ' ' <"$TRAVAIL/k2.log")"
+fi
+
+printf '%s\n' '-- corrigée après coup' >>"$DK/0001_socle.sql"
+printf '%s\n' 'create table public.t5 (n int);' >"$DK/0005_nouvelle.sql"
+if passage k "$DK" "$TRAVAIL/k3.log"; then
+	fail "le runner applique malgré un fichier inscrit modifié (registre renommé)"
+elif grep -q "0001_socle.sql a été modifié" "$TRAVAIL/k3.log" && [ "$(existe k public.t5)" = f ]; then
+	ok "registre renommé : le fichier inscrit modifié est refusé et nommé, 0005 n'est pas appliquée"
+else
+	fail "refus sans diagnostic, ou 0005 appliquée : $(tr '\n' ' ' <"$TRAVAIL/k3.log")"
+fi
+printf '%s\n' 'create table if not exists public.sonde (n int);' 'insert into public.sonde values (1);' >"$DK/0001_socle.sql"
+
+mv "$DK/0004_apres_renommage.sql" "$TRAVAIL/"
+if passage k "$DK" "$TRAVAIL/k4.log"; then
+	fail "le runner applique malgré un fichier inscrit absent (registre renommé)"
+elif grep -q "0004_apres_renommage.sql est absent" "$TRAVAIL/k4.log" && [ "$(existe k public.t5)" = f ]; then
+	ok "registre renommé : le fichier inscrit absent est refusé et nommé"
+else
+	fail "refus sans diagnostic, ou 0005 appliquée : $(tr '\n' ' ' <"$TRAVAIL/k4.log")"
+fi
+mv "$TRAVAIL/0004_apres_renommage.sql" "$DK/"
+
+printf '%s\n' 'create table public.tz (n int);' >"$DK/0002_zz_inseree.sql"
+if passage k "$DK" "$TRAVAIL/k5.log"; then
+	fail "le runner applique un fichier inséré dans le passé (registre renommé)"
+elif grep -q "0002_zz_inseree.sql précède le dernier fichier inscrit" "$TRAVAIL/k5.log" && [ "$(existe k public.tz)" = f ]; then
+	ok "registre renommé : le fichier inséré dans le passé est refusé et nommé"
+else
+	fail "refus sans diagnostic, ou fichier appliqué : $(tr '\n' ' ' <"$TRAVAIL/k5.log")"
+fi
+rm "$DK/0002_zz_inseree.sql"
+
+if passage k "$DK" "$TRAVAIL/k6.log" \
+	&& [ "$(existe k public.t5)" = t ] \
+	&& [ "$(sql k "select mode || ':' || fingerprint from app.applied_migrations where file = '0005_nouvelle.sql'")" = "application:$(empreinte "$DK/0005_nouvelle.sql")" ]; then
+	ok "registre renommé : un fichier nouveau est appliqué et inscrit sous le nom nouveau, en mode application"
+else
+	fail "le fichier nouveau n'est pas inscrit sous le registre renommé : $(tr '\n' ' ' <"$TRAVAIL/k6.log")"
+fi
+
+titre "L. La migration qui renomme le registre PUIS échoue : rien de renommé, rien d'inscrit"
+nouvelle_base l
+DL=$(fixture l)
+passage l "$DL" "$TRAVAIL/l0.log"
+{ renommage_registre; printf '%s\n' 'select 1 / 0;'; } >"$DL/0003_renomme_puis_echoue.sql"
+if passage l "$DL" "$TRAVAIL/l1.log"; then
+	fail "le runner rend un succès malgré une migration renommante en échec"
+elif [ "$(existe l app.migrations_appliquees)" = t ] && [ "$(existe l app.applied_migrations)" = f ] \
+	&& [ "$(sql l 'select count(*) from app.migrations_appliquees')" = 2 ] \
+	&& ! grep -q "appliqué(s) avec succès" "$TRAVAIL/l1.log"; then
+	ok "la transaction est annulée : l'ancien nom reste, deux lignes, aucune inscription de 0003, aucun succès annoncé"
+else
+	fail "l'échec laisse une trace : $(tr '\n' ' ' <"$TRAVAIL/l1.log")"
+fi
+renommage_registre >"$DL/0003_renomme_puis_echoue.sql"
+if passage l "$DL" "$TRAVAIL/l2.log" && [ "$(registre_nouveau l | wc -l | tr -d ' ')" = 3 ]; then
+	ok "corrigée, 0003 renomme le registre et s'inscrit au passage suivant"
+else
+	fail "0003 corrigée ne s'applique pas : $(tr '\n' ' ' <"$TRAVAIL/l2.log")"
+fi
+
+titre "M. L'adoption d'un répertoire qui crée le registre puis le renomme"
+nouvelle_base m
+DM=$(fixture m)
+renommage_registre >"$DM/0003_renomme_registre.sql"
+printf '%s\n' 'create table public.t_apres (n int);' >"$DM/0004_apres_renommage.sql"
+if passage m "$DM" "$TRAVAIL/m1.log" \
+	&& [ "$(existe m app.applied_migrations)" = t ] && [ "$(existe m app.migrations_appliquees)" = f ] \
+	&& [ "$(sql m "select count(*) from app.applied_migrations where mode = 'adoption'")" = 4 ] \
+	&& [ "$(sql m 'select count(*) from public.sonde')" = 1 ]; then
+	ok "quatre fichiers rejoués, puis inscrits en mode adoption sous le nom NOUVEAU (le registre est renommé par le rejeu)"
+else
+	fail "l'adoption d'un répertoire qui renomme n'inscrit pas sous le nom nouveau : $(tr '\n' ' ' <"$TRAVAIL/m1.log")"
+fi
+nouvelle_base m2
+DM2=$(fixture m2)
+passage m2 "$DM2" "$TRAVAIL/m2-0.log"
+sql m2 "delete from app.migrations_appliquees" >/dev/null
+renommage_registre >"$DM2/0003_renomme_registre.sql"
+printf '%s\n' 'create table public.t_apres (n int);' >"$DM2/0004_apres_renommage.sql"
+if passage m2 "$DM2" "$TRAVAIL/m2-1.log" \
+	&& [ "$(existe m2 app.applied_migrations)" = t ] && [ "$(existe m2 app.migrations_appliquees)" = f ] \
+	&& [ "$(sql m2 "select count(*) from app.applied_migrations where mode = 'adoption'")" = 4 ] \
+	&& [ "$(sql m2 'select count(*) from public.sonde')" = 2 ]; then
+	ok "registre à l'ancien nom VIDÉ, répertoire qui le renomme : adoption, quatre inscriptions sous le nom nouveau"
+else
+	fail "un registre vidé n'est pas adopté sous le nom nouveau : $(tr '\n' ' ' <"$TRAVAIL/m2-1.log")"
+fi
+
+titre "N. Les deux noms ensemble : refus, rien d'appliqué"
+nouvelle_base n
+DN=$(fixture n)
+passage n "$DN" "$TRAVAIL/n0.log"
+sql n "create table app.applied_migrations (like app.migrations_appliquees including all)" >/dev/null
+printf '%s\n' 'create table public.t3 (n int);' >"$DN/0003_nouvelle.sql"
+if passage n "$DN" "$TRAVAIL/n1.log"; then
+	fail "le runner passe malgré les deux registres"
+elif grep -q "les deux registres" "$TRAVAIL/n1.log" && [ "$(existe n public.t3)" = f ]; then
+	ok "refus qui nomme les deux registres ; 0003 n'est pas appliquée"
+else
+	fail "refus sans diagnostic, ou 0003 appliquée : $(tr '\n' ' ' <"$TRAVAIL/n1.log")"
+fi
+
+# ---------------------------------------------------------------------------------------------
 titre "J. Non-complaisance : chaque garde retirée fait tomber sa preuve"
 # Chaque dégradation est une copie du runner ; le vrai n'est jamais modifié.
 degrader() {
@@ -312,6 +469,47 @@ if [ "$(sql j5 'select count(*) from app.migrations_appliquees')" = 0 ]; then
 	ok "sans l'inscription de l'adoption, le registre reste vide : la preuve A tomberait"
 else
 	fail "dégradation de l'adoption non vue : $(tr '\n' ' ' <"$TRAVAIL/j5.log")"
+fi
+
+
+# --- le runner d'AVANT la tranche 5a, en deux dégradations : il ne lit que l'ancien nom ; il inscrit à nom fixe -----------------------------
+R=$(degrader lecture 'inscrits=$(lire "select file ||' 'inscrits=$(true "select file ||')
+nouvelle_base j6
+DJ=$(fixture j6)
+passage j6 "$DJ" "$TRAVAIL/j6-0.log"
+renommage_registre >"$DJ/0003_renomme_registre.sql"
+passage j6 "$DJ" "$TRAVAIL/j6-1.log"
+passage j6 "$DJ" "$TRAVAIL/j6-2.log" "$R" || true
+if [ "$(sql j6 'select count(*) from public.sonde')" = 2 ]; then
+	ok "sans la lecture du nom nouveau, le registre renommé passe pour vide : rejeu complet (la sonde a deux lignes) — la preuve K tomberait ; c'est le runner d'AVANT"
+else
+	fail "dégradation de la lecture du nom nouveau non vue : $(tr '\n' ' ' <"$TRAVAIL/j6-2.log")"
+fi
+
+R=$(degrader inscription '\tif to_regclass(' '\tif false and to_regclass(')
+nouvelle_base j7
+DJ=$(fixture j7)
+passage j7 "$DJ" "$TRAVAIL/j7-0.log"
+renommage_registre >"$DJ/0003_renomme_registre.sql"
+if passage j7 "$DJ" "$TRAVAIL/j7-1.log" "$R"; then
+	fail "dégradation de l'inscription non vue : la migration renommante passe malgré une inscription à nom fixe"
+elif [ "$(existe j7 app.migrations_appliquees)" = t ] && [ "$(existe j7 app.applied_migrations)" = f ]; then
+	ok "inscrite à nom fixe, la migration qui renomme perd sa propre inscription et est annulée : la preuve K tomberait ; c'est le runner d'AVANT"
+else
+	fail "dégradation de l'inscription mal lue : $(tr '\n' ' ' <"$TRAVAIL/j7-1.log")"
+fi
+
+R=$(degrader deux 'deux)' 'deuxx)')
+nouvelle_base j8
+DJ=$(fixture j8)
+passage j8 "$DJ" "$TRAVAIL/j8-0.log"
+sql j8 "create table app.applied_migrations (like app.migrations_appliquees including all)" >/dev/null
+printf '%s\n' 'create table public.t3 (n int);' >"$DJ/0003_nouvelle.sql"
+passage j8 "$DJ" "$TRAVAIL/j8-1.log" "$R" || true
+if [ "$(existe j8 public.t3)" = t ]; then
+	ok "sans le refus des deux registres, le runner rejoue et applique malgré eux : la preuve N tomberait"
+else
+	fail "dégradation du refus des deux registres non vue : $(tr '\n' ' ' <"$TRAVAIL/j8-1.log")"
 fi
 
 titre "Bilan"
