@@ -2,7 +2,7 @@
 
 *Écrite le 2026-11-30, avant le code, par la session `p2enjoy-crm-06` (4891a451), après la livraison du lot 4 (décision 1094). Unité : `docs/BACKLOG.md`, **Lot L**. Plan : `docs/INCONSISTENCY_REPORT.md` INC-286, ligne 6. Règles : `docs/DAT.md` §12 bis (règles 2, 3 et 10). Précédents : lot 1 (`docs/SPEC-mcp.md`), lot 2 (`docs/SPEC-plateforme.md`), lot 3 (`docs/SPEC-temps.md` §12), lot 4 (`docs/SPEC-ia.md` §18).*
 
-> **Statut : spécification — aucun code.** Les noms de la §3 sont des **propositions de la spécification, à relire** (§8) : le responsable arbitre la langue des noms (décisions 658, 1050, 1056, 1076) ; la spécification ne fait que relever, proposer et prouver.
+> **Statut : spécifiée — le code commence (T1).** Les noms de la §3 sont **retenus par le responsable, sans relecture préalable** (2026-12-01, décision 1107) ; il peut encore **en changer un avant la fenêtre de livraison** : la table de correspondances est donc une **source unique** (§9, T1), et un renommage de dernière minute ne touche qu'elle. **La migration est la `0215`** (la `0214` du lot 5 est au dépôt).
 
 ## 1. Ce que l'unité fait, et ce qu'elle ne fait pas
 
@@ -131,7 +131,7 @@ La leçon du lot 4 : **un convertisseur par noms ne voit ni une URL, ni une vale
 
 ## 7. Écarts relevés, hors lot (arbitrage du responsable)
 
-- **Colonnes de tables encore françaises** relevées en passant : `mail_sequence_steps.delai_jours` (et d'autres, à relever au catalogue à la première tranche par un balayage `information_schema.columns` des mots français) : ils ne sont **ni** dans ce lot **ni** dans le plan — à placer (lot 8 ? un lot « colonnes restantes » ?) ou à confirmer comme dette connue.
+- **Colonnes de tables encore françaises** relevées en passant : `mail_sequence_steps.delai_jours` (et d'autres, à relever au catalogue par un balayage `information_schema.columns`) : **hors de ce lot**, inscrites au plan par le responsable comme **un lot nouveau, le lot 7 bis** (`Lot N`, après le lot 7 ; décision 1107).
 - **Surcharges** de `ecriture_permise` : si PostgREST refusait la même colonne calculée sur quatre tables après le renommage, la proposition `is_writable` se scinderait par table (`is_card_writable`…) ; **mesuré à la première tranche** sur la pile.
 
 ## 8. Décisions de cette spécification, à relire
