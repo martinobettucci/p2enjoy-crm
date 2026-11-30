@@ -21300,3 +21300,11 @@ le simulateur ; seed ; captures observées ; manuel ; contrat. La campagne compl
 - [x] **INC-386 — `kill -TERM` sur `campagne.sh ouvrir` arrête tout l'arbre de sa commande avant de rendre le verrou** : `verify-campagne.sh` rouge avant (76 contrôles, 1 anomalie), vert après (77, aucune anomalie) ; un descendant qui ignore `TERM` est tué d'un `KILL` en 16 s.
 - [x] **INC-387 — la section 9 de `verify-droits-fins.sh` ne joue que les specs de son unité, `--suites-completes` pour l'entier, la sortie gardée** (CLOSE le 2026-11-30, décision 1092 : rejeu entier vert dans la campagne de livraison, 44 contrôles, aucune anomalie) : garde de sources rouge avant, verte après ; **reste** le rejeu de `verify-droits-fins.sh` sur base fraîche, section 9 bornée (campagne de la session de livraison) — qui clôt aussi `INC-339`.
 - [x] **INC-388 — `e2e/mail/corbeille.spec.ts:130` : la recherche IMAP par objet ne trouve pas le message qu'elle vient d'ajouter** (CLOSE le 2026-11-30, décision 1089 : le scénario attend le message par une boucle bornée ; deux passages du projet `mail` entier verts) (relevée en rejouant le projet `mail` pour `INC-383` (d), non reproduite au second passage ; au prochain échec, attendre le message par une boucle bornée et garder le journal de Stalwart).
+
+## Correctifs — INC-390, INC-391 et INC-392 : ce que le rejeu de `verify-harness.sh` a laissé (décision 1093, 2026-11-30)
+
+*Le rejeu entier prouve les compteurs d'`INC-125` (`docs/SPEC-test-harness.md` §3.28) ; il rend deux anomalies qui ne sont pas des compteurs. Connecteur MCP : sans objet (outillage de preuve). Code après la livraison (gel).*
+
+- [ ] **INC-391 — `verify-harness.sh` §10 garde la sortie de `e2e:api` et de `test:sql`, et cite les tests en échec** (garde de sources rouge avant, verte après).
+- [ ] **INC-390 — la boîte système n'est plus `ok` après `e2e:ui` et `e2e:mail`, et `e2e:api` rougit (`demarrage.spec.ts:125`, `:173`)** : mesure sous verrou (déclencheur jetable + rapporteur JSON), la spec fautive restaure l'état qu'elle a pris.
+- [ ] **INC-392 — six scénarios `ui` rougissent d'un passage à l'autre sans jamais être les mêmes** : chaque rouge rejoué seul, `--repeat-each=20`, la cause nommée avant tout correctif.
