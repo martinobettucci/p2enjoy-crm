@@ -21330,6 +21330,8 @@ le simulateur ; seed ; captures observées ; manuel ; contrat. La campagne compl
 
 *Connecteur MCP : sans objet.*
 
-- [ ] **INC-393 — l'analyse MIME de `mail-sync` coûte ≈ neuf fois la taille du message : un message de 25 Mio de pièce peut tuer le service** (à arbitrer par la session de livraison : borne de taille avant l'analyse, analyse allégée, ou plafond relevé ; lecture de production demandée).
+- [@] **INC-393 — l'analyse MIME de `mail-sync` coûte ≈ neuf fois la taille du message : un message de 25 Mio de pièce peut tuer le service** (à arbitrer par la session de livraison : borne de taille avant l'analyse, analyse allégée, ou plafond relevé ; lecture de production demandée).
+  *Prise en charge : p2enjoy-crm-dd (session interactive 152dd27d) depuis 2026-11-30 23:25 UTC — état avant : [ ] ; confiée par la session de livraison (c2) après les arbitrages de la décision 1107.*
 - [ ] **INC-394 — `roundcube-dossiers.spec.ts:94` rougit après une spec qui charge Stalwart** (mitigé par l'ordre `zz-` ; un passage entier du projet `mail` à confirmer).
-- [ ] **INC-395 — le sélecteur de contact et de membre reste désactivé ~100 ms après sa liste, le temps de lire l'autorisation d'écrire : état absent de `docs/DESIGN_SYSTEM.md` §5.22** (à arbitrer par le responsable : l'écrire au §5.22, ou garder `aria-busy` jusqu'à l'autorisation ; relevé par `INC-392`, décision 1105).
+- [@] **INC-395 — le sélecteur de contact et de membre reste désactivé ~100 ms après sa liste, le temps de lire l'autorisation d'écrire : état absent de `docs/DESIGN_SYSTEM.md` §5.22** (à arbitrer par le responsable : l'écrire au §5.22, ou garder `aria-busy` jusqu'à l'autorisation ; relevé par `INC-392`, décision 1105).
+  *Prise en charge : p2enjoy-crm-dd (session interactive 152dd27d) depuis 2026-11-30 23:25 UTC — état avant : [ ] ; confiée par la session de livraison (c2) après les arbitrages de la décision 1107.*
