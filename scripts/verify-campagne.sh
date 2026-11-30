@@ -8,6 +8,7 @@
 #           docs/SPEC-test-harness.md §3.16 ; docs/INCONSISTENCY_REPORT.md INC-367
 # @verifies INC-278 (docs/BACKLOG.md « Correctif — INC-278 ») — « aujourd'hui » est toujours aujourd'hui : `seed-du-jour` et `ouvrir --seed-du-jour` rejouent le seed ENTIER quand son jour n'est pas le jour courant :
 #           docs/SPEC-test-harness.md §3.23 ; docs/INCONSISTENCY_REPORT.md INC-278
+# @verifies INC-125 (docs/BACKLOG.md « Correctifs — INC-383, INC-384 et les harnais longs ») — `verify-harness.sh` refuse de démarrer sous le témoin de reconstruction (docs/SPEC-test-harness.md §3.26 (a) ; docs/JOURNAL.md décision 1078)
 # @verifies INC-379 (docs/BACKLOG.md « INC-379 ») — une reconstruction inachevée laisse un témoin : la garde refuse (code 76) tout sauf une reconstruction, nomme la commande qui répare ; `statut`, `./runDev.sh`
 #           et la reconstruction elle-même le tiennent : docs/SPEC-test-harness.md §3.20 (i) ; docs/INCONSISTENCY_REPORT.md INC-379
 # @verifies INC-372 (docs/BACKLOG.md « Correctif — INC-372 ») — la garde du build est une affaire du poste : le script `prebuild` passe dans `node:24-alpine` (sans bash)
@@ -207,7 +208,9 @@ grep -q 'verify-campagne' docs/SPEC-test-harness.md && ok "docs/SPEC-test-harnes
 titre "9. Aucun harnais sans borne de temps — INC-367"
 # a) la durée maximale du verrou : une commande qui ne finit pas est arrêtée, nommée, et le verrou est libéré.
 debut=$(date +%s)
-sortie=$("$CAMPAGNE" ouvrir --nom bornee --duree-max 2 -- bash -c 'sleep 60 & wait' 2>&1); code=$?
+# INC-385 : le sommeil porte une durée UNIQUE à cette exécution — `pgrep -f 'sleep 60'` voyait aussi les `sleep 60` des boucles d'attente des autres sessions et rendait ce contrôle rouge au hasard.
+SOMMEIL_BORNE=$((3000 + RANDOM))
+sortie=$("$CAMPAGNE" ouvrir --nom bornee --duree-max 2 -- bash -c "sleep $SOMMEIL_BORNE & wait" 2>&1); code=$?
 duree=$(( $(date +%s) - debut ))
 [ "$code" = 124 ] && [ "$duree" -lt 20 ] && ok "une commande qui dépasse la durée maximale est arrêtée (code 124, ${duree} s)" \
 	|| fail "la durée maximale n'arrête pas la commande (code $code, ${duree} s)"
@@ -215,7 +218,7 @@ printf '%s' "$sortie" | grep -q 'durée maximale dépassée' && printf '%s' "$so
 	&& ok "…et le dit, en nommant la campagne" || fail "le dépassement n'est pas nommé : « $sortie »"
 "$CAMPAGNE" statut >/dev/null 2>&1 && ok "…et libère le verrou" || fail "le verrou reste après un dépassement"
 sleep 1
-pgrep -f 'sleep 60' >/dev/null && fail "un descendant de la commande est resté vivant" || ok "…et aucun descendant de la commande ne reste vivant"
+pgrep -f "sleep $SOMMEIL_BORNE" >/dev/null && fail "un descendant de la commande est resté vivant" || ok "…et aucun descendant de la commande ne reste vivant"
 "$CAMPAGNE" ouvrir --nom rapide --duree-max 30 -- bash -c 'exit 5'
 [ "$?" = 5 ] && ok "sous la borne, le code de sortie de la commande est rendu tel quel" || fail "la borne altère le code de sortie"
 CAMPAGNE_DUREE_MAX=2 "$CAMPAGNE" ouvrir --nom par-variable -- sleep 30 >/dev/null 2>&1
@@ -275,6 +278,15 @@ CAMPAGNE_FORCER=1 "$CAMPAGNE" garde sql-tests >/dev/null 2>&1; code=$?
 [ "$code" = 0 ] && ok "CAMPAGNE_FORCER=1 contourne le témoin, comme le verrou (sortie de secours nommée)" || fail "CAMPAGNE_FORCER=1 ne contourne pas le témoin (code $code)"
 "$CAMPAGNE" temoin runDev >/dev/null 2>&1; code=$?
 [ "$code" = 76 ] && ok "« temoin <nom> », ce qu'appelle ./runDev.sh, rend 76 : il ne démarre pas en silence sur une base inachevée" || fail "« temoin » rend $code au lieu de 76"
+# INC-125 (a), docs/SPEC-test-harness.md §3.26 : un harnais LONG ne joue pas sur une base cassée. Il refuse avant son premier contrôle, sans rien jouer (le répertoire de ce harnais est jetable).
+debut_ns=$(date +%s%N)
+sortie=$(timeout 15 scripts/verify-harness.sh 2>&1); code=$?
+duree_ms=$(( ($(date +%s%N) - debut_ns) / 1000000 ))
+if [ "$code" = 76 ] && [ "$duree_ms" -lt 3000 ] && printf '%s' "$sortie" | grep -q 'RECONSTRUCTION INACHEVÉE' && ! printf '%s' "$sortie" | grep -q 'Preuves de CRM-008'; then
+	ok "verify-harness.sh refuse de démarrer sous le témoin : code 76 en ${duree_ms} ms, avant le moindre contrôle (INC-125 a)"
+else
+	fail "verify-harness.sh ne refuse pas sous le témoin (code $code, ${duree_ms} ms) : « $(printf '%s' "$sortie" | head -3 | tr '\n' ' ') »"
+fi
 P2ENJOY_REPARATION_EN_COURS=1 "$CAMPAGNE" garde seed >/dev/null 2>&1; code=$?
 [ "$code" = 0 ] && ok "pendant la RÉPARATION (reconstruction, resetMe), le seed qu'elle lance passe la garde malgré le témoin — sinon elle s'interdirait elle-même (mesuré : reconstruction de réparation en échec)" || fail "le seed de la réparation est refusé par le témoin (code $code)"
 grep -q 'P2ENJOY_REPARATION_EN_COURS=1' scripts/lib/reconstruction.sh && grep -q 'P2ENJOY_REPARATION_EN_COURS=1' resetMe.sh \

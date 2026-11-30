@@ -8,6 +8,9 @@
 #           décision 278 (chaîne Node Linux prouvée avant toute dégradation), décision 308
 #           (mutation structurelle et restauration de l'état reçu)
 #
+# @verifies INC-125 (docs/BACKLOG.md « Correctifs — INC-383, INC-384 et les harnais longs ») — refuse de démarrer, et s'arrête entre deux suites, quand le témoin de
+#           reconstruction est posé (docs/SPEC-test-harness.md §3.26 (a) ; docs/JOURNAL.md décision 1078)
+#
 # Rejoue les preuves exigées par la Definition of Done de `CRM-008` :
 #
 #   1. les prérequis sont réunis, et le script le dit plutôt que de mesurer autre chose ;
@@ -33,6 +36,13 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
+
+# @spec INC-125 (docs/INCONSISTENCY_REPORT.md), docs/SPEC-test-harness.md §3.26 (a) ; docs/JOURNAL.md décision 1078 — UN HARNAIS LONG NE JOUE PAS SUR UNE BASE QU'IL SAIT CASSÉE.
+# Une reconstruction inachevée laisse son témoin (`scripts/lib/campagne.sh`, INC-379) : la base peut être migrée mais seedée à moitié. Mesuré le 2026-11-30 : ce harnais
+# a joué 8 583 s sur une telle base (24 specs `api` et 24 `ui` en échec, chacune des `ui` attendant jusqu'à 120 s). Il s'arrête donc en moins d'une seconde, code 76, AVANT toute
+# suite et à l'entrée de chacune ; `menage` (le `trap`) rend l'état altéré, le cas échéant.
+base_connue() { scripts/lib/campagne.sh temoin "verify-harness.sh — $1" || exit $?; }
+base_connue "avant toute suite"
 
 # shellcheck source=scripts/lib/node.sh
 source scripts/lib/node.sh
@@ -1981,6 +1991,7 @@ fi
 # --- 2. npm run test:sql -----------------------------------------------------------------------
 
 echo
+base_connue "la section 2 (test:sql)"
 echo "2. npm run test:sql — suites pgTAP"
 
 if npm run --silent test:sql >"$TRAVAIL/sql.log" 2>&1; then
@@ -2043,6 +2054,7 @@ done
 # --- 3. npm run e2e:api ------------------------------------------------------------------------
 
 echo
+base_connue "la section 3 (e2e:api)"
 echo "3. npm run e2e:api — contrats et refus, hors interface"
 
 if npm run --silent e2e:api >"$TRAVAIL/api.log" 2>&1; then
@@ -2076,6 +2088,7 @@ fi
 # --- 5. npm run e2e:ui -------------------------------------------------------------------------
 
 echo
+base_connue "la section 5 (e2e:ui)"
 echo "5. npm run e2e:ui — projet d'interface de CRM-007, non régressé"
 
 if npm run --silent e2e:ui >"$TRAVAIL/ui.log" 2>&1; then
@@ -2104,6 +2117,7 @@ fi
 # ce qui est exactement le défaut que `CRM-008` s'interdit.
 
 echo
+base_connue "la section 5 bis (e2e:mail)"
 echo "5 bis. npm run e2e:mail — protocoles de messagerie, projet livré par CRM-050"
 
 if npm run --silent e2e:mail >"$TRAVAIL/mail.log" 2>&1; then
@@ -2175,6 +2189,7 @@ PID_RAPPORT=
 # n'échoue jamais ne prouve rien de ce qu'il affirme.
 
 echo
+base_connue "la section 9 (dégradations)"
 echo "9. Non-complaisance : six dégradations réelles doivent faire échouer le harnais"
 
 # 9.1 — une assertion volontairement fausse dans une suite pgTAP réelle.

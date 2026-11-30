@@ -3,6 +3,8 @@
 # @verifies docs/SPEC-test-harness.md §3.6 (le mode opératoire et sa preuve) ; docs/DAT.md §3.2 (invariant
 # @verifies INC-366 (docs/INCONSISTENCY_REPORT.md) — une reconstruction dont le seed échoue attend l'API, retente une fois, et dit « BASE NON
 #           SEEDÉE » au lieu de laisser une base vide en silence (docs/SPEC-test-harness.md §3.6 bis)
+# @verifies INC-383 (docs/BACKLOG.md « Correctifs — INC-383, INC-384 et les harnais longs ») — l'échec final du seed d'une reconstruction verse la fin des journaux de `mail-sync`, `clamav`, `storage` et
+#           `kong` dans son journal (docs/SPEC-test-harness.md §3.26 (b) ; docs/JOURNAL.md décision 1078)
 # @verifies CRM-115 (docs/BACKLOG.md) tranche T4 — le contrôle des fichiers Compose ne juge que les conteneurs du projet de
 #           la pile (docs/SPEC-pile-par-session.md §3)
 #           révisé : une base neuve se construit dans l'ordre), §3.2 bis ; docs/JOURNAL.md décisions 675 et 682
@@ -122,6 +124,13 @@ if declare -F reconstruction_attendre_api >/dev/null && declare -F reconstructio
 	else
 		fail "un seed qui échoue deux fois ne le dit pas (code $code) : « $sortie »"
 	fi
+	# INC-383 (b), docs/SPEC-test-harness.md §3.26 : l'échec FINAL verse la fin des journaux des services qui expliquent un seed mort — le reset suivant les détruit.
+	manque=''
+	for service in mail-sync clamav storage kong; do
+		grep -q "=== docker logs --tail 200 $service " "$journal_faux" || manque="$manque $service"
+	done
+	[ -z "$manque" ] && ok "l'échec final du seed verse dans le journal la fin des journaux de mail-sync, clamav, storage et kong (INC-383 b)" \
+		|| fail "l'échec final du seed ne verse pas les journaux de :$manque (INC-383 b)"
 
 	essais="$TRAVAIL/essais"; : > "$essais"
 	seed_capricieux() { echo x >> "$essais"; [ "$(wc -l < "$essais")" -ge 2 ]; }
@@ -131,6 +140,11 @@ if declare -F reconstruction_attendre_api >/dev/null && declare -F reconstructio
 	else
 		fail "le second essai n'est pas fait ou mal rendu (code $code, $(wc -l < "$essais") essai(s)) : « $sortie »"
 	fi
+
+	journal_ok="$TRAVAIL/seed-ok.log"; : > "$journal_ok"; : > "$essais"
+	reconstruction_seeder "$journal_ok" 0 seed_capricieux >/dev/null 2>&1 || true
+	! grep -q '=== docker logs' "$journal_ok" && ok "un seed qui réussit (même au second essai) ne verse aucun journal de service (INC-383 b)" \
+		|| fail "un seed réussi verse des journaux de service dans le journal de reconstruction"
 
 	: > "$essais"
 	seed_bon() { echo x >> "$essais"; true; }

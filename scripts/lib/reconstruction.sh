@@ -72,6 +72,19 @@ reconstruction_attendre_api() {
 	done
 }
 
+# @spec INC-383 (b) (docs/INCONSISTENCY_REPORT.md), docs/SPEC-test-harness.md §3.26 (b) ; docs/JOURNAL.md décision 1078 — un seed qui meurt de façon intermittente (une pièce sur cinq, le
+# 2026-11-30) ne laissait que sa propre sortie : les journaux de `mail-sync`, de `clamav`, de `storage` et de `kong` qui disent POURQUOI étaient détruits par le reset suivant. À l'échec FINAL
+# seulement, la fin (200 lignes) de chacun est versée dans le journal de la reconstruction, sous un titre par service. Lecture seule ; ces journaux ne portent pas de secret (CLAUDE.md §20).
+reconstruction_diagnostiquer() { # <journal>
+	local journal=$1 service
+	for service in mail-sync clamav storage kong; do
+		{
+			printf '\n=== docker logs --tail 200 %s (INC-383 b, docs/SPEC-test-harness.md §3.26) ===\n' "$service"
+			docker logs --tail 200 "$(conteneur "$service")" 2>&1 || printf '(journal illisible : le conteneur manque ou docker ne répond pas)\n'
+		} >>"$journal" 2>&1 || true
+	done
+}
+
 # Joue le seed (`<journal> <pause en s> <commande…>`), le rejoue UNE fois après la pause s'il échoue, et dit à voix haute que la base est vide si
 # les deux essais échouent : rien ne doit laisser une base migrée sans seed sans que l'appelant ne le lise.
 reconstruction_seeder() {
@@ -81,7 +94,8 @@ reconstruction_seeder() {
 	echo "reconstruire_base_dev : le seed a échoué ; nouvel essai dans ${pause} s (la pile vient de remonter)." >&2
 	sleep "$pause"
 	if "$@" >>"$journal" 2>&1; then return 0; fi
-	printf '\033[31mreconstruire_base_dev : BASE NON SEEDÉE — la base est migrée et VIDE ; rejouez supabase/seed/apply-seed.sh.\033[0m\n' >&2
+	reconstruction_diagnostiquer "$journal"
+	printf '\033[31mreconstruire_base_dev : BASE NON SEEDÉE — la base est migrée et VIDE ; rejouez supabase/seed/apply-seed.sh. Journaux des services : %s\033[0m\n' "$journal" >&2
 	return 1
 }
 
@@ -144,7 +158,8 @@ reconstruire_base_dev() {
 				migrations-runner 2>&1
 			exit $?
 		fi
-		citer_journal() { tail -n 15 "$RECONSTRUCTION_JOURNAL" | sed 's/^/        /' >&2; }
+		# INC-383 (b) : la citation reste la fin de la sortie de la remontée ou du SEED — jamais celle des journaux de services que l'échec final y verse après (sous leurs titres).
+		citer_journal() { sed '/^=== docker logs --tail 200 /,$d' "$RECONSTRUCTION_JOURNAL" | tail -n 15 | sed 's/^/        /' >&2; }
 		compose up -d --wait --no-recreate >"$RECONSTRUCTION_JOURNAL" 2>&1 \
 			|| { echo "reconstruire_base_dev : la pile ne remonte pas (docker compose up --wait) — $RECONSTRUCTION_JOURNAL :" >&2; citer_journal; exit 1; }
 		if [ "$seed" = true ]; then

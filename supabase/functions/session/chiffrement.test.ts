@@ -1,5 +1,6 @@
 // @verifies CRM-092 (docs/BACKLOG.md) — poignée, empreinte et chiffrement du jeton LeLabs au repos
 // @verifies docs/SPEC-session-sso.md §5.6 (poignée, empreinte), §5.7 (AES-GCM, clé HKDF), §13
+// @verifies INC-384 (docs/BACKLOG.md « Correctifs — INC-383, INC-384 et les harnais longs ») — l'assertion « le chiffré ne contient pas le clair » n'est plus aléatoire (docs/SPEC-test-harness.md §3.26 (c) ; docs/JOURNAL.md décision 1078)
 
 import { describe, expect, it } from 'vitest'
 import { chiffrer, cleDeChiffrement, dechiffrer, empreinteDe, tirerPoignee } from './chiffrement.ts'
@@ -25,7 +26,11 @@ describe('chiffrer et dechiffrer', () => {
 		const jeton = 'eyJhbGciOiJIUzUxMiJ9.jeton-de-rafraichissement.signature'
 		const enveloppe = await chiffrer(jeton, cle)
 		expect(enveloppe).toMatch(/^v1\.[A-Za-z0-9_-]{16}\.[A-Za-z0-9_-]+$/)
-		expect(enveloppe).not.toContain('eyJ')
+		// INC-384 (docs/SPEC-test-harness.md §3.26 (c)) : le test dit ce qu'il veut dire — ni le jeton, ni ses parties lisibles. L'ancienne assertion, `not.toContain('eyJ')`, était FAUSSE UNE FOIS
+		// SUR ≈ 2 500 : « eyJ » sort par hasard d'un chiffré en base64url (quatre ou cinq occurrences sur dix mille enveloppes), le vecteur et le chiffré étant aléatoires.
+		expect(enveloppe).not.toContain(jeton)
+		expect(enveloppe).not.toContain('jeton-de-rafraichissement')
+		expect(enveloppe).not.toContain('signature')
 		expect(await dechiffrer(enveloppe, cle)).toBe(jeton)
 	})
 

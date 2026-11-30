@@ -13,7 +13,11 @@ d'exécuter le code attendu.
 
 ## [Non publié]
 
-_Rien à publier pour le moment._
+### Harnais longs : base cassée, journaux du seed, test aléatoire — `INC-125` (a), `INC-383` (b), `INC-384` (c) (décisions 1078 et 1080)
+
+- `verify-harness.sh` refuse de démarrer, et s'arrête entre deux suites, quand le témoin « reconstruction inachevée » est posé : il ne joue plus 2 h 23 sur une base seedée à moitié.
+- L'échec final du seed d'une reconstruction verse dans son journal la fin des journaux de `mail-sync`, `clamav`, `storage` et `kong`.
+- `supabase/functions/session/chiffrement.test.ts` n'est plus faux une fois sur 2 500 par hasard. Outillage de développement seulement : aucun effet sur le produit ni sur la production.
 
 ## [Publié]
 
