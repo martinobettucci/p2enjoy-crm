@@ -13,6 +13,16 @@ d'exécuter le code attendu.
 
 ## [Non publié]
 
+_Rien à publier pour le moment._
+
+## [Publié]
+
+### Déployé en production, 2026-11-30 — seize empreintes réinscrites, la migration 211, la webapp et le manuel
+
+Cellule Spark `crm`, révision `7cc4d8ea` (décision 1079, un `pg_dump -Fc` et une copie du registre avant). **Vérifié** : seize
+empreintes égales aux fichiers ; registre à 208 ; journal de la plateforme converti à comptes égaux ; `index-BOo2LcyW.js` servi ;
+`verifier.sh` 35/36 (`realtime`) ; manuel publié (619 fichiers). Le constat d'usage du responsable reste à faire (contrat §2.92).
+
 ### Reconstruction de la base de développement — `INC-298` (a) (décisions 1067 et 1074)
 
 - La remontée de `reconstruire_base_dev` ne recrée plus les services qu'elle n'a pas retirés (`up --wait --no-recreate`) : une image de `webapp` reconstruite par un autre harnais ne fait plus recréer `webapp`, qui décalait les adresses du réseau et faisait servir la page de Studio à la place de `/rest/v1/` (le seed échouait en 404 HTML). Outillage de développement seulement : aucun effet sur le produit ni sur la production.
@@ -25,8 +35,6 @@ d'exécuter le code attendu.
 
 - **Les E2E des couloirs sur le channel du jeu** : `couloirs-board` lit le channel « Couloirs » (quatre bandes, « Hors couloir », repli de la lectrice) sans y écrire ; replier, déplier et les gestes (créer, importer, ordonner, supprimer, refus) travaillent sur un channel jetable de `studio-web`, retiré avec ses couloirs après chaque test ; `maintenance` n'est plus employé par ces preuves ; `verify-couloirs.sh` constate qu'aucune preuve n'a laissé de reste (38 contrôles). Outillage de développement : rien ne change dans le produit livré.
 - **Le message de trace du cadre isolé n'est plus consommé avant la naissance du cadre** : un scénario qui ouvre un mail à image intégrée attend le rendu du cadre avant de consommer le message nommé de Playwright (`pastilles-inbox`, `filtres-rapides-pastilles`) ; un scénario déterministe (`cadre-isole-tardif`, stockage retardé) le prouve. Outillage de développement : rien ne change dans le produit livré.
-
-## [Publié]
 
 ### Déployé en production, 2026-11-29 au soir — la migration 210, la webapp, l'image `mcp` et le manuel
 

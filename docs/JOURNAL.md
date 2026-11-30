@@ -43308,3 +43308,7 @@ l'état laissé par un seed PARTIEL de la reconstruction de `verify-droits-fins`
 **tous verts**. **Aucun défaut du lot.** **À la révision livrée** : types verts, unitaires 296 fichiers / 6 862 tests ; manuel
 committé construit sans écart, garde 171 ; captures 147 changées, observées (le journal de la plateforme après renommage),
 committées ; les seize empreintes « nouvelles » du contrat §2.91 relues égales au `sha256sum` des fichiers du dépôt (16/16).
+**Exécutée** le 2026-11-30 à la révision `7cc4d8ea` : `pg_dump` `avant-inc374-0211-20261130T034053Z.dump` (7,9 Mo, 3 741 entrées)
+et copie du registre ; §2.91 joué en une transaction (16 empreintes, relues) ; migration 211 (registre à 208), journal de la
+plateforme converti à comptes égaux ; webapp (`index-BOo2LcyW.js`) ; manuel publié (619 fichiers) ; `verifier.sh` 35/36
+(`realtime`, INC-277). Contrat §2.91, §2.92 et §8, changelog, backlog à jour ; le constat d'usage du responsable reste à faire.
