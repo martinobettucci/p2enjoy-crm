@@ -22,14 +22,14 @@ const UNITE = 'CRM-161'
 const CAMILLE = '5eed0000-0000-4000-8000-000000000011'
 const P2ENJOY = '5eed0000-0000-4000-8000-000000000001'
 const SEMAINE = '2025-07-14'
-const PERIODE = 'jour=gte.2025-07-14&jour=lte.2025-07-20'
+const PERIODE = 'worked_on=gte.2025-07-14&worked_on=lte.2025-07-20'
 const SERVICE = { apikey: CLE_SERVICE, Authorization: `Bearer ${CLE_SERVICE}` }
 const rest = (chemin: string) => `${URL_API}/rest/v1/${chemin}`
 
 test.use({ viewport: { width: 1440, height: 900 } })
 
 test.afterEach(async ({ request }) => {
-	await request.delete(rest(`saisies_temps?${PERIODE}`), { headers: SERVICE })
+	await request.delete(rest(`time_entries?${PERIODE}`), { headers: SERVICE })
 })
 
 /** `Tab` jusqu'à l'élément voulu, comme une personne au clavier ; échoue s'il n'est pas atteint en `max` pressions. */
@@ -129,13 +129,13 @@ test.describe('`CRM-161` T3.d — le Pilotage de tous les espaces (docs/DESIGN_S
 })
 
 test.describe('`CRM-161` T3.d — Temps ▸ Saisie de tous les espaces (docs/DESIGN_SYSTEM.md §5.54, §5.115)', () => {
-	async function lumenEtSaisies(page: Page): Promise<{ lumen: string; saisies: () => Promise<{ workspace_id: string; minutes: number; jour: string }[]> }> {
+	async function lumenEtSaisies(page: Page): Promise<{ lumen: string; saisies: () => Promise<{ workspace_id: string; minutes: number; worked_on: string }[]> }> {
 		const [espace] = (await (await page.request.get(rest('workspaces?select=id&slug=eq.studio-lumen'), { headers: SERVICE })).json()) as { id: string }[]
 		const saisies = async () =>
-			(await (await page.request.get(rest(`saisies_temps?select=workspace_id,minutes,jour&profile_id=eq.${CAMILLE}&${PERIODE}&order=jour`), { headers: SERVICE })).json()) as {
+			(await (await page.request.get(rest(`time_entries?select=workspace_id,minutes,worked_on&profile_id=eq.${CAMILLE}&${PERIODE}&order=worked_on`), { headers: SERVICE })).json()) as {
 				workspace_id: string
 				minutes: number
-				jour: string
+				worked_on: string
 			}[]
 		return { lumen: espace!.id, saisies }
 	}

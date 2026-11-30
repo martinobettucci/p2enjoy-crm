@@ -27,7 +27,7 @@ let productions = ''
 const saisie = (espace: string, track: string, minutes: number) => ({
 	workspace_id: espace,
 	profile_id: CAMILLE,
-	jour: JOUR,
+	worked_on: JOUR,
 	minutes,
 	track_id: track,
 	channel_id: null,
@@ -35,7 +35,7 @@ const saisie = (espace: string, track: string, minutes: number) => ({
 })
 
 async function nettoyer(requete: APIRequestContext): Promise<void> {
-	await requete.delete(rest(`saisies_temps?jour=eq.${JOUR}`), { headers: enTetesService() })
+	await requete.delete(rest(`time_entries?worked_on=eq.${JOUR}`), { headers: enTetesService() })
 }
 
 test.beforeAll(async ({ request }) => {
@@ -52,16 +52,16 @@ test.describe('Le plafond journalier compte tous les espaces (docs/SPEC-espace-c
 	test.beforeEach(async ({ request }) => nettoyer(request))
 	test.afterEach(async ({ request }) => {
 		await nettoyer(request)
-		const restantes = await request.get(rest(`saisies_temps?select=id&jour=eq.${JOUR}`), { headers: enTetesService() })
+		const restantes = await request.get(rest(`time_entries?select=id&worked_on=eq.${JOUR}`), { headers: enTetesService() })
 		expect(await restantes.json(), 'aucune saisie de preuve ne doit rester').toEqual([])
 	})
 
 	test('le second espace est refusé quand la journée est pleine par les deux, permis sous 420 ; le refus ne dit ni minutes ni espace', async ({ request }) => {
 		const jeton = await jetonDe(ADMIN.adresse)
-		const premier = await request.post(rest('saisies_temps'), { headers: ecrire(jeton), data: saisie(P2ENJOY, STUDIO, 300) })
+		const premier = await request.post(rest('time_entries'), { headers: ecrire(jeton), data: saisie(P2ENJOY, STUDIO, 300) })
 		expect(premier.status(), await premier.text()).toBe(201)
 
-		const trop = await request.post(rest('saisies_temps'), { headers: ecrire(jeton), data: saisie(lumen, productions, 135) })
+		const trop = await request.post(rest('time_entries'), { headers: ecrire(jeton), data: saisie(lumen, productions, 135) })
 		expect(trop.status()).toBe(400)
 		const refus = (await trop.json()) as { code: string; message: string; details: string | null }
 		expect(refus.code).toBe('P0001')
@@ -70,9 +70,9 @@ test.describe('Le plafond journalier compte tous les espaces (docs/SPEC-espace-c
 		expect(refus.details ?? '').toBe('la journée de cette personne dépasserait 420 minutes')
 		expect(JSON.stringify(refus)).not.toMatch(/300|P2Enjoy|studio-lumen|5eed0000/)
 
-		const juste = await request.post(rest('saisies_temps'), { headers: ecrire(jeton), data: saisie(lumen, productions, 120) })
+		const juste = await request.post(rest('time_entries'), { headers: ecrire(jeton), data: saisie(lumen, productions, 120) })
 		expect(juste.status(), await juste.text()).toBe(201)
-		const total = await request.get(rest(`saisies_temps?select=minutes&profile_id=eq.${CAMILLE}&jour=eq.${JOUR}`), { headers: enTetesService() })
+		const total = await request.get(rest(`time_entries?select=minutes&profile_id=eq.${CAMILLE}&worked_on=eq.${JOUR}`), { headers: enTetesService() })
 		expect(((await total.json()) as { minutes: number }[]).reduce((s, l) => s + l.minutes, 0)).toBe(420)
 	})
 
@@ -82,28 +82,28 @@ test.describe('Le plafond journalier compte tous les espaces (docs/SPEC-espace-c
 		// la journée, les deux ensemble non. Avec un verrou par espace, les deux passeraient.
 		const [premier, second] = await Promise.all([fabrique.newContext(), fabrique.newContext()])
 		const [a, b] = await Promise.all([
-			premier.post(rest('saisies_temps'), { headers: ecrire(jeton), data: saisie(P2ENJOY, STUDIO, 315) }),
-			second.post(rest('saisies_temps'), { headers: ecrire(jeton), data: saisie(lumen, productions, 315) }),
+			premier.post(rest('time_entries'), { headers: ecrire(jeton), data: saisie(P2ENJOY, STUDIO, 315) }),
+			second.post(rest('time_entries'), { headers: ecrire(jeton), data: saisie(lumen, productions, 315) }),
 		])
 		expect([a.status(), b.status()].sort()).toEqual([201, 400])
 		const refusee = a.status() === 400 ? a : b
 		expect(((await refusee.json()) as { message: string }).message).toBe('plafond journalier')
-		const total = await request.get(rest(`saisies_temps?select=minutes&profile_id=eq.${CAMILLE}&jour=eq.${JOUR}`), { headers: enTetesService() })
+		const total = await request.get(rest(`time_entries?select=minutes&profile_id=eq.${CAMILLE}&worked_on=eq.${JOUR}`), { headers: enTetesService() })
 		expect(((await total.json()) as { minutes: number }[]).reduce((s, l) => s + l.minutes, 0)).toBe(315)
 		await Promise.all([premier.dispose(), second.dispose()])
 	})
 
 	test('augmenter la saisie d’un espace au-delà du total est refusé ; la réduire libère des minutes pour l’autre', async ({ request }) => {
 		const jeton = await jetonDe(ADMIN.adresse)
-		const a = await request.post(rest('saisies_temps'), { headers: ecrire(jeton), data: saisie(P2ENJOY, STUDIO, 210) })
-		const b = await request.post(rest('saisies_temps'), { headers: ecrire(jeton), data: saisie(lumen, productions, 210) })
+		const a = await request.post(rest('time_entries'), { headers: ecrire(jeton), data: saisie(P2ENJOY, STUDIO, 210) })
+		const b = await request.post(rest('time_entries'), { headers: ecrire(jeton), data: saisie(lumen, productions, 210) })
 		expect([a.status(), b.status()]).toEqual([201, 201])
-		const augmente = await request.patch(rest(`saisies_temps?profile_id=eq.${CAMILLE}&jour=eq.${JOUR}&workspace_id=eq.${lumen}`), { headers: ecrire(jeton), data: { minutes: 225 } })
+		const augmente = await request.patch(rest(`time_entries?profile_id=eq.${CAMILLE}&worked_on=eq.${JOUR}&workspace_id=eq.${lumen}`), { headers: ecrire(jeton), data: { minutes: 225 } })
 		expect(augmente.status()).toBe(400)
 		expect(((await augmente.json()) as { message: string }).message).toBe('plafond journalier')
-		const reduit = await request.patch(rest(`saisies_temps?profile_id=eq.${CAMILLE}&jour=eq.${JOUR}&workspace_id=eq.${lumen}`), { headers: ecrire(jeton), data: { minutes: 105 } })
+		const reduit = await request.patch(rest(`time_entries?profile_id=eq.${CAMILLE}&worked_on=eq.${JOUR}&workspace_id=eq.${lumen}`), { headers: ecrire(jeton), data: { minutes: 105 } })
 		expect(reduit.status(), await reduit.text()).toBe(200)
-		const libere = await request.patch(rest(`saisies_temps?profile_id=eq.${CAMILLE}&jour=eq.${JOUR}&workspace_id=eq.${P2ENJOY}`), { headers: ecrire(jeton), data: { minutes: 315 } })
+		const libere = await request.patch(rest(`time_entries?profile_id=eq.${CAMILLE}&worked_on=eq.${JOUR}&workspace_id=eq.${P2ENJOY}`), { headers: ecrire(jeton), data: { minutes: 315 } })
 		expect(libere.status(), await libere.text()).toBe(200)
 	})
 })

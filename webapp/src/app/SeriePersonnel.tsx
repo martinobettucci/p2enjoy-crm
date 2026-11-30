@@ -14,7 +14,7 @@
 //       docs/DESIGN_SYSTEM.md §5.54 (« La saisie partagée ») ; docs/SPEC-temps.md §7.5
 //
 // LA PORTÉE EST ÉCRITE, ET C'EST LA RÈGLE DU §4.5 DES COÛTS : un total qui ne dit pas ce qu'il compte se lit comme celui
-// de l'équipe. Elle suit le rôle que la base rend ; le périmètre lui-même est tenu par la RLS de `saisies_temps`.
+// de l'équipe. Elle suit le rôle que la base rend ; le périmètre lui-même est tenu par la RLS de `time_entries`.
 
 import { useCallback, useEffect, useId, useState } from 'react'
 import { SkeletonListe } from '../components/ui/Skeleton'

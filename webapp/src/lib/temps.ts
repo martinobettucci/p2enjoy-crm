@@ -105,7 +105,7 @@ export type GenreCible = 'track' | 'channel' | 'card'
 
 export type Saisie = {
 	readonly id: string
-	readonly jour: string
+	readonly worked_on: string
 	readonly minutes: number
 	readonly track_id: string | null
 	readonly channel_id: string | null
@@ -232,15 +232,15 @@ export function affairesDesSaisies(saisies: readonly Saisie[]): ReadonlySet<stri
 
 /** Les minutes d'une cellule : celles de la saisie de cette cible ce jour-là, ou zéro. */
 export function minutesCellule(saisies: readonly Saisie[], cle: string, jour: string): number {
-	return saisies.find((s) => s.jour === jour && cleCible(cibleDe(s)) === cle)?.minutes ?? 0
+	return saisies.find((s) => s.worked_on === jour && cleCible(cibleDe(s)) === cle)?.minutes ?? 0
 }
 
 export function totalJour(saisies: readonly Saisie[], jour: string): number {
-	return saisies.filter((s) => s.jour === jour).reduce((somme, s) => somme + s.minutes, 0)
+	return saisies.filter((s) => s.worked_on === jour).reduce((somme, s) => somme + s.minutes, 0)
 }
 
 export function totalLigne(saisies: readonly Saisie[], cle: string, jours: readonly string[]): number {
-	return saisies.filter((s) => jours.includes(s.jour) && cleCible(cibleDe(s)) === cle).reduce((somme, s) => somme + s.minutes, 0)
+	return saisies.filter((s) => jours.includes(s.worked_on) && cleCible(cibleDe(s)) === cle).reduce((somme, s) => somme + s.minutes, 0)
 }
 
 /**
@@ -261,7 +261,7 @@ export function modesDesJours(
 	heuresForcees: ReadonlySet<string>,
 ): Readonly<Record<string, ModeJour>> {
 	return Object.fromEntries(
-		jours.map((jour) => [jour, heuresForcees.has(jour) ? 'heures' : modeDuJour(saisies.filter((s) => s.jour === jour).map((s) => s.minutes))]),
+		jours.map((jour) => [jour, heuresForcees.has(jour) ? 'heures' : modeDuJour(saisies.filter((s) => s.worked_on === jour).map((s) => s.minutes))]),
 	)
 }
 
@@ -276,6 +276,6 @@ export function remplacerDansSaisies(
 	cle: string,
 	jour: string,
 ): readonly Saisie[] {
-	const autres = saisies.filter((s) => !(s.jour === jour && cleCible(cibleDe(s)) === cle) && s.id !== ancienne?.id)
+	const autres = saisies.filter((s) => !(s.worked_on === jour && cleCible(cibleDe(s)) === cle) && s.id !== ancienne?.id)
 	return nouvelle === null ? autres : [...autres, nouvelle]
 }

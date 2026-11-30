@@ -19,7 +19,7 @@ import { premierRattachement } from './rattachements'
 import type { ClientCrm } from './supabase'
 import type { Affaire, ArbreTrack, Cible, Saisie } from './temps'
 
-export const COLONNES_SAISIE = 'id, jour, minutes, track_id, channel_id, card_id'
+export const COLONNES_SAISIE = 'id, worked_on, minutes, track_id, channel_id, card_id'
 export const COLONNES_ARBRE = 'id, name, position, workspace_id, channels(id, name, position)'
 // `CRM-111` T2.4.1 : le channel est celui du rattachement ; la recherche emploie `!inner` pour filtrer sur lui.
 export const COLONNES_AFFAIRE = 'id, title, workspace_id, card_placements!card_placements_card_fk!inner(id, channel_id, created_at)'
@@ -73,12 +73,12 @@ export async function lireSaisies(
 	fin: string,
 ): Promise<EtatAsync<readonly Saisie[]>> {
 	try {
-		const toutes = client.from('saisies_temps').select(COLONNES_SAISIE)
+		const toutes = client.from('time_entries').select(COLONNES_SAISIE)
 		const reponse = await (idWorkspace === undefined ? toutes : toutes.eq('workspace_id', idWorkspace))
 			.eq('profile_id', idPersonne)
-			.gte('jour', debut)
-			.lte('jour', fin)
-			.order('jour')
+			.gte('worked_on', debut)
+			.lte('worked_on', fin)
+			.order('worked_on')
 		if (reponse.error !== null) return enErreur(classerErreur(reponse.status, reponse.error.message))
 		return pret(reponse.data)
 	} catch (cause) {
@@ -194,11 +194,11 @@ export async function ecrireCellule(client: ClientCrm, ecriture: Ecriture): Prom
 		const requete =
 			existante === null
 				? client
-						.from('saisies_temps')
+						.from('time_entries')
 						.insert({
 							workspace_id: ecriture.idWorkspace,
 							profile_id: ecriture.idPersonne,
-							jour: ecriture.jour,
+							worked_on: ecriture.jour,
 							minutes,
 							track_id: ecriture.cible.genre === 'track' ? ecriture.cible.id : null,
 							channel_id: ecriture.cible.genre === 'channel' ? ecriture.cible.id : null,
@@ -206,8 +206,8 @@ export async function ecrireCellule(client: ClientCrm, ecriture: Ecriture): Prom
 						})
 						.select(COLONNES_SAISIE)
 				: minutes === 0
-					? client.from('saisies_temps').delete().eq('id', existante.id).select(COLONNES_SAISIE)
-					: client.from('saisies_temps').update({ minutes }).eq('id', existante.id).select(COLONNES_SAISIE)
+					? client.from('time_entries').delete().eq('id', existante.id).select(COLONNES_SAISIE)
+					: client.from('time_entries').update({ minutes }).eq('id', existante.id).select(COLONNES_SAISIE)
 		const reponse = await requete
 		if (reponse.error !== null) {
 			return { statut: 'refus', motif: classerRefusTemps(reponse.status, reponse.error.code, reponse.error.message) }

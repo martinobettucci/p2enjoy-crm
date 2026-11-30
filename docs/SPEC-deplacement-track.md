@@ -47,7 +47,7 @@ réécrites selon §7.
 | `card_activities` | les activités | leurs participants (`card_activity_participants`) réécrivent leur contact (§7.4) |
 | `card_events` | l'historique de chaque affaire | une entrée `track_moved` y est ajoutée (§10) |
 | `card_sequence_enrollments` | les relances **closes** | `sequence_id` réécrit (§7.5) ; une relance armée refuse (§4) |
-| `saisies_temps` | les temps saisis sur le track, ses channels et ses affaires | valorisés à l'arrivée (§9) |
+| `time_entries` | les temps saisis sur le track, ses channels et ses affaires | valorisés à l'arrivée (§9) |
 | `saved_views` | les vues enregistrées des channels | |
 | `lanes`, `channel_lanes`, `lane_members` | les couloirs du board (`CRM-130`) | ceux de portée `channel` et `track` **suivent** ; ceux de portée `workspace` restent, leurs liens vers les channels déplacés sont retirés (`docs/SPEC-couloirs.md` §5.5) |
 | `webhook_endpoints`, `webhook_deliveries` | les webhooks limités à un channel déplacé, et leur historique | décision 968 ; un webhook de « tout l'espace » reste |
@@ -77,7 +77,7 @@ réécrites selon §7.
 |---|---|
 | `mail_inbound_accounts`, `mail_outbound_identities` | les boîtes et adresses par où un mail est passé ; les mails déplacés les citent encore (décision 968) |
 | `goal_boards` | le tableau d'objectifs ne suit pas un channel qu'il cite (décision 966) |
-| `couts_personnel` | le coût d'une personne est par espace (décision 965) ; les temps déplacés lisent celui de l'arrivée (§9) |
+| `staff_costs` | le coût d'une personne est par espace (décision 965) ; les temps déplacés lisent celui de l'arrivée (§9) |
 | `audit_log`, `mcp_journal`, `platform_events` | les journaux disent ce qui s'est passé où ; le déplacement y écrit sa ligne (§10) |
 | `mail_blocked_senders`, `mail_templates`, `mcp_droits`, `mcp_prompts`, `digest_runs`, `digest_subscriptions`, `workspace_members`, `workspace_invitations`, `organization_categories`, `organization_category_links`, `organization_comments`, `organization_comment_mentions`, `admission_refus`, `mail_sequence_steps` des séquences de départ | propres à l'espace ou à une personne ; ils ne citent aucune ligne déplacée, ou la citent par une clé simple qui reste valide |
 
@@ -151,11 +151,11 @@ attribué les valeurs déplacées au super-administrateur, qui serait devenu une
 
 **Les déclencheurs** (décision 969) : le déplacement pose `app.track_move = 'on'` pour sa transaction (`set_config(…, true)`).
 Les gardes qui refusent un changement d'espace — `card_events_refuser_maj`, `workflow_versions_refuser_mutation`,
-`card_comments_avant_maj`, `card_activities_avant_maj`, `card_checklist_items_before`, `saisies_temps_auteur`,
+`card_comments_avant_maj`, `card_activities_avant_maj`, `card_checklist_items_before`, `time_entries_set_author`,
 `saved_views_avant`, `lanes_avant`, `channel_lanes_avant`, `lane_members_avant`, `notifications_avant_maj` — laissent passer, sous le drapeau, le seul changement d'espace et des
 références réappariées ; les déclencheurs qui écrivent un événement ou une ligne d'audit (`card_events_apres_*`,
 `card_placements_write_events`, `card_placements_add_step_items`, `audit_configuration`) se taisent sous le drapeau ; le
-plafond journalier (`saisies_temps_plafond`) est contrôlé en amont, par le refus `daily_cap_exceeded` ; les validations de
+plafond journalier (`time_entries_enforce_cap`) est contrôlé en amont, par le refus `daily_cap_exceeded` ; les validations de
 valeurs (`card_field_values_valider`, `card_common_field_values_validate`, `card_templates_valider`) restent actives, et
 passent parce que les champs sont réappariés dans la même instruction. La liste exacte est vérifiée au code, déclencheur par
 déclencheur, et chaque cas reçoit sa preuve pgTAP.
@@ -216,7 +216,7 @@ Par le nom ; sinon copiée avec ses paliers (`mail_sequence_steps`), les modèle
 
 ## 9. Les temps — valorisés à l'arrivée (décision 966)
 
-Le coût d'un temps se lit au coût du personnel **de l'espace de la saisie** (`couts_personnel`, décision 965) : changer
+Le coût d'un temps se lit au coût du personnel **de l'espace de la saisie** (`staff_costs`, décision 965) : changer
 l'espace d'une saisie la revalorise, sans autre écriture. L'aperçu calcule les deux valeurs et l'écart, et liste les personnes
 qui ont des temps déplacés et pas de coût à l'arrivée.
 

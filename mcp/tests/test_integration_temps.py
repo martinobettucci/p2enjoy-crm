@@ -28,7 +28,7 @@ JOUR = "2030-01-14"
 
 
 async def _nettoyer() -> None:
-    await _service("DELETE", "/saisies_temps", params={"workspace_id": f"eq.{ESPACE_SEEDE}", "jour": f"eq.{JOUR}"})
+    await _service("DELETE", "/time_entries", params={"workspace_id": f"eq.{ESPACE_SEEDE}", "worked_on": f"eq.{JOUR}"})
 
 
 async def test_poser_lire_et_vider_une_case_et_les_refus_du_crm():
@@ -66,7 +66,7 @@ async def test_poser_lire_et_vider_une_case_et_les_refus_du_crm():
 
             vide = await appeler("crm_time_entry_set", {"workspace": "p2enjoy", "day": JOUR, "minutes": 0, "card_id": SOGEXIA})
             assert vide == {"cleared": True, "entry": None}
-        restantes = (await _service("GET", "/saisies_temps", params={"jour": f"eq.{JOUR}", "select": "id"})).json()
+        restantes = (await _service("GET", "/time_entries", params={"worked_on": f"eq.{JOUR}", "select": "id"})).json()
         assert restantes == []
     finally:
         await _retirer(DRISS, posees)
@@ -84,7 +84,7 @@ async def test_la_matrice_ferme_la_saisie_a_qui_ne_tient_que_la_lecture():
             with pytest.raises(ToolError):
                 await client.call_tool("crm_time_entry_set", {"workspace": "p2enjoy", "day": JOUR, "minutes": 15,
                                                               "track_id": CONSEIL_IA})
-        assert (await _service("GET", "/saisies_temps", params={"jour": f"eq.{JOUR}", "select": "id"})).json() == []
+        assert (await _service("GET", "/time_entries", params={"worked_on": f"eq.{JOUR}", "select": "id"})).json() == []
     finally:
         await _retirer(FARIDA, posees)
         await _nettoyer()

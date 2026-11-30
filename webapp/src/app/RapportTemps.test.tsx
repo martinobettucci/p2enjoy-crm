@@ -63,8 +63,8 @@ describe('les montants', () => {
 
 describe('le rapport mensuel', () => {
 	const lignes = [
-		{ profile_id: 'p1', track_id: 't1', channel_id: null, card_id: null, minutes: 60, montant: 68.57, devise: 'EUR' },
-		{ profile_id: 'p1', track_id: 't1', channel_id: 'c1', card_id: null, minutes: 105, montant: 120, devise: 'EUR' },
+		{ profile_id: 'p1', track_id: 't1', channel_id: null, card_id: null, minutes: 60, amount: 68.57, currency: 'EUR' },
+		{ profile_id: 'p1', track_id: 't1', channel_id: 'c1', card_id: null, minutes: 105, amount: 120, currency: 'EUR' },
 	]
 	it('un membre : ses cibles, nommées, et le total ; aucun choix de personne', async () => {
 		render(
@@ -99,7 +99,7 @@ describe('une saisie partagée entre plusieurs channels (CRM-111 T4.2)', () => {
 		profiles: [{ id: 'p1', nom: 'Driss Lemoine' }],
 	}
 	const saisie = (track: string, channel: string, card: string, shared: boolean) => ({
-		profile_id: 'p1', track_id: track, channel_id: channel, card_id: card, minutes: 105, montant: 120, devise: 'EUR', shared,
+		profile_id: 'p1', track_id: track, channel_id: channel, card_id: card, minutes: 105, amount: 120, currency: 'EUR', shared,
 	})
 
 	it('la ligne de l’affaire porte « partagée » sous chaque channel, le total la compte une fois, et la mention le dit', async () => {
@@ -169,7 +169,7 @@ describe('une saisie partagée entre plusieurs channels (CRM-111 T4.2)', () => {
 
 describe('la série « Personnel » de l’affaire', () => {
 	it('écrit sa portée : « Votre temps » pour un membre, « Le temps de toute l’équipe » pour un administrateur', async () => {
-		const ligne = [{ profile_id: 'p1', track_id: 't1', channel_id: 'c1', card_id: 'a1', minutes: 210, montant: 240, devise: 'EUR' }]
+		const ligne = [{ profile_id: 'p1', track_id: 't1', channel_id: 'c1', card_id: 'a1', minutes: 210, amount: 240, currency: 'EUR' }]
 		render(
 			<FournisseurEspace valeur={{ idWorkspace: 'w', estAdmin: false }}>
 				<BlocTempsCard client={clientFactice(ligne)} idCard="a1" />
@@ -208,8 +208,8 @@ describe('les réglages du coût du personnel', () => {
 	it('ne disent aucun refus pendant la lecture de la capacité, ni sur une capacité inconnue (CRM-093 §4)', async () => {
 		const client = clientFactice([], {
 			workspace_members: [{ user_id: 'p1', profiles: { id: 'p1', full_name: 'Driss Lemoine' } }],
-			saisies_temps: [],
-			couts_personnel: [],
+			time_entries: [],
+			staff_costs: [],
 		})
 		const requetes = vi.spyOn(client, 'from')
 		render(
@@ -234,10 +234,10 @@ describe('les réglages du coût du personnel', () => {
 				<ReglagesCoutPersonnel
 					client={clientFactice([], {
 						workspace_members: [{ user_id: 'p1', profiles: { id: 'p1', full_name: 'Driss Lemoine' } }],
-						saisies_temps: [],
-						couts_personnel: [
-							{ id: 'v2', profile_id: 'p1', date_effet: '2027-01-01', cout_quart: 135, devise: 'EUR' },
-							{ id: 'v1', profile_id: 'p1', date_effet: '2026-01-01', cout_quart: 120, devise: 'EUR' },
+						time_entries: [],
+						staff_costs: [
+							{ id: 'v2', profile_id: 'p1', effective_on: '2027-01-01', day_quarter_cost: 135, currency: 'EUR' },
+							{ id: 'v1', profile_id: 'p1', effective_on: '2026-01-01', day_quarter_cost: 120, currency: 'EUR' },
 						],
 					})}
 					aujourdhui="2026-10-11"
@@ -253,8 +253,8 @@ describe('le rapport de tous les espaces (`CRM-161` T3.c, docs/DESIGN_SYSTEM.md 
 	const P2ENJOY = { id: 'w', name: 'P2Enjoy', slug: 'p2enjoy' }
 	const LUMEN = { id: 'w2', name: 'Studio Lumen', slug: 'studio-lumen' }
 	const lignes = [
-		{ profile_id: 'p1', track_id: 't1', channel_id: null, card_id: null, minutes: 60, montant: 68.57, devise: 'EUR', shared: false, workspace_id: 'w' },
-		{ profile_id: 'p1', track_id: 't2', channel_id: null, card_id: null, minutes: 90, montant: null, devise: null, shared: false, workspace_id: 'w2' },
+		{ profile_id: 'p1', track_id: 't1', channel_id: null, card_id: null, minutes: 60, amount: 68.57, currency: 'EUR', shared: false, workspace_id: 'w' },
+		{ profile_id: 'p1', track_id: 't2', channel_id: null, card_id: null, minutes: 90, amount: null, currency: null, shared: false, workspace_id: 'w2' },
 	]
 	const noms = { ...NOMS, tracks: [{ id: 't1', nom: 'Studio web' }, { id: 't2', nom: 'Productions' }] }
 	function monter(espaces: readonly (typeof P2ENJOY)[], donnees: unknown[] = lignes, adresse = '/temps?onglet=rapport&mois=2027-03') {

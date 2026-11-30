@@ -40,7 +40,7 @@ function double({
 			{ id: 't1', name: 'Studio web', position: 1, workspace_id: 'ws1', channels: [{ id: 'c1', name: 'Refonte de site', position: 1 }] },
 			{ id: 't2', name: 'Productions', position: 1, workspace_id: 'ws2', channels: [{ id: 'c2', name: 'Tournages', position: 1 }] },
 		],
-		saisies_temps: saisies as readonly Record<string, unknown>[],
+		time_entries: saisies as readonly Record<string, unknown>[],
 		cards: cartes as readonly Record<string, unknown>[],
 		workspace_members: [
 			{ user_id: 'moi', workspace_id: 'ws1', profiles: { id: 'moi', full_name: 'Camille Aubert' } },
@@ -75,7 +75,7 @@ function double({
 					return Promise.resolve({ data: lignes, error: null, status: 200 }).then(resoudre)
 				}
 				ecritures.push({ action, charge })
-				const ligne = { id: `s${++numero}`, jour: '2026-06-01', minutes: 105, track_id: null, channel_id: null, card_id: null, ...charge }
+				const ligne = { id: `s${++numero}`, worked_on: '2026-06-01', minutes: 105, track_id: null, channel_id: null, card_id: null, ...charge }
 				return Promise.resolve({ data: [ligne], error: null, status: 201 }).then(resoudre)
 			}
 			return chaine
@@ -106,7 +106,7 @@ describe('Temps ▸ Saisie d’un seul espace : la grille d’avant', () => {
 		expect(screen.queryByTestId('temps-note-espaces')).toBeNull()
 		expect(screen.queryByTestId('ouvrir-filtre-espaces')).toBeNull()
 		expect(eqEspace(lectures, 'tracks')).toEqual(['ws1'])
-		expect(eqEspace(lectures, 'saisies_temps')).toEqual(['ws1'])
+		expect(eqEspace(lectures, 'time_entries')).toEqual(['ws1'])
 		// La grille ne montre pas les tracks d'un autre espace.
 		expect(screen.queryByRole('textbox', { name: 'Productions, lundi 1 juin' })).toBeNull()
 	})
@@ -118,7 +118,7 @@ describe('Temps ▸ Saisie de tous les espaces (décision 981, §16.9.2)', () =>
 		monter(client, [P2ENJOY, LUMEN])
 		await screen.findByRole('textbox', { name: 'Productions, lundi 1 juin' })
 		expect(eqEspace(lectures, 'tracks')).toEqual([undefined])
-		expect(eqEspace(lectures, 'saisies_temps')).toEqual([undefined])
+		expect(eqEspace(lectures, 'time_entries')).toEqual([undefined])
 		const groupes = screen.getAllByTestId('temps-groupe-espace')
 		expect(groupes.map((g) => g.textContent)).toEqual(['P2Enjoy SAS', 'Studio Lumen'])
 		expect(within(groupes[0] as HTMLElement).getByRole('rowheader').getAttribute('scope')).toBe('rowgroup')
@@ -150,8 +150,8 @@ describe('Temps ▸ Saisie de tous les espaces (décision 981, §16.9.2)', () =>
 	it('le total du jour compte tous les espaces, et le dépassement est annoncé sur ce total sans rien envoyer', async () => {
 		const { client, ecritures } = double({
 			saisies: [
-				{ id: 'a', jour: '2026-06-01', minutes: 210, track_id: 't1', channel_id: null, card_id: null, workspace_id: 'ws1' },
-				{ id: 'b', jour: '2026-06-01', minutes: 105, track_id: 't2', channel_id: null, card_id: null, workspace_id: 'ws2' },
+				{ id: 'a', worked_on: '2026-06-01', minutes: 210, track_id: 't1', channel_id: null, card_id: null, workspace_id: 'ws1' },
+				{ id: 'b', worked_on: '2026-06-01', minutes: 105, track_id: 't2', channel_id: null, card_id: null, workspace_id: 'ws2' },
 			],
 		})
 		monter(client, [P2ENJOY, LUMEN])
@@ -210,7 +210,7 @@ describe('« Saisir pour » à plusieurs espaces (§16.9.2)', () => {
 		expect(screen.getByTestId('temps-bandeau-autrui').textContent).toContain('Inès Arlo')
 		// Les lectures de la grille d'un collègue sont bornées à l'espace choisi.
 		const derniereArbre = lectures.filter((l) => l.table === 'tracks').at(-1)
-		const derniereSaisies = lectures.filter((l) => l.table === 'saisies_temps').at(-1)
+		const derniereSaisies = lectures.filter((l) => l.table === 'time_entries').at(-1)
 		expect(derniereArbre?.eqs).toContainEqual(['workspace_id', 'ws2'])
 		expect(derniereSaisies?.eqs).toContainEqual(['workspace_id', 'ws2'])
 		expect(derniereSaisies?.eqs).toContainEqual(['profile_id', 'p3'])

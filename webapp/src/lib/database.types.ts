@@ -1744,61 +1744,6 @@ export type Database = {
           },
         ]
       }
-      couts_personnel: {
-        Row: {
-          cout_quart: number
-          created_at: string
-          created_by: string | null
-          date_effet: string
-          devise: string
-          id: string
-          profile_id: string
-          workspace_id: string
-        }
-        Insert: {
-          cout_quart: number
-          created_at?: string
-          created_by?: string | null
-          date_effet: string
-          devise?: string
-          id?: string
-          profile_id: string
-          workspace_id: string
-        }
-        Update: {
-          cout_quart?: number
-          created_at?: string
-          created_by?: string | null
-          date_effet?: string
-          devise?: string
-          id?: string
-          profile_id?: string
-          workspace_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "couts_personnel_created_by_fkey"
-            columns: ["created_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "couts_personnel_profile_id_fkey"
-            columns: ["profile_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "couts_personnel_workspace_id_fkey"
-            columns: ["workspace_id"]
-            isOneToOne: false
-            referencedRelation: "workspaces"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       digest_runs: {
         Row: {
           created_at: string
@@ -4212,101 +4157,6 @@ export type Database = {
         }
         Relationships: []
       }
-      saisies_temps: {
-        Row: {
-          card_id: string | null
-          channel_id: string | null
-          created_at: string
-          created_by: string | null
-          id: string
-          jour: string
-          minutes: number
-          profile_id: string
-          track_id: string | null
-          updated_at: string
-          updated_by: string | null
-          workspace_id: string
-        }
-        Insert: {
-          card_id?: string | null
-          channel_id?: string | null
-          created_at?: string
-          created_by?: string | null
-          id?: string
-          jour: string
-          minutes: number
-          profile_id: string
-          track_id?: string | null
-          updated_at?: string
-          updated_by?: string | null
-          workspace_id: string
-        }
-        Update: {
-          card_id?: string | null
-          channel_id?: string | null
-          created_at?: string
-          created_by?: string | null
-          id?: string
-          jour?: string
-          minutes?: number
-          profile_id?: string
-          track_id?: string | null
-          updated_at?: string
-          updated_by?: string | null
-          workspace_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "saisies_temps_card_fkey"
-            columns: ["card_id", "workspace_id"]
-            isOneToOne: false
-            referencedRelation: "cards"
-            referencedColumns: ["id", "workspace_id"]
-          },
-          {
-            foreignKeyName: "saisies_temps_channel_fkey"
-            columns: ["channel_id", "workspace_id"]
-            isOneToOne: false
-            referencedRelation: "channels"
-            referencedColumns: ["id", "workspace_id"]
-          },
-          {
-            foreignKeyName: "saisies_temps_created_by_fkey"
-            columns: ["created_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "saisies_temps_profile_id_fkey"
-            columns: ["profile_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "saisies_temps_track_fkey"
-            columns: ["track_id", "workspace_id"]
-            isOneToOne: false
-            referencedRelation: "tracks"
-            referencedColumns: ["id", "workspace_id"]
-          },
-          {
-            foreignKeyName: "saisies_temps_updated_by_fkey"
-            columns: ["updated_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "saisies_temps_workspace_id_fkey"
-            columns: ["workspace_id"]
-            isOneToOne: false
-            referencedRelation: "workspaces"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       saved_views: {
         Row: {
           channel_id: string
@@ -4392,6 +4242,61 @@ export type Database = {
             columns: ["sub"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      staff_costs: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          currency: string
+          day_quarter_cost: number
+          effective_on: string
+          id: string
+          profile_id: string
+          workspace_id: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          day_quarter_cost: number
+          effective_on: string
+          id?: string
+          profile_id: string
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          day_quarter_cost?: number
+          effective_on?: string
+          id?: string
+          profile_id?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_costs_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_costs_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_costs_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
             referencedColumns: ["id"]
           },
         ]
@@ -4616,6 +4521,101 @@ export type Database = {
             columns: ["sub"]
             isOneToOne: true
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      time_entries: {
+        Row: {
+          card_id: string | null
+          channel_id: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          minutes: number
+          profile_id: string
+          track_id: string | null
+          updated_at: string
+          updated_by: string | null
+          worked_on: string
+          workspace_id: string
+        }
+        Insert: {
+          card_id?: string | null
+          channel_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          minutes: number
+          profile_id: string
+          track_id?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          worked_on: string
+          workspace_id: string
+        }
+        Update: {
+          card_id?: string | null
+          channel_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          minutes?: number
+          profile_id?: string
+          track_id?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          worked_on?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "time_entries_card_fkey"
+            columns: ["card_id", "workspace_id"]
+            isOneToOne: false
+            referencedRelation: "cards"
+            referencedColumns: ["id", "workspace_id"]
+          },
+          {
+            foreignKeyName: "time_entries_channel_fkey"
+            columns: ["channel_id", "workspace_id"]
+            isOneToOne: false
+            referencedRelation: "channels"
+            referencedColumns: ["id", "workspace_id"]
+          },
+          {
+            foreignKeyName: "time_entries_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "time_entries_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "time_entries_track_fkey"
+            columns: ["track_id", "workspace_id"]
+            isOneToOne: false
+            referencedRelation: "tracks"
+            referencedColumns: ["id", "workspace_id"]
+          },
+          {
+            foreignKeyName: "time_entries_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "time_entries_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
             referencedColumns: ["id"]
           },
         ]
@@ -7013,26 +7013,6 @@ export type Database = {
           isSetofReturn: false
         }
       }
-      temps_valorise: {
-        Args: {
-          p_card?: string
-          p_debut: string
-          p_fin: string
-          p_profile?: string
-          p_track?: string
-        }
-        Returns: {
-          card_id: string
-          channel_id: string
-          devise: string
-          minutes: number
-          montant: number
-          profile_id: string
-          shared: boolean
-          track_id: string
-          workspace_id: string
-        }[]
-      }
       track_current_address: {
         Args: { p_track_slug: string; p_workspace_slug: string }
         Returns: {
@@ -7145,6 +7125,26 @@ export type Database = {
           p_workspace_id: string
         }
         Returns: string
+      }
+      valued_time: {
+        Args: {
+          p_card?: string
+          p_from: string
+          p_profile?: string
+          p_to: string
+          p_track?: string
+        }
+        Returns: {
+          amount: number
+          card_id: string
+          channel_id: string
+          currency: string
+          minutes: number
+          profile_id: string
+          shared: boolean
+          track_id: string
+          workspace_id: string
+        }[]
       }
       verify_label_dispatch: { Args: { p_secret: string }; Returns: boolean }
       verify_webhook_dispatch: { Args: { p_secret: string }; Returns: boolean }

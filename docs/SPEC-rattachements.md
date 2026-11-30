@@ -54,7 +54,7 @@ snoozed_until, archived_at, deleted_at, created_by, created_at, updated_at, sear
 - **Clés sortantes** : `(channel_id, workflow_id) → channels (id, workflow_id)` *deferrable* — l'affaire suit le workflow
   de son channel ; `(current_step_id, workflow_id) → workflow_steps` ; `(channel_id, workspace_id) → channels`.
 - **Tables filles** : `card_field_values` par `(card_id, workflow_id)` ; `card_comments`, `card_contacts`, `card_events`,
-  `card_sequence_enrollments`, `notifications`, `saisies_temps` par `(card_id, workspace_id)` ; `card_costs`,
+  `card_sequence_enrollments`, `notifications`, `time_entries` par `(card_id, workspace_id)` ; `card_costs`,
   `card_revenues`, `mail_messages`, `mail_attachments`, `mail_outbox` par `card_id`.
 - **Huit déclencheurs** : événements de timeline (insertion, mise à jour, sommeil), position, corbeille, devise
   verrouillée, adresse mail, restauration, `updated_at`.
@@ -65,7 +65,7 @@ snoozed_until, archived_at, deleted_at, created_by, created_at, updated_at, sear
 |---|---|
 | Droits | `app.can_read_card_pour`, `app.can_write_card` (`channel_id`) |
 | Gestes | `creer_affaire`, `move_card`, `move_card_to_channel`, `snooze_card`, `wake_card`, `change_channel_workflow`, `plan_card_remapping`, `restore_workflow_version`, `app.appliquer_composition`, `app.cards_attribuer_position` |
-| Lectures métier | `cards_figees`, `entonnoir_conversion`, `rentabilite_affaires`, `temps_valorise`, `recherche_globale`, `occupation_du_workflow`, `previsualiser_exigence`, `app.catalogue_refuser_archivage_noeud_occupe`, `app.defauts_proposition_ia` |
+| Lectures métier | `cards_figees`, `entonnoir_conversion`, `rentabilite_affaires`, `valued_time`, `recherche_globale`, `occupation_du_workflow`, `previsualiser_exigence`, `app.catalogue_refuser_archivage_noeud_occupe`, `app.defauts_proposition_ia` |
 | Ordonnanceur | `app.relancer_cards_figees`, `app.executer_sequences_relance` (`entered_step_at`), `armer_sequence_relance` (`owner_id`) |
 | Messagerie | `chemin_dossier_card`, `inbox_arborescence` (`channel_id`), `rendre_modele_email`, `app.mail_template_variables` (`amount`, `next_action`, `next_action_at`), `queue_outbound_email` (`owner_id`), `app.card_par_adresse`, `classify_message`, `classer_message_automatiquement` |
 
@@ -98,7 +98,7 @@ dépend, ni la colonne `search_tsv`.
 | Droits | `app.can_read_card_pour`, `app.can_write_card`, `public.ecriture_permise` (colonne calculée) |
 | Déclencheurs de `cards` | `app.card_events_apres_insertion_card`, `app.card_events_apres_maj_card`, `app.cards_attribuer_position`, `app.cards_restauration_verifier_parent` |
 | Gestes | `creer_affaire`, `move_card`, `move_card_to_channel`, `snooze_card`, `wake_card`, `change_channel_workflow`, `plan_card_remapping`, `app.appliquer_composition` |
-| Lectures métier | `cards_figees`, `entonnoir_conversion`, `rentabilite_affaires`, `temps_valorise`, `recherche_globale`, `occupation_du_workflow`, `previsualiser_exigence`, `app.catalogue_refuser_archivage_noeud_occupe`, `app.defauts_proposition_ia` |
+| Lectures métier | `cards_figees`, `entonnoir_conversion`, `rentabilite_affaires`, `valued_time`, `recherche_globale`, `occupation_du_workflow`, `previsualiser_exigence`, `app.catalogue_refuser_archivage_noeud_occupe`, `app.defauts_proposition_ia` |
 | Messagerie | `chemin_dossier_card`, `inbox_arborescence`, `rendre_modele_email`, `queue_outbound_email`, `classify_message`, `classer_message_automatiquement`, `app.card_par_adresse` |
 
 **Ce que le relevé textuel du §2 avait mal vu.**
@@ -390,10 +390,10 @@ déclencheur n'est jamais suspendu.
   sur chaque ligne avec une colonne `shared` (vrai quand l'affaire a plusieurs rattachements lisibles), et le total de
   l'écran ne les compte **qu'une fois**. Le filtre d'état s'applique à l'état du rattachement. Le contrat d'API change :
   `docs/SPEC-recettes.md` §5 et l'outil `crm_profitability_report` sont mis à jour dans la même tranche.
-- **Temps valorisé** (`temps_valorise`) : les saisies restent attachées à l'affaire. La ventilation par channel montre
+- **Temps valorisé** (`valued_time`) : les saisies restent attachées à l'affaire. La ventilation par channel montre
   l'affaire dans **chaque channel rattaché lisible**, avec une colonne `shared` (vrai quand l'affaire a plusieurs
   rattachements lisibles), et le total ne compte une saisie **qu'une fois**, comme la rentabilité (décision 814). Le
-  contrat de `temps_valorise` change : `docs/SPEC-temps.md` et l'outil `crm_time_report` sont mis à jour dans la même
+  contrat de `valued_time` change : `docs/SPEC-temps.md` et l'outil `crm_time_report` sont mis à jour dans la même
   tranche.
 
 ## 7. Messagerie

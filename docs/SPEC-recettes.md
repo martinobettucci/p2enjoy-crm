@@ -124,7 +124,7 @@ Pour une affaire et **une devise** :
 | recettes réelles | somme des `actual_amount` **connus** |
 | coûts prévus | somme des `estimated_cost` de ses lignes de coût (devise du budget de chaque ligne) |
 | coûts réels | somme des `actual_cost` **connus** |
-| personnel | coût valorisé du temps passé sur l'affaire (`public.temps_valorise`, `docs/SPEC-temps.md` §4), dans la devise de la version de coût |
+| personnel | coût valorisé du temps passé sur l'affaire (`public.valued_time`, `docs/SPEC-temps.md` §4), dans la devise de la version de coût |
 | **marge réelle** | recettes réelles − coûts réels − personnel |
 | **marge prévue** | recettes prévues − coûts prévus − personnel [choix de rédaction, §4.2] |
 | **taux de marge** | marge réelle ÷ recettes réelles, en pourcentage à une décimale ; **vide** si les recettes réelles sont nulles, inconnues ou égales à zéro, et — *révision `CRM-126`* — si la ligne mêle plusieurs devises (§4.4) |
@@ -230,7 +230,7 @@ de l'écran, les totaux du connecteur — ne la compte **qu'une fois** :
   `rentabilite_reservee` ; avec `p_card`, une affaire qu'il lit mais dont il n'administre pas l'espace rend aussi
   `42501`, et une affaire qu'il ne lit pas rend **zéro ligne** (rien n'est révélé de son existence).
 - **`security invoker` est le point même de la fonction** : elle somme ce que la RLS rend à l'appelant — `card_costs`
-  sous sa double condition, `saisies_temps` et `couts_personnel` sous la règle du temps —, jamais davantage. Un
+  sous sa double condition, `time_entries` et `staff_costs` sous la règle du temps —, jamais davantage. Un
   administrateur lit tout de son espace, et c'est pour cela que la garde suffit.
 - **La marge, le taux et le caractère partiel ne sont pas calculés en base** [choix de rédaction] : la fonction rend
   des sommes et des comptes, la webapp et le connecteur appliquent §4 par une fonction pure, prouvée par les mêmes cas

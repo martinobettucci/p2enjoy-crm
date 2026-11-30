@@ -22,13 +22,13 @@ const rest = (chemin: string) => `${URL_API}/rest/v1/${chemin}`
 test.use({ viewport: { width: 1440, height: 900 } })
 
 async function nettoyer(requete: APIRequestContext): Promise<void> {
-	await requete.delete(rest('couts_personnel?date_effet=gte.2099-01-01'), { headers: enTetesService() })
+	await requete.delete(rest('staff_costs?effective_on=gte.2099-01-01'), { headers: enTetesService() })
 }
 
 async function versionsDeFarida(requete: APIRequestContext) {
-	const reponse = await requete.get(rest(`couts_personnel?select=date_effet,cout_quart,devise&profile_id=eq.${FARIDA}`), { headers: enTetesService() })
+	const reponse = await requete.get(rest(`staff_costs?select=effective_on,day_quarter_cost,currency&profile_id=eq.${FARIDA}`), { headers: enTetesService() })
 	expect(reponse.status()).toBe(200)
-	return (await reponse.json()) as { date_effet: string; cout_quart: number; devise: string }[]
+	return (await reponse.json()) as { effective_on: string; day_quarter_cost: number; currency: string }[]
 }
 
 test.beforeEach(async ({ request }) => nettoyer(request))
@@ -67,7 +67,7 @@ test('à la souris : l’exemple de la spécification, reporté puis enregistré
 	await carte.getByLabel('Date d’effet').fill('2099-01-04')
 	await carte.getByRole('button', { name: 'Enregistrer la version' }).click()
 	await expect(carte.getByTestId('cout-prochain')).toHaveText('62,06 EUR par quart à partir du 4 janvier 2099')
-	expect(await versionsDeFarida(request)).toEqual([{ date_effet: '2099-01-04', cout_quart: 62.06, devise: 'EUR' }])
+	expect(await versionsDeFarida(request)).toEqual([{ effective_on: '2099-01-04', day_quarter_cost: 62.06, currency: 'EUR' }])
 })
 
 test('au clavier seul : 240 jours font le mensuel ÷ 80, et un champ hors bornes tait le résultat', async ({ page, request }) => {

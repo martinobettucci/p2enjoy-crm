@@ -808,7 +808,7 @@ modification). Les réels de coûts et de recettes refusent un retrait sur une l
 détruite quand la cascade les atteint ; la suite pgTAP le prouvera sur une ligne soldée.
 
 **Les saisies de temps sont reportées, jamais perdues avec leur cible** (Q1, option B, décision 735). Une saisie vise
-**exactement une** cible (`saisies_temps_cible_check`), et ses clés sont en `CASCADE`. Avant de détruire une **affaire**,
+**exactement une** cible (`time_entries_target_check`), et ses clés sont en `CASCADE`. Avant de détruire une **affaire**,
 la purge reporte ses saisies sur le **channel** de l'affaire ; avant de détruire un **channel**, sur son **track** — la
 saisie change de cible, garde son jour, ses minutes et sa personne, et son coût reste dans les rapports, sous le dossier
 parent. Seules les saisies d'un **track** détruit disparaissent, faute de parent. L'énumération du journal dit combien

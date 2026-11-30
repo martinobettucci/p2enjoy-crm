@@ -2041,6 +2041,25 @@ personnelle par conception : une proposition est une structure de configuration.
 - **Preuves** : pgTAP `0194_couloirs` (96 assertions) et `0195_couloirs_deplacement_track` (14) ; API `e2e/api/couloirs.spec.ts` ; les guards de comptes de `0016`, `0099` et `0133` révisés (225 politiques, sept déclencheurs, 55 levées « introuvable »).
 - **Retour arrière** : `supabase/rollback/0209_couloirs.inverse.sql` — hors du runner ; ce qui a été rangé dans des couloirs est perdu, aucune affaire.
 
+### Migration `0212` — `INC-286` lot 3 : le temps et le coût du personnel en anglais (`0212_temps_cout_anglais.sql` ; spécifiée le 2026-11-29, avant le code)
+
+`docs/SPEC-temps.md` §12 ; décisions 1050, 1056 et 1073. **Une transaction, aucune ligne touchée** : un **renommage pur** — le domaine ne stocke ni énumération française ni détail JSON — avec une garde d'ensemble R3 (rejouable, `docs/SPEC-test-harness.md` §3.24) et une **empreinte des lignes** comparée avant et après.
+
+| Avant | Après |
+|---|---|
+| `saisies_temps` (`jour`) | `time_entries` (`worked_on`) |
+| `couts_personnel` (`date_effet`, `cout_quart`, `devise`) | `staff_costs` (`effective_on`, `day_quarter_cost`, `currency`) |
+| `public.temps_valorise(p_debut, p_fin, …)` → `montant`, `devise` | `public.valued_time(p_from, p_to, …)` → `amount`, `currency` |
+| `app.saisie_temps_permise(…)` (**renommée**, non recréée : les deux politiques qui l'appellent la suivent) | `app.can_write_time_entry(…)` |
+| `app.saisies_temps_auteur`, `app.saisies_temps_plafond` ; `app.couts_personnel_avant_insertion`, `_avant_suppression`, `_immuable` | `app.time_entries_set_author`, `app.time_entries_enforce_cap` ; `app.staff_costs_before_insert`, `_before_delete`, `_refuse_update` (les déclencheurs portent le même nom) |
+| sept politiques `saisies_temps_{lecture,insertion,maj,suppression}`, `couts_personnel_{lecture,insertion_admin,suppression_admin}` | `time_entries_{select,insert,update,delete}`, `staff_costs_{select,insert_admin,delete_admin}` |
+
+- **Index, contraintes** : tous renommés (`saisies_temps_*` → `time_entries_*`, `couts_personnel_*` → `staff_costs_*`) ; `saisies_temps_cible_check` devient `time_entries_target_check`, `couts_personnel_cout_quart_check` `staff_costs_day_quarter_cost_check`, `couts_personnel_devise_check` `staff_costs_currency_check`, `saisies_temps_espace_jour_idx` `time_entries_workspace_worked_on_idx`. Les clés étrangères `time_entries_{card,channel,track}_fkey` sont **nommées** par la webapp et le connecteur (lectures plongées) : leur nom est un contrat.
+- **Reprises** (la référence seule change ; noms et privilèges conservés) : `app.purge_trash`, `app.track_move_people` (le libellé de source `'saisies_temps'` devient `'time_entries'`), `app.track_move_refusals`, `app.trash_move_time_entries`, `public.move_track`, `public.track_move_preview`, `public.rentabilite_affaires` (ses colonnes de réponse gardent leurs noms : lot 6).
+- **`day_quarter_cost`, non `quarter_hour_cost`** (le plan d'`INC-286`) : un « quart » est un quart de **journée**, 105 minutes (`docs/SPEC-temps.md` §2). **Inchangés** : les codes d'erreur (lot 7) et la chaîne `'saisies_temps:'` que hache le verrou consultatif du plafond (une valeur, non un identifiant).
+- **Preuves** : pgTAP `0198_temps_cout_anglais` (43 assertions) et les huit suites du domaine mises à jour (`0016`, `0082`, `0087`, `0114`, `0140`, `0184`, `0188`, `0189`) ; le renommage, sur une copie jetable (comptes, empreintes, `valued_time` et `rentabilite_affaires` ligne à ligne, privilèges, politiques, rejeu, migration inverse à l'identique).
+- **Retour arrière** : `supabase/rollback/0212_temps_cout_anglais.inverse.sql` (hors du runner), avec la webapp, le service `mcp` et le seed précédents.
+
 ### Migration `0211` — `INC-286` lot 2 : la plateforme en anglais (`0211_plateforme_anglais.sql` ; spécifiée le 2026-11-29, avant le code)
 
 `docs/SPEC-plateforme.md` §13 ; décisions 1050, 1053 et 1071. **Rejouable** : la garde d'ensemble R3 de `docs/SPEC-test-harness.md` §3.24 (`select to_regclass('public.plateforme_journal') is not null as a_appliquer \gset`, puis le corps entre `\if :a_appliquer` et `\endif`) la rend sans effet sur une base où elle est acquise, comme la `0208`. **Une transaction, aucune donnée perdue** : la table du journal, ses colonnes, index, contraintes, séquence et déclencheurs sont renommés ; les **actions** et les **clés du détail**

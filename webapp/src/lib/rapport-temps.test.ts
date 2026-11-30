@@ -15,8 +15,8 @@ const l = (partiel: Partial<LigneValorisee>): LigneValorisee => ({
 	channel_id: null,
 	card_id: null,
 	minutes: 105,
-	montant: 120,
-	devise: 'EUR',
+	amount: 120,
+	currency: 'EUR',
 	shared: false,
 	workspace_id: 'w1',
 	...partiel,
@@ -35,21 +35,21 @@ describe('les bornes d’un mois', () => {
 
 describe('cumuler', () => {
 	it('additionne le temps, et les montants devise par devise', () => {
-		expect(cumuler([l({}), l({ montant: 60.5 }), l({ montant: 200, devise: 'CHF' })])).toEqual({
+		expect(cumuler([l({}), l({ amount: 60.5 }), l({ amount: 200, currency: 'CHF' })])).toEqual({
 			minutes: 315,
 			montants: { EUR: 180.5, CHF: 200 },
 			minutesNonValorisees: 0,
 		})
 	})
 	it('une part sans version compte en temps, jamais en zéro euro', () => {
-		expect(cumuler([l({ montant: null, devise: null, minutes: 60 }), l({})])).toEqual({
+		expect(cumuler([l({ amount: null, currency: null, minutes: 60 }), l({})])).toEqual({
 			minutes: 165,
 			montants: { EUR: 120 },
 			minutesNonValorisees: 60,
 		})
 	})
 	it('les centimes ne dérivent pas', () => {
-		expect(cumuler([l({ montant: 0.1 }), l({ montant: 0.2 })]).montants).toEqual({ EUR: 0.3 })
+		expect(cumuler([l({ amount: 0.1 }), l({ amount: 0.2 })]).montants).toEqual({ EUR: 0.3 })
 	})
 })
 
@@ -57,12 +57,12 @@ describe('composer le rapport', () => {
 	it('une section par personne ; dans chacune, les cibles dans l’ordre du chemin, les parts d’une cible réunies', () => {
 		const rapport = composerRapport(
 			[
-				l({ track_id: 't1', channel_id: 'c1', card_id: 'a2', minutes: 210, montant: 240 }),
-				l({ track_id: 't1', channel_id: 'c1', card_id: 'a2', minutes: 60, montant: null, devise: null }),
+				l({ track_id: 't1', channel_id: 'c1', card_id: 'a2', minutes: 210, amount: 240 }),
+				l({ track_id: 't1', channel_id: 'c1', card_id: 'a2', minutes: 60, amount: null, currency: null }),
 				l({ track_id: 't1' }),
 				l({ track_id: 't2', channel_id: 'c2' }),
 				l({ track_id: 't1', channel_id: 'c1', card_id: 'a1' }),
-				l({ profile_id: 'p2', track_id: 't1', montant: null, devise: null }),
+				l({ profile_id: 'p2', track_id: 't1', amount: null, currency: null }),
 			],
 			nom,
 		)
@@ -85,8 +85,8 @@ describe('une saisie partagée entre plusieurs channels (CRM-111)', () => {
 	const partagees = [
 		l({ track_id: 't1', channel_id: 'c1', card_id: 'a1', shared: true }),
 		l({ track_id: 't2', channel_id: 'c2', card_id: 'a1', shared: true }),
-		l({ track_id: 't1', channel_id: 'c1', card_id: 'a1', montant: null, devise: null, minutes: 30, shared: true }),
-		l({ track_id: 't2', channel_id: 'c2', card_id: 'a1', montant: null, devise: null, minutes: 30, shared: true }),
+		l({ track_id: 't1', channel_id: 'c1', card_id: 'a1', amount: null, currency: null, minutes: 30, shared: true }),
+		l({ track_id: 't2', channel_id: 'c2', card_id: 'a1', amount: null, currency: null, minutes: 30, shared: true }),
 	]
 
 	it('uneFoisChacune garde une ligne par personne, affaire et devise, et rien d’autre n’est retiré', () => {
@@ -117,7 +117,7 @@ describe('la série « Personnel » d’un track', () => {
 			l({ channel_id: 'c1', card_id: 'a1' }),
 			l({ channel_id: 'c1' }),
 			l({}),
-			l({ channel_id: 'c2', montant: null, devise: null }),
+			l({ channel_id: 'c2', amount: null, currency: null }),
 		])
 		expect(series).toEqual([
 			{ channel_id: null, cumul: { minutes: 105, montants: { EUR: 120 }, minutesNonValorisees: 0 } },
@@ -141,7 +141,7 @@ describe('les identifiants à nommer', () => {
 describe('l’espace de chaque cible (`CRM-161` T3.c)', () => {
 	it('une cible porte l’espace de ses saisies ; deux tracks homonymes de deux espaces restent deux lignes', () => {
 		const [section] = composerRapport(
-			[l({ track_id: 't1', workspace_id: 'w1' }), l({ track_id: 't3', workspace_id: 'w2' }), l({ track_id: 't1', montant: null, devise: null, workspace_id: 'w1' })],
+			[l({ track_id: 't1', workspace_id: 'w1' }), l({ track_id: 't3', workspace_id: 'w2' }), l({ track_id: 't1', amount: null, currency: null, workspace_id: 'w1' })],
 			(_genre, id) => (id === 't3' ? 'Studio web' : (NOMS[id] ?? id)),
 		)
 		expect(section?.lignes.map((ligne) => [ligne.track_id, ligne.workspace_id])).toEqual([

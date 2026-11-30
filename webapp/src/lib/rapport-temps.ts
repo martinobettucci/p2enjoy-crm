@@ -1,13 +1,13 @@
 // @spec CRM-098 (docs/BACKLOG.md) — tranche T3 : le rapport mensuel et la série « Personnel », sans rendu
 // @spec docs/SPEC-temps.md §4 (montant `null` sans version : « non valorisé », jamais zéro ; les devises ne s'additionnent
-//       pas), §6.2 (`public.temps_valorise` : une ligne par personne × cible × devise, chemin complet), §7.3 (le rapport
+//       pas), §6.2 (`public.valued_time` : une ligne par personne × cible × devise, chemin complet), §7.3 (le rapport
 //       mensuel : une ligne par cible, totaux, une section par personne pour « Toute l'équipe »), §7.5 (la série
 //       « Personnel » du track par channel, et de l'affaire) ; docs/DESIGN_SYSTEM.md §5.54
 // @spec CRM-111 (docs/BACKLOG.md) — tranche T4.1 : une saisie d'affaire paraît sous chaque rattachement lisible
 //       (`shared`), et un total ne la compte qu'une fois ; docs/SPEC-rattachements.md §6 ; docs/JOURNAL.md décision 814
 // @spec CRM-111 (docs/BACKLOG.md) — tranche T4.2 : la ligne et la section disent qu'elles portent une saisie partagée
 //       (`partagee`) ; docs/DESIGN_SYSTEM.md §5.54 (« La saisie partagée ») ; docs/SPEC-temps.md §7.3
-// @spec CRM-161 (docs/BACKLOG.md) — tranche T3.c : chaque ligne porte l'espace de sa saisie (`temps_valorise` le rend,
+// @spec CRM-161 (docs/BACKLOG.md) — tranche T3.c : chaque ligne porte l'espace de sa saisie (`valued_time` le rend,
 //       migration `0202`), et chaque cible du rapport le sien, pour la colonne « Espace » et le filtre en mémoire
 //       (docs/SPEC-espace-courant.md §16.8.2, §16.8.3 ; docs/DESIGN_SYSTEM.md §5.115)
 //
@@ -18,7 +18,7 @@ import { classerErreur, enErreur, pret, type EtatAsync } from './async'
 import type { ClientCrm } from './supabase'
 
 /**
- * Une ligne de `temps_valorise`. Les types générés la disent entièrement non nulle, ce que la fonction ne garantit
+ * Une ligne de `valued_time`. Les types générés la disent entièrement non nulle, ce que la fonction ne garantit
  * pas : le chemin d'une saisie directe sur un track n'a ni channel ni affaire, et un montant sans version lisible est
  * `null`, sa devise aussi. Une saisie posée sur une affaire rattachée à plusieurs channels lisibles paraît sous chacun,
  * `shared` vrai (`CRM-111`).
@@ -29,8 +29,8 @@ export type LigneValorisee = {
 	readonly channel_id: string | null
 	readonly card_id: string | null
 	readonly minutes: number
-	readonly montant: number | null
-	readonly devise: string | null
+	readonly amount: number | null
+	readonly currency: string | null
 	readonly shared: boolean
 	/** `CRM-161` T3.c : l'espace de la saisie — une cible n'appartient qu'à un espace. */
 	readonly workspace_id: string
@@ -55,9 +55,9 @@ export async function lireTempsValorise(
 	filtre: Filtre = {},
 ): Promise<EtatAsync<readonly LigneValorisee[]>> {
 	try {
-		const reponse = await client.rpc('temps_valorise', {
-			p_debut: debut,
-			p_fin: fin,
+		const reponse = await client.rpc('valued_time', {
+			p_from: debut,
+			p_to: fin,
 			...(filtre.profil === undefined ? {} : { p_profile: filtre.profil }),
 			...(filtre.track === undefined ? {} : { p_track: filtre.track }),
 			...(filtre.affaire === undefined ? {} : { p_card: filtre.affaire }),
@@ -78,12 +78,12 @@ export type Cumul = {
 
 const CUMUL_VIDE: Cumul = { minutes: 0, montants: {}, minutesNonValorisees: 0 }
 
-export function cumuler(lignes: readonly Pick<LigneValorisee, 'minutes' | 'montant' | 'devise'>[]): Cumul {
+export function cumuler(lignes: readonly Pick<LigneValorisee, 'minutes' | 'amount' | 'currency'>[]): Cumul {
 	return lignes.reduce<Cumul>((cumul, ligne) => {
-		if (ligne.montant === null || ligne.devise === null) {
+		if (ligne.amount === null || ligne.currency === null) {
 			return { ...cumul, minutes: cumul.minutes + ligne.minutes, minutesNonValorisees: cumul.minutesNonValorisees + ligne.minutes }
 		}
-		const montants = { ...cumul.montants, [ligne.devise]: arrondi((cumul.montants[ligne.devise] ?? 0) + ligne.montant) }
+		const montants = { ...cumul.montants, [ligne.currency]: arrondi((cumul.montants[ligne.currency] ?? 0) + ligne.amount) }
 		return { ...cumul, minutes: cumul.minutes + ligne.minutes, montants }
 	}, CUMUL_VIDE)
 }
@@ -95,13 +95,13 @@ const arrondi = (montant: number) => Math.round(montant * 100) / 100
  * chaque channel portent les mêmes minutes et le même montant — la base les rend d'une même somme par personne, affaire
  * et devise —, la première est gardée. Une ligne par cible, elle, garde son temps entier : c'est le temps de la cible.
  */
-export function uneFoisChacune<L extends Pick<LigneValorisee, 'profile_id' | 'card_id' | 'devise' | 'shared'>>(
+export function uneFoisChacune<L extends Pick<LigneValorisee, 'profile_id' | 'card_id' | 'currency' | 'shared'>>(
 	lignes: readonly L[],
 ): readonly L[] {
 	const vues = new Set<string>()
 	return lignes.filter((ligne) => {
 		if (!ligne.shared) return true
-		const cle = `${ligne.profile_id}/${ligne.card_id ?? '-'}/${ligne.devise ?? '-'}`
+		const cle = `${ligne.profile_id}/${ligne.card_id ?? '-'}/${ligne.currency ?? '-'}`
 		if (vues.has(cle)) return false
 		vues.add(cle)
 		return true

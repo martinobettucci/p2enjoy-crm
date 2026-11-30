@@ -1,4 +1,4 @@
-// @verifies CRM-161 (docs/BACKLOG.md) — tranche T3.c : `organization_list` lit plusieurs espaces et `temps_valorise` rend
+// @verifies CRM-161 (docs/BACKLOG.md) — tranche T3.c : `organization_list` lit plusieurs espaces et `valued_time` rend
 //           l'espace de chaque ligne, hors interface, avec les jetons réels — la portée de tous les espaces lus, des
 //           espaces donnés, de l'espace donné (l'appel d'avant, celui de la webapp livrée et du connecteur) ; un espace non
 //           lu ne rend rien ; l'anonyme est refusé
@@ -89,11 +89,11 @@ test.describe('`organization_list` sur plusieurs espaces (§16.8.1)', () => {
 	})
 })
 
-test.describe('`temps_valorise` rend l’espace de chaque ligne (§16.8.2)', () => {
-	const periode = { p_debut: '1900-01-01', p_fin: '9999-12-31' }
+test.describe('`valued_time` rend l’espace de chaque ligne (§16.8.2)', () => {
+	const periode = { p_from: '1900-01-01', p_to: '9999-12-31' }
 
 	test('chaque ligne porte l’espace de son track ; la saisie de « Studio Lumen » porte le sien', async ({ request }) => {
-		const lignes = (await (await appeler(request, 'temps_valorise', enTetesAuthentifies(jetons.admin), periode)).json()) as Saisie[]
+		const lignes = (await (await appeler(request, 'valued_time', enTetesAuthentifies(jetons.admin), periode)).json()) as Saisie[]
 		const tracks = await lire<{ id: string; workspace_id: string }>(request, 'tracks?select=id,workspace_id', jetons.admin)
 		const espaceDuTrack = new Map(tracks.map((t) => [t.id, t.workspace_id]))
 		const avecTrack = lignes.filter((l) => l.track_id !== null)
@@ -104,7 +104,7 @@ test.describe('`temps_valorise` rend l’espace de chaque ligne (§16.8.2)', () 
 	})
 
 	test('le refus : la lectrice d’un seul espace ne reçoit aucune ligne de l’autre', async ({ request }) => {
-		const r = await appeler(request, 'temps_valorise', enTetesAuthentifies(jetons.viewer), periode)
+		const r = await appeler(request, 'valued_time', enTetesAuthentifies(jetons.viewer), periode)
 		expect(r.status()).toBe(200)
 		const lignes = (await r.json()) as Saisie[]
 		expect(lignes.length).toBeGreaterThan(0)

@@ -378,8 +378,8 @@ type _tables = Expect<
     // date d'effet, et le temps passé en minutes (docs/SPEC-temps.md §3, décision 621). CE QUI ÉCHAPPE AU
     // GÉNÉRATEUR : `Update` expose toutes les colonnes de `saisies_temps`, quand le privilège de colonne n'ouvre que
     // `minutes` ; et `couts_personnel` n'accorde aucune mise à jour, ce que son type `Update` ne dit pas non plus.
-    | 'couts_personnel'
-    | 'saisies_temps'
+    | 'staff_costs'
+    | 'time_entries'
     // `0083` de `CRM-097` TRANCHE T1 ajoute `suggestions_ia` et `suggestions_ia_revisions` — l'assistant IA,
     // ses suggestions et leur historique (docs/SPEC-ia.md §5, décision 617). Le témoin ne les voit qu'à la
     // régénération de T2, la première tranche dont la webapp les lit. CE QUI ÉCHAPPE AU GÉNÉRATEUR : `defauts`
@@ -738,7 +738,7 @@ type _valeurDuRattachement = Expect<Equal<Tables<'card_field_values'>['placement
 // `CRM-111` T4.1 : une ligne de `temps_valorise` dit si la saisie est PARTAGÉE entre plusieurs channels rattachés
 // lisibles — c'est ce qui permet à un total de ne la compter qu'une fois (`uneFoisChacune`, `rapport-temps.ts`).
 type _tempsValorisePorteLePartage = Expect<
-  Equal<Database['public']['Functions']['temps_valorise']['Returns'][number]['shared'], boolean>
+  Equal<Database['public']['Functions']['valued_time']['Returns'][number]['shared'], boolean>
 >
 // `CRM-111` T5.1 : une ligne de `rentabilite_affaires` dit si l'affaire est partagée entre plusieurs rattachements — un
 // total ne compte alors ses sommes qu'une fois (`construireRapport`, `crm_profitability_report`).
@@ -759,7 +759,7 @@ type _organisationPorteSonEspace = Expect<
 // `CRM-161` T3.c : une ligne de `temps_valorise` dit l'espace de sa saisie — la provenance et le filtre « Espace » de
 // Temps ▸ Rapport (§16.8.2).
 type _tempsValorisePorteSonEspace = Expect<
-  Equal<Database['public']['Functions']['temps_valorise']['Returns'][number]['workspace_id'], string>
+  Equal<Database['public']['Functions']['valued_time']['Returns'][number]['workspace_id'], string>
 >
 
 // Les deux clés étrangères COMPOSITES sont visibles dans les types : c'est ce qui rend structurelle
@@ -1493,7 +1493,7 @@ type _lesQuatreVingtsFonctions = Expect<
     | 'platform_set_superadmin'
     | 'platform_list_events'
     | 'platform_list_users'
-    | 'temps_valorise'
+    | 'valued_time'
     | 'accepter_suggestion_ia'
     | 'proposition_du_workflow'
     | 'occupation_du_workflow'

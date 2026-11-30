@@ -79,12 +79,12 @@ insert into public.track_members (track_id, user_id, access) values (:ta, :driss
 	on conflict (track_id, user_id) do update set access = excluded.access;
 
 -- Les saisies de temps de Driss, sur des jours que le seed n'occupe pas.
-insert into public.saisies_temps (workspace_id, profile_id, jour, card_id, minutes, created_by) values
+insert into public.time_entries (workspace_id, profile_id, worked_on, card_id, minutes, created_by) values
 	(:ws, :driss, '2020-03-02', :k1, 60, :driss),
 	(:ws, :driss, '2020-03-03', :k1, 45, :driss),
 	(:ws, :driss, '2020-03-04', :k3, 15, :driss),
 	(:ws, :driss, '2020-03-05', :k4, 30, :driss);
-insert into public.saisies_temps (workspace_id, profile_id, jour, channel_id, minutes, created_by) values
+insert into public.time_entries (workspace_id, profile_id, worked_on, channel_id, minutes, created_by) values
 	(:ws, :driss, '2020-03-02', :ca1, 30, :driss),
 	(:ws, :driss, '2020-03-04', :ca2, 15, :driss);
 
@@ -267,19 +267,19 @@ select ok((select count(*) from public.audit_log where id > (select id from pg_t
 	'29 — chaque objet détruit, en cascade compris, porte son entrée `destroyed`');
 
 -- Les saisies de temps : reportées, jamais perdues avec leur affaire (Q1, option B).
-select is((select minutes from public.saisies_temps where profile_id = :driss and jour = '2020-03-02' and channel_id = :ca1),
+select is((select minutes from public.time_entries where profile_id = :driss and worked_on = '2020-03-02' and channel_id = :ca1),
 	90, '30 — la saisie de l''affaire s''ajoute à celle de son channel, le même jour');
-select is((select count(*)::int from public.saisies_temps where profile_id = :driss and jour = '2020-03-03'
+select is((select count(*)::int from public.time_entries where profile_id = :driss and worked_on = '2020-03-03'
 	and channel_id = :ca1 and minutes = 45), 1, '31 — sans saisie sur le channel ce jour-là, elle change de cible');
-select is((select minutes from public.saisies_temps where profile_id = :driss and jour = '2020-03-04' and track_id = :ta),
+select is((select minutes from public.time_entries where profile_id = :driss and worked_on = '2020-03-04' and track_id = :ta),
 	30, '32 — celles du channel effacé et de son affaire rejoignent le track, additionnées');
-select is((select count(*)::int from public.saisies_temps where profile_id = :driss and jour = '2020-03-05'), 0,
+select is((select count(*)::int from public.time_entries where profile_id = :driss and worked_on = '2020-03-05'), 0,
 	'33 — seule la saisie sous un track effacé disparaît');
 
 -- La règle commune des saisies est intacte hors de la purge.
 select throws_ok(
-	$$ update public.saisies_temps set track_id = 'b7a50000-0000-4000-8000-0000000000a1', channel_id = null
-	    where profile_id = '5eed0000-0000-4000-8000-000000000012' and jour = '2020-03-03' $$,
+	$$ update public.time_entries set track_id = 'b7a50000-0000-4000-8000-0000000000a1', channel_id = null
+	    where profile_id = '5eed0000-0000-4000-8000-000000000012' and worked_on = '2020-03-03' $$,
 	'P0001', 'seules les minutes d''une saisie changent',
 	'34 — hors de la purge, une saisie ne change toujours pas de cible');
 

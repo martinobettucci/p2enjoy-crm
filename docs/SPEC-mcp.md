@@ -626,7 +626,7 @@ documentation, **avant** son code. Le catalogue ci-dessous est la cible.
 | `organizations` — **`CRM-114` T4** (§9.2 *sexies*) | `crm_organization_list`, `crm_organization_get` | `crm_organization_create` | `crm_organization_update` | — (décision 660) |
 | `budgets` — **`CRM-104` T4** (§9.2 *septies*) | `crm_budget_list`, `crm_budget_get` (occurrences), `crm_card_cost_list`, `crm_costs_to_enter` (« à saisir ») | `crm_card_cost_add`, `crm_card_cost_actual_add` | `crm_card_cost_update`, `crm_card_cost_actual_update`, `crm_card_cost_settle` (soldé) | — (le CRM ne sait que détruire, A4 ; l'administration des budgets reste à l'écran, décision 668) |
 | `revenues` — **livrée par `CRM-108` T4, liste fixée le 2026-10-23** (`docs/SPEC-recettes.md` §7) | `crm_card_revenue_list` (ancre `card:card_id`), `crm_revenues_to_enter` (`workspace:workspace`, paginé), `crm_profitability_report` (`workspace:workspace`, période et état facultatifs ; `aussi` : `budgets:consulter`, `time:read`) | `crm_card_revenue_add` (`card:card_id`), `crm_card_revenue_actual_add` (`revenue:revenue_id`) | `crm_card_revenue_update` (`revenue:revenue_id`), `crm_card_revenue_actual_update` (`revenue_actual:revenue_actual_id`), `crm_card_revenue_settle` (`revenue:revenue_id`, soldé ou rouvert) | — (une ligne et un réel se corrigent) |
-| `time` — **`CRM-104` T5** (§9.2 *octies*) | `crm_time_entry_list` (période, personne nommée, cible), `crm_time_report` (`temps_valorise`, dans ce que la RLS ouvre) | — | `crm_time_entry_set` (une case de la grille ; 0 la vide, décision 671) | — |
+| `time` — **`CRM-104` T5** (§9.2 *octies*) | `crm_time_entry_list` (période, personne nommée, cible), `crm_time_report` (`valued_time`, dans ce que la RLS ouvre) | — | `crm_time_entry_set` (une case de la grille ; 0 la vide, décision 671) | — |
 | `goals` — **`CRM-104` T6** (§9.2 *nonies*) | `crm_goal_board_list`, `crm_goal_board_get` | `crm_goal_block_add`, `crm_goal_link_add` | `crm_goal_block_update` | `crm_goal_board_archive` (archiver ou désarchiver) |
 | `mail` — **`CRM-104` T7** (§9.2 *decies*) | `crm_card_mail_list` (fils et messages d'une affaire, sans pièce jointe), `crm_mail_get` | `crm_mail_send` (`queue_outbound_email`, `destructiveHint`, `aussi` : `cards:read`) | — | — |
 
@@ -828,21 +828,21 @@ ajoutée par le connecteur paraît dans la section « Coûts » de la fiche de l
 **Trois outils** : lire ses saisies de temps et le rapport valorisé, et **poser une case de la grille** — les mêmes tables et
 la même fonction que la webapp (`saisie-temps.ts`, `rapport-temps.ts`), sous le jeton de la personne. La base tient le
 reste : une saisie par personne, jour et cible (index uniques), des minutes par quarts d'heure jusqu'à 7 h
-(`saisies_temps_minutes_check`), le plafond journalier, et `app.saisie_temps_permise` — soi-même, ou l'administrateur de
+(`time_entries_minutes_check`), le plafond journalier, et `app.can_write_time_entry` — soi-même, ou l'administrateur de
 l'espace pour un autre, sur une cible que cette personne peut lire.
 
 | Outil | Action | Ancre (et `autres`) | Ce qu'il appelle | Remarques |
 |---|---|---|---|---|
-| `crm_time_entry_list` | `read` | `workspace:workspace` ; `autres` : `track:track_id`, `channel:channel_id`, `card:card_id`, **facultatives** | `saisies_temps` | une période (`date_from`, `date_to`, 93 jours au plus) ; vos saisies par défaut, celles d'une personne **nommée**, ou de tout l'espace (`everyone`) — la RLS ne rend que les siennes à qui n'administre pas ; chaque saisie avec sa cible nommée ; total en minutes |
-| `crm_time_report` | `read` | `workspace:workspace` ; `autres` : `track:track_id`, `card:card_id`, **facultatives** | `public.temps_valorise` | minutes et coût valorisé par personne et cible sur la période, ramenés aux tracks de l'espace ; montants par devise, jamais additionnés entre devises ; les minutes sans taux comptées à part ; chaque ligne porte `shared` — une saisie sur une affaire à plusieurs rattachements lisibles paraît sous chacun, et les totaux ne la comptent qu'une fois (`CRM-111` T4.1, décision 814) |
-| `crm_time_entry_set` | `update` | `workspace:workspace` ; `autres` : `track:track_id`, `channel:channel_id`, `card:card_id`, **facultatives** (exactement une) | `saisies_temps` (`POST`, `PATCH` ou `DELETE` de la case) | les minutes d'une personne (vous par défaut, ou nommée), un jour, sur une cible ; la case existante est remplacée ; **0 vide la case**, comme l'écran (décision 671) |
+| `crm_time_entry_list` | `read` | `workspace:workspace` ; `autres` : `track:track_id`, `channel:channel_id`, `card:card_id`, **facultatives** | `time_entries` | une période (`date_from`, `date_to`, 93 jours au plus) ; vos saisies par défaut, celles d'une personne **nommée**, ou de tout l'espace (`everyone`) — la RLS ne rend que les siennes à qui n'administre pas ; chaque saisie avec sa cible nommée ; total en minutes |
+| `crm_time_report` | `read` | `workspace:workspace` ; `autres` : `track:track_id`, `card:card_id`, **facultatives** | `public.valued_time` | minutes et coût valorisé par personne et cible sur la période, ramenés aux tracks de l'espace ; montants par devise, jamais additionnés entre devises ; les minutes sans taux comptées à part ; chaque ligne porte `shared` — une saisie sur une affaire à plusieurs rattachements lisibles paraît sous chacun, et les totaux ne la comptent qu'une fois (`CRM-111` T4.1, décision 814) |
+| `crm_time_entry_set` | `update` | `workspace:workspace` ; `autres` : `track:track_id`, `channel:channel_id`, `card:card_id`, **facultatives** (exactement une) | `time_entries` (`POST`, `PATCH` ou `DELETE` de la case) | les minutes d'une personne (vous par défaut, ou nommée), un jour, sur une cible ; la case existante est remplacée ; **0 vide la case**, comme l'écran (décision 671) |
 
 **La personne est nommée, jamais désignée par un identifiant** : le moteur exige que tout identifiant passé à un outil
 soit une ancre (§6.2), et il n'existe pas d'ancre « profil ». Le nom est résolu parmi les membres de l'espace, comme le
 responsable de `crm_card_update` ; un nom ambigu ou inconnu est refusé.
 
 **Refus nommés** : `plafond journalier` (le total du jour dépasserait la limite) ; les minutes hors forme
-(`saisies_temps_minutes_check`) ; une saisie qui n'est pas permise (`42501`) ; le reste comme partout.
+(`time_entries_minutes_check`) ; une saisie qui n'est pas permise (`42501`) ; le reste comme partout.
 
 **Ce que la tranche ne fait pas, et pourquoi.**
 - **Le coût du personnel** — les versions de taux — reste un geste de l'écran, réservé aux administrateurs.

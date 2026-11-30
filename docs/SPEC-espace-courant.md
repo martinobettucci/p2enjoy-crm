@@ -92,7 +92,7 @@ espaces, espace de provenance affiché, filtre « Espace ») ; **—** hors du s
 | `/ma-journee` | `MaJournee` | affaires et activités de la personne | tous | **G** |
 | `/affaires-figees` | `AffairesFigees` | `cards_figees()` (rend `workspace_id`) | tous | **G** |
 | `/objectifs`, `/objectifs/:idTableau` | `Objectifs`, `CanevasObjectifs` | `goal_boards` | **premier recalculé** | **G** (la liste) ; le canevas est celui d'un tableau, nommé avec son espace |
-| `/temps` | `Temps`, `SaisieTemps`, `RapportTemps` | `saisies_temps`, `temps_valorise` | contexte (premier) | **G** |
+| `/temps` | `Temps`, `SaisieTemps`, `RapportTemps` | `time_entries`, `valued_time` | contexte (premier) | **G** |
 | `/contacts`, `/contacts/:idContact` | `Carnet`, `FicheContact` | `contacts` | **premier recalculé** | **G** |
 | `/contacts/organisations[/:id]` | `ListeOrganisations`, `FicheOrganisation` | `organization_list(p_workspace_id…)` | **premier recalculé** | **G** |
 | `/pilotage` | `Pilotage` | `entonnoir_conversion()` (rend `workspace_id`), catalogue de nœuds | **premier** (`donnees[0].workspace_id`) | **G** |
@@ -122,7 +122,7 @@ saisie de temps porte sur un track, un channel ou une affaire : son espace est c
 | `tracks` (barre latérale, `lireTracks`), `channels`, résolution d'un track par son slug | aucun espace | filtre `workspace_id=eq.<espace>` ; un track se résout par **(espace, slug)** |
 | `search_hidden_mail_counts(p_terme)` | tous | inchangée (la recherche est globale) |
 | `cards_figees()`, `entonnoir_conversion()`, `rentabilite_affaires(…)`, `recherche_globale(…)` | tous, `workspace_id` rendu | inchangées (pages globales) |
-| `temps_valorise(…)` | tous, sans `workspace_id` | l'espace de chaque ligne, par sa cible (track, channel, affaire) — à trancher en tranche T3 : colonne ajoutée ou jointure côté écran |
+| `valued_time(…)` | tous, sans `workspace_id` | l'espace de chaque ligne, par sa cible (track, channel, affaire) — à trancher en tranche T3 : colonne ajoutée ou jointure côté écran |
 | `organization_list(p_workspace_id, …)` | un espace | **tous les espaces** quand `p_workspace_id` est nul, `workspace_id` rendu (T3) |
 
 ## 6. Inventaire du connecteur MCP
@@ -556,7 +556,7 @@ l'onglet ; décision 976) prend fin écran par écran, chacun dans sa sous-tranc
 | Organisations | `organization_list(p_workspace_id …)`, un espace | tous, paginée | colonne | oui, **par la lecture** | **migration** : `p_workspace_ids uuid[]` facultatif (absent : tous les espaces lus), `workspace_id` rendu |
 | Pilotage | l'espace de l'onglet (976) | **question Q1** (§16.6) | — | — | aucun (`entonnoir_conversion()` rend `workspace_id`) |
 | Temps ▸ Saisie | l'espace de l'onglet | **question Q2** (§16.6) | — | — | — |
-| Temps ▸ Rapport | `temps_valorise()`, **déjà tous les espaces, sans le dire** | tous | colonne | oui | **migration** : `temps_valorise` rend `workspace_id` |
+| Temps ▸ Rapport | `valued_time()`, **déjà tous les espaces, sans le dire** | tous | colonne | oui | **migration** : `valued_time` rend `workspace_id` |
 | Coûts | budgets, coûts, recettes, tous | inchangées ; sous le filtre, les tracks lus sont restreints par la lecture (`workspace_id`), les totaux suivent ; les tracks rangés par espace | la précision du §5.30 sous chaque track du tableau équivalent (*précisé au code de T3.b*) | oui, au-dessus des histogrammes de « Vue d'ensemble » | aucun : l'espace se lit par la relation (`tracks`, `cards`), sans colonne nouvelle |
 | Rentabilité | `rentabilite_affaires()`, tous | inchangée ; filtrée en mémoire ; les tracks rangés par espace | sur la ligne de chaque track, après son nom (*précisé au code de T3.b* : un track n'a qu'un espace) | oui | aucun (rend `workspace_id`) |
 | Cloche | `notifications`, tous | inchangée | mention sous chaque notification | non (exception maintenue, décision 963) | aucun |

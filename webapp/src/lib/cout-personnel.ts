@@ -11,31 +11,31 @@ import type { ClientCrm } from './supabase'
 export type VersionCout = {
 	readonly id: string
 	readonly profile_id: string
-	readonly date_effet: string
-	readonly cout_quart: number
-	readonly devise: string
+	readonly effective_on: string
+	readonly day_quarter_cost: number
+	readonly currency: string
 }
 
 export type Personne = { readonly id: string; readonly nom: string }
 
-export const COLONNES_VERSION = 'id, profile_id, date_effet, cout_quart, devise'
+export const COLONNES_VERSION = 'id, profile_id, effective_on, day_quarter_cost, currency'
 
 /** La version en vigueur un jour donné : la plus récente dont l'effet ne dépasse pas ce jour (§4). */
 export function versionEnVigueur(versions: readonly VersionCout[], jour: string): VersionCout | null {
 	return (
 		versions
-			.filter((v) => v.date_effet <= jour)
-			.sort((a, b) => b.date_effet.localeCompare(a.date_effet))[0] ?? null
+			.filter((v) => v.effective_on <= jour)
+			.sort((a, b) => b.effective_on.localeCompare(a.effective_on))[0] ?? null
 	)
 }
 
 /** La prochaine version programmée : la plus proche dont l'effet est postérieur au jour. */
 export function prochaineVersion(versions: readonly VersionCout[], jour: string): VersionCout | null {
-	return versions.filter((v) => v.date_effet > jour).sort((a, b) => a.date_effet.localeCompare(b.date_effet))[0] ?? null
+	return versions.filter((v) => v.effective_on > jour).sort((a, b) => a.effective_on.localeCompare(b.effective_on))[0] ?? null
 }
 
 /** Une version se retire tant qu'elle n'est pas en vigueur (§3.1) — l'écran le reflète, la base le tient. */
-export const estProgrammee = (version: VersionCout, jour: string) => version.date_effet > jour
+export const estProgrammee = (version: VersionCout, jour: string) => version.effective_on > jour
 
 /**
  * Les personnes à qui un coût peut être donné : les membres de l'espace, et celles qui y ont déjà saisi du temps sans
@@ -45,7 +45,7 @@ export async function lirePersonnes(client: ClientCrm, idWorkspace: string): Pro
 	try {
 		const [membres, auteurs] = await Promise.all([
 			client.from('workspace_members').select('user_id, profiles(id, full_name)').eq('workspace_id', idWorkspace),
-			client.from('saisies_temps').select('profile_id, profiles!saisies_temps_profile_id_fkey(id, full_name)').eq('workspace_id', idWorkspace),
+			client.from('time_entries').select('profile_id, profiles!time_entries_profile_id_fkey(id, full_name)').eq('workspace_id', idWorkspace),
 		])
 		if (membres.error !== null) return enErreur(classerErreur(membres.status, membres.error.message))
 		if (auteurs.error !== null) return enErreur(classerErreur(auteurs.status, auteurs.error.message))
@@ -63,10 +63,10 @@ export async function lirePersonnes(client: ClientCrm, idWorkspace: string): Pro
 export async function lireVersions(client: ClientCrm, idWorkspace: string): Promise<EtatAsync<readonly VersionCout[]>> {
 	try {
 		const reponse = await client
-			.from('couts_personnel')
+			.from('staff_costs')
 			.select(COLONNES_VERSION)
 			.eq('workspace_id', idWorkspace)
-			.order('date_effet', { ascending: false })
+			.order('effective_on', { ascending: false })
 		if (reponse.error !== null) return enErreur(classerErreur(reponse.status, reponse.error.message))
 		return pret(reponse.data)
 	} catch (cause) {
@@ -101,13 +101,13 @@ export type NouvelleVersion = {
 export async function creerVersion(client: ClientCrm, version: NouvelleVersion): Promise<IssueVersion> {
 	try {
 		const reponse = await client
-			.from('couts_personnel')
+			.from('staff_costs')
 			.insert({
 				workspace_id: version.idWorkspace,
 				profile_id: version.idPersonne,
-				date_effet: version.dateEffet,
-				cout_quart: version.coutQuart,
-				devise: version.devise,
+				effective_on: version.dateEffet,
+				day_quarter_cost: version.coutQuart,
+				currency: version.devise,
 			})
 			.select('id')
 		if (reponse.error !== null) {
@@ -122,7 +122,7 @@ export async function creerVersion(client: ClientCrm, version: NouvelleVersion):
 /** Retire une version programmée. Zéro ligne touchée est un refus (la RLS ne lève rien), jamais un succès. */
 export async function supprimerVersion(client: ClientCrm, id: string): Promise<IssueVersion> {
 	try {
-		const reponse = await client.from('couts_personnel').delete().eq('id', id).select('id')
+		const reponse = await client.from('staff_costs').delete().eq('id', id).select('id')
 		if (reponse.error !== null) {
 			return { ok: false, motif: classerRefusVersion(reponse.status, reponse.error.code, reponse.error.message) }
 		}

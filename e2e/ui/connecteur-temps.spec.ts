@@ -29,7 +29,7 @@ const AUJOURDHUI = (() => {
 	const d = new Date()
 	return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 })()
-const CASE = `saisies_temps?profile_id=eq.${DRISS.sub}&card_id=eq.${SOGEXIA}&jour=eq.${AUJOURDHUI}`
+const CASE = `time_entries?profile_id=eq.${DRISS.sub}&card_id=eq.${SOGEXIA}&worked_on=eq.${AUJOURDHUI}`
 const rest = (chemin: string) => `${URL_API}/rest/v1/${chemin}`
 let posees: [string, string][] = []
 

@@ -147,7 +147,7 @@ export function useCasesEnHeures(saisies: readonly Saisie[]) {
 	const [heuresForcees, setHeuresForcees] = useState<ReadonlySet<string>>(new Set())
 	const [motifCase, setMotifCase] = useState<string | null>(null)
 	const basculer = (jour: string, coche: boolean) => {
-		if (!coche && modeDuJour(saisies.filter((s) => s.jour === jour).map((s) => s.minutes)) === 'heures') {
+		if (!coche && modeDuJour(saisies.filter((s) => s.worked_on === jour).map((s) => s.minutes)) === 'heures') {
 			setMotifCase(jour)
 			return
 		}
@@ -705,7 +705,7 @@ export function CelluleTemps({
 	readonly onAnnonce: (message: string) => void
 }) {
 	const minutes = minutesCellule(saisies, ligne.cle, jour)
-	const existante = saisies.find((s) => s.jour === jour && cleCible(cibleDe(s)) === ligne.cle) ?? null
+	const existante = saisies.find((s) => s.worked_on === jour && cleCible(cibleDe(s)) === ligne.cle) ?? null
 	const [texte, setTexte] = useState(valeurDeChamp(minutes, mode))
 	const [focus, setFocus] = useState(false)
 	const [etat, setEtat] = useState<EtatCellule>({ statut: 'repos' })

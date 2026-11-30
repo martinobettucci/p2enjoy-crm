@@ -43,7 +43,7 @@ import { useContexteEspace } from './ContexteEspace'
 const FORMAT_MONTANT = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const FORMAT_DATE = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
 const dateEnMots = (iso: string) => FORMAT_DATE.format(new Date(`${iso}T00:00:00Z`))
-const coutEnMots = (v: VersionCout) => t('staffCost.perQuarter', { montant: FORMAT_MONTANT.format(v.cout_quart), devise: v.devise })
+const coutEnMots = (v: VersionCout) => t('staffCost.perQuarter', { montant: FORMAT_MONTANT.format(v.day_quarter_cost), devise: v.currency })
 
 const REFUS: Readonly<Record<MotifRefusVersion, CleTraduction>> = {
 	retroactive: 'staffCost.refused.retroactive',
@@ -170,7 +170,7 @@ function CartePersonne({
 					</p>
 					{prochaine !== null ? (
 						<p className="text-sm text-text-2" data-testid="cout-prochain">
-							{t('staffCost.next', { cout: coutEnMots(prochaine), date: dateEnMots(prochaine.date_effet) })}
+							{t('staffCost.next', { cout: coutEnMots(prochaine), date: dateEnMots(prochaine.effective_on) })}
 						</p>
 					) : null}
 				</div>
@@ -221,13 +221,13 @@ function CartePersonne({
 					{versions.map((version) => (
 						<li key={version.id} className="flex min-h-[var(--size-target)] flex-wrap items-center gap-3 px-3 py-2">
 							<span className="min-w-0 flex-1 tabular-nums">
-								{t('staffCost.from', { cout: coutEnMots(version), date: dateEnMots(version.date_effet) })}
+								{t('staffCost.from', { cout: coutEnMots(version), date: dateEnMots(version.effective_on) })}
 							</span>
 							{estProgrammee(version, aujourdhui) ? (
 								<Button
 									variante="discret"
 									taille="compacte"
-									aria-label={t('staffCost.delete.aria', { date: dateEnMots(version.date_effet) })}
+									aria-label={t('staffCost.delete.aria', { date: dateEnMots(version.effective_on) })}
 									onClick={() => setARetirer(version)}
 								>
 									<Trash2 aria-hidden="true" size={16} />
@@ -374,7 +374,7 @@ function ConfirmationRetrait({
 	return (
 		<div className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-4" data-testid="cout-confirmation">
 			<p className="font-medium">
-				{t('staffCost.delete.confirm', { cout: coutEnMots(version), date: dateEnMots(version.date_effet), nom })}
+				{t('staffCost.delete.confirm', { cout: coutEnMots(version), date: dateEnMots(version.effective_on), nom })}
 			</p>
 			<div className="flex flex-wrap gap-2">
 				<Button ref={action} variante="destructif" taille="compacte" onClick={onConfirmer}>

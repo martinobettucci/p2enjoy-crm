@@ -121,7 +121,7 @@ const AFFAIRES = [
 	{ id: 'a4', title: 'Jamais touchée', channel_id: 'c2' },
 ]
 const s = (id: string, jour: string, minutes: number, cible: Partial<Saisie>): Saisie => ({
-	id, jour, minutes, track_id: null, channel_id: null, card_id: null, ...cible,
+	id, worked_on: jour, minutes, track_id: null, channel_id: null, card_id: null, ...cible,
 })
 
 describe('les lignes de la matrice', () => {
@@ -170,7 +170,7 @@ describe('les cellules et les totaux', () => {
 describe('CRM-106 — le mode des jours et le remplacement d’une saisie', () => {
 	const s = (id: string, jour: string, minutes: number, cible: Partial<Pick<Saisie, 'track_id' | 'channel_id' | 'card_id'>>): Saisie => ({
 		id,
-		jour,
+		worked_on: jour,
 		minutes,
 		track_id: null,
 		channel_id: null,

@@ -42,7 +42,7 @@ viennent par la migration `0092` (§2.2).
 | **écriture sur un channel** — rôle et droits fins, « le plus spécifique gagne » | les cards du channel et tout ce qui s'y rattache : créer, déplacer, modifier l'en-tête et le formulaire, contacts rattachés, lignes de coût et réels, commentaires, classement et déclassement d'un message, envoi, relance, mise en sommeil | **nouveau** : `public.ecriture_permise(public.channels)` et `public.ecriture_permise(public.cards)` |
 
 Les gestes **personnels** n'ont pas besoin d'un fait de plus : son propre profil, ses préférences de notification, la
-saisie de son propre temps sur une cible qu'on lit (`app.saisie_temps_permise`). La lectrice les garde ; l'interface ne
+saisie de son propre temps sur une cible qu'on lit (`app.can_write_time_entry`). La lectrice les garde ; l'interface ne
 les éteint pas. *Corrigé à l'écriture de la fiche (T4)* : la correction ou le retrait de ses propres commentaires n'est
 pas un geste personnel — la politique `card_comments` exige l'auteur ET `app.can_write_card` — ; il suit la capacité de
 l'affaire.

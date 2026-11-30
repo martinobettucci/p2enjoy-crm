@@ -231,8 +231,8 @@ insert into attendu_c4
 		(select count(*)::int from public.card_costs k join public.budgets b on b.id = k.budget_id
 		  where k.card_id = '5eed0000-0000-4000-8000-0000000000c4' and b.currency = 'EUR'
 		    and k.settled_at is null and k.actual_cost is null),
-		(select sum(montant) from public.temps_valorise('-infinity', 'infinity', null, null, '5eed0000-0000-4000-8000-0000000000c4')
-		  where devise = 'EUR');
+		(select sum(amount) from public.valued_time('-infinity', 'infinity', null, null, '5eed0000-0000-4000-8000-0000000000c4')
+		  where currency = 'EUR');
 select pg_temp.redevenir_proprietaire();
 
 select ok(

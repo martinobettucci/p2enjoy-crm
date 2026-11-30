@@ -23,6 +23,10 @@ d'exécuter le code attendu.
 - L'échec final du seed d'une reconstruction verse dans son journal la fin des journaux de `mail-sync`, `clamav`, `storage` et `kong`.
 - `supabase/functions/session/chiffrement.test.ts` n'est plus faux une fois sur 2 500 par hasard. Outillage de développement seulement : aucun effet sur le produit ni sur la production.
 
+### Le temps et le coût du personnel en anglais — `INC-286` lot 3 (décisions 1050, 1056 et 1073)
+
+- **Migration `0212`** : `saisies_temps` devient `time_entries` (`jour` → `worked_on`), `couts_personnel` `staff_costs` (`date_effet` → `effective_on`, `cout_quart` → `day_quarter_cost` — le coût d'un quart de journée —, `devise` → `currency`), `temps_valorise` `valued_time` (`montant`, `devise` → `amount`, `currency`), sept politiques, six fonctions d'appui renommées, sept reprises. **Un renommage pur : aucune ligne touchée**, empreinte comparée avant et après ; rejouable ; migration inverse hors du runner. La webapp, le service `mcp`, le seed, les tests et les documents suivent. **À livrer avec la webapp et l'image `mcp`, dans la même fenêtre, après la `0211`** (contrat `docs/PROD_MIGRATIONS.md` §2.93). Les écrans « Temps » et « Coût du personnel » sont identiques à l'œil.
+
 ## [Publié]
 
 ### Déployé en production, 2026-11-30 — seize empreintes réinscrites, la migration 211, la webapp et le manuel

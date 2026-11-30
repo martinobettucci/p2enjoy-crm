@@ -29,7 +29,7 @@ const STUDIO = '5eed0000-0000-4000-8000-000000000022'
 const REFONTE = '5eed0000-0000-4000-8000-000000000034'
 const PROSPECTION = '5eed0000-0000-4000-8000-000000000031'
 const MGEN = '5eed0000-0000-4000-8000-0000000000cc'
-const MARS = 'jour=gte.2099-03-01&jour=lte.2099-03-31'
+const MARS = 'worked_on=gte.2099-03-01&worked_on=lte.2099-03-31'
 
 const rest = (chemin: string) => `${URL_API}/rest/v1/${chemin}`
 const service = () => ({ ...enTetesService(), 'Content-Type': 'application/json', Prefer: 'return=minimal' })
@@ -37,8 +37,8 @@ const service = () => ({ ...enTetesService(), 'Content-Type': 'application/json'
 test.use({ viewport: { width: 1440, height: 900 } })
 
 async function nettoyer(requete: APIRequestContext): Promise<void> {
-	await requete.delete(rest(`saisies_temps?${MARS}`), { headers: enTetesService() })
-	await requete.delete(rest('couts_personnel?date_effet=gte.2099-01-01'), { headers: enTetesService() })
+	await requete.delete(rest(`time_entries?${MARS}`), { headers: enTetesService() })
+	await requete.delete(rest('staff_costs?effective_on=gte.2099-01-01'), { headers: enTetesService() })
 }
 
 /**
@@ -48,18 +48,18 @@ async function nettoyer(requete: APIRequestContext): Promise<void> {
  */
 async function poserLeMois(requete: APIRequestContext): Promise<void> {
 	await nettoyer(requete)
-	const version = await requete.post(rest('couts_personnel'), {
+	const version = await requete.post(rest('staff_costs'), {
 		headers: service(),
-		data: { workspace_id: W, profile_id: DRISS, date_effet: '2099-01-01', cout_quart: 120 },
+		data: { workspace_id: W, profile_id: DRISS, effective_on: '2099-01-01', day_quarter_cost: 120 },
 	})
 	expect(version.status(), await version.text()).toBe(201)
-	const saisies = await requete.post(rest('saisies_temps'), {
+	const saisies = await requete.post(rest('time_entries'), {
 		headers: service(),
 		data: [
-			{ workspace_id: W, profile_id: DRISS, jour: '2099-03-02', minutes: 210, track_id: null, channel_id: null, card_id: MGEN },
-			{ workspace_id: W, profile_id: DRISS, jour: '2099-03-02', minutes: 105, track_id: null, channel_id: REFONTE, card_id: null },
-			{ workspace_id: W, profile_id: DRISS, jour: '2099-03-03', minutes: 60, track_id: STUDIO, channel_id: null, card_id: null },
-			{ workspace_id: W, profile_id: FARIDA, jour: '2099-03-02', minutes: 105, track_id: null, channel_id: PROSPECTION, card_id: null },
+			{ workspace_id: W, profile_id: DRISS, worked_on: '2099-03-02', minutes: 210, track_id: null, channel_id: null, card_id: MGEN },
+			{ workspace_id: W, profile_id: DRISS, worked_on: '2099-03-02', minutes: 105, track_id: null, channel_id: REFONTE, card_id: null },
+			{ workspace_id: W, profile_id: DRISS, worked_on: '2099-03-03', minutes: 60, track_id: STUDIO, channel_id: null, card_id: null },
+			{ workspace_id: W, profile_id: FARIDA, worked_on: '2099-03-02', minutes: 105, track_id: null, channel_id: PROSPECTION, card_id: null },
 		],
 	})
 	expect(saisies.status(), await saisies.text()).toBe(201)
@@ -67,7 +67,7 @@ async function poserLeMois(requete: APIRequestContext): Promise<void> {
 
 test.afterEach(async ({ request }) => {
 	await nettoyer(request)
-	const restantes = await request.get(rest(`saisies_temps?select=id&${MARS}`), { headers: enTetesService() })
+	const restantes = await request.get(rest(`time_entries?select=id&${MARS}`), { headers: enTetesService() })
 	expect(await restantes.json(), 'aucune saisie de mars 2099 ne doit rester').toEqual([])
 })
 
@@ -200,10 +200,10 @@ test('Réglages ▸ « Coût du personnel » : une version programmée s’ajout
 	await expect(carte.getByTestId('cout-prochain')).toHaveText('135,50 EUR par quart à partir du 4 janvier 2099')
 	await capturer(page, 'cout-personnel-version-programmee-xl-1440', UNITE)
 
-	const lue = await request.get(rest(`couts_personnel?select=cout_quart,date_effet&profile_id=eq.${FARIDA}&date_effet=gte.2099-01-01`), {
+	const lue = await request.get(rest(`staff_costs?select=day_quarter_cost,effective_on&profile_id=eq.${FARIDA}&effective_on=gte.2099-01-01`), {
 		headers: enTetesService(),
 	})
-	expect(await lue.json()).toEqual([{ cout_quart: 135.5, date_effet: '2099-01-04' }])
+	expect(await lue.json()).toEqual([{ day_quarter_cost: 135.5, effective_on: '2099-01-04' }])
 
 	await carte.getByRole('button', { name: 'Historique' }).click()
 	await carte.getByRole('button', { name: 'Retirer la version du 4 janvier 2099' }).click()
@@ -211,7 +211,7 @@ test('Réglages ▸ « Coût du personnel » : une version programmée s’ajout
 	await capturer(page, 'cout-personnel-confirmation-xl-1440', UNITE)
 	await carte.getByRole('button', { name: 'Retirer la version', exact: true }).click()
 	await expect(carte.getByTestId('cout-prochain')).toHaveCount(0)
-	const apres = await request.get(rest(`couts_personnel?select=id&profile_id=eq.${FARIDA}&date_effet=gte.2099-01-01`), {
+	const apres = await request.get(rest(`staff_costs?select=id&profile_id=eq.${FARIDA}&effective_on=gte.2099-01-01`), {
 		headers: enTetesService(),
 	})
 	expect(await apres.json()).toEqual([])

@@ -35,17 +35,17 @@ values ('a0890000-0000-4000-8000-000000000001', '5eed0000-0000-4000-8000-0000000
 
 -- Le temps du seed de Driss est retiré, comme la suite 0082 : les comptes sont ceux de cette suite, et le `rollback` le rend.
 set local session_replication_role = replica;
-delete from public.saisies_temps where profile_id = '5eed0000-0000-4000-8000-000000000012';
+delete from public.time_entries where profile_id = '5eed0000-0000-4000-8000-000000000012';
 set local session_replication_role = origin;
 
 -- ------------------------------------------------------------------------------------------------------------------
 -- La forme
 -- ------------------------------------------------------------------------------------------------------------------
-select is((select prosecdef from pg_proc where oid = 'app.saisies_temps_plafond()'::regprocedure), true,
+select is((select prosecdef from pg_proc where oid = 'app.time_entries_enforce_cap()'::regprocedure), true,
 	'1 — le déclencheur reste SECURITY DEFINER : la somme voit les saisies d''un espace que l''auteur ne lit pas');
-select is((select count(*)::int from pg_trigger where tgrelid = 'public.saisies_temps'::regclass and tgname = 'saisies_temps_plafond'),
+select is((select count(*)::int from pg_trigger where tgrelid = 'public.time_entries'::regclass and tgname = 'time_entries_enforce_cap'),
 	1, '2 — un seul déclencheur du plafond, toujours posé sur les saisies');
-select ok(pg_get_functiondef('app.saisies_temps_plafond()'::regprocedure) not like '%s.workspace_id = new.workspace_id%',
+select ok(pg_get_functiondef('app.time_entries_enforce_cap()'::regprocedure) not like '%s.workspace_id = new.workspace_id%',
 	'3 — la somme ne filtre plus sur l''espace de la saisie');
 
 -- ------------------------------------------------------------------------------------------------------------------
@@ -53,47 +53,47 @@ select ok(pg_get_functiondef('app.saisies_temps_plafond()'::regprocedure) not li
 -- ------------------------------------------------------------------------------------------------------------------
 select pg_temp.endosser('5eed0000-0000-4000-8000-000000000012');
 select lives_ok(
-	$$insert into public.saisies_temps (workspace_id, profile_id, jour, minutes, track_id)
+	$$insert into public.time_entries (workspace_id, profile_id, worked_on, minutes, track_id)
 	  values ('5eed0000-0000-4000-8000-000000000001', '5eed0000-0000-4000-8000-000000000012', current_date - 40, 300,
 	          '5eed0000-0000-4000-8000-000000000022')$$,
 	'4 — 300 minutes dans le premier espace : permis');
 select throws_ok(
-	$$insert into public.saisies_temps (workspace_id, profile_id, jour, minutes, track_id)
+	$$insert into public.time_entries (workspace_id, profile_id, worked_on, minutes, track_id)
 	  values ('a0890000-0000-4000-8000-000000000001', '5eed0000-0000-4000-8000-000000000012', current_date - 40, 135,
 	          'a0890000-0000-4000-8000-000000000002')$$,
 	'P0001', 'plafond journalier',
 	'5 — 135 minutes de plus dans le second espace, le même jour : 435 au total, refusé');
 select lives_ok(
-	$$insert into public.saisies_temps (workspace_id, profile_id, jour, minutes, track_id)
+	$$insert into public.time_entries (workspace_id, profile_id, worked_on, minutes, track_id)
 	  values ('a0890000-0000-4000-8000-000000000001', '5eed0000-0000-4000-8000-000000000012', current_date - 40, 120,
 	          'a0890000-0000-4000-8000-000000000002')$$,
 	'6 — 120 minutes dans le second espace : 420 au total, la journée est pleine, et permise');
 select throws_ok(
-	$$insert into public.saisies_temps (workspace_id, profile_id, jour, minutes, channel_id)
+	$$insert into public.time_entries (workspace_id, profile_id, worked_on, minutes, channel_id)
 	  values ('5eed0000-0000-4000-8000-000000000001', '5eed0000-0000-4000-8000-000000000012', current_date - 40, 15,
 	          '5eed0000-0000-4000-8000-000000000034')$$,
 	'P0001', 'plafond journalier',
 	'7 — un quart d''heure de plus dans le premier espace, la journée pleine par les deux : refusé');
 select throws_ok(
-	$$update public.saisies_temps set minutes = 150
-	   where profile_id = '5eed0000-0000-4000-8000-000000000012' and jour = current_date - 40
+	$$update public.time_entries set minutes = 150
+	   where profile_id = '5eed0000-0000-4000-8000-000000000012' and worked_on = current_date - 40
 	     and workspace_id = 'a0890000-0000-4000-8000-000000000001'$$,
 	'P0001', 'plafond journalier',
 	'8 — augmenter la saisie du second espace au-delà du total de la journée est refusé aussi');
 select lives_ok(
-	$$update public.saisies_temps set minutes = 105
-	   where profile_id = '5eed0000-0000-4000-8000-000000000012' and jour = current_date - 40
+	$$update public.time_entries set minutes = 105
+	   where profile_id = '5eed0000-0000-4000-8000-000000000012' and worked_on = current_date - 40
 	     and workspace_id = 'a0890000-0000-4000-8000-000000000001'$$,
 	'9 — la réduire reste permis : elle libère des minutes pour le total de la personne');
 select lives_ok(
-	$$insert into public.saisies_temps (workspace_id, profile_id, jour, minutes, channel_id)
+	$$insert into public.time_entries (workspace_id, profile_id, worked_on, minutes, channel_id)
 	  values ('5eed0000-0000-4000-8000-000000000001', '5eed0000-0000-4000-8000-000000000012', current_date - 40, 15,
 	          '5eed0000-0000-4000-8000-000000000034')$$,
 	'10 — et ces minutes libérées servent à une saisie du premier espace');
 
 -- Un autre jour, une autre personne : la journée de J-39 de Driss est vide.
 select lives_ok(
-	$$insert into public.saisies_temps (workspace_id, profile_id, jour, minutes, track_id)
+	$$insert into public.time_entries (workspace_id, profile_id, worked_on, minutes, track_id)
 	  values ('a0890000-0000-4000-8000-000000000001', '5eed0000-0000-4000-8000-000000000012', current_date - 39, 420,
 	          'a0890000-0000-4000-8000-000000000002')$$,
 	'11 — un autre jour ne compte pas : 420 minutes dans le second espace, la veille étant pleine');
@@ -107,7 +107,7 @@ do $$
 declare detail text;
 begin
 	begin
-		insert into public.saisies_temps (workspace_id, profile_id, jour, minutes, track_id)
+		insert into public.time_entries (workspace_id, profile_id, worked_on, minutes, track_id)
 		values ('5eed0000-0000-4000-8000-000000000001', '5eed0000-0000-4000-8000-000000000012', current_date - 39, 15,
 		        '5eed0000-0000-4000-8000-000000000022');
 	exception when sqlstate 'P0001' then
@@ -124,7 +124,7 @@ select is(current_setting('pgtap.detail'), 'la journée de cette personne dépas
 -- ------------------------------------------------------------------------------------------------------------------
 select pg_temp.endosser('5eed0000-0000-4000-8000-000000000011');
 select throws_ok(
-	$$insert into public.saisies_temps (workspace_id, profile_id, jour, minutes, track_id)
+	$$insert into public.time_entries (workspace_id, profile_id, worked_on, minutes, track_id)
 	  values ('5eed0000-0000-4000-8000-000000000001', '5eed0000-0000-4000-8000-000000000012', current_date - 40, 15,
 	          '5eed0000-0000-4000-8000-000000000022')$$,
 	'P0001', 'plafond journalier',
@@ -136,7 +136,7 @@ reset role;
 -- ------------------------------------------------------------------------------------------------------------------
 select pg_temp.endosser('5eed0000-0000-4000-8000-000000000011');
 select lives_ok(
-	$$insert into public.saisies_temps (workspace_id, profile_id, jour, minutes, track_id)
+	$$insert into public.time_entries (workspace_id, profile_id, worked_on, minutes, track_id)
 	  values ('5eed0000-0000-4000-8000-000000000001', '5eed0000-0000-4000-8000-000000000011', current_date - 40, 420,
 	          '5eed0000-0000-4000-8000-000000000022')$$,
 	'14 — une autre personne, le même jour : sa journée est la sienne');
@@ -147,10 +147,10 @@ reset role;
 -- ------------------------------------------------------------------------------------------------------------------
 select set_config('app.track_move', 'on', true);
 select lives_ok(
-	$$insert into public.saisies_temps (workspace_id, profile_id, jour, minutes, track_id)
+	$$insert into public.time_entries (workspace_id, profile_id, worked_on, minutes, track_id)
 	  values ('5eed0000-0000-4000-8000-000000000001', '5eed0000-0000-4000-8000-000000000012', current_date - 38, 420,
 	          '5eed0000-0000-4000-8000-000000000022');
-	  insert into public.saisies_temps (workspace_id, profile_id, jour, minutes, channel_id)
+	  insert into public.time_entries (workspace_id, profile_id, worked_on, minutes, channel_id)
 	  values ('5eed0000-0000-4000-8000-000000000001', '5eed0000-0000-4000-8000-000000000012', current_date - 38, 15,
 	          '5eed0000-0000-4000-8000-000000000034')$$,
 	'15 — sous le drapeau du déplacement d''un track, la garde laisse passer, comme avant');
@@ -158,15 +158,15 @@ select set_config('app.track_move', 'off', true);
 
 select pg_temp.endosser('5eed0000-0000-4000-8000-000000000012');
 select lives_ok(
-	$$insert into public.saisies_temps (workspace_id, profile_id, jour, minutes, track_id)
+	$$insert into public.time_entries (workspace_id, profile_id, worked_on, minutes, track_id)
 	  values ('5eed0000-0000-4000-8000-000000000001', '5eed0000-0000-4000-8000-000000000012', current_date - 37, 210,
 	          '5eed0000-0000-4000-8000-000000000022');
-	  insert into public.saisies_temps (workspace_id, profile_id, jour, minutes, channel_id)
+	  insert into public.time_entries (workspace_id, profile_id, worked_on, minutes, channel_id)
 	  values ('5eed0000-0000-4000-8000-000000000001', '5eed0000-0000-4000-8000-000000000012', current_date - 37, 210,
 	          '5eed0000-0000-4000-8000-000000000034')$$,
 	'16 — un seul espace : 420 minutes sur deux cibles, comme avant');
 select throws_ok(
-	$$insert into public.saisies_temps (workspace_id, profile_id, jour, minutes, card_id)
+	$$insert into public.time_entries (workspace_id, profile_id, worked_on, minutes, card_id)
 	  values ('5eed0000-0000-4000-8000-000000000001', '5eed0000-0000-4000-8000-000000000012', current_date - 37, 15,
 	          '5eed0000-0000-4000-8000-0000000000c3')$$,
 	'P0001', 'plafond journalier', '17 — et le quart d''heure suivant, dans le même espace, est refusé comme avant');

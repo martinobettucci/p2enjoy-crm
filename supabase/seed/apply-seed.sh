@@ -5096,26 +5096,26 @@ EFFET_PROGRAMME=$(date -d "$AUJOURDHUI +30 days" +%F)
 
 for version in "$CAMILLE_ID|140.00|$EFFET_INITIAL" "$DRISS_ID|120.00|$EFFET_INITIAL" "$DRISS_ID|135.00|$EFFET_PROGRAMME"; do
 	IFS='|' read -r personne cout effet <<<"$version"
-	code=$(api GET "/rest/v1/couts_personnel?select=id&workspace_id=eq.$WS_ID&profile_id=eq.$personne&date_effet=eq.$effet")
+	code=$(api GET "/rest/v1/staff_costs?select=id&workspace_id=eq.$WS_ID&profile_id=eq.$personne&effective_on=eq.$effet")
 	attendu "$code" "lecture d'une version de coût" 200
 	[ "$(jq -r 'length' "$CORPS")" = "0" ] || continue
 	# Une seule version initiale par personne : un rejeu un autre jour ne doit pas en créer une seconde.
 	if [ "$effet" = "$EFFET_INITIAL" ]; then
-		code=$(api GET "/rest/v1/couts_personnel?select=id&workspace_id=eq.$WS_ID&profile_id=eq.$personne&date_effet=lte.$AUJOURDHUI")
+		code=$(api GET "/rest/v1/staff_costs?select=id&workspace_id=eq.$WS_ID&profile_id=eq.$personne&effective_on=lte.$AUJOURDHUI")
 		attendu "$code" "lecture des versions en vigueur" 200
 		[ "$(jq -r 'length' "$CORPS")" = "0" ] || continue
 	else
-		code=$(api GET "/rest/v1/couts_personnel?select=id&workspace_id=eq.$WS_ID&profile_id=eq.$personne&date_effet=gt.$AUJOURDHUI")
+		code=$(api GET "/rest/v1/staff_costs?select=id&workspace_id=eq.$WS_ID&profile_id=eq.$personne&effective_on=gt.$AUJOURDHUI")
 		attendu "$code" "lecture des versions programmées" 200
 		[ "$(jq -r 'length' "$CORPS")" = "0" ] || continue
 	fi
-	code=$(api_jeton "$JETON_ADMIN_TEMPS" POST /rest/v1/couts_personnel \
+	code=$(api_jeton "$JETON_ADMIN_TEMPS" POST /rest/v1/staff_costs \
 		-d "$(jq -nc --arg w "$WS_ID" --arg p "$personne" --arg d "$effet" --argjson c "$cout" \
-			'{workspace_id: $w, profile_id: $p, date_effet: $d, cout_quart: $c}')")
+			'{workspace_id: $w, profile_id: $p, effective_on: $d, day_quarter_cost: $c}')")
 	attendu "$code" "version de coût de démonstration" 201
 done
 
-code=$(api GET "/rest/v1/saisies_temps?select=id&workspace_id=eq.$WS_ID&limit=1")
+code=$(api GET "/rest/v1/time_entries?select=id&workspace_id=eq.$WS_ID&limit=1")
 attendu "$code" "lecture du temps de démonstration" 200
 if [ "$(jq -r 'length' "$CORPS")" != "0" ]; then
 	info "Temps de démonstration : déjà présent — rien à écrire"
@@ -5123,7 +5123,7 @@ else
 	lundi=$(date -d "$AUJOURDHUI -$(( $(date -d "$AUJOURDHUI" +%u) - 1 )) days" +%F)
 	cible() { # $1 = jour, $2 = minutes, $3 = genre (track|channel|card), $4 = identifiant
 		jq -nc --arg w "$WS_ID" --arg j "$1" --argjson m "$2" --arg g "$3" --arg i "$4" \
-			'{workspace_id: $w, jour: $j, minutes: $m, track_id: (if $g == "track" then $i else null end),
+			'{workspace_id: $w, worked_on: $j, minutes: $m, track_id: (if $g == "track" then $i else null end),
 			  channel_id: (if $g == "channel" then $i else null end), card_id: (if $g == "card" then $i else null end)}'
 	}
 	DRISS_LIGNES=() FARIDA_LIGNES=() CAMILLE_LIGNES=()
@@ -5158,7 +5158,7 @@ else
 		declare -n lignes="$tableau"
 		[ "${#lignes[@]}" -gt 0 ] || continue
 		corps=$(printf '%s\n' "${lignes[@]}" | jq -sc --arg p "$personne" 'map(. + {profile_id: $p})')
-		code=$(api_jeton "$jeton" POST /rest/v1/saisies_temps -d "$corps")
+		code=$(api_jeton "$jeton" POST /rest/v1/time_entries -d "$corps")
 		attendu "$code" "temps de démonstration de $personne" 201
 		unset -n lignes
 	done
@@ -7066,16 +7066,16 @@ if [ -z "$(psql_seed -c "select id from public.goal_boards where workspace_id = 
 		-d "$(jq -nc --arg w "$LUMEN_ID" '{workspace_id: $w, name: "Saison 2027", position: 1}')")" \
 		"tableau d'objectifs « Saison 2027 » (§55)" 201
 fi
-if [ -z "$(psql_seed -c "select id from public.saisies_temps where workspace_id = '$LUMEN_ID' and profile_id = '$CAMILLE_ID' and track_id = '$LUMEN_TRACK'")" ]; then
+if [ -z "$(psql_seed -c "select id from public.time_entries where workspace_id = '$LUMEN_ID' and profile_id = '$CAMILLE_ID' and track_id = '$LUMEN_TRACK'")" ]; then
 	# Le plafond de sept heures par personne et par jour vaut tous espaces confondus : le jour retenu est le plus récent des
 	# trente derniers où Camille a encore une heure et demie de libre.
 	LUMEN_JOUR=$(psql_seed -c "select d::date from generate_series(current_date - 1, current_date - 30, '-1 day') d
-		where coalesce((select sum(minutes) from public.saisies_temps s where s.profile_id = '$CAMILLE_ID' and s.jour = d::date), 0) + 90 <= 420
+		where coalesce((select sum(minutes) from public.time_entries s where s.profile_id = '$CAMILLE_ID' and s.worked_on = d::date), 0) + 90 <= 420
 		  and extract(isodow from d) < 6 limit 1")
 	[ -n "$LUMEN_JOUR" ] || die "aucun jour des trente derniers n'a une heure et demie de libre pour Camille (§55)."
-	attendu "$(api_jeton "$JETON_LUMEN" POST /rest/v1/saisies_temps -H 'Prefer: return=minimal' \
+	attendu "$(api_jeton "$JETON_LUMEN" POST /rest/v1/time_entries -H 'Prefer: return=minimal' \
 		-d "$(jq -nc --arg w "$LUMEN_ID" --arg p "$CAMILLE_ID" --arg j "$LUMEN_JOUR" --arg t "$LUMEN_TRACK" \
-		      '{workspace_id: $w, profile_id: $p, jour: $j, minutes: 90, track_id: $t}')")" "saisie de temps de Camille (§55)" 201
+		      '{workspace_id: $w, profile_id: $p, worked_on: $j, minutes: 90, track_id: $t}')")" "saisie de temps de Camille (§55)" 201
 fi
 
 CONSTAT_LUMEN=$(psql_seed -c "select

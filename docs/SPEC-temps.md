@@ -7,6 +7,8 @@
 *Complétée le 2026-10-23 par le §7.6 — la saisie depuis la fiche d'une affaire, unité `CRM-106`, décision 630 ;
 règles visuelles : `docs/DESIGN_SYSTEM.md` §5.54 bis.*
 
+*Noms mis à jour le 2026-11-29 par `INC-286` lot 3 (§12, décision 1073) : les tables sont `time_entries` et `staff_costs`, la colonne du jour `worked_on`, la fonction `public.valued_time` ; les §1 à §11 disent les noms d'aujourd'hui, le §12 dit d'où ils viennent (`saisies_temps`, `couts_personnel`, `temps_valorise`, `jour`, `date_effet`, `cout_quart`, `devise`, `montant`).*
+
 Les choix que la décision 621 ne tranche pas et que cette spécification arrête sont marqués **[choix de
 rédaction]** : ils se contestent comme une décision, pas comme un détail.
 
@@ -38,32 +40,32 @@ trahirait à un administrateur ce qui s'y trouve, et le produit n'a qu'un espace
 
 ## 3. Objets
 
-### 3.1 `couts_personnel` — le coût par quart d'un membre, versionné
+### 3.1 `staff_costs` — le coût par quart d'un membre, versionné
 
 | Attribut | Règle |
 |---|---|
 | `workspace_id` | non nul, `on delete cascade` |
 | `profile_id` | non nul — la personne ; **membre de l'espace, ou y ayant déjà saisi du temps**, à la création (un administrateur du domaine, `docs/SPEC-session-sso.md` §6.1 bis, n'a pas de ligne d'appartenance) ; tenue par `NO ACTION` |
-| `date_effet` | `date`, non nulle |
-| `cout_quart` | `numeric(10,2)`, non nul, **≥ 0** — le coût d'un quart (105 minutes) |
-| `devise` | `text`, défaut `'EUR'`, `^[A-Z]{3}$` — la convention de `budgets.currency` |
+| `effective_on` | `date`, non nulle |
+| `day_quarter_cost` | `numeric(10,2)`, non nul, **≥ 0** — le coût d'un quart (105 minutes) |
+| `currency` | `text`, défaut `'EUR'`, `^[A-Z]{3}$` — la convention de `budgets.currency` |
 | `created_by`, `created_at` | posés par la base |
 
-- **Unique** sur `(workspace_id, profile_id, date_effet)`.
+- **Unique** sur `(workspace_id, profile_id, effective_on)`.
 - **Une version ne se modifie jamais** : augmenter quelqu'un, c'est créer une version (décision 621, demande).
-- **Aucune rétroactivité** [choix de rédaction, conséquence du point 2] : `date_effet` est **au moins la date du jour**
+- **Aucune rétroactivité** [choix de rédaction, conséquence du point 2] : `effective_on` est **au moins la date du jour**
   à la création — sauf pour la **première** version d'une personne, qui peut porter toute date. Ainsi une valorisation
   passée ne change jamais : « une saisie tardive pour un jour ancien garde l'ancien coût ».
-- **Supprimer une version** n'est permis que tant qu'elle n'est **pas en vigueur** (`date_effet` > aujourd'hui) — la
+- **Supprimer une version** n'est permis que tant qu'elle n'est **pas en vigueur** (`effective_on` > aujourd'hui) — la
   correction d'une augmentation programmée par erreur. Une version en vigueur reste, à jamais.
 
-### 3.2 `saisies_temps` — le temps passé
+### 3.2 `time_entries` — le temps passé
 
 | Attribut | Règle |
 |---|---|
 | `workspace_id` | non nul, `on delete cascade` |
 | `profile_id` | non nul — la personne dont c'est le temps ; **`NO ACTION`** [choix de rédaction] : une personne qui a du temps saisi ne se supprime pas, on retire son appartenance (aucune clé `RESTRICT` depuis INC-268 ; la suppression d'un espace entier emporte ses saisies) |
-| `jour` | `date`, non nulle — le jour travaillé |
+| `worked_on` | `date`, non nulle — le jour travaillé |
 | `minutes` | `integer`, **> 0**, **≤ 420**, **multiple de 15** |
 | `track_id`, `channel_id`, `card_id` | **exactement une** des trois est renseignée (décision 621, point 1) ; la cible appartient au même espace ; `on delete cascade` |
 | `created_by`, `updated_by` | la personne qui a saisi — elle-même, ou l'administrateur qui saisit pour elle (point 7) |
@@ -78,8 +80,8 @@ trahirait à un administrateur ce qui s'y trouve, et le produit n'a qu'un espace
 
 ## 4. La valorisation
 
-`montant = minutes × cout_quart ÷ 105`, arrondi au centime, où `cout_quart` est celui de **la version de la personne
-dont la `date_effet` est la plus récente sans dépasser `jour`** (décision 621, point 2).
+`amount = minutes × day_quarter_cost ÷ 105`, arrondi au centime, où `day_quarter_cost` est celui de **la version de la personne
+dont `effective_on` est la plus récente sans dépasser `worked_on`** (décision 621, point 2).
 
 - La valorisation est **calculée à la lecture**, jamais stockée : l'absence de rétroactivité (§3.1) suffit à ce qu'un
   montant passé ne bouge plus, et une saisie faite d'avance prend la bonne version.
@@ -93,8 +95,8 @@ dont la `date_effet` est la plus récente sans dépasser `jour`** (décision 621
 
 | Objet | Lisible par |
 |---|---|
-| `saisies_temps` | **la personne elle-même**, et les **administrateurs** de l'espace |
-| `couts_personnel` | **la personne elle-même** (décision 621, point 3 : « chacun voit aussi son propre coût ») et les **administrateurs** |
+| `time_entries` | **la personne elle-même**, et les **administrateurs** de l'espace |
+| `staff_costs` | **la personne elle-même** (décision 621, point 3 : « chacun voit aussi son propre coût ») et les **administrateurs** |
 
 Un membre ne voit donc ni le temps ni le coût d'un collègue. Les montants d'un rapport découlent de ces deux lectures :
 une fonction `security invoker` ne valorise que ce que l'appelant lit.
@@ -117,11 +119,11 @@ La matrice lit, sous la RLS : les saisies de la personne sur la semaine (lundi �
 et channels lisibles, non archivés ; les affaires que portent ces saisies. Une **recherche d'affaire** (titre) ajoute
 une ligne.
 
-### 6.2 `public.temps_valorise(p_debut date, p_fin date, p_profile uuid default null, p_track uuid default null, p_card uuid default null)`
+### 6.2 `public.valued_time(p_from date, p_to date, p_profile uuid default null, p_track uuid default null, p_card uuid default null)`
 
 `stable`, `security invoker`. Une ligne par personne × cible sur la période : `profile_id`, `track_id`, `channel_id`,
-`card_id` — **chemin complet** : une saisie sur une affaire rend aussi son channel et son track —, `minutes`, `montant`
-(`null` si non valorisé **ou** si l'appelant ne lit pas la version), `devise`, `shared`. Filtres facultatifs : une
+`card_id` — **chemin complet** : une saisie sur une affaire rend aussi son channel et son track —, `minutes`, `amount`
+(`null` si non valorisé **ou** si l'appelant ne lit pas la version), `currency`, `shared`. Filtres facultatifs : une
 personne, un track (ses saisies directes, celles de ses channels et de leurs affaires), une affaire. Elle sert le rapport
 mensuel et la série « Personnel ».
 
@@ -234,7 +236,7 @@ extraite de la matrice (§7.2). Les points 1 à 3 sont les arbitrages du respons
    même façon dans la fiche et dans la matrice. Le pied de chaque jour dit le total de la journée **toutes cibles
    confondues** (« 3 quarts sur 4 ») : c'est ce que compte le plafond (§2). Une valeur qui dépasserait la journée est
    annoncée avant l'envoi ; la base reste seule juge.
-5. **La lecture.** Les saisies de la personne sur la semaine affichée, toutes cibles (`saisies_temps`, filtrées sur
+5. **La lecture.** Les saisies de la personne sur la semaine affichée, toutes cibles (`time_entries`, filtrées sur
    l'espace et la personne) — aucune lecture de l'arborescence. Pour un administrateur, la RLS rendrait le temps de
    chacun : le filtre sur la personne est donc écrit dans la requête.
 6. **La navigation.** « Semaine précédente », « Semaine suivante », « Cette semaine ». La semaine **ne vit pas dans
@@ -246,7 +248,7 @@ extraite de la matrice (§7.2). Les points 1 à 3 sont les arbitrages du respons
 9. **Aucun motif de lecture seule** : le motif de la fiche (`CRM-093`) dit le droit d'écrire l'affaire ; le temps décrit
    la personne. Un refus de la base (la personne ne lit plus l'affaire, plafond, conflit) se dit sur la cellule, avec
    les messages de la matrice.
-10. **Aucune règle nouvelle en base** : `app.saisie_temps_permise` exige déjà que la personne lise l'affaire, le plafond
+10. **Aucune règle nouvelle en base** : `app.can_write_time_entry` exige déjà que la personne lise l'affaire, le plafond
     compte toutes les cibles, l'unicité tient une ligne par personne, jour et affaire (migration `0087`).
 11. **Connecteur MCP** (réponse du responsable, 2026-10-23, `CLAUDE.md` « Spécificités du projet ») : **déjà couvert**
     par `CRM-104` — famille `temps`, actions `ajouter` et `modifier` (`docs/SPEC-mcp.md` §6.1) ; `crm_time_entry_add` et
@@ -273,7 +275,7 @@ contrat : `docs/SPEC-seed.md` (à écrire avec la tranche qui les pose).
 
 | Tranche | Contenu |
 |---|---|
-| **T1** | Migration `0087` : les deux tables, la RLS, le plafond, la non-rétroactivité, `temps_valorise` ; pgTAP |
+| **T1** | Migration `0087` : les deux tables, la RLS, le plafond, la non-rétroactivité, `valued_time` ; pgTAP |
 | **T2** | Écran « Temps », onglet « Saisie » : matrice, case « En heures », navigation, ajout d'une affaire, « Saisir pour » ; unitaires |
 | **T3** | Réglages « Coût du personnel », rapport mensuel, série « Personnel » des coûts du track et de la fiche ; unitaires |
 | **T4** | API (refus avec jetons réels), E2E souris et clavier, captures aux quatre paliers, seed, manuel, campagnes |

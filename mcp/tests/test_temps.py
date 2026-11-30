@@ -45,7 +45,7 @@ class CrmTemps(CrmSimule):
 
     async def table_temps(self, requete: Request) -> Response:
         nom = requete.path_params["table"]
-        if nom not in ("saisies_temps", "workspace_members", "tracks", "cards"):
+        if nom not in ("time_entries", "workspace_members", "tracks", "cards"):
             return await self.table(requete)
         if self._personne(requete) is None:
             return JSONResponse({"message": "JWT invalide"}, status_code=401)
@@ -55,7 +55,7 @@ class CrmTemps(CrmSimule):
             self.ecritures.append((requete.method, parametres, corps))
             if self.forcee is not None:
                 return JSONResponse(self.forcee[1], status_code=self.forcee[0])
-            return JSONResponse([{"id": SAISIE, "profile_id": "sujet-thomas", "jour": "2026-10-20", "minutes": 0,
+            return JSONResponse([{"id": SAISIE, "profile_id": "sujet-thomas", "worked_on": "2026-10-20", "minutes": 0,
                                   **(corps or {})}], status_code=201)
         self.lectures.append((nom, parametres))
         if nom == "workspace_members":
@@ -66,30 +66,30 @@ class CrmTemps(CrmSimule):
         if nom == "cards":
             return JSONResponse([{"id": CARTE, "workspace_id": ESPACE_A}])
         if parametres.get("select") == "id":
-            existe = parametres.get("jour") == "eq.2026-10-20"
+            existe = parametres.get("worked_on") == "eq.2026-10-20"
             return JSONResponse([{"id": SAISIE}] if existe else [])
         return JSONResponse([
-            {"id": SAISIE, "profile_id": "sujet-thomas", "jour": "2026-10-20", "minutes": 90, "track_id": None,
+            {"id": SAISIE, "profile_id": "sujet-thomas", "worked_on": "2026-10-20", "minutes": 90, "track_id": None,
              "channel_id": None, "card_id": CARTE, "track": None, "channel": None, "card": {"title": "Migration ERP"}},
-            {"id": "s2", "profile_id": "sujet-thomas", "jour": "2026-10-21", "minutes": 30, "track_id": TRACK_A,
+            {"id": "s2", "profile_id": "sujet-thomas", "worked_on": "2026-10-21", "minutes": 30, "track_id": TRACK_A,
              "channel_id": None, "card_id": None, "track": {"name": "Studio"}, "channel": None, "card": None},
         ])
 
     async def rpc_temps(self, requete: Request) -> Response:
-        if requete.path_params["fonction"] != "temps_valorise":
+        if requete.path_params["fonction"] != "valued_time":
             return await self.rpc(requete)
         self.rpcs.append(await requete.json())
         if self.rapport is not None:
             return JSONResponse(self.rapport)
         return JSONResponse([
             {"profile_id": "sujet-thomas", "track_id": TRACK_A, "channel_id": None, "card_id": CARTE, "minutes": 105,
-             "montant": 87.505, "devise": "EUR"},
+             "amount": 87.505, "currency": "EUR"},
             {"profile_id": LINA, "track_id": TRACK_A, "channel_id": None, "card_id": None, "minutes": 60,
-             "montant": None, "devise": None},
+             "amount": None, "currency": None},
             {"profile_id": LINA, "track_id": TRACK_A, "channel_id": None, "card_id": None, "minutes": 15,
-             "montant": 20, "devise": "CHF"},
+             "amount": 20, "currency": "CHF"},
             {"profile_id": LINA, "track_id": TRACK_B, "channel_id": None, "card_id": None, "minutes": 999,
-             "montant": 999, "devise": "EUR"},
+             "amount": 999, "currency": "EUR"},
         ])
 
     def application(self) -> Starlette:
@@ -141,8 +141,8 @@ async def test_trois_outils_et_leurs_actions(monde: Monde) -> None:
 
 async def test_la_liste_est_la_votre_par_defaut_bornee_et_nomme_ses_cibles(monde: Monde) -> None:
     resultat = await monde.appel("crm_time_entry_list", {"workspace": "atelier", "date_from": "2026-10-19", "date_to": "2026-10-25"})
-    envoye = next(p for n, p in monde.simule.lectures if n == "saisies_temps")
-    assert envoye["profile_id"] == "eq.sujet-thomas" and envoye["and"] == "(jour.gte.2026-10-19,jour.lte.2026-10-25)"
+    envoye = next(p for n, p in monde.simule.lectures if n == "time_entries")
+    assert envoye["profile_id"] == "eq.sujet-thomas" and envoye["and"] == "(worked_on.gte.2026-10-19,worked_on.lte.2026-10-25)"
     assert envoye["workspace_id"] == f"eq.{ESPACE_A}"
     assert resultat["total_minutes"] == 120
     assert [s["target"] for s in resultat["entries"]] == [
@@ -150,10 +150,10 @@ async def test_la_liste_est_la_votre_par_defaut_bornee_et_nomme_ses_cibles(monde
     ]
     await monde.appel("crm_time_entry_list", {"workspace": "atelier", "date_from": "2026-10-19", "date_to": "2026-10-25",
                                               "person": "lina moreau"})
-    assert [p for n, p in monde.simule.lectures if n == "saisies_temps"][-1]["profile_id"] == f"eq.{LINA}"
+    assert [p for n, p in monde.simule.lectures if n == "time_entries"][-1]["profile_id"] == f"eq.{LINA}"
     await monde.appel("crm_time_entry_list", {"workspace": "atelier", "date_from": "2026-10-19", "date_to": "2026-10-25",
                                               "everyone": True})
-    assert "profile_id" not in [p for n, p in monde.simule.lectures if n == "saisies_temps"][-1]
+    assert "profile_id" not in [p for n, p in monde.simule.lectures if n == "time_entries"][-1]
     with pytest.raises(ToolError, match="limited to 93 days"):
         await monde.appel("crm_time_entry_list", {"workspace": "atelier", "date_from": "2026-01-01", "date_to": "2026-04-04"})
     # 92 jours d'écart : la borne est atteinte sans être franchie.
@@ -168,7 +168,7 @@ async def test_la_liste_est_la_votre_par_defaut_bornee_et_nomme_ses_cibles(monde
 async def test_le_rapport_reste_dans_l_espace_et_ne_melange_pas_les_devises(monde: Monde) -> None:
     rapport = await monde.appel("crm_time_report", {"workspace": "atelier", "date_from": "2026-10-01", "date_to": "2026-10-31",
                                                     "person": "Lina Moreau", "card_id": CARTE})
-    assert monde.simule.rpcs[-1] == {"p_debut": "2026-10-01", "p_fin": "2026-10-31", "p_profile": LINA, "p_card": CARTE}
+    assert monde.simule.rpcs[-1] == {"p_from": "2026-10-01", "p_to": "2026-10-31", "p_profile": LINA, "p_card": CARTE}
     assert rapport["total_minutes"] == 180 and rapport["unvalued_minutes"] == 60
     assert rapport["amounts_by_currency"] == {"EUR": 87.51, "CHF": 20}
     assert all(r["track_id"] == TRACK_A for r in rapport["rows"])
@@ -176,15 +176,15 @@ async def test_le_rapport_reste_dans_l_espace_et_ne_melange_pas_les_devises(mond
 
 async def test_une_saisie_partagee_parait_sous_chaque_channel_et_compte_une_fois(monde: Monde) -> None:
     # La saisie de Thomas sur l'affaire rattachée à deux channels du track A : la base la rend sous chacun, `shared`.
-    partagee = {"profile_id": "sujet-thomas", "track_id": TRACK_A, "card_id": CARTE, "minutes": 105, "montant": 87.5,
-                "devise": "EUR", "shared": True}
+    partagee = {"profile_id": "sujet-thomas", "track_id": TRACK_A, "card_id": CARTE, "minutes": 105, "amount": 87.5,
+                "currency": "EUR", "shared": True}
     monde.simule.rapport = [
         {**partagee, "channel_id": "ch-ventes"},
         {**partagee, "channel_id": "ch-production"},
-        {**partagee, "channel_id": "ch-ventes", "minutes": 30, "montant": None, "devise": None},
-        {**partagee, "channel_id": "ch-production", "minutes": 30, "montant": None, "devise": None},
+        {**partagee, "channel_id": "ch-ventes", "minutes": 30, "amount": None, "currency": None},
+        {**partagee, "channel_id": "ch-production", "minutes": 30, "amount": None, "currency": None},
         {"profile_id": LINA, "track_id": TRACK_A, "channel_id": "ch-ventes", "card_id": None, "minutes": 15,
-         "montant": 20, "devise": "EUR", "shared": False},
+         "amount": 20, "currency": "EUR", "shared": False},
     ]
     rapport = await monde.appel("crm_time_report", {"workspace": "atelier", "date_from": "2026-10-01", "date_to": "2026-10-31"})
     assert [(r["channel_id"], r["shared"]) for r in rapport["rows"]] == [
@@ -198,7 +198,7 @@ async def test_une_saisie_partagee_parait_sous_chaque_channel_et_compte_une_fois
 async def test_poser_cree_remplace_ou_vide_la_case(monde: Monde) -> None:
     pose = await monde.appel("crm_time_entry_set", {"workspace": "atelier", "day": "2026-10-22", "minutes": 45, "card_id": CARTE})
     assert monde.simule.ecritures[-1][0] == "POST" and monde.simule.ecritures[-1][2] == {
-        "workspace_id": ESPACE_A, "profile_id": "sujet-thomas", "jour": "2026-10-22", "minutes": 45,
+        "workspace_id": ESPACE_A, "profile_id": "sujet-thomas", "worked_on": "2026-10-22", "minutes": 45,
         "track_id": None, "channel_id": None, "card_id": CARTE}
     assert pose["entry"]["target"] == {"kind": "card", "id": CARTE}
     await monde.appel("crm_time_entry_set", {"workspace": "atelier", "day": "2026-10-20", "minutes": 60, "card_id": CARTE})

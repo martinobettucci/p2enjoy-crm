@@ -48,7 +48,7 @@ const LUNDI = decaler(lundiDe(aujourdhui), 14)
 const MARDI = decaler(LUNDI, 1)
 const MERCREDI = decaler(LUNDI, 2)
 const DIMANCHE = decaler(LUNDI, 6)
-const PERIODE = `jour=gte.${LUNDI}&jour=lte.${DIMANCHE}`
+const PERIODE = `worked_on=gte.${LUNDI}&worked_on=lte.${DIMANCHE}`
 const FORMAT_LONG = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
 const nomJour = (jour: string) => FORMAT_LONG.format(new Date(`${jour}T00:00:00Z`))
 
@@ -57,15 +57,15 @@ const rest = (chemin: string) => `${URL_API}/rest/v1/${chemin}`
 test.use({ viewport: { width: 1440, height: 900 } })
 
 test.afterEach(async ({ request }) => {
-	await request.delete(rest(`saisies_temps?${PERIODE}`), { headers: enTetesService() })
-	const restantes = await request.get(rest(`saisies_temps?select=id&${PERIODE}`), { headers: enTetesService() })
+	await request.delete(rest(`time_entries?${PERIODE}`), { headers: enTetesService() })
+	const restantes = await request.get(rest(`time_entries?select=id&${PERIODE}`), { headers: enTetesService() })
 	expect(await restantes.json(), 'aucune saisie de la semaine de preuve ne doit rester').toEqual([])
 })
 
-type SaisieLue = { readonly jour: string; readonly minutes: number; readonly profile_id: string; readonly card_id: string | null }
+type SaisieLue = { readonly worked_on: string; readonly minutes: number; readonly profile_id: string; readonly card_id: string | null }
 
 async function lireSaisies(requete: APIRequestContext): Promise<readonly SaisieLue[]> {
-	const reponse = await requete.get(rest(`saisies_temps?select=jour,minutes,profile_id,card_id&${PERIODE}&order=jour`), {
+	const reponse = await requete.get(rest(`time_entries?select=worked_on,minutes,profile_id,card_id&${PERIODE}&order=worked_on`), {
 		headers: enTetesService(),
 	})
 	expect(reponse.status()).toBe(200)
@@ -94,7 +94,7 @@ test('à la souris : une valeur s’enregistre seule, en base, sur l’affaire e
 	await page.keyboard.type('2')
 	await bande.getByTestId('temps-card-semaine').click()
 
-	await expect.poll(async () => lireSaisies(request)).toEqual([{ jour: LUNDI, minutes: 210, profile_id: DRISS, card_id: MGEN }])
+	await expect.poll(async () => lireSaisies(request)).toEqual([{ worked_on: LUNDI, minutes: 210, profile_id: DRISS, card_id: MGEN }])
 	await expect(bande.getByTestId('temps-total-ligne')).toHaveText('3 h 30')
 	await expect(bande.getByTestId(`temps-total-${LUNDI}`)).toHaveText('2 / 4 quarts')
 	// Le résumé « depuis le premier jour » compte la nouvelle saisie : il a été relu, sans recharger la page.
@@ -115,7 +115,7 @@ test('au clavier seul : Entrée passe au jour suivant, une valeur remplace, une 
 	await page.keyboard.type('2')
 	await page.keyboard.press('Enter')
 	await expect(champ(MERCREDI)).toBeFocused()
-	await expect.poll(async () => (await lireSaisies(request)).map((s) => `${s.jour}:${s.minutes}`)).toEqual([`${LUNDI}:105`, `${MARDI}:210`])
+	await expect.poll(async () => (await lireSaisies(request)).map((s) => `${s.worked_on}:${s.minutes}`)).toEqual([`${LUNDI}:105`, `${MARDI}:210`])
 
 	// Remplacer : la valeur du lundi devient 3 quarts, et il n'existe toujours qu'UNE ligne ce jour-là.
 	await page.keyboard.press('ArrowLeft')
@@ -123,21 +123,21 @@ test('au clavier seul : Entrée passe au jour suivant, une valeur remplace, une 
 	await expect(champ(LUNDI)).toBeFocused()
 	await page.keyboard.type('3')
 	await page.keyboard.press('Enter')
-	await expect.poll(async () => (await lireSaisies(request)).map((s) => `${s.jour}:${s.minutes}`)).toEqual([`${LUNDI}:315`, `${MARDI}:210`])
+	await expect.poll(async () => (await lireSaisies(request)).map((s) => `${s.worked_on}:${s.minutes}`)).toEqual([`${LUNDI}:315`, `${MARDI}:210`])
 
 	// Retirer : vider la case du mardi supprime la ligne.
 	await champ(MARDI).focus()
 	await page.keyboard.press('Backspace')
 	await page.keyboard.press('Enter')
-	await expect.poll(async () => (await lireSaisies(request)).map((s) => `${s.jour}:${s.minutes}`)).toEqual([`${LUNDI}:315`])
+	await expect.poll(async () => (await lireSaisies(request)).map((s) => `${s.worked_on}:${s.minutes}`)).toEqual([`${LUNDI}:315`])
 	await expect(champ(MARDI)).toHaveValue('')
 })
 
 test('le pied compte les autres cibles du jour, et un quart de trop est annoncé sans rien écrire', async ({ page, request }) => {
 	// Trois quarts sur le channel « Maintenance », posés par la clé de service avant d'ouvrir la fiche.
-	const posee = await request.post(rest('saisies_temps'), {
+	const posee = await request.post(rest('time_entries'), {
 		headers: { ...enTetesService(), 'Content-Type': 'application/json' },
-		data: { workspace_id: W, profile_id: DRISS, jour: LUNDI, minutes: 315, track_id: null, channel_id: MAINTENANCE, card_id: null, created_by: DRISS, updated_by: DRISS },
+		data: { workspace_id: W, profile_id: DRISS, worked_on: LUNDI, minutes: 315, track_id: null, channel_id: MAINTENANCE, card_id: null, created_by: DRISS, updated_by: DRISS },
 	})
 	expect(posee.status(), await posee.text()).toBe(201)
 
@@ -166,7 +166,7 @@ test('une journée en heures, et « Ouvrir dans Temps » relit la même semaine 
 	const champ = bande.getByRole('textbox', { name: `${TITRE_MGEN}, ${nomJour(MERCREDI)}` })
 	await champ.fill('1,5')
 	await champ.press('Enter')
-	await expect.poll(async () => (await lireSaisies(request)).map((s) => `${s.jour}:${s.minutes}`)).toEqual([`${MERCREDI}:90`])
+	await expect.poll(async () => (await lireSaisies(request)).map((s) => `${s.worked_on}:${s.minutes}`)).toEqual([`${MERCREDI}:90`])
 	await expect(bande.getByTestId(`temps-total-${MERCREDI}`)).toHaveText('1 h 30 / 7 h')
 
 	await bande.getByRole('link', { name: 'Ouvrir dans Temps' }).click()
@@ -194,7 +194,7 @@ test('l’administratrice : le résumé compte l’équipe, la bande ne saisit q
 	const champ = bande.getByRole('textbox', { name: `${TITRE_MGEN}, ${nomJour(LUNDI)}` })
 	await champ.fill('1')
 	await champ.press('Enter')
-	await expect.poll(async () => lireSaisies(request)).toEqual([{ jour: LUNDI, minutes: 105, profile_id: CAMILLE, card_id: MGEN }])
+	await expect.poll(async () => lireSaisies(request)).toEqual([{ worked_on: LUNDI, minutes: 105, profile_id: CAMILLE, card_id: MGEN }])
 })
 
 test('aux quatre paliers, la bande défile dans son cadre, jamais la page', async ({ page }) => {

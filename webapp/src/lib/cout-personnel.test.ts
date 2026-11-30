@@ -20,18 +20,18 @@ import {
 } from './cout-personnel'
 import type { ClientCrm } from './supabase'
 
-const v = (date_effet: string, cout_quart: number): VersionCout => ({ id: date_effet, profile_id: 'p', date_effet, cout_quart, devise: 'EUR' })
+const v = (effective_on: string, day_quarter_cost: number): VersionCout => ({ id: effective_on, profile_id: 'p', effective_on, day_quarter_cost, currency: 'EUR' })
 const VERSIONS = [v('2026-01-01', 100), v('2026-10-01', 120), v('2027-01-01', 135), v('2027-06-01', 150)]
 
 describe('les versions d’une personne', () => {
 	it('la version en vigueur est la plus récente dont l’effet ne dépasse pas le jour', () => {
-		expect(versionEnVigueur(VERSIONS, '2026-10-11')?.cout_quart).toBe(120)
-		expect(versionEnVigueur(VERSIONS, '2026-10-01')?.cout_quart).toBe(120)
-		expect(versionEnVigueur(VERSIONS, '2026-09-30')?.cout_quart).toBe(100)
+		expect(versionEnVigueur(VERSIONS, '2026-10-11')?.day_quarter_cost).toBe(120)
+		expect(versionEnVigueur(VERSIONS, '2026-10-01')?.day_quarter_cost).toBe(120)
+		expect(versionEnVigueur(VERSIONS, '2026-09-30')?.day_quarter_cost).toBe(100)
 		expect(versionEnVigueur(VERSIONS, '2025-12-31')).toBeNull()
 	})
 	it('la prochaine version est la plus proche dans le futur ; une version du jour n’est plus programmée', () => {
-		expect(prochaineVersion(VERSIONS, '2026-10-11')?.cout_quart).toBe(135)
+		expect(prochaineVersion(VERSIONS, '2026-10-11')?.day_quarter_cost).toBe(135)
 		expect(prochaineVersion(VERSIONS, '2027-06-01')).toBeNull()
 		expect(estProgrammee(v('2026-10-11', 1), '2026-10-11')).toBe(false)
 		expect(estProgrammee(v('2026-10-12', 1), '2026-10-11')).toBe(true)
@@ -75,7 +75,7 @@ describe('créer et retirer une version', () => {
 		expect(await creerVersion(c, { idWorkspace: 'w', idPersonne: 'p', dateEffet: '2027-01-04', coutQuart: 135.5, devise: 'EUR' })).toEqual({ ok: true })
 		expect(appels[0]).toEqual({
 			action: 'insert',
-			charge: { workspace_id: 'w', profile_id: 'p', date_effet: '2027-01-04', cout_quart: 135.5, devise: 'EUR' },
+			charge: { workspace_id: 'w', profile_id: 'p', effective_on: '2027-01-04', day_quarter_cost: 135.5, currency: 'EUR' },
 		})
 	})
 	it('un refus de la base est rendu avec son motif', async () => {

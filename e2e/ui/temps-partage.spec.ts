@@ -52,11 +52,11 @@ async function poser(requete: APIRequestContext, channels: readonly string[]): P
 		})
 		expect(rattache.status(), await rattache.text()).toBe(200)
 	}
-	const saisies = await requete.post(rest('saisies_temps'), {
+	const saisies = await requete.post(rest('time_entries'), {
 		headers: service(),
 		data: [
-			{ workspace_id: W, profile_id: CAMILLE, jour: '2099-05-04', minutes: 210, card_id: affaire },
-			{ workspace_id: W, profile_id: FARIDA, jour: '2099-05-04', minutes: 105, card_id: affaire },
+			{ workspace_id: W, profile_id: CAMILLE, worked_on: '2099-05-04', minutes: 210, card_id: affaire },
+			{ workspace_id: W, profile_id: FARIDA, worked_on: '2099-05-04', minutes: 105, card_id: affaire },
 		],
 	})
 	expect(saisies.status(), await saisies.text()).toBe(201)
@@ -64,7 +64,7 @@ async function poser(requete: APIRequestContext, channels: readonly string[]): P
 
 test.afterEach(async ({ request }) => {
 	if (affaire === '') return
-	await request.delete(rest(`saisies_temps?card_id=eq.${affaire}`), { headers: enTetesService() })
+	await request.delete(rest(`time_entries?card_id=eq.${affaire}`), { headers: enTetesService() })
 	const retrait = await request.delete(rest(`cards?id=eq.${affaire}`), { headers: enTetesService() })
 	expect(retrait.status(), 'l’affaire jetable est retirée').toBe(204)
 	affaire = ''

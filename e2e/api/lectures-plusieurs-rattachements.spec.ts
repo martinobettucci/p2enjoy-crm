@@ -32,7 +32,7 @@ const AFFAIRE = randomUUID()
 // Un mot que rien d'autre ne porte, pour que la recherche ne rende que l'affaire jetable.
 const TITRE = 'Sonde T4 aquilonaire'
 
-type LigneTemps = { channel_id: string | null; minutes: number; montant: number | null; devise: string | null; shared: boolean }
+type LigneTemps = { channel_id: string | null; minutes: number; amount: number | null; currency: string | null; shared: boolean }
 type LigneRecherche = { objet: string; id: string; sous_titre: string | null }
 
 async function chercher(request: import('@playwright/test').APIRequestContext, jeton: string, terme: string) {
@@ -45,9 +45,9 @@ async function chercher(request: import('@playwright/test').APIRequestContext, j
 }
 
 async function temps(request: import('@playwright/test').APIRequestContext, jeton: string, filtre: Record<string, string> = {}) {
-	const reponse = await request.post(rest('rpc/temps_valorise'), {
+	const reponse = await request.post(rest('rpc/valued_time'), {
 		headers: enTetesAuthentifies(jeton),
-		data: { p_debut: JOUR, p_fin: JOUR, p_card: AFFAIRE, ...filtre },
+		data: { p_from: JOUR, p_to: JOUR, p_card: AFFAIRE, ...filtre },
 	})
 	expect(reponse.status(), await reponse.text()).toBe(200)
 	return (await reponse.json()) as LigneTemps[]
@@ -74,18 +74,18 @@ test.describe('CRM-111 T4.1 — la recherche et le temps à plusieurs rattacheme
 			data: { p_card: AFFAIRE, p_channel: GRANDS_COMPTES },
 		})
 		expect(rattache.status(), await rattache.text()).toBe(200)
-		const saisies = await request.post(rest('saisies_temps'), {
+		const saisies = await request.post(rest('time_entries'), {
 			headers: { ...enTetesService(), 'Content-Type': 'application/json' },
 			data: [
-				{ workspace_id: ESPACE, profile_id: CAMILLE, jour: JOUR, minutes: 60, card_id: AFFAIRE },
-				{ workspace_id: ESPACE, profile_id: FARIDA, jour: JOUR, minutes: 30, card_id: AFFAIRE },
+				{ workspace_id: ESPACE, profile_id: CAMILLE, worked_on: JOUR, minutes: 60, card_id: AFFAIRE },
+				{ workspace_id: ESPACE, profile_id: FARIDA, worked_on: JOUR, minutes: 30, card_id: AFFAIRE },
 			],
 		})
 		expect(saisies.status(), await saisies.text()).toBe(201)
 	})
 
 	test.afterAll(async ({ request }) => {
-		await request.delete(rest(`saisies_temps?card_id=eq.${AFFAIRE}`), { headers: enTetesService() })
+		await request.delete(rest(`time_entries?card_id=eq.${AFFAIRE}`), { headers: enTetesService() })
 		const retrait = await request.delete(rest(`cards?id=eq.${AFFAIRE}`), { headers: enTetesService() })
 		expect(retrait.status(), 'l’affaire jetable est retirée, son fil avec elle').toBe(204)
 	})
@@ -106,7 +106,7 @@ test.describe('CRM-111 T4.1 — la recherche et le temps à plusieurs rattacheme
 		const lignes = await temps(request, await jetonDe(ADMIN), { p_profile: CAMILLE })
 		expect(lignes.map((l) => l.channel_id).sort()).toEqual([GRANDS_COMPTES, REFONTE].sort())
 		expect(lignes.every((l) => l.shared && l.minutes === 60)).toBe(true)
-		expect(new Set(lignes.map((l) => `${l.montant}/${l.devise}`)).size).toBe(1)
+		expect(new Set(lignes.map((l) => `${l.amount}/${l.currency}`)).size).toBe(1)
 		const conseil = await temps(request, await jetonDe(ADMIN), { p_profile: CAMILLE, p_track: CONSEIL })
 		expect(conseil.map((l) => [l.channel_id, l.shared])).toEqual([[GRANDS_COMPTES, true]])
 	})
@@ -132,9 +132,9 @@ test.describe('CRM-111 T4.1 — la recherche et le temps à plusieurs rattacheme
 	})
 
 	test('l’anonyme ne lit pas le temps valorisé', async ({ request }) => {
-		const reponse = await request.post(rest('rpc/temps_valorise'), {
+		const reponse = await request.post(rest('rpc/valued_time'), {
 			headers: { ...enTetesAnonymes(), 'Content-Type': 'application/json' },
-			data: { p_debut: JOUR, p_fin: JOUR },
+			data: { p_from: JOUR, p_to: JOUR },
 		})
 		expect(reponse.status()).toBe(401)
 	})

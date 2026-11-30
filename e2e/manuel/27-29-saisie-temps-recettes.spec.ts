@@ -121,8 +121,8 @@ test('le rapport : une saisie sur une affaire rattachée à deux channels', asyn
 			data: { p_card: affaire, p_channel: CHANNEL_GRANDS_COMPTES },
 		})
 		expect(rattache.status(), await rattache.text()).toBe(200)
-		await service(request, 'post', 'saisies_temps', [
-			{ workspace_id: WORKSPACE_SEED, profile_id: camille, jour: '2099-05-04', minutes: 210, card_id: affaire },
+		await service(request, 'post', 'time_entries', [
+			{ workspace_id: WORKSPACE_SEED, profile_id: camille, worked_on: '2099-05-04', minutes: 210, card_id: affaire },
 		])
 		await connecterAvecLeLabs(page, ADMIN)
 		await page.goto('/temps?onglet=rapport&mois=2099-05')
@@ -132,7 +132,7 @@ test('le rapport : une saisie sur une affaire rattachée à deux channels', asyn
 		// La section seule — le tableau et sa mention —, sans le titre du mois, que les données de preuve placent en 2099.
 		await illustrer(page, { chapitre: TEMPS, section: 'le-rapport-mensuel', nom: 'rapport-partage', cibles: [section] })
 	} finally {
-		await request.delete(rest(`saisies_temps?card_id=eq.${affaire}`), { headers: enTetesService() })
+		await request.delete(rest(`time_entries?card_id=eq.${affaire}`), { headers: enTetesService() })
 		await request.delete(rest(`cards?id=eq.${affaire}`), { headers: enTetesService() })
 	}
 })

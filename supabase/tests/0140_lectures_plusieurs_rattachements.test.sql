@@ -6,7 +6,7 @@
 --
 -- CE QUE CETTE SUITE PROUVE, sur le seed migré, sous les rôles réels, l'affaire …0c4 rattachée à `refonte` (track
 -- « Studio web », position 2) puis à `grands-comptes` (track « Conseil & IA », position 1, fermé à la lectrice) :
---   1. la FORME : `temps_valorise` rend `shared`, les deux lectures restent `security invoker`, leurs droits tiennent ;
+--   1. la FORME : `valued_time` rend `shared`, les deux lectures restent `security invoker`, leurs droits tiennent ;
 --   2. la RECHERCHE nomme les deux channels dans l'ordre des tracks, cherche dans les deux prochaines actions, et ne
 --      montre à la lectrice ni le channel fermé ni sa prochaine action ;
 --   3. le TEMPS VALORISÉ rend la saisie sous chaque channel lisible, marquée `shared`, avec le même temps et le même
@@ -17,7 +17,7 @@
 --
 -- Tout se joue dans une transaction annulée.
 
--- Révisé le 2026-11-24 (CRM-161 T3.c, migration 0202) : `temps_valorise` gagne `workspace_id` après `shared` ; l'assertion
+-- Révisé le 2026-11-24 (CRM-161 T3.c, migration 0202) : `valued_time` gagne `workspace_id` après `shared` ; l'assertion
 -- de la forme ne fixe plus la fin du retour. Le contrat prouvé ici ne change pas.
 
 begin;
@@ -59,26 +59,26 @@ select id as rattachement_refonte from public.card_placements where card_id = :'
 -- Deux jours où ni l'administratrice ni la lectrice n'ont rien saisi : le plafond journalier ne s'en mêle pas.
 select max(d)::date as jour_admin
   from generate_series(current_date - 1, current_date - 60, '-1 day') d
- where not exists (select 1 from public.saisies_temps s where s.profile_id = :'admin' and s.jour = d::date) \gset
+ where not exists (select 1 from public.time_entries s where s.profile_id = :'admin' and s.worked_on = d::date) \gset
 select max(d)::date as jour_lectrice
   from generate_series(current_date - 1, current_date - 60, '-1 day') d
- where not exists (select 1 from public.saisies_temps s where s.profile_id = :'lectrice' and s.jour = d::date) \gset
+ where not exists (select 1 from public.time_entries s where s.profile_id = :'lectrice' and s.worked_on = d::date) \gset
 
 -- =============================================================================================
 -- 1. La forme
 -- =============================================================================================
 
-select ok(pg_get_function_result('public.temps_valorise(date, date, uuid, uuid, uuid)'::regprocedure)
-            like '%devise text, shared boolean%',
-	'`temps_valorise` rend `shared` après `devise`');
+select ok(pg_get_function_result('public.valued_time(date, date, uuid, uuid, uuid)'::regprocedure)
+            like '%currency text, shared boolean%',
+	'`valued_time` rend `shared` après `currency`');
 select ok(not (select bool_or(p.prosecdef) from pg_proc p
-                where p.oid in ('public.temps_valorise(date, date, uuid, uuid, uuid)'::regprocedure,
+                where p.oid in ('public.valued_time(date, date, uuid, uuid, uuid)'::regprocedure,
                                 'public.recherche_globale(text, integer)'::regprocedure)),
 	'les deux lectures restent `security invoker` : la RLS de l''appelant décide de ce qu''elles rendent');
-select ok(has_function_privilege('authenticated', 'public.temps_valorise(date, date, uuid, uuid, uuid)', 'execute')
-          and has_function_privilege('service_role', 'public.temps_valorise(date, date, uuid, uuid, uuid)', 'execute')
-          and not has_function_privilege('anon', 'public.temps_valorise(date, date, uuid, uuid, uuid)', 'execute'),
-	'`temps_valorise`, recréée, retrouve ses droits : `authenticated` et `service_role`, jamais `anon`');
+select ok(has_function_privilege('authenticated', 'public.valued_time(date, date, uuid, uuid, uuid)', 'execute')
+          and has_function_privilege('service_role', 'public.valued_time(date, date, uuid, uuid, uuid)', 'execute')
+          and not has_function_privilege('anon', 'public.valued_time(date, date, uuid, uuid, uuid)', 'execute'),
+	'`valued_time`, recréée, retrouve ses droits : `authenticated` et `service_role`, jamais `anon`');
 
 -- =============================================================================================
 -- 2. La recherche — §9
@@ -114,28 +114,28 @@ select is((select count(*)::int from public.recherche_globale('zéphyrin', 50) r
 -- =============================================================================================
 
 select pg_temp.proprietaire();
-insert into public.saisies_temps (workspace_id, profile_id, jour, minutes, card_id)
+insert into public.time_entries (workspace_id, profile_id, worked_on, minutes, card_id)
 values (:'espace', :'admin', :'jour_admin', 60, :'c4'), (:'espace', :'lectrice', :'jour_lectrice', 30, :'c4');
 
 select pg_temp.endosser(:'admin');
 select is((select array_agg(t.channel_id::text order by t.channel_id)
-             from public.temps_valorise(:'jour_admin', :'jour_admin', :'admin', null, :'c4') t),
+             from public.valued_time(:'jour_admin', :'jour_admin', :'admin', null, :'c4') t),
           (select array_agg(x order by x) from unnest(array[:'grands_comptes'::text, :'refonte'::text]) x),
 	'la saisie de l''administratrice sur …0c4 paraît sous CHACUN des deux channels rattachés');
 select ok((select bool_and(t.shared) and count(*) = 2
-             from public.temps_valorise(:'jour_admin', :'jour_admin', :'admin', null, :'c4') t),
+             from public.valued_time(:'jour_admin', :'jour_admin', :'admin', null, :'c4') t),
 	'… les deux lignes marquées `shared`');
-select ok((select count(distinct (t.minutes, t.montant, t.devise)) = 1 and min(t.minutes) = 60
-             from public.temps_valorise(:'jour_admin', :'jour_admin', :'admin', null, :'c4') t),
+select ok((select count(distinct (t.minutes, t.amount, t.currency)) = 1 and min(t.minutes) = 60
+             from public.valued_time(:'jour_admin', :'jour_admin', :'admin', null, :'c4') t),
 	'… avec le MÊME temps, le même montant et la même devise : c''est la même saisie');
 select is((select array_agg(t.channel_id::text || ':' || t.shared::text)
-             from public.temps_valorise(:'jour_admin', :'jour_admin', :'admin', :'conseil', :'c4') t),
+             from public.valued_time(:'jour_admin', :'jour_admin', :'admin', :'conseil', :'c4') t),
           array[:'grands_comptes' || ':true'],
 	'filtrée sur le track « Conseil & IA », elle ne rend que `grands-comptes`, toujours marquée partagée');
 
 select pg_temp.endosser(:'lectrice');
 select is((select array_agg(t.channel_id::text || ':' || t.shared::text)
-             from public.temps_valorise(:'jour_lectrice', :'jour_lectrice', null, null, :'c4') t),
+             from public.valued_time(:'jour_lectrice', :'jour_lectrice', null, null, :'c4') t),
           array[:'refonte' || ':false'],
 	'la lectrice voit sa saisie sous le seul channel qu''elle lit, NON partagée : le rattachement masqué ne se devine pas');
 
@@ -145,7 +145,7 @@ select is((select array_agg(t.channel_id::text || ':' || t.shared::text)
 
 -- Ce que les saisies du jour portent sur …0c4, chacune une fois — la lectrice a pu saisir le même jour.
 select pg_temp.proprietaire();
-select sum(minutes)::int as minutes_du_jour from public.saisies_temps where card_id = :'c4' and jour = :'jour_admin' \gset
+select sum(minutes)::int as minutes_du_jour from public.time_entries where card_id = :'c4' and worked_on = :'jour_admin' \gset
 select pg_temp.endosser(:'admin');
 -- `CRM-111` T5.1 : une ligne par rattachement, les sommes rappelées ; sous UN channel, la saisie compte une fois.
 select is((select sum(r.minutes)::int from public.rentabilite_affaires(:'jour_admin', :'jour_admin', :'c4') r

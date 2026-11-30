@@ -60,7 +60,7 @@ function espion(reponses: readonly Reponse[]): { client: ClientCrm; appels: Appe
 	return { client: client as unknown as ClientCrm, appels }
 }
 
-const SAISIE = { id: 's1', jour: '2026-10-12', minutes: 105, track_id: null, channel_id: 'c1', card_id: null }
+const SAISIE = { id: 's1', worked_on: '2026-10-12', minutes: 105, track_id: null, channel_id: 'c1', card_id: null }
 
 describe('les lectures', () => {
 	it('l’arbre : tracks et channels non archivés, channels dans l’ordre de leur position', async () => {
@@ -82,7 +82,7 @@ describe('les lectures', () => {
 		expect(etat).toEqual({ statut: 'pret', donnees: [SAISIE] })
 		expect(appels[0]?.colonnes).toBe(COLONNES_SAISIE)
 		expect(appels[0]?.filtres).toEqual(
-			expect.arrayContaining([['eq:workspace_id', 'w'], ['eq:profile_id', 'p'], ['gte:jour', '2026-10-05'], ['lte:jour', '2026-10-18']]),
+			expect.arrayContaining([['eq:workspace_id', 'w'], ['eq:profile_id', 'p'], ['gte:worked_on', '2026-10-05'], ['lte:worked_on', '2026-10-18']]),
 		)
 	})
 	it('un refus de lecture devient une erreur classée', async () => {
@@ -136,7 +136,7 @@ describe('écrire une cellule', () => {
 		expect(await ecrireCellule(client, BASE)).toEqual({ statut: 'applique', saisie: SAISIE })
 		expect(appels[0]?.action).toBe('insert')
 		expect(appels[0]?.charge).toEqual({
-			workspace_id: 'w', profile_id: 'p', jour: '2026-10-12', minutes: 105, track_id: null, channel_id: 'c1', card_id: null,
+			workspace_id: 'w', profile_id: 'p', worked_on: '2026-10-12', minutes: 105, track_id: null, channel_id: 'c1', card_id: null,
 		})
 	})
 	it('une cellule occupée ne change que ses minutes', async () => {

@@ -28,7 +28,7 @@ type Requete = { readonly table: string; readonly filtres: ReadonlyArray<readonl
 
 /**
  * Client factice : il rend les saisies données, consigne CHAQUE requête et ses filtres `eq` (pour prouver ce que la
- * bande demande), et les écritures sur `saisies_temps`, qui rendent la ligne écrite après un court délai — celui qui
+ * bande demande), et les écritures sur `time_entries`, qui rendent la ligne écrite après un court délai — celui qui
  * laisse la sortie du champ survenir pendant l'envoi. `rpc` compte les lectures du résumé.
  */
 function clientFactice(saisies: readonly Saisie[] = []) {
@@ -60,9 +60,9 @@ function clientFactice(saisies: readonly Saisie[] = []) {
 			}
 			chaine.then = (resoudre: (r: unknown) => unknown) => {
 				requetes.push({ table, filtres })
-				if (action === 'select') return Promise.resolve({ data: table === 'saisies_temps' ? [...saisies] : [], error: null, status: 200 }).then(resoudre)
+				if (action === 'select') return Promise.resolve({ data: table === 'time_entries' ? [...saisies] : [], error: null, status: 200 }).then(resoudre)
 				ecritures.push({ action, charge })
-				const ligne = { id: `n${++numero}`, jour: LUNDI, minutes: 105, track_id: null, channel_id: null, card_id: AFFAIRE, ...(charge as object) }
+				const ligne = { id: `n${++numero}`, worked_on: LUNDI, minutes: 105, track_id: null, channel_id: null, card_id: AFFAIRE, ...(charge as object) }
 				return new Promise((ok) => setTimeout(() => ok({ data: [ligne], error: null, status: 201 }), 20)).then(resoudre)
 			}
 			return chaine
@@ -73,7 +73,7 @@ function clientFactice(saisies: readonly Saisie[] = []) {
 
 const saisie = (id: string, jour: string, minutes: number, cible: Partial<Pick<Saisie, 'track_id' | 'channel_id' | 'card_id'>>): Saisie => ({
 	id,
-	jour,
+	worked_on: jour,
 	minutes,
 	track_id: null,
 	channel_id: null,
@@ -108,7 +108,7 @@ describe('la lecture de la bande', () => {
 	it('lit la semaine de la seule personne connectée, sur l’espace, sans aucune lecture de l’arborescence', async () => {
 		const { requetes } = rendre()
 		await screen.findByTestId('temps-card-tableau')
-		expect(requetes.map((r) => r.table)).toEqual(['saisies_temps'])
+		expect(requetes.map((r) => r.table)).toEqual(['time_entries'])
 		expect(requetes[0]?.filtres).toEqual([
 			['workspace_id', 'w'],
 			['profile_id', 'moi'],
@@ -180,7 +180,7 @@ describe('la saisie depuis la bande', () => {
 		await waitFor(() => expect(ecritures).toHaveLength(1))
 		expect(ecritures[0]).toEqual({
 			action: 'insert',
-			charge: { workspace_id: 'w', profile_id: 'moi', jour: LUNDI, minutes: 210, track_id: null, channel_id: null, card_id: AFFAIRE },
+			charge: { workspace_id: 'w', profile_id: 'moi', worked_on: LUNDI, minutes: 210, track_id: null, channel_id: null, card_id: AFFAIRE },
 		})
 		await waitFor(() => expect(enregistrements()).toBe(1))
 		expect(screen.getByTestId('temps-total-ligne').textContent).toBe('3 h 30')

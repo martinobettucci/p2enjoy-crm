@@ -1,14 +1,14 @@
 # @spec CRM-104 (docs/BACKLOG.md) — tranche T5 : les trois outils de la famille `temps` (décisions 671 et 672)
 # @spec docs/SPEC-mcp.md §9.2 octies (la liste fixée, la personne nommée faute d'ancre « profil », 0 qui vide la case
 #       sous `modifier`, les refus nommés), §9.1 (les lectures et écritures de la webapp : `saisie-temps.ts`,
-#       `rapport-temps.ts`), §9.3 ; docs/SPEC-temps.md (la grille, le plafond journalier, `temps_valorise`)
+#       `rapport-temps.ts`), §9.3 ; docs/SPEC-temps.md (la grille, le plafond journalier, `valued_time`)
 # @spec CRM-111 (docs/BACKLOG.md) — tranche T4.1 : `crm_time_report` rend `shared`, et ses totaux ne comptent qu'une fois
 #       une saisie partagée entre plusieurs channels (docs/SPEC-rattachements.md §6, §11 ; décision 814)
 # @spec CRM-150 (docs/BACKLOG.md) — tranche T1 : les refus que l'outil fait lui-même sont des `RefusArgument`, journalisés
 #       `crm_denied` (docs/SPEC-mcp.md §9.3, décision 933)
 """Le temps passé, sous l'identité de la personne : lire ses saisies et le rapport valorisé, poser une case.
 
-Les mêmes tables et la même fonction que la webapp (`saisies_temps`, `temps_valorise`) ; la base tient l'unicité de la
+Les mêmes tables et la même fonction que la webapp (`time_entries`, `valued_time`) ; la base tient l'unicité de la
 case, la forme des minutes, le plafond journalier et `app.saisie_temps_permise`.
 """
 
@@ -29,11 +29,11 @@ from crm_mcp.rentabilite import au_centime
 
 PERIODE_MAX_JOURS = 93
 COLONNES_SAISIE = (
-    "id,profile_id,jour,minutes,track_id,channel_id,card_id,"
-    "track:tracks!saisies_temps_track_fkey(name),channel:channels!saisies_temps_channel_fkey(name),"
-    "card:cards!saisies_temps_card_fkey(title)"
+    "id,profile_id,worked_on,minutes,track_id,channel_id,card_id,"
+    "track:tracks!time_entries_track_fkey(name),channel:channels!time_entries_channel_fkey(name),"
+    "card:cards!time_entries_card_fkey(title)"
 )
-COLONNES_ECRITE = "id,profile_id,jour,minutes,track_id,channel_id,card_id"
+COLONNES_ECRITE = "id,profile_id,worked_on,minutes,track_id,channel_id,card_id"
 
 
 def _refus(reponse: Reponse, genre: str, valeur: Any) -> ToolError:
@@ -43,8 +43,8 @@ def _refus(reponse: Reponse, genre: str, valeur: Any) -> ToolError:
         return RefusCrm(
             "Refusé par le CRM : daily_limit — this day's total would exceed the daily limit for this person."
         )
-    if corps.get("code") == "23514" and "saisies_temps_minutes_check" in message:
-        return RefusCrm("Refusé par le CRM : saisies_temps_minutes_check — minutes must be quarter hours, up to 420.")
+    if corps.get("code") == "23514" and "time_entries_minutes_check" in message:
+        return RefusCrm("Refusé par le CRM : time_entries_minutes_check — minutes must be quarter hours, up to 420.")
     if corps.get("code") == "42501":
         return RefusCrm(
             "Refusé par le CRM : entry_not_allowed — you may enter your own time, or an administrator for a member, on "
@@ -61,7 +61,7 @@ def une_fois_chacune(lignes: list[dict[str, Any]]) -> list[dict[str, Any]]:
     gardees = []
     for l in lignes:
         if l.get("shared"):
-            cle = (l.get("profile_id"), l.get("card_id"), l.get("devise"))
+            cle = (l.get("profile_id"), l.get("card_id"), l.get("currency"))
             if cle in vues:
                 continue
             vues.add(cle)
@@ -83,7 +83,7 @@ def periode(debut: str, fin: str) -> tuple[str, str]:
 
 
 def cible_unique(track_id: str | None, channel_id: str | None, card_id: str | None) -> tuple[str, str]:
-    """La colonne et l'identifiant de l'unique cible donnée (`saisies_temps_cible_check`)."""
+    """La colonne et l'identifiant de l'unique cible donnée (`time_entries_target_check`)."""
     donnees = [(c, v) for c, v in (("track_id", track_id), ("channel_id", channel_id), ("card_id", card_id)) if v]
     if len(donnees) != 1:
         raise RefusArgument("Give exactly one target: track_id, channel_id or card_id.")
@@ -97,7 +97,7 @@ def saisie_lue(s: dict[str, Any]) -> dict[str, Any]:
         cible = {"kind": "channel", "id": s["channel_id"], "name": (s.get("channel") or {}).get("name")}
     else:
         cible = {"kind": "track", "id": s.get("track_id"), "name": (s.get("track") or {}).get("name")}
-    return {"id": s["id"], "person_id": s["profile_id"], "date": s["jour"], "minutes": s["minutes"], "target": cible}
+    return {"id": s["id"], "person_id": s["profile_id"], "date": s["worked_on"], "minutes": s["minutes"], "target": cible}
 
 
 def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
@@ -133,16 +133,16 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
             raise RefusArgument("Give person or everyone, not both.")
         parametres = {
             "workspace_id": f"eq.{appel.espace}",
-            "and": f"(jour.gte.{debut},jour.lte.{fin})",
+            "and": f"(worked_on.gte.{debut},worked_on.lte.{fin})",
             "select": COLONNES_SAISIE,
-            "order": "jour.asc,id.asc",
+            "order": "worked_on.asc,id.asc",
         }
         if not everyone:
             parametres["profile_id"] = f"eq.{await personne(appel.jeton, appel.espace, appel.sujet, person, workspace)}"
         for colonne, valeur in (("track_id", track_id), ("channel_id", channel_id), ("card_id", card_id)):
             if valeur is not None:
                 parametres[colonne] = f"eq.{valeur}"
-        reponse = await crm.lire(appel.jeton, "saisies_temps", parametres)
+        reponse = await crm.lire(appel.jeton, "time_entries", parametres)
         if not reponse.reussie or not isinstance(reponse.corps, list):
             raise _refus(reponse, "workspace", workspace)
         saisies = [saisie_lue(s) for s in reponse.corps]
@@ -180,14 +180,14 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
     ) -> dict[str, Any]:
         appel = appel_courant()
         debut, fin = periode(date_from, date_to)
-        arguments: dict[str, Any] = {"p_debut": debut, "p_fin": fin}
+        arguments: dict[str, Any] = {"p_from": debut, "p_to": fin}
         if person is not None:
             arguments["p_profile"] = await personne(appel.jeton, appel.espace, appel.sujet, person, workspace)
         if track_id is not None:
             arguments["p_track"] = track_id
         if card_id is not None:
             arguments["p_card"] = card_id
-        reponse = await crm.rpc(appel.jeton, "temps_valorise", arguments, idempotent=True)
+        reponse = await crm.rpc(appel.jeton, "valued_time", arguments, idempotent=True)
         if not reponse.reussie or not isinstance(reponse.corps, list):
             raise _refus(reponse, "workspace", workspace)
         # La fonction couvre tous les espaces lisibles ; chaque ligne porte son track, et le track dit l'espace.
@@ -200,10 +200,10 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
         non_valorisees = 0
         comptees = une_fois_chacune(lignes)
         for l in comptees:
-            if l.get("montant") is None:
+            if l.get("amount") is None:
                 non_valorisees += int(l["minutes"])
             else:
-                totaux[str(l["devise"])] = au_centime(totaux.get(str(l["devise"]), 0.0) + float(l["montant"]))
+                totaux[str(l["currency"])] = au_centime(totaux.get(str(l["currency"]), 0.0) + float(l["amount"]))
         return {
             "date_from": debut,
             "date_to": fin,
@@ -223,8 +223,8 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
                     "channel_id": l.get("channel_id"),
                     "card_id": l.get("card_id"),
                     "minutes": int(l["minutes"]),
-                    "amount": None if l.get("montant") is None else float(l["montant"]),
-                    "currency": l.get("devise"),
+                    "amount": None if l.get("amount") is None else float(l["amount"]),
+                    "currency": l.get("currency"),
                     "shared": bool(l.get("shared")),
                 }
                 for l in lignes
@@ -264,8 +264,8 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
         qui = await personne(appel.jeton, appel.espace, appel.sujet, person, workspace)
         existante = await crm.lire(
             appel.jeton,
-            "saisies_temps",
-            {"profile_id": f"eq.{qui}", "jour": f"eq.{day}", colonne: f"eq.{cible}", "select": "id"},
+            "time_entries",
+            {"profile_id": f"eq.{qui}", "worked_on": f"eq.{day}", colonne: f"eq.{cible}", "select": "id"},
         )
         if not existante.reussie or not isinstance(existante.corps, list):
             raise _refus(existante, "workspace", workspace)
@@ -273,13 +273,13 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
             ident = existante.corps[0]["id"]
             if minutes == 0:
                 reponse = await crm.ecrire(
-                    appel.jeton, "DELETE", "saisies_temps", parametres={"id": f"eq.{ident}", "select": COLONNES_ECRITE}
+                    appel.jeton, "DELETE", "time_entries", parametres={"id": f"eq.{ident}", "select": COLONNES_ECRITE}
                 )
             else:
                 reponse = await crm.ecrire(
                     appel.jeton,
                     "PATCH",
-                    "saisies_temps",
+                    "time_entries",
                     parametres={"id": f"eq.{ident}", "select": COLONNES_ECRITE},
                     corps={"minutes": minutes},
                 )
@@ -289,12 +289,12 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
             reponse = await crm.ecrire(
                 appel.jeton,
                 "POST",
-                "saisies_temps",
+                "time_entries",
                 parametres={"select": COLONNES_ECRITE},
                 corps={
                     "workspace_id": appel.espace,
                     "profile_id": qui,
-                    "jour": day,
+                    "worked_on": day,
                     "minutes": minutes,
                     "track_id": track_id,
                     "channel_id": channel_id,
@@ -311,7 +311,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
         ligne = lignes[0]
         return {
             "cleared": False,
-            "entry": {"id": ligne["id"], "person_id": ligne["profile_id"], "date": ligne["jour"], "minutes": ligne["minutes"],
+            "entry": {"id": ligne["id"], "person_id": ligne["profile_id"], "date": ligne["worked_on"], "minutes": ligne["minutes"],
                       "target": {"kind": colonne.removesuffix("_id"), "id": cible}},
         }
 

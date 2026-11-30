@@ -1,4 +1,4 @@
--- @verifies CRM-161 (docs/BACKLOG.md) — tranche T3.c : `temps_valorise` rend `workspace_id`, l'espace de la saisie, en
+-- @verifies CRM-161 (docs/BACKLOG.md) — tranche T3.c : `valued_time` rend `workspace_id`, l'espace de la saisie, en
 --           dernière colonne ; ses paramètres, sa RLS et ses droits inchangés ; une saisie d'un espace non lu reste absente ;
 --           `rentabilite_affaires`, qui l'appelle, tourne toujours
 -- @verifies docs/SPEC-espace-courant.md §16.8.2 ; docs/SPEC-temps.md §6.2 ; docs/SCHEMA.md « Migration `0202` » ;
@@ -34,14 +34,14 @@ create or replace function pg_temp.id(p text) returns uuid language sql stable a
 -- La forme
 -- ------------------------------------------------------------------------------------------------------------------
 select ok(pg_temp.id('productions') is not null, '1 — le seed a le track « Productions » de « Studio Lumen »');
-select ok(pg_get_function_result('public.temps_valorise(date, date, uuid, uuid, uuid)'::regprocedure)
-            like '%devise text, shared boolean, workspace_id uuid)',
+select ok(pg_get_function_result('public.valued_time(date, date, uuid, uuid, uuid)'::regprocedure)
+            like '%currency text, shared boolean, workspace_id uuid)',
 	'2 — workspace_id vient en dernière colonne, après shared');
-select is((select prosecdef from pg_proc where oid = 'public.temps_valorise(date, date, uuid, uuid, uuid)'::regprocedure),
+select is((select prosecdef from pg_proc where oid = 'public.valued_time(date, date, uuid, uuid, uuid)'::regprocedure),
 	false, '3 — la fonction reste SECURITY INVOKER : elle rend ce que la RLS laisse lire');
-select ok(has_function_privilege('authenticated', 'public.temps_valorise(date, date, uuid, uuid, uuid)', 'execute')
-          and has_function_privilege('service_role', 'public.temps_valorise(date, date, uuid, uuid, uuid)', 'execute')
-          and not has_function_privilege('anon', 'public.temps_valorise(date, date, uuid, uuid, uuid)', 'execute'),
+select ok(has_function_privilege('authenticated', 'public.valued_time(date, date, uuid, uuid, uuid)', 'execute')
+          and has_function_privilege('service_role', 'public.valued_time(date, date, uuid, uuid, uuid)', 'execute')
+          and not has_function_privilege('anon', 'public.valued_time(date, date, uuid, uuid, uuid)', 'execute'),
 	'4 — recréée, elle retrouve ses droits : authenticated et service_role, jamais anon');
 
 -- ------------------------------------------------------------------------------------------------------------------
@@ -49,12 +49,12 @@ select ok(has_function_privilege('authenticated', 'public.temps_valorise(date, d
 -- ------------------------------------------------------------------------------------------------------------------
 select pg_temp.endosser('5eed0000-0000-4000-8000-000000000011');
 select is((select string_agg(distinct (t.workspace_id = pg_temp.id('lumen'))::text, ',')
-             from public.temps_valorise('-infinity', 'infinity', null, pg_temp.id('productions'), null) t),
+             from public.valued_time('-infinity', 'infinity', null, pg_temp.id('productions'), null) t),
 	'true', '5 — une saisie de « Studio Lumen » porte son espace');
-select ok((select count(*) from public.temps_valorise('-infinity', 'infinity', null, null, null) t
+select ok((select count(*) from public.valued_time('-infinity', 'infinity', null, null, null) t
             where t.workspace_id = pg_temp.id('p2enjoy')) > 0,
 	'6 — les saisies de « P2Enjoy SAS » portent le leur');
-select is((select count(*)::int from public.temps_valorise('-infinity', 'infinity', null, null, null) t
+select is((select count(*)::int from public.valued_time('-infinity', 'infinity', null, null, null) t
             join public.tracks tr on tr.id = t.track_id
            where tr.workspace_id is distinct from t.workspace_id),
 	0, '7 — sur chaque ligne, l''espace est celui du track de la ligne');
@@ -66,10 +66,10 @@ reset role;
 -- Le refus : une saisie d'un espace non lu reste absente (Farida)
 -- ------------------------------------------------------------------------------------------------------------------
 select pg_temp.endosser('5eed0000-0000-4000-8000-000000000013');
-select is((select count(*)::int from public.temps_valorise('-infinity', 'infinity', null, null, null) t
+select is((select count(*)::int from public.valued_time('-infinity', 'infinity', null, null, null) t
             where t.workspace_id = pg_temp.id('lumen') or t.track_id = pg_temp.id('productions')),
 	0, '9 — la lectrice d''un seul espace ne voit aucune saisie de l''autre');
-select ok((select count(*) from public.temps_valorise('-infinity', 'infinity', null, null, null) t) > 0,
+select ok((select count(*) from public.valued_time('-infinity', 'infinity', null, null, null) t) > 0,
 	'10 — et elle voit toujours celles de son espace');
 reset role;
 

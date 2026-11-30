@@ -25,9 +25,9 @@ async function moisDeLaSaisieLumen(page: Page): Promise<string> {
 	const enTetes = { apikey: CLE_SERVICE, Authorization: `Bearer ${CLE_SERVICE}` }
 	const espaces = (await (await page.request.get(`${URL_API}/rest/v1/workspaces?select=id&slug=eq.studio-lumen`, { headers: enTetes })).json()) as { id: string }[]
 	const saisies = (await (
-		await page.request.get(`${URL_API}/rest/v1/saisies_temps?select=jour&workspace_id=eq.${espaces[0]!.id}&order=jour.desc&limit=1`, { headers: enTetes })
-	).json()) as { jour: string }[]
-	return saisies[0]!.jour.slice(0, 7)
+		await page.request.get(`${URL_API}/rest/v1/time_entries?select=worked_on&workspace_id=eq.${espaces[0]!.id}&order=worked_on.desc&limit=1`, { headers: enTetes })
+	).json()) as { worked_on: string }[]
+	return saisies[0]!.worked_on.slice(0, 7)
 }
 
 /** `Tab` jusqu'à l'élément voulu, comme une personne au clavier ; échoue s'il n'est pas atteint en `max` pressions. */

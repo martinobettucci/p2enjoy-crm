@@ -23,14 +23,14 @@ type Ecriture = { readonly action: string; readonly charge: unknown }
 
 /**
  * Client factice qui répond SELON LA TABLE : l'écran lit l'arbre, les saisies, les affaires et les membres dans un
- * ordre que `Promise.all` ne fixe pas. Les écritures sur `saisies_temps` sont enregistrées et rendent la ligne écrite.
+ * ordre que `Promise.all` ne fixe pas. Les écritures sur `time_entries` sont enregistrées et rendent la ligne écrite.
  */
 function clientFactice(saisies: readonly Saisie[] = []): { client: ClientCrm; ecritures: Ecriture[] } {
 	const ecritures: Ecriture[] = []
 	let numero = 0
 	const lectures: Record<string, unknown[]> = {
 		tracks: [{ id: 't1', name: 'Studio web', position: 1, channels: [{ id: 'c1', name: 'Refonte de site', position: 1 }] }],
-		saisies_temps: [...saisies],
+		time_entries: [...saisies],
 		cards: [],
 		workspace_members: [
 			{ user_id: 'moi', profiles: { id: 'moi', full_name: 'Camille Aubert' } },
@@ -53,7 +53,7 @@ function clientFactice(saisies: readonly Saisie[] = []): { client: ClientCrm; ec
 			chaine.then = (resoudre: (r: unknown) => unknown) => {
 				if (action === 'select') return Promise.resolve({ data: lectures[table] ?? [], error: null, status: 200 }).then(resoudre)
 				ecritures.push({ action, charge })
-				const ligne = { id: `s${++numero}`, jour: '2026-06-01', minutes: 105, track_id: null, channel_id: null, card_id: null, ...(charge as object) }
+				const ligne = { id: `s${++numero}`, worked_on: '2026-06-01', minutes: 105, track_id: null, channel_id: null, card_id: null, ...(charge as object) }
 				// Une écriture prend un peu de temps : c'est ce qui laisse la sortie du champ survenir pendant l'envoi.
 				return new Promise((ok) => setTimeout(() => ok({ data: [ligne], error: null, status: 201 }), 20)).then(resoudre)
 			}
@@ -111,7 +111,7 @@ describe('la matrice', () => {
 		expect(ecritures).toEqual([
 			{
 				action: 'insert',
-				charge: { workspace_id: 'w', profile_id: 'moi', jour: '2026-06-01', minutes: 210, track_id: 't1', channel_id: null, card_id: null },
+				charge: { workspace_id: 'w', profile_id: 'moi', worked_on: '2026-06-01', minutes: 210, track_id: 't1', channel_id: null, card_id: null },
 			},
 		])
 	})
@@ -129,7 +129,7 @@ describe('la matrice', () => {
 
 	it('une valeur qui dépasserait la journée est annoncée et n’est pas envoyée', async () => {
 		const { client, ecritures } = clientFactice([
-			{ id: 'a', jour: '2026-06-01', minutes: 315, track_id: 't1', channel_id: null, card_id: null },
+			{ id: 'a', worked_on: '2026-06-01', minutes: 315, track_id: 't1', channel_id: null, card_id: null },
 		])
 		monter(client)
 		const champ = await screen.findByRole('textbox', { name: 'Refonte de site, lundi 1 juin' })
@@ -142,7 +142,7 @@ describe('la matrice', () => {
 
 	it('la case « En heures » ne se décoche pas tant qu’une saisie du jour n’est pas un quart, et l’écran dit pourquoi', async () => {
 		const { client } = clientFactice([
-			{ id: 'a', jour: '2026-06-02', minutes: 90, track_id: 't1', channel_id: null, card_id: null },
+			{ id: 'a', worked_on: '2026-06-02', minutes: 90, track_id: 't1', channel_id: null, card_id: null },
 		])
 		monter(client)
 		const caseHeures = await screen.findByRole('checkbox', { name: 'Saisir le mardi 2 juin en heures' })
@@ -174,7 +174,7 @@ describe('INC-282 — la cadence de Playwright : la saisie suivante commence pen
 				{ id: 't1', name: 'Conseil', position: 1, channels: [{ id: 'c1', name: 'Prospection', position: 1 }, { id: 'c2', name: 'Grands comptes', position: 2 }] },
 				{ id: 't2', name: 'Studio', position: 2, channels: [] },
 			],
-			saisies_temps: [],
+			time_entries: [],
 			cards: [],
 		}
 		const client = {
@@ -193,7 +193,7 @@ describe('INC-282 — la cadence de Playwright : la saisie suivante commence pen
 				chaine.then = (resoudre: (r: unknown) => unknown) => {
 					if (action === 'select') return Promise.resolve({ data: lectures[table] ?? [], error: null, status: 200 }).then(resoudre)
 					ecritures.push(action)
-					const ligne = { id: `s${++numero}`, jour: '2026-06-02', minutes: 0, track_id: null, channel_id: null, card_id: null, ...charge }
+					const ligne = { id: `s${++numero}`, worked_on: '2026-06-02', minutes: 0, track_id: null, channel_id: null, card_id: null, ...charge }
 					return new Promise((ok) => setTimeout(() => ok({ data: [ligne], error: null, status: 201 }), 40)).then(resoudre)
 				}
 				return chaine
@@ -264,8 +264,8 @@ describe('INC-282 — la cadence de Playwright : la saisie suivante commence pen
 describe('INC-287 — la flèche frappée avant que la sélection complète soit posée', () => {
 	it('une flèche gauche frappée dès la prise de focus d’une case remplie la quitte, comme sur une case dont la sélection est posée', () => {
 		const saisies: Saisie[] = [
-			{ id: 'a', jour: '2026-06-01', minutes: 105, track_id: null, channel_id: 'c1', card_id: null },
-			{ id: 'b', jour: '2026-06-02', minutes: 105, track_id: null, channel_id: 'c1', card_id: null },
+			{ id: 'a', worked_on: '2026-06-01', minutes: 105, track_id: null, channel_id: 'c1', card_id: null },
+			{ id: 'b', worked_on: '2026-06-02', minutes: 105, track_id: null, channel_id: 'c1', card_id: null },
 		]
 		const { client } = clientFactice(saisies)
 		monter(client)

@@ -16,23 +16,23 @@ const ADMIN = 'admin@p2enjoy.test'
 const BIZDEV = 'bizdev@p2enjoy.test'
 const SEMAINE = '2025-06-02'
 const FIN_SEMAINE = '2025-06-08'
-const PERIODE = `jour=gte.${SEMAINE}&jour=lte.${FIN_SEMAINE}`
+const PERIODE = `worked_on=gte.${SEMAINE}&worked_on=lte.${FIN_SEMAINE}`
 
 const rest = (chemin: string) => `${URL_API}/rest/v1/${chemin}`
 
 test.use({ viewport: { width: 1440, height: 900 } })
 
 test.afterEach(async ({ request }) => {
-	await request.delete(rest(`saisies_temps?${PERIODE}`), { headers: enTetesService() })
-	const restantes = await request.get(rest(`saisies_temps?select=id&${PERIODE}`), { headers: enTetesService() })
+	await request.delete(rest(`time_entries?${PERIODE}`), { headers: enTetesService() })
+	const restantes = await request.get(rest(`time_entries?select=id&${PERIODE}`), { headers: enTetesService() })
 	expect(await restantes.json(), 'aucune saisie de la semaine de preuve ne doit rester').toEqual([])
 })
 
-type SaisieLue = { readonly jour: string; readonly minutes: number; readonly profile_id: string; readonly created_by: string }
+type SaisieLue = { readonly worked_on: string; readonly minutes: number; readonly profile_id: string; readonly created_by: string }
 
 /** Les saisies de la semaine de preuve, lues par la clé de service : l'effet réel des gestes. */
 async function lireSaisies(requete: APIRequestContext): Promise<readonly SaisieLue[]> {
-	const reponse = await requete.get(rest(`saisies_temps?select=jour,minutes,profile_id,created_by&${PERIODE}&order=jour`), {
+	const reponse = await requete.get(rest(`time_entries?select=worked_on,minutes,profile_id,created_by&${PERIODE}&order=worked_on`), {
 		headers: enTetesService(),
 	})
 	expect(reponse.status()).toBe(200)
@@ -60,7 +60,7 @@ test('une semaine se saisit au quart, à la souris : chaque cellule s’enregist
 	await page.getByRole('heading', { name: 'Semaine du 2 au 8 juin 2025' }).click()
 
 	await expect(page.getByTestId('temps-total-2025-06-02')).toHaveText('3 / 4 quarts')
-	await expect.poll(async () => (await lireSaisies(request)).map((s) => `${s.jour}:${s.minutes}`).sort()).toEqual([
+	await expect.poll(async () => (await lireSaisies(request)).map((s) => `${s.worked_on}:${s.minutes}`).sort()).toEqual([
 		'2025-06-02:105',
 		'2025-06-02:210',
 	])
@@ -162,7 +162,7 @@ test('un administrateur saisit pour un membre : le bandeau le rappelle, la base 
 
 	await expect.poll(async () => await lireSaisies(request)).toEqual([
 		{
-			jour: '2025-06-05',
+			worked_on: '2025-06-05',
 			minutes: 315,
 			profile_id: '5eed0000-0000-4000-8000-000000000012',
 			created_by: '5eed0000-0000-4000-8000-000000000011',

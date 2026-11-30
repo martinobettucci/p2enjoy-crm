@@ -93,8 +93,8 @@ describe('dans « Nouvelle version »', () => {
 		const ecritures: unknown[] = []
 		const tables: Record<string, unknown[]> = {
 			workspace_members: [{ user_id: 'p1', profiles: { id: 'p1', full_name: 'Driss Lemoine' } }],
-			saisies_temps: [],
-			couts_personnel: [],
+			time_entries: [],
+			staff_costs: [],
 		}
 		const chaine = (table: string) => {
 			const c: Record<string, unknown> = {}
