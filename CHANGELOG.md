@@ -13,7 +13,9 @@ d'exécuter le code attendu.
 
 ## [Non publié]
 
-_Rien à publier pour le moment._
+### `verify-harness.sh` cite les tests en échec de chaque suite, y compris au §10 — `INC-391` (décision 1097)
+
+- Outillage de preuve, sans effet sur le produit : la fonction `citer_suite` cite par leur nom les tests en échec (Playwright, vitest, pgTAP) puis la fin du journal ; le §10 garde la sortie de `test:sql` et `e2e:api` au lieu de la jeter. Garde de sources `webapp/src/lib/harnais-sortie-gardee.test.ts`, rouge avant, verte après.
 
 ## [Publié]
 

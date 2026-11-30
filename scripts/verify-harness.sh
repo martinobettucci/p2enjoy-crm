@@ -1921,6 +1921,24 @@ checks=0
 ok()   { checks=$((checks + 1)); printf '  \033[32mOK\033[0m    %s\n' "$1"; }
 fail() { checks=$((checks + 1)); failures=$((failures + 1)); printf '  \033[31mECHEC\033[0m %s\n' "$1"; }
 
+# CITER LE JOURNAL D'UNE SUITE ROUGE (INC-391, docs/SPEC-test-harness.md §3.28 (b), docs/JOURNAL.md décision 1097). Une suite dont le harnais rend le verdict garde sa sortie dans un fichier de
+# $TRAVAIL, et un échec la CITE : les tests en échec d'abord — par leur nom, de quoi savoir QUOI est rouge sans rouvrir le journal —, puis la fin du journal. Le §10 déclarait « e2e:api reste rouge
+# après restauration » sans un nom de test : il a fallu recouper le journal de la campagne pour trouver `demarrage.spec.ts:125` et `:173`.
+# Les noms se lisent aux formes des quatre exécuteurs : Playwright (`  1) [projet] › fichier:ligne`, `  ✘  1 [projet] › …`), vitest (`FAIL  fichier > test`), pgTAP (`not ok N - …`).
+citer_suite() {
+	local journal="$1" lignes="${2:-25}" noms
+	[ -r "$journal" ] || { printf '        (journal absent : %s)\n' "$journal"; return 0; }
+	noms=$(sed 's/\x1b\[[0-9;]*m//g' "$journal" \
+		| grep -E '^[[:space:]]+[0-9]+\) \[|^[[:space:]]+(✘|×)[[:space:]]+[0-9]+ \[|^[[:space:]]*FAIL[[:space:]]|^[[:space:]]*not ok ' \
+		| sed 's/^[[:space:]]*//' | awk '!vu[$0]++' | head -n 30 || true)
+	if [ -n "$noms" ]; then
+		printf '        --- tests en échec :\n'
+		printf '%s\n' "$noms" | sed 's/^/        /'
+	fi
+	printf '        --- fin du journal (%s dernières lignes) :\n' "$lignes"
+	sed 's/\x1b\[[0-9;]*m//g' "$journal" | sed 's/^/        /' | tail -n "$lignes"
+}
+
 psql_db() { docker exec -i "$DB_CONTAINER" psql -U postgres -d postgres -qtA "$@"; }
 
 # Tout ce que les contrôles de non-complaisance altèrent est restauré quoi qu'il arrive : la
@@ -2001,7 +2019,7 @@ if npm run --silent test:sql >"$TRAVAIL/sql.log" 2>&1; then
 	assertions=$(printf '%s' "$resume" | grep -oE '[0-9]+ assertions' | grep -oE '^[0-9]+' || echo 0)
 	if [ "$resumes" -ne 1 ]; then
 		fail "npm run test:sql vert mais son résumé apparaît $resumes fois au lieu d'une"
-		sed 's/^/        /' "$TRAVAIL/sql.log" | tail -n 20
+		citer_suite "$TRAVAIL/sql.log" 20
 	elif [ "${fichiers:-0}" -eq "$FICHIERS_SQL_ATTENDUS" ] \
 		&& [ "${assertions:-0}" -eq "$ASSERTIONS_ATTENDUES" ]; then
 		ok "npm run test:sql : $fichiers fichiers, $assertions assertions, aucune anomalie"
@@ -2010,7 +2028,7 @@ if npm run --silent test:sql >"$TRAVAIL/sql.log" 2>&1; then
 	fi
 else
 	fail "npm run test:sql échoue"
-	sed 's/^/        /' "$TRAVAIL/sql.log" | tail -n 20
+	citer_suite "$TRAVAIL/sql.log" 20
 fi
 
 # --- 2 bis. Les trois compteurs, ÉPROUVÉS SANS INFRASTRUCTURE ------------------------------------
@@ -2066,7 +2084,7 @@ if npm run --silent e2e:api >"$TRAVAIL/api.log" 2>&1; then
 	fi
 else
 	fail "npm run e2e:api échoue"
-	sed 's/^/        /' "$TRAVAIL/api.log" | tail -n 25
+	citer_suite "$TRAVAIL/api.log" 25
 fi
 
 # --- 4. Le projet `api` ne construit ni ne sert la webapp --------------------------------------
@@ -2102,7 +2120,7 @@ if npm run --silent e2e:ui >"$TRAVAIL/ui.log" 2>&1; then
 	fi
 else
 	fail "npm run e2e:ui échoue"
-	sed 's/^/        /' "$TRAVAIL/ui.log" | tail -n 25
+	citer_suite "$TRAVAIL/ui.log" 25
 fi
 
 if [ -s webapp/dist/index.html ]; then
@@ -2129,7 +2147,7 @@ if npm run --silent e2e:mail >"$TRAVAIL/mail.log" 2>&1; then
 	fi
 else
 	fail "npm run e2e:mail échoue"
-	sed 's/^/        /' "$TRAVAIL/mail.log" | tail -n 25
+	citer_suite "$TRAVAIL/mail.log" 25
 fi
 
 # --- 6. npm run test:unit et 7. npm run typecheck ----------------------------------------------
@@ -2141,7 +2159,7 @@ if npm run --silent test:unit >"$TRAVAIL/unit.log" 2>&1; then
 	ok "npm run test:unit : $(grep -oE 'Tests +[0-9]+ passed' "$TRAVAIL/unit.log" | tail -n 1)"
 else
 	fail "npm run test:unit échoue"
-	sed 's/^/        /' "$TRAVAIL/unit.log" | tail -n 20
+	citer_suite "$TRAVAIL/unit.log" 20
 fi
 
 if npm run --silent typecheck >"$TRAVAIL/tsc.log" 2>&1; then
@@ -2345,16 +2363,18 @@ else
 	fail "inventaire inattendu après restauration : $politiques politique(s), dont $politique_livree livrée(s)"
 fi
 
-if npm run --silent test:sql >/dev/null 2>&1; then
+if npm run --silent test:sql >"$TRAVAIL/sql-restauration.log" 2>&1; then
 	ok "npm run test:sql redevient vert après restauration"
 else
 	fail "npm run test:sql reste rouge après restauration"
+	citer_suite "$TRAVAIL/sql-restauration.log" 25
 fi
 
-if npm run --silent e2e:api >/dev/null 2>&1; then
+if npm run --silent e2e:api >"$TRAVAIL/api-restauration.log" 2>&1; then
 	ok "npm run e2e:api redevient vert après restauration"
 else
 	fail "npm run e2e:api reste rouge après restauration"
+	citer_suite "$TRAVAIL/api-restauration.log" 25
 fi
 
 echo
