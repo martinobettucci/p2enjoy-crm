@@ -21311,7 +21311,7 @@ le simulateur ; seed ; captures observées ; manuel ; contrat. La campagne compl
 *Le rejeu entier prouve les compteurs d'`INC-125` (`docs/SPEC-test-harness.md` §3.28) ; il rend deux anomalies qui ne sont pas des compteurs. Connecteur MCP : sans objet (outillage de preuve). Code après la livraison (gel).*
 
 - [x] **INC-391 — `verify-harness.sh` §10 garde la sortie de `e2e:api` et de `test:sql`, et cite les tests en échec** (CLOS le 2026-11-30, décision 1097 : `citer_suite` cite les tests en échec par leur nom puis la fin du journal, pour les cinq suites et le §10 ; garde de sources `harnais-sortie-gardee.test.ts` rouge avant, verte après ; la preuve d'exécution entière est le prochain rejeu de `verify-harness.sh`).
-- [~] **INC-390 — `demarrage.spec.ts:125` et `:173` rougissent : la boîte système est laissée `pending` par `comptes-entrants.spec.ts` (api)** — CAUSE NOMMÉE le 2026-11-30 (décision 1099) : « un mot de passe fourni RÉÉCRIT le secret » rend le mot de passe du seed, jamais l'état `ok` ; la veille reteste au tick suivant, `demarrage` court contre elle. Reste : le scénario rend `status`, `last_error`, `last_checked_at` (rouge avant, vert après ; taux de rouge avant/après).
+- [x] **INC-390 — `demarrage.spec.ts:125` et `:173` rougissaient : la boîte système était laissée `pending` par `comptes-entrants.spec.ts` (api)** (CLOS le 2026-11-30, décisions 1099 et 1100 : le scénario du mot de passe réécrit rend `status`, `last_error`, `last_checked_at` ; rouge 6/6 avant, vert 0/6 après ; la preuve d'exécution entière est le prochain rejeu de `verify-harness.sh`).
 - [ ] **INC-392 — six scénarios `ui` rougissent d'un passage à l'autre sans jamais être les mêmes** : chaque rouge rejoué seul, `--repeat-each=20`, la cause nommée avant tout correctif.
 
 ## Correctifs — le recompte de production arrêté au geste 3.4, puis INC-390 à INC-392 et INC-298 (b) (gel levé le 2026-11-30, ordre de la session de livraison)
@@ -21320,7 +21320,7 @@ le simulateur ; seed ; captures observées ; manuel ; contrat. La campagne compl
 *Prise en charge : p2enjoy-crm-dd (session interactive 152dd27d) depuis 2026-11-30 14:22 UTC — état avant : [ ] ; ordre confié par la session de livraison (c2) ; verrous de 25 minutes au plus, rendus entre deux tours.*
 
 - [P] **(1) Recompte : mémoire bornée et conteneur à part** (FAIT le 2026-11-30, décision 1096 : rouge 137 puis vert 0 en conteneur à part, pic 103 Mio ; reste : le geste 3 en production, par la session de livraison) — l'outil lit un message à la fois, ignore au-delà d'une taille (`--taille-max-mio`), dit sa mémoire de pointe ; le geste 3 se joue dans un conteneur à part (`--memory`), jamais dans celui du service ; rouge en développement (plafond abaissé, lot de 25 = code 137), vert (code 0).
-- [~] **(2) INC-390** — la spec qui laisse la boîte système non `ok` est nommée (décision 1099) : `api/comptes-entrants.spec.ts`, « un mot de passe fourni RÉÉCRIT le secret » ; la correction (rendre l'état pris) vient dans le commit suivant.
+- [x] **(2) INC-390** — la spec fautive est `api/comptes-entrants.spec.ts` (FAIT le 2026-11-30, décisions 1099 et 1100) : elle rend l'état de la boîte système qu'elle a pris.
 - [x] **(3) INC-391** — `verify-harness.sh` §10 garde la sortie de `e2e:api` et de `test:sql` (FAIT le 2026-11-30, décision 1097).
 - [ ] **(4) INC-392** — les intermittents `ui` en `--repeat-each=20`.
 - [ ] **(5) INC-298 (b)** — la mesure A/B du rechargement de Kong (`docs/SPEC-test-harness.md` §3.25, étape 5).

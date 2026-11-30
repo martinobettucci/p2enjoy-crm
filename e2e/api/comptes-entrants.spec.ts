@@ -3,6 +3,8 @@
 //           quoi), §13.5 (la seule voie de sortie d'un secret), §13.7 (last_error est un code)
 // @verifies docs/SPEC-permissions-rls.md §7, preuves de refus n° 6, n° 7 et n° 11
 // @verifies docs/JOURNAL.md décision 316 ; CLAUDE.md §10 (toute règle se prouve hors interface)
+// @verifies INC-390 (docs/BACKLOG.md « Correctifs — INC-390, INC-391 et INC-392 ») — le scénario du mot de passe réécrit rend la boîte système dans l'ÉTAT où il l'a prise, `pending` compris ;
+//           docs/SPEC-test-harness.md §3.28 (b) ; docs/INCONSISTENCY_REPORT.md INC-390 ; docs/JOURNAL.md décision 1099
 //
 // CE FICHIER MESURE CE QUE LA PILE CONSENT, AVEC LES JETONS RÉELS DES TROIS COMPTES.
 //
@@ -257,10 +259,16 @@ test.describe('comptes entrants IMAP — ce que la pile consent', () => {
 	test('un mot de passe fourni RÉÉCRIT le secret sans changer sa référence', async ({ request }) => {
 		const jetonAdmin = await jetonDe('admin@p2enjoy.test')
 		const avant = await request.get(
-			`${URL_API}/rest/v1/mail_inbound_accounts?workspace_id=eq.${WORKSPACE}&owner_id=is.null&select=id,secret_id`,
+			`${URL_API}/rest/v1/mail_inbound_accounts?workspace_id=eq.${WORKSPACE}&owner_id=is.null&select=id,secret_id,status,last_error,last_checked_at`,
 			{ headers: enTetesService() },
 		)
-		const [systeme] = (await avant.json()) as { id: string; secret_id: string }[]
+		const [systeme] = (await avant.json()) as {
+			id: string
+			secret_id: string
+			status: string
+			last_error: string | null
+			last_checked_at: string | null
+		}[]
 
 		try {
 			const remplacement = await request.post(
@@ -312,7 +320,22 @@ test.describe('comptes entrants IMAP — ce que la pile consent', () => {
 					p_password: MOT_DE_PASSE_SEED,
 				},
 			})
+			// INC-390 — rendre le mot de passe remet `pending` (le même appel) : l'ÉTAT d'avant est rendu à son tour, par la clé de service, comme `tester-connexion.spec.ts` (leçon d'INC-061).
+			await request.patch(`${URL_API}/rest/v1/mail_inbound_accounts?id=eq.${systeme?.id}`, {
+				headers: { ...enTetesService(), prefer: 'return=minimal' },
+				data: { status: systeme?.status, last_error: systeme?.last_error, last_checked_at: systeme?.last_checked_at },
+			})
 		}
+
+		// INC-390 — LE SEED EST RENDU, ÉTAT COMPRIS. Rendre le mot de passe ne rend pas l'état : le même appel remet `pending` (§13, plus haut). La boîte système restait donc `pending` jusqu'au tick
+		// suivant de la veille, et `demarrage.spec.ts` — qui compte les boîtes `ok` — courait contre elle (rouge 6 fois sur 6, mesuré). La relecture suit le `finally` : elle ne s'exécute que si le scénario a abouti.
+		const rendue = await request.get(
+			`${URL_API}/rest/v1/mail_inbound_accounts?id=eq.${systeme?.id}&select=status,last_error`,
+			{ headers: enTetesService() },
+		)
+		expect(await rendue.json(), 'la boîte système est rendue dans l’état où elle a été prise (INC-390)').toEqual([
+			{ status: systeme?.status, last_error: systeme?.last_error },
+		])
 	})
 
 	// ---------------------------------------------------------------------------------------
