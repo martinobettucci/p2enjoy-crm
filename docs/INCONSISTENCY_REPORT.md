@@ -9423,7 +9423,7 @@ d'`api_tokens` est le témoin de la décision. Les deux restent à rejouer sur l
 
 ### INC-339 — Les sous-harnais de `verify-droits-fins.sh` rendent des rouges antérieurs, que la sortie jetée cachait
 
-**OUVERTE (état établi le 2026-11-28)** — harnais : sous-harnais de `verify-droits-fins.sh` — Lot G, point (3) fait le 2026-11-28 ; restent (1) et (2), (4) (INC-374, en attente de décision), (5) et INC-376. Porteuse : session harnais (dd), Lot G.
+**CLOSE le 2026-11-30 (décision 1092) : `verify-droits-fins.sh` ENTIER, rejoué par la session de livraison dans la campagne du lot `8f3da063e` : **44 contrôles, aucune anomalie, 5 449 s** — les sections 1 à 8 (dont les onze sous-harnais, `verify-migrations.sh` et `verify-stack.sh` compris) et la section 9 bornée à l'unité (`test:sql`, `test:unit`, `typecheck`, `types:check`, `build`, et les specs `droits-fins` / `droits-interface` en `api` et en `ui`).** *État du 2026-11-28 :* harnais : sous-harnais de `verify-droits-fins.sh` — Lot G, point (3) fait le 2026-11-28 ; restent (1) et (2), (4) (INC-374, en attente de décision), (5) et INC-376. Porteuse : session harnais (dd), Lot G.
 
 *Relevé le 2026-11-01 par la session de `CRM-111` T1 ter.4, à la première course où `verify-droits-fins.sh` garde la
 sortie de ses onze sous-harnais.* **Constats**, tous antérieurs à T1 ter et étrangers à lui :
@@ -10510,7 +10510,7 @@ Or les scénarios d'interface déplacent, endorment ou archivent des affaires de
 
 ### INC-387 — la section 9 de `verify-droits-fins.sh` rejoue `e2e:api` et `e2e:ui` entiers (≈ 1 h 30) et jette leur sortie
 
-**CLOS côté code le 2026-11-30 (décision 1081) ; preuve d'exécution au prochain rejeu de la session de livraison** — harnais, la classe d'`INC-368`, `INC-373`, `INC-376` ; relevée par la session de livraison ; porteuse : session harnais (dd). **Constat** : la section « Suites, tests unitaires et build » jouait les suites entières et jetait leur sortie ; la campagne du 2026-11-30 l'a arrêtée à 2 h 40 de verrou, sans cause pour son `e2e:api` rouge. **Correction** : les specs de l'unité par défaut, `--suites-completes` pour l'entier, la sortie gardée et sa fin citée sur un échec (`docs/SPEC-test-harness.md` §3.27 b). **Preuve** : garde de sources `droits-fins-suites-bornees.test.ts`, rouge avant, vert après. **Reste** : le rejeu de `verify-droits-fins.sh` avec la section bornée, sur base fraîche. **Statut : `[~]`.**
+**CLOS le 2026-11-30 (décisions 1081 et 1092) : le rejeu entier de `verify-droits-fins.sh` dans la campagne de livraison est vert, section 9 bornée comprise — 44 contrôles, aucune anomalie, 5 449 s** — harnais, la classe d'`INC-368`, `INC-373`, `INC-376` ; relevée par la session de livraison ; porteuse : session harnais (dd). **Constat** : la section « Suites, tests unitaires et build » jouait les suites entières et jetait leur sortie ; la campagne du 2026-11-30 l'a arrêtée à 2 h 40 de verrou, sans cause pour son `e2e:api` rouge. **Correction** : les specs de l'unité par défaut, `--suites-completes` pour l'entier, la sortie gardée et sa fin citée sur un échec (`docs/SPEC-test-harness.md` §3.27 b). **Preuve** : garde de sources `droits-fins-suites-bornees.test.ts`, rouge avant, vert après. **Fait** : le rejeu de `verify-droits-fins.sh` avec la section bornée, 2026-11-30. **Statut : CLOS.**
 
 ### INC-388 — `e2e/mail/corbeille.spec.ts:130` : la recherche IMAP par objet ne trouve pas le message qu'elle vient d'ajouter
 
