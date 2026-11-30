@@ -116,7 +116,8 @@ def test_deux_pieces_manquantes_sont_nommees_sans_rien_ecrire_par_defaut() -> No
     assert (ecart.message_id, ecart.annoncees, ecart.en_base, ecart.manquantes, ecart.uid, ecart.dossier) == ("msg-9", 5, 3, 2, 7, "INBOX")
     assert base.ecritures == 0, "lecture seule : aucun dépôt, aucune ligne"
     assert imap.selections == [("INBOX", True)], "IMAP en EXAMINE (readonly)"
-    assert imap.champs_demandes == [["BODY.PEEK[]"]], "BODY.PEEK : aucun drapeau \\Seen posé"
+    # la taille d'abord (jamais un corps), puis le corps par BODY.PEEK — aucun drapeau \\Seen posé, jamais un RFC822 ni un BODY[] qui n'est pas PEEK
+    assert imap.champs_demandes == [["RFC822.SIZE"], ["BODY.PEEK[]"]]
 
 
 def test_la_reparation_ne_pose_que_ce_qui_manque_une_fois_chacune() -> None:

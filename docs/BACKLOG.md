@@ -21318,8 +21318,15 @@ le simulateur ; seed ; captures observées ; manuel ; contrat. La campagne compl
 *Le recompte de production (`docs/PROD_MIGRATIONS.md` §2.93, geste 3) a été tué par le noyau au geste 3.4 : code 137, `OOMKilled` — l'outil, lancé par `docker exec` dans le conteneur du service (plafond 256 Mio), a dépassé le plafond ; rien n'a été écrit. Connecteur MCP : sans objet. Ordre : (1) le correctif du recompte, rouge d'abord ; (2) INC-390 ; (3) INC-391 ; (4) INC-392 ; (5) INC-298 (b).*
 *Prise en charge : p2enjoy-crm-dd (session interactive 152dd27d) depuis 2026-11-30 14:22 UTC — état avant : [ ] ; ordre confié par la session de livraison (c2) ; verrous de 25 minutes au plus, rendus entre deux tours.*
 
-- [@] **(1) Recompte : mémoire bornée et conteneur à part** — l'outil lit un message à la fois, ignore au-delà d'une taille (`--taille-max-mio`), dit sa mémoire de pointe ; le geste 3 se joue dans un conteneur à part (`--memory`), jamais dans celui du service ; rouge en développement (plafond abaissé, lot de 25 = code 137), vert (code 0).
+- [P] **(1) Recompte : mémoire bornée et conteneur à part** (FAIT le 2026-11-30, décision 1096 : rouge 137 puis vert 0 en conteneur à part, pic 103 Mio ; reste : le geste 3 en production, par la session de livraison) — l'outil lit un message à la fois, ignore au-delà d'une taille (`--taille-max-mio`), dit sa mémoire de pointe ; le geste 3 se joue dans un conteneur à part (`--memory`), jamais dans celui du service ; rouge en développement (plafond abaissé, lot de 25 = code 137), vert (code 0).
 - [ ] **(2) INC-390** — la spec qui laisse la boîte système non `ok` (mesure sous verrou, déclencheur jetable, rapporteur JSON).
 - [ ] **(3) INC-391** — `verify-harness.sh` §10 garde la sortie de `e2e:api` et de `test:sql`.
 - [ ] **(4) INC-392** — les intermittents `ui` en `--repeat-each=20`.
 - [ ] **(5) INC-298 (b)** — la mesure A/B du rechargement de Kong (`docs/SPEC-test-harness.md` §3.25, étape 5).
+
+## Correctifs — INC-393 et INC-394 (décision 1096, 2026-11-30, nés du recompte de production tué au geste 3.4)
+
+*Connecteur MCP : sans objet.*
+
+- [ ] **INC-393 — l'analyse MIME de `mail-sync` coûte ≈ neuf fois la taille du message : un message de 25 Mio de pièce peut tuer le service** (à arbitrer par la session de livraison : borne de taille avant l'analyse, analyse allégée, ou plafond relevé ; lecture de production demandée).
+- [ ] **INC-394 — `roundcube-dossiers.spec.ts:94` rougit après une spec qui charge Stalwart** (mitigé par l'ordre `zz-` ; un passage entier du projet `mail` à confirmer).
