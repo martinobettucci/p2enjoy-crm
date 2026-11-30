@@ -38,7 +38,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from mail_sync.veille import CompteAVeiller
@@ -543,6 +543,16 @@ class PostgrestClient:
         )
         lignes = json.loads(corps) if corps else []
         return str(lignes[0]["id"]) if lignes else None
+
+    def message_assez_ancien(self, message_id: str, minutes: int) -> bool:
+        """Vrai si le message est en base depuis au moins `minutes` minutes — `INC-383`, §37.7 : le recompte ne répare pas un message que le SERVICE est peut-être en train de traiter (un autre processus que lui).
+
+        Le verrou par message est local au processus du service ; l'outil de recompte tourne dans un autre. Un message récent est donc laissé au service, qui le reprendra à sa prochaine relève si elle l'a interrompu.
+        """
+
+        limite = (datetime.now(UTC) - timedelta(minutes=minutes)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        _, corps = self._rest("GET", f"/rest/v1/mail_messages?select=id&id=eq.{message_id}&created_at=lt.{urllib.parse.quote(limite, safe='')}")
+        return bool(json.loads(corps)) if corps else False
 
     def empreintes_des_pieces(self, message_id: str) -> list[str]:
         """Les empreintes (`sha256`) des pièces DÉJÀ enregistrées d'un message — `INC-383`, `docs/SPEC-mail-subsystem.md` §37.1.

@@ -152,8 +152,14 @@ test.describe('le recompte des pièces à la source — par le vrai mail-sync (d
 			for (const interdit of [...NOMS, 'Recompte', 'admin@p2enjoy.test', '%PDF']) expect(lecture.sortie, `la sortie ne dit pas « ${interdit} »`).not.toContain(interdit)
 			expect(await lignes(), 'la lecture seule n’a rien écrit').toHaveLength(1)
 
-			// La réparation pose les deux pièces manquantes, une fois chacune.
-			const reparation = recompter(compte!.id, '--reparer')
+			// Le message vient d'arriver : l'outil est un AUTRE processus que le service, il le LAISSE au service (délai par défaut : quinze minutes) — rien n'est écrit.
+			const prudente = recompter(compte!.id, '--reparer')
+			expect(prudente.code, prudente.sortie).toBe(0)
+			expect(prudente.sortie).toMatch(/laissé\(s\) au service/)
+			expect(await lignes(), 'un message récent n’est pas réparé par l’outil').toHaveLength(1)
+
+			// Avec `--delai-minutes 0`, la réparation pose les deux pièces manquantes, une fois chacune.
+			const reparation = recompter(compte!.id, '--reparer', '--delai-minutes', '0')
 			expect(reparation.code, reparation.sortie).toBe(0)
 			expect(reparation.sortie).toContain('réparation :')
 			expect((await lignes()).sort()).toEqual([...NOMS].sort())

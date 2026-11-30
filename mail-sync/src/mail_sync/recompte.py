@@ -8,6 +8,7 @@
 #   python -m mail_sync.recompte --compte <uuid>                lecture seule (la « simulation » : l'état par défaut) — IMAP en `EXAMINE`, `BODY.PEEK`, aucune écriture en base
 #   python -m mail_sync.recompte --compte <uuid> --simulation   la même chose, dite explicitement
 #   python -m mail_sync.recompte --compte <uuid> --reparer      pose les pièces manquantes, par la MÊME fonction que la relève (`poser_pieces_du_message`) : rien n'est redéposé, rien n'est dupliqué
+#   … --delai-minutes N                                         avec --reparer : un message en base depuis moins de N minutes (15 par défaut) est laissé au service — l'outil est un AUTRE processus, le verrou par message ne les protège pas l'un de l'autre
 #
 # Code de sortie : 0 aucun écart (ou réparation faite), 3 des écarts trouvés en lecture seule, 2 usage ou compte inconnu. La sortie ne porte JAMAIS un nom de fichier, un objet de message,
 # une adresse ni un contenu : des comptes, des identifiants de base et des rangs (CLAUDE.md §20). EN PRODUCTION, jouer cet outil lit la boîte IMAP de production : c'est un geste de la
@@ -43,6 +44,7 @@ class Bilan:
     complets: int = 0
     ecarts: list[Ecart] = field(default_factory=list)
     reparees: int = 0
+    trop_recents: int = 0
 
 
 def recompter(  # type: ignore[no-untyped-def]
@@ -52,6 +54,7 @@ def recompter(  # type: ignore[no-untyped-def]
     workspace_id: str,
     dossiers: list[str],
     reparer: bool = False,
+    delai_minutes: int = 15,
     taille_max_octets: int = 25 * 1024 * 1024,
     clamav_hote: str = "clamav",
     clamav_port: int = 3310,
@@ -95,6 +98,10 @@ def recompter(  # type: ignore[no-untyped-def]
                     Ecart(dossier=dossier, uid=int(uid), message_id=message_id, annoncees=len(analyse.pieces), en_base=len(en_base), manquantes=len(manquantes))
                 )
                 if reparer:
+                    # L'outil est un AUTRE processus que le service : le verrou par message ne les protège pas l'un de l'autre. Un message récent — que la veille traite peut-être à cet instant — est laissé au service.
+                    if not client_base.message_assez_ancien(message_id, delai_minutes):
+                        bilan.trop_recents += 1
+                        continue
                     poser_pieces_du_message(
                         client_base=client_base,
                         analyse=analyse,
@@ -122,7 +129,7 @@ def rendre(bilan: Bilan, *, reparer: bool) -> str:
             f"écart : message {ecart.message_id} — {ecart.annoncees} pièce(s) annoncée(s), {ecart.en_base} en base, {ecart.manquantes} manquante(s) (dossier {ecart.dossier}, uid {ecart.uid})"
         )
     if reparer:
-        lignes.append(f"réparation : {bilan.reparees} message(s) repris")
+        lignes.append(f"réparation : {bilan.reparees} message(s) repris, {bilan.trop_recents} laissé(s) au service (en base depuis moins de la durée demandée)")
     elif bilan.ecarts:
         lignes.append("lecture seule : rien n'a été écrit ; `--reparer` pose les pièces manquantes")
     return "\n".join(lignes)
@@ -131,6 +138,7 @@ def rendre(bilan: Bilan, *, reparer: bool) -> str:
 def main(argv: list[str] | None = None) -> int:
     parseur = argparse.ArgumentParser(prog="python -m mail_sync.recompte", description="Recompte les pièces d'une boîte à la source (INC-383, §37.7).")
     parseur.add_argument("--compte", required=True, help="identifiant du compte entrant")
+    parseur.add_argument("--delai-minutes", type=int, default=15, help="avec --reparer : ne répare pas un message en base depuis moins de N minutes (15 par défaut ; 0 pour tout réparer)")
     groupe = parseur.add_mutually_exclusive_group()
     groupe.add_argument("--simulation", action="store_true", help="lecture seule (le comportement par défaut)")
     groupe.add_argument("--reparer", action="store_true", help="pose les pièces manquantes")
@@ -153,6 +161,7 @@ def main(argv: list[str] | None = None) -> int:
             workspace_id=compte.workspace_id,
             dossiers=client.lire_dossiers_surveilles(arguments.compte),
             reparer=arguments.reparer,
+            delai_minutes=max(0, arguments.delai_minutes),
             taille_max_octets=settings.MAIL_MAX_ATTACHMENT_MB * 1024 * 1024,
             clamav_hote=settings.CLAMAV_HOST,
             clamav_port=settings.CLAMAV_PORT,

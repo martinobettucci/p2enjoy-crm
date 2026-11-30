@@ -51,6 +51,10 @@ class BaseEnMemoire:
         self.lignes: list[dict] = []
         self.depots: list[str] = []
         self.ecritures = 0
+        self.recents: set[str] = set()
+
+    def message_assez_ancien(self, message_id, minutes):
+        return message_id not in self.recents
 
     def connaitre(self, rfc822: str, message_id: str) -> None:
         self.messages[rfc822] = message_id
@@ -168,3 +172,19 @@ def test_simulation_et_reparer_s_excluent() -> None:
     with pytest.raises(SystemExit) as sortie:
         main(["--compte", "x", "--simulation", "--reparer"])
     assert sortie.value.code == 2
+
+
+def test_un_message_recent_est_laisse_au_service_meme_avec_reparer() -> None:
+    """L'outil est un AUTRE processus que le service : le verrou par message ne les protège pas — un message en base depuis moins du délai n'est pas réparé."""
+
+    brut = courrier("recent", 4)
+    base = BaseEnMemoire()
+    base.connaitre(rfc("recent"), "msg-5")
+    base.recents.add("msg-5")
+    poser_les_lignes(base, brut, "msg-5", sauf={2, 3})
+
+    bilan = recompter(imap=ImapFactice({"INBOX": {1: brut}}), client_base=base, workspace_id="ws", dossiers=["INBOX"], reparer=True)
+
+    assert len(bilan.ecarts) == 1 and bilan.trop_recents == 1 and bilan.reparees == 0
+    assert base.ecritures == 0 and len(base.empreintes_des_pieces("msg-5")) == 2
+    assert "1 laissé(s) au service" in rendre(bilan, reparer=True)

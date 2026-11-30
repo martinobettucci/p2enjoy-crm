@@ -190,3 +190,22 @@ def test_empreintes_des_pieces_lit_la_colonne_sha256_du_message_et_garde_les_dou
     assert len(requetes) == 1
     assert requetes[0].get_method() == "GET"
     assert "/rest/v1/mail_attachments?select=sha256&message_id=eq.msg-42" in requetes[0].full_url
+
+
+def test_message_assez_ancien_interroge_created_at_avec_une_borne_et_rend_un_booleen(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """INC-383 (§37.7) : une lecture, bornée au message et à `created_at < maintenant − N minutes` ; une ligne rendue = assez ancien."""
+
+    requetes: list[Request] = []
+    reponses = [json.dumps([{"id": "m-1"}]).encode(), b"[]"]
+
+    def faux_urlopen(requete: Request, timeout: float) -> FausseReponse:  # noqa: ARG001
+        requetes.append(requete)
+        return FausseReponse(reponses[len(requetes) - 1])
+
+    monkeypatch.setattr("mail_sync.postgrest.urllib.request.urlopen", faux_urlopen)
+
+    assert _client().message_assez_ancien("m-1", 15) is True
+    assert _client().message_assez_ancien("m-2", 15) is False
+    assert "/rest/v1/mail_messages?select=id&id=eq.m-1&created_at=lt.20" in requetes[0].full_url

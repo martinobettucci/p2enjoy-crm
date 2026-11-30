@@ -2,6 +2,7 @@
 //           arrive dans la corbeille de sa boîte (le dossier annoncé `\Trash`, trouvé par le LIST étendu de la RFC 6154) ;
 //           effacé SANS la case, il reste dans son dossier
 // @verifies docs/SPEC-mail-subsystem.md §29.3, §29.5 ; docs/JOURNAL.md décisions 878 et 917
+// @verifies INC-388 (docs/BACKLOG.md « Correctifs — INC-386 et INC-387 ») — le message déposé par APPEND est ATTENDU par la recherche (boucle bornée), jamais supposé indexé (docs/INCONSISTENCY_REPORT.md INC-388)
 //
 // La preuve dépose ses propres messages dans la boîte de Camille (`admin@p2enjoy.test`) par IMAP, les inscrit en base sous
 // la clé de service avec leur UID, les efface sous le jeton de Camille, puis déclenche la passe de `mail-sync` par sa route
@@ -56,8 +57,17 @@ corps = ("From: client@exemple.test\\r\\nTo: " + os.environ["ADRESSE"] + "\\r\\n
          + email.utils.formatdate() + "\\r\\n\\r\\nPreuve CRM-138.\\r\\n").encode()
 m.append("INBOX", "", imaplib.Time2Internaldate(time.time()), corps)
 m.select("INBOX")
-typ, dat = m.uid("SEARCH", None, "SUBJECT", '"' + os.environ["OBJET"] + '"')
-print(dat[0].split()[-1].decode(), end="")
+# INC-388 : l'index de Stalwart suit l'APPEND avec un léger retard — la recherche immédiate rendait parfois une liste vide (2 passages sur 3 du projet \`mail\`, le 2026-11-30). Le message est ATTENDU, par une
+# boucle bornée (dix secondes), jamais supposé présent ; absent au bout du délai, le scénario le dit.
+uid = ""
+for _ in range(40):
+    typ, dat = m.uid("SEARCH", None, "SUBJECT", '"' + os.environ["OBJET"] + '"')
+    if dat[0].split():
+        uid = dat[0].split()[-1].decode()
+        break
+    time.sleep(0.25)
+assert uid, "le message déposé n'est pas retrouvé par la recherche après dix secondes"
+print(uid, end="")
 m.logout()
 `,
 			{ ADRESSE: BOITE.adresse, MOT: BOITE.motDePasse, OBJET: objet },

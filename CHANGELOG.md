@@ -16,7 +16,7 @@ d'exécuter le code attendu.
 ### La relève reprend les pièces d'un message connu — `INC-383` (décisions 1078 et 1083)
 
 - Une relève interrompue entre deux pièces d'un message ne fait plus perdre les pièces suivantes : la relève suivante compare les pièces du message à celles de la base, par empreinte, et pose seulement celles qui manquent (sans redéposer ni dupliquer). L'échec d'une pièce est journalisé sans nom de fichier ni contenu (`piece_en_echec`).
-- Un outil de recompte à la source, `python -m mail_sync.recompte --compte <uuid>` : lecture seule par défaut (IMAP en `EXAMINE`), `--reparer` pose les pièces manquantes.
+- Un outil de recompte à la source, `python -m mail_sync.recompte --compte <uuid>` : lecture seule par défaut (IMAP en `EXAMINE`), `--reparer` pose les pièces manquantes — et laisse au service un message en base depuis moins de quinze minutes (`--delai-minutes`).
 - **À la livraison** : l'image `mail-sync` seule (contrat de déploiement `docs/PROD_MIGRATIONS.md` §2.93) ; aucune migration, aucune variable.
 ### Campagnes : l'arrêt d'`ouvrir` arrête tout l'arbre, la section « Suites » de `verify-droits-fins.sh` se borne — `INC-386`, `INC-387` (décisions 1078 et 1081)
 
