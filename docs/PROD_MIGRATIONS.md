@@ -2087,7 +2087,23 @@ La migration est **rejouable** (garde R3) : un rejeu sur une base qui l'a ne cha
 **Retour arrière** : `supabase/rollback/0213_assistant_ia_anglais.inverse.sql` (hors du runner : tables, colonnes, valeurs, **propositions `version: 2` → `1`**, défauts, fonctions, privilèges, tâche, secrets), **avec** la fonction `ia`, la webapp et le simulateur de la révision d'avant redéployés ; sauvegarde du geste 1 en dernier recours.
 **Risques connus** : la migration **échoue de façon franche** (rien n'est appliqué) si la production porte une valeur, une clé ou un code inconnus — la lecture du geste 2 le dit d'avance ; l'assistant est indisponible entre 3 et 5 ; la fonction `ia` est **recréée** (un geste de production de plus que les lots 1 à 3) ; la passe des pastilles reprend jusqu'à 160 s après le 4.
 
+### 2.95 `INC-286` lot 5, tranche 5a, décisions 1087 et 1088 — le runner lit et inscrit sous l'un OU l'autre nom du registre (À LIVRER, avec la `0212` et la `0213` ; aucune migration propre, aucune variable, aucun service)
+
+`docs/SPEC-session-sso.md` §17.4 ; `docs/DAT.md` §3.2 bis ; `docs/SCHEMA.md` §8. **Un seul fichier change** : `supabase/docker/migrations-runner/apply-migrations.sh`, **monté depuis le dépôt** (`docker-compose.yml`, service `migrations-runner`) — il arrive avec la révision déployée, **sans image à reconstruire ni service à recréer**. **Aucun effet tant que le registre porte l'ancien nom**, et il le porte (la `0214` n'est pas livrée) : un passage dit « registre lu sous le nom app.migrations_appliquees », applique ce qui manque et l'inscrit comme avant. **C'est la première moitié du renommage du registre**, que le responsable a voulu en **deux livraisons** (décision 1087) : la seconde, la migration `0214` (§2.96, à venir), ne part **qu'après le constat de celle-ci** — et jamais dans cette fenêtre.
+
+**Pourquoi d'abord.** La `0214` renomme le registre dans sa propre transaction. Un runner qui ne connaît que l'ancien nom **perd** son inscription (la table qu'il vise n'existe plus : la migration entière est annulée) ; un runner qui ne connaît que le nouveau prend un registre ancien pour **absent** et veut **rejouer tout le répertoire** (mesuré sur la copie du registre réel : « adoption : rejeu complet »). Livré et constaté avant, il retire cette inconnue de la fenêtre qui touchera la connexion de tout le monde.
+
+| # | Geste | Qui | Comment |
+|---|---|---|---|
+| 1 | Livrer la révision qui porte ce runner | session de livraison | **avec** les migrations des lots 3 et 4 (`0212`, `0213`, §2.93 et §2.94) : le runner les applique — c'est le constat ; **la `0214` n'y est pas** |
+| 2 | Constater (technique) | session de livraison | la sortie du runner dit « registre lu sous le nom app.migrations_appliquees » ; les lignes de `0212` et de `0213` sont inscrites **en mode `application`, à l'empreinte du fichier** (`select fichier, mode, empreinte from app.migrations_appliquees where fichier like '0212%' or fichier like '0213%'`, relu contre `sha256sum`) ; le passage suivant dit « 0 à appliquer » |
+| 3 | Dire le constat | session de livraison | à la session du lot 5, qui ouvre alors la livraison 2 (§2.96) |
+
+**Retour arrière** : redéployer la révision précédente (le runner d'avant lit l'ancien nom, le seul présent). **Risques connus** : aucun pour la base — le script ne lit ni n'écrit rien de plus tant que le registre garde son ancien nom ; un passage qui verrait **les deux** registres s'arrête (refus nommé, rien d'appliqué).
+
 ## 3. Migrations en attente
+
+**Le runner à deux noms** (`INC-286` lot 5, tranche 5a, §2.95) est un script, non une migration : il part avec la `0212` et la `0213` et **n'ajoute aucune migration en attente**. **La `0214`** (lot 5, tranche 5b : la session, l'admission, le registre) **n'est pas dans le dépôt** : elle ne viendra qu'après le constat de cette livraison.
 
 **Geste préalable à toute fenêtre qui livre les fichiers d'`INC-374`** (décisions 1056 et 1066) : la **réinscription de SEIZE empreintes** au registre, §2.91 — sans migration, sans effet de schéma, à jouer **avant** le `--migrate`.
 

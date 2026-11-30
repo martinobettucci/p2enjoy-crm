@@ -1408,6 +1408,8 @@ fichier de `supabase/migrations/` appliqué à la base.
 runner y écrit. Pas de `workspace_id` : la table décrit la base, pas un espace de travail. La migration
 est idempotente (`create table if not exists`), comme toutes celles du dépôt.
 
+**Renommage en cours (`INC-286` lot 5, décisions 1087 et 1088).** La table devient `app.applied_migrations` — colonnes `file`, `fingerprint`, `mode` (inchangée : `application` ou `adoption`) et `registered_at`, contraintes `applied_migrations_{pkey,file_check,fingerprint_check,mode_check}` — par la migration `0214` (tranche 5b, `docs/SPEC-session-sso.md` §17.4), **dans la même transaction que les tables de session et d'admission**. Le runner (tranche 5a) lit et inscrit **sous l'un ou l'autre nom** en attendant ; tant que la `0214` n'est pas appliquée, **ce paragraphe décrit l'ancien nom, seul présent**.
+
 ---
 
 ## 9. Fonctions et RPC

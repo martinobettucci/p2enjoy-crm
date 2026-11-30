@@ -13,6 +13,12 @@ d'exécuter le code attendu.
 
 ## [Non publié]
 
+### Le runner lit et inscrit sous l'un OU l'autre nom du registre — `INC-286` lot 5, tranche 5a (décisions 1087 et 1088)
+
+- Première moitié du renommage du registre des migrations (`app.migrations_appliquees` → `app.applied_migrations`, que le responsable a voulu en **deux livraisons**) : `apply-migrations.sh` résout le registre **à l'exécution** — lecture par `to_regclass`, inscription par un bloc `DO` joué dans la transaction de la migration, après elle —, de sorte que la migration qui renommera le registre (la `0214`, tranche 5b) s'inscrira sous son nom nouveau, atomiquement. Les deux noms ensemble sont un refus ; le journal du passage dit sous quel nom le registre a été lu. **Aucun effet tant que le registre garde son ancien nom** (il le garde : la `0214` n'est pas livrée).
+- Preuve : `scripts/verify-registre-migrations.sh` étendu (30 contrôles, dont trois dégradations, **rouge contre le runner d'avant**) ; le vrai répertoire (210 fichiers) rejoué contre la copie du registre réel ; `verify-scripts.sh` 124/124.
+- **À la livraison** : le script seul, avec les migrations `0212` et `0213` (contrat de déploiement `docs/PROD_MIGRATIONS.md` §2.95) ; aucune migration propre, aucune variable, aucun service.
+
 ### L'assistant IA en anglais, de bout en bout — `INC-286` lot 4 (décisions 1050, 1076 et 1077)
 
 - **`INC-286` lot 4 — l'assistant IA en anglais, de bout en bout** (migration `0213`, décisions 1050, 1076 et 1077 ; arbitré par le responsable : « tout », sans coexistence du français et de l'anglais). Les deux tables (`suggestions_ia`, `suggestions_ia_revisions` → `ai_suggestions`, `ai_suggestion_revisions`), leurs colonnes, contraintes, déclencheurs et politiques, les onze fonctions du domaine (`accept_ai_suggestion`, `workflow_proposal`, `ai_proposal_defects`…), la tâche `pg_cron` et les secrets du coffre de la passe des pastilles passent à l'anglais, **sans alias** ; **les valeurs stockées** (portée, statut, origine, derniers échecs des deux tables) **et les propositions déjà stockées sont converties** (format **`version: 2`**, clés anglaises, vocabulaire du document canonique), les défauts de chaque révision aussi (codes, chemins, clés de valeurs).
