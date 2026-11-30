@@ -8,6 +8,8 @@
 // @verifies docs/DESIGN_SYSTEM.md §5.22 (les deux sélecteurs), §7 (paliers) ; CLAUDE.md §16
 // @verifies CRM-092 (docs/BACKLOG.md), docs/SPEC-session-sso.md §13 — connexion par la vraie page du
 //           SSO, fixture connecterAvecLeLabs (CRM-092 T5) : plus aucun mot de passe du CRM
+// @verifies INC-392 (docs/BACKLOG.md « Correctifs — INC-390, INC-391 et INC-392 ») — le scénario clavier attend que le sélecteur soit ACTIF, non seulement non occupé
+//           (docs/SPEC-test-harness.md §3.28 (c) ; docs/INCONSISTENCY_REPORT.md INC-392 ; docs/JOURNAL.md décision 1103)
 // @verifies CRM-093 (docs/BACKLOG.md) — le scénario de la lectrice révisé : la commande ou le champ refusé est inactif et cite son moti
 //           f (docs/SPEC-droits-interface.md §3, §5)
 //
@@ -62,10 +64,14 @@ async function connecter(page: Page, email: string): Promise<void> {
  * est posé, le contrôle n'offre rien à choisir. Attendre une option nommée reviendrait à supposer
  * l'issue de la lecture.
  */
-async function selecteurPret(page: Page, cle: string) {
+async function selecteurPret(page: Page, cle: string, options: { readonly actif?: boolean } = {}) {
 	const selecteur = page.getByTestId(`selecteur-${cle}`)
 	await expect(selecteur).toBeVisible()
 	await expect(selecteur).not.toHaveAttribute('aria-busy', 'true')
+	// INC-392 — « prêt » n'est pas « actif » : le contrôle chargé reste `disabled` ~100 ms de plus, le temps que la lecture d'`ecriture_permise` revienne (mesuré : encore désactivé
+	// à l'instant du « prêt » 6 fois sur 20). `focus()` sur un `select` désactivé est SANS EFFET : un scénario qui agit sur le contrôle demande `actif: true`, et attend ce que le produit
+	// finit par rendre — jamais une durée. Les scénarios qui constatent un contrôle désactivé (la lectrice) ne le demandent pas.
+	if (options.actif === true) await expect(selecteur).toBeEnabled()
 	return selecteur
 }
 
@@ -142,7 +148,7 @@ test.describe('sélecteurs de contact et de membre (docs/SPEC-contacts.md §13)'
 		await connecter(page, ADMIN)
 		await page.goto(AFFAIRE_ADMIN.adresse)
 
-		const membre = await selecteurPret(page, 'referent-technique')
+		const membre = await selecteurPret(page, 'referent-technique', { actif: true })
 		await membre.focus()
 		await expect(membre).toBeFocused()
 		// `selectOption` au clavier : la valeur est arrêtée par la plateforme, l'écriture part au
