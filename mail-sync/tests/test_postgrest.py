@@ -2,6 +2,7 @@
 # @verifies docs/SPEC-mail-subsystem.md §20.10.6 (quels comptes, dans quel ordre)
 # @verifies docs/JOURNAL.md décision 348 bis (nom réel de la colonne, mesuré contre la vraie base)
 # @verifies CRM-111 T2.4.2 (docs/BACKLOG.md) — le channel d'une card se lit sur son plus ancien rattachement (docs/SPEC-rattachements.md §7)
+# @verifies INC-383 (docs/BACKLOG.md « Correctifs — INC-383, INC-384 et les harnais longs ») — la lecture des empreintes des pièces d'un message connu (docs/SPEC-mail-subsystem.md §37.1, §37.3)
 #
 # CE FICHIER N'EXISTAIT PAS : `test_veille.py` alimente `executer_un_tour` par un double de
 # `SourceComptes` qui n'appelle jamais `PostgrestClient` — la DÉCISION de la veille est éprouvée,
@@ -169,3 +170,23 @@ def test_enregistrer_message_envoie_un_tableau_VIDE_et_jamais_null(
 
     assert charge["references_ids"] == []
     assert charge["references_ids"] is not None
+
+
+def test_empreintes_des_pieces_lit_la_colonne_sha256_du_message_et_garde_les_doublons(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """INC-383 (§37.1, §37.3) : UNE lecture, sur la vraie colonne `sha256` de `mail_attachments`, bornée au message ; les doublons sont CONSERVÉS — la comparaison
+    avec ce que l'analyse annonce se fait avec multiplicité, et deux pièces identiques d'un même message sont deux lignes."""
+
+    requetes: list[Request] = []
+
+    def faux_urlopen(requete: Request, timeout: float) -> FausseReponse:  # noqa: ARG001
+        requetes.append(requete)
+        return FausseReponse(json.dumps([{"sha256": "aa"}, {"sha256": "bb"}, {"sha256": "aa"}, {"sha256": None}]).encode())
+
+    monkeypatch.setattr("mail_sync.postgrest.urllib.request.urlopen", faux_urlopen)
+
+    assert _client().empreintes_des_pieces("msg-42") == ["aa", "bb", "aa"]
+    assert len(requetes) == 1
+    assert requetes[0].get_method() == "GET"
+    assert "/rest/v1/mail_attachments?select=sha256&message_id=eq.msg-42" in requetes[0].full_url

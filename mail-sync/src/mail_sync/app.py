@@ -25,7 +25,7 @@ from uuid import UUID, uuid4
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, status
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from mail_sync import __version__
 from mail_sync.config import Settings
@@ -34,7 +34,7 @@ from mail_sync.extraction import traiter_lot
 from mail_sync.reprise import reprendre_lot
 from mail_sync import antivirus
 from mail_sync.imap_probe import probe_inbound_account
-from mail_sync.postgrest import PostgrestClient, PostgrestError
+from mail_sync.postgrest import PANNE_DE_DEPOT, PostgrestClient, PostgrestError
 from mail_sync.ingestion import relever_compte
 from mail_sync.smtp_probe import probe_outbound_identity
 from mail_sync.state import RuntimeState, StateStore
@@ -157,6 +157,17 @@ class RetenueResponse(StrictModel):
     """`CRM-158` §34.7 bis : les secondes de retenue de la boucle d'envoi qui restent — zéro quand elle est libre."""
 
     held_seconds: float
+
+
+class PanneDepotRequest(StrictModel):
+    """`INC-383` §37 : le dépôt qui échoue est celui qui suit `after` dépôts réussis."""
+
+    after: int = Field(ge=0, le=100)
+
+
+class PanneDepotResponse(StrictModel):
+    armed: bool
+    after: int | None
 
 
 class CheckpointResponse(StrictModel):
@@ -722,6 +733,28 @@ def create_app(
     def release_outbox_loop(request: Request) -> RetenueResponse:
         request.app.state.retenue_envoi.liberer()
         return RetenueResponse(held_seconds=0)
+
+    # --- La panne de dépôt — `INC-383` §37, en développement seulement ---------------------------------------------
+    #
+    # L'E2E de la reprise des pièces d'un message connu a besoin d'un dépôt d'objet qui échoue UNE fois, au rang voulu. Hors du profil `dev`, les routes rendent `404` :
+    # en production, aucun dépôt ne peut être armé en échec.
+    @application.post(
+        "/internal/v1/dev/deposit-failure",
+        response_model=PanneDepotResponse,
+        dependencies=[Depends(require_dev_internal_token)],
+    )
+    def arm_deposit_failure(body: PanneDepotRequest) -> PanneDepotResponse:
+        PANNE_DE_DEPOT.armer(body.after)
+        return PanneDepotResponse(armed=True, after=PANNE_DE_DEPOT.apres())
+
+    @application.delete(
+        "/internal/v1/dev/deposit-failure",
+        response_model=PanneDepotResponse,
+        dependencies=[Depends(require_dev_internal_token)],
+    )
+    def disarm_deposit_failure() -> PanneDepotResponse:
+        PANNE_DE_DEPOT.desarmer()
+        return PanneDepotResponse(armed=False, after=None)
 
     return application
 

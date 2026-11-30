@@ -476,7 +476,7 @@ sens : elle rend le secret au service, elle est refusée à tout le reste
 **Socle livré par `CRM-051`.** Le service commun dev/prod emploie Python 3.13.13,
 FastAPI 0.139.2, Starlette 1.3.1, Uvicorn 0.51.0 et Pydantic Settings 2.14.2. Aucun port n'est publié sur l'hôte :
 deux sondes minimales et le statut authentifié ne sont joignables que sur le réseau Compose.
-L'API de preuve `dev/checkpoint`, également authentifiée, est absente en production.
+L'API de preuve `dev/checkpoint`, également authentifiée, est absente en production. De même `POST` et `DELETE /internal/v1/dev/deposit-failure` (`INC-383`, `docs/SPEC-mail-subsystem.md` §37) arment et désarment UN échec de dépôt d'objet pour l'E2E de la reprise des pièces : `404` hors du profil `dev`. La relève reprend les pièces manquantes d'un message déjà connu (par empreinte, avec multiplicité, sous un verrou par message — une seule instance de `mail-sync` par déploiement), et `python -m mail_sync.recompte` recompte les pièces d'une boîte à la source.
 
 Un volume nommé conserve un état **strictement opérationnel** écrit atomiquement : version de
 schéma, compteur/identifiant de démarrage et checkpoint de développement. Il ne porte jamais de

@@ -33,6 +33,7 @@
 from __future__ import annotations
 
 import json
+import threading
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -72,6 +73,48 @@ class PostgrestError(RuntimeError):
     def __init__(self, status_code: int) -> None:
         super().__init__(f"postgrest_status_{status_code}")
         self.status_code = status_code
+
+
+class PanneDeDepot:
+    """`INC-383` (docs/SPEC-mail-subsystem.md §37, preuves exigées) — UN échec de dépôt d'objet, déterministe, pour l'E2E de la reprise des pièces.
+
+    Armée par `POST /internal/v1/dev/deposit-failure` — profil `dev` SEULEMENT, `404` ailleurs —, elle fait échouer le dépôt qui suit `apres` dépôts réussis, UNE fois, puis se
+    désarme d'elle-même. Désarmée (l'état par défaut, et le seul qu'un déploiement hors `dev` connaisse), elle est sans effet : aucune condition de panne ne s'évalue.
+    """
+
+    def __init__(self) -> None:
+        self._verrou = threading.Lock()
+        self._apres: int | None = None
+
+    def armer(self, apres: int) -> None:
+        with self._verrou:
+            self._apres = apres
+
+    def desarmer(self) -> None:
+        with self._verrou:
+            self._apres = None
+
+    def armee(self) -> bool:
+        with self._verrou:
+            return self._apres is not None
+
+    def apres(self) -> int | None:
+        with self._verrou:
+            return self._apres
+
+    def doit_echouer(self) -> bool:
+        with self._verrou:
+            if self._apres is None:
+                return False
+            if self._apres == 0:
+                self._apres = None
+                return True
+            self._apres -= 1
+            return False
+
+
+#: L'unique panne du processus : la veille, `/poll` et la reprise créent chacune leur `PostgrestClient`, et partagent celle-ci.
+PANNE_DE_DEPOT = PanneDeDepot()
 
 
 @dataclass(frozen=True)
@@ -491,6 +534,26 @@ class PostgrestClient:
             {"Prefer": "return=minimal,resolution=ignore-duplicates"},
         )
 
+    def message_par_rfc822(self, workspace_id: str, rfc822_message_id: str) -> str | None:
+        """L'identifiant d'un message de l'espace, par son `Message-ID` (chevrons compris, tel que la base le garde), ou `None` s'il n'a jamais été relevé — `INC-383`, §37.7 (recompte à la source)."""
+
+        _, corps = self._rest(
+            "GET",
+            f"/rest/v1/mail_messages?select=id&workspace_id=eq.{workspace_id}&rfc822_message_id=eq.{urllib.parse.quote(rfc822_message_id, safe='')}",
+        )
+        lignes = json.loads(corps) if corps else []
+        return str(lignes[0]["id"]) if lignes else None
+
+    def empreintes_des_pieces(self, message_id: str) -> list[str]:
+        """Les empreintes (`sha256`) des pièces DÉJÀ enregistrées d'un message — `INC-383`, `docs/SPEC-mail-subsystem.md` §37.1.
+
+        Une ligne par pièce, doublons compris : la comparaison avec ce que l'analyse annonce se fait AVEC multiplicité. Une seule lecture par message connu qui porte des pièces.
+        """
+
+        _, corps = self._rest("GET", f"/rest/v1/mail_attachments?select=sha256&message_id=eq.{message_id}")
+        lignes = json.loads(corps) if corps else []
+        return [str(ligne["sha256"]) for ligne in lignes if ligne.get("sha256")]
+
     def deposer_objet(self, chemin: str, contenu: bytes, mime_type: str) -> None:
         """Dépose une pièce jointe dans le bucket privé.
 
@@ -499,6 +562,9 @@ class PostgrestClient:
         pas une.
         """
 
+        if PANNE_DE_DEPOT.doit_echouer():
+            # `INC-383` : l'échec armé par la route de développement — jamais atteint hors de `dev`, où rien ne l'arme.
+            raise PostgrestError(502)
         requete = urllib.request.Request(
             f"{self._base_url}/storage/v1/object/mail-attachments/{chemin}",
             data=contenu,

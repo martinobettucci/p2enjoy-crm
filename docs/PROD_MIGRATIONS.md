@@ -2038,6 +2038,19 @@ Aucun objet nouveau pour l'utilisateur : l'écran « Plateforme » (réservé au
 **Retour arrière** : `supabase/rollback/0212_temps_cout_anglais.inverse.sql` (hors du runner, mêmes gestes renversés : anciens noms, anciennes définitions des fonctions, privilèges rétablis), **avec** la webapp, l'image `mcp` et le seed de la révision d'avant redéployés ; sauvegarde du geste 1 en dernier recours.
 **Risques connus** : la migration **échoue de façon franche** (rien n'est appliqué) si une table nouvelle existe déjà ou si un corps de fonction cite encore un ancien nom — par exemple une fonction ajoutée entre-temps : la vérification finale le dit ; les écrans du temps et les outils `crm_time_*` sont indisponibles entre le 3 et le 4 (quelques minutes).
 
+### 2.93 `INC-383`, décisions 1078 et 1083 — la reprise des pièces d'un message connu : l'image `mail-sync` (À LIVRER ; aucune migration)
+
+`docs/SPEC-mail-subsystem.md` §37 ; fiche `INC-383`. **Aucune migration, aucune variable, aucun secret, aucun schéma** : seule l'image `mail-sync` change (`ingestion.py`, `postgrest.py`, `app.py`, et l'outil `recompte.py`). Une relève interrompue entre deux pièces d'un message ne perd plus les suivantes : la relève suivante les pose, par empreinte, sans rien redéposer. Aucun objet nouveau pour l'utilisateur.
+
+| # | Geste | Qui | Comment |
+|---|---|---|---|
+| 1 | Livrer l'image `mail-sync` | session de livraison | le déploiement ordinaire de la cellule : le seul service `mail-sync` est recréé ; la veille reprend à son premier tour |
+| 2 | Constater (technique) | session de livraison | le conteneur tourne sur la nouvelle image, sans erreur au journal à son premier tour ; **`POST /internal/v1/dev/deposit-failure` rend `404`** (profil de production : la route de développement n'existe pas) |
+| 3 | *Facultatif* — recompte à la source de la boîte de production | session de livraison, **avec le responsable** | `docker exec <mail-sync> python -m mail_sync.recompte --compte <uuid> --simulation` — **lit la boîte IMAP de production** (`EXAMINE`, `BODY.PEEK`), n'écrit rien ; la sortie ne dit aucun nom, objet ni adresse ; `--reparer` seulement sur instruction explicite |
+
+**Lectures de production déjà faites** (lecture seule, 2026-11-30) : une seule relève interrompue (le 2026-11-24, 502, la fenêtre d'`INC-299`) ; trois `cid:` sans pièce, tous antérieurs à la migration `0179` ; aucune perte prouvée.
+**Retour arrière** : l'image précédente de `mail-sync`. **Risques connus** : une instance de `mail-sync` par déploiement (le verrou par message est local au processus : à deux instances, une pièce pourrait être dupliquée, jamais perdue) ; une lecture de plus par message connu qui porte des pièces.
+
 ## 3. Migrations en attente
 
 **Geste préalable à toute fenêtre qui livre les fichiers d'`INC-374`** (décisions 1056 et 1066) : la **réinscription de SEIZE empreintes** au registre, §2.91 — sans migration, sans effet de schéma, à jouer **avant** le `--migrate`.

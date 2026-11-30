@@ -35,6 +35,7 @@ from datetime import date
 
 import ssl
 import threading
+from collections import Counter
 from dataclasses import dataclass
 
 from imapclient import IMAPClient
@@ -256,6 +257,129 @@ def _verrou_du_compte(account_id: str) -> threading.Lock:
         return _VERROUS_PAR_COMPTE.setdefault(account_id, threading.Lock())
 
 
+# `INC-383` (§37.4) : UN VERROU PAR MESSAGE, dans le processus — la veille et `/poll` le partagent. Des verrous répartis (soixante-quatre), non un par message : la table ne grandit pas avec le courrier.
+# Hypothèse tenue : UNE seule instance de `mail-sync` par déploiement (§37.4).
+_VERROUS_PAR_MESSAGE = tuple(threading.Lock() for _ in range(64))
+
+
+def _verrou_du_message(message_id: str) -> threading.Lock:
+    return _VERROUS_PAR_MESSAGE[hash(message_id) % len(_VERROUS_PAR_MESSAGE)]
+
+
+def pieces_manquantes(pieces: list, empreintes_enregistrees: list[str]) -> list:  # type: ignore[type-arg]
+    """Les pièces annoncées que la base ne porte pas, dans l'ordre du message — `INC-383`, §37.1.
+
+    PAR EMPREINTE, AVEC MULTIPLICITÉ : deux pièces de même contenu dans un message se comptent deux fois, et une seule ligne en base n'en couvre qu'une.
+    """
+
+    restantes = Counter(empreintes_enregistrees)
+    manquantes = []
+    for piece in pieces:
+        if restantes[piece.sha256] > 0:
+            restantes[piece.sha256] -= 1
+        else:
+            manquantes.append(piece)
+    return manquantes
+
+
+def _poser_piece(  # type: ignore[no-untyped-def]
+    *, client_base, piece, workspace_id: str, message_id: str, taille_max_octets: int, clamav_hote: str, clamav_port: int, timeout: float
+) -> str:
+    """Dépose, analyse et enregistre UNE pièce ; rend son statut d'antivirus (`skipped` pour une pièce trop volumineuse, jamais déposée)."""
+
+    if piece.size_bytes > taille_max_octets:
+        # LA PIÈCE NE DISPARAÎT JAMAIS SILENCIEUSEMENT (§4.3) : elle est enregistrée `skipped`, donc non téléchargeable, et visible.
+        client_base.enregistrer_piece(
+            message_id=message_id,
+            filename=piece.filename,
+            original_name=piece.original_name,
+            mime_type=piece.mime_type,
+            size_bytes=piece.size_bytes,
+            storage_path=chemin_de_depot(workspace_id, message_id, piece.sha256),
+            sha256=piece.sha256,
+            av_status=antivirus.SKIPPED,
+            # `CRM-143` (§17.3) : trop volumineuse, jamais déposée — rien que la reprise puisse analyser.
+            av_skip_reason="too_large",
+            **_content_id(piece),
+        )
+        return antivirus.SKIPPED
+
+    chemin = chemin_de_depot(workspace_id, message_id, piece.sha256)
+    # LE DÉPÔT PRÉCÈDE L'ANALYSE (§15.5) : une pièce infectée est conservée pour investigation, ce qui serait impossible si le dépôt attendait un verdict.
+    client_base.deposer_objet(chemin, piece.contenu, piece.mime_type)
+    verdict = antivirus.analyser_contenu(piece.contenu, hote=clamav_hote, port=clamav_port, timeout=timeout)
+    client_base.enregistrer_piece(
+        message_id=message_id,
+        filename=piece.filename,
+        original_name=piece.original_name,
+        mime_type=piece.mime_type,
+        size_bytes=piece.size_bytes,
+        storage_path=chemin,
+        sha256=piece.sha256,
+        av_status=verdict.statut,
+        # `CRM-143` (§17.3) : un `skipped` ici est un antivirus muet ; la pièce est déposée, la reprise l'analysera quand il répondra.
+        **({"av_skip_reason": "scanner_unavailable"} if verdict.statut == antivirus.SKIPPED else {}),
+        **_content_id(piece),
+    )
+    return verdict.statut
+
+
+def poser_pieces_du_message(  # type: ignore[no-untyped-def]
+    *,
+    client_base,
+    analyse,
+    workspace_id: str,
+    message_id: str,
+    cree: bool,
+    taille_max_octets: int,
+    clamav_hote: str,
+    clamav_port: int,
+    timeout: float,
+    journal=lambda _evenement, **_details: None,
+) -> tuple[int, int]:
+    """Pose les pièces d'un message que la base ne porte pas encore ; rend `(posées, infectées)` — `INC-383`, `docs/SPEC-mail-subsystem.md` §37.
+
+    « CONNU » NE VEUT PAS DIRE « COMPLET ». Une relève interrompue entre deux pièces laisse un message déjà enregistré dont des pièces manquent ; les sauter (« déjà déposées
+    et analysées ») les perdait pour toujours. Les pièces que l'analyse annonce sont comparées à celles que la base porte, par empreinte et avec multiplicité, et seules les
+    manquantes sont traitées : ce qui est posé n'est ni redéposé ni rescanné. Un message neuf (`cree`) n'a rien en base : aucune lecture de plus. Un message sans pièce, aucune.
+    """
+
+    if not analyse.pieces:
+        return 0, 0
+    posees = infectees = 0
+    with _verrou_du_message(message_id):
+        deja = [] if cree else client_base.empreintes_des_pieces(message_id)
+        manquantes = pieces_manquantes(analyse.pieces, deja)
+        for rang, piece in enumerate(manquantes, start=1):
+            posees += 1
+            try:
+                statut = _poser_piece(
+                    client_base=client_base,
+                    piece=piece,
+                    workspace_id=workspace_id,
+                    message_id=message_id,
+                    taille_max_octets=taille_max_octets,
+                    clamav_hote=clamav_hote,
+                    clamav_port=clamav_port,
+                    timeout=timeout,
+                )
+            except Exception as erreur:  # noqa: BLE001
+                # L'ÉCHEC EST DIT AVANT D'ÊTRE RELANCÉ (§37.5) : le rang, ce qu'il en reste, la cause — jamais le nom de la pièce ni son contenu (CLAUDE.md §20). La relève s'arrête
+                # comme avant ; la suivante reprend ce message au point où il en est.
+                journal(
+                    "piece_en_echec",
+                    message_id=message_id,
+                    rang=rang,
+                    restantes=len(manquantes) - rang + 1,
+                    panne=type(erreur).__name__,
+                    postgrest_status=getattr(erreur, "status_code", None),
+                )
+                raise
+            if statut == antivirus.INFECTED:
+                infectees += 1
+    return posees, infectees
+
+
 def classer_echec_releve(erreur: BaseException) -> str | None:
     """Le code de l'échec d'une relève quand LA BOÎTE est en cause, `None` sinon — `CRM-135`, §24.3.
 
@@ -469,55 +593,21 @@ def _relever_compte(
                 ):
                     occurrences += 1
 
-                if not cree:
-                    # Les pièces d'un message déjà connu ont déjà été déposées et analysées :
-                    # les redéposer produirait le même objet et une seconde ligne, sans rien
-                    # apprendre.
-                    continue
-
-                for piece in analyse.pieces:
-                    pieces += 1
-                    if piece.size_bytes > taille_max_octets:
-                        # LA PIÈCE NE DISPARAÎT JAMAIS SILENCIEUSEMENT (§4.3) : elle est
-                        # enregistrée `skipped`, donc non téléchargeable, et visible.
-                        client_base.enregistrer_piece(
-                            message_id=message_id,
-                            filename=piece.filename,
-                            original_name=piece.original_name,
-                            mime_type=piece.mime_type,
-                            size_bytes=piece.size_bytes,
-                            storage_path=chemin_de_depot(workspace_id, message_id, piece.sha256),
-                            sha256=piece.sha256,
-                            av_status=antivirus.SKIPPED,
-                            # `CRM-143` (§17.3) : trop volumineuse, jamais déposée — rien que la reprise puisse analyser.
-                            av_skip_reason="too_large",
-                            **_content_id(piece),
-                        )
-                        continue
-
-                    chemin = chemin_de_depot(workspace_id, message_id, piece.sha256)
-                    # LE DÉPÔT PRÉCÈDE L'ANALYSE (§15.5) : une pièce infectée est conservée pour
-                    # investigation, ce qui serait impossible si le dépôt attendait un verdict.
-                    client_base.deposer_objet(chemin, piece.contenu, piece.mime_type)
-                    verdict = antivirus.analyser_contenu(
-                        piece.contenu, hote=clamav_hote, port=clamav_port, timeout=timeout
-                    )
-                    if verdict.statut == antivirus.INFECTED:
-                        infectees += 1
-                    client_base.enregistrer_piece(
-                        message_id=message_id,
-                        filename=piece.filename,
-                        original_name=piece.original_name,
-                        mime_type=piece.mime_type,
-                        size_bytes=piece.size_bytes,
-                        storage_path=chemin,
-                        sha256=piece.sha256,
-                        av_status=verdict.statut,
-                        # `CRM-143` (§17.3) : un `skipped` ici est un antivirus muet ; la pièce est déposée, la reprise
-                        # l'analysera quand il répondra.
-                        **({"av_skip_reason": "scanner_unavailable"} if verdict.statut == antivirus.SKIPPED else {}),
-                        **_content_id(piece),
-                    )
+                # `INC-383` (docs/SPEC-mail-subsystem.md §37) : « CONNU » NE VEUT PAS DIRE « COMPLET » — voir `poser_pieces_du_message`.
+                posees, nouvelles_infectees = poser_pieces_du_message(
+                    client_base=client_base,
+                    analyse=analyse,
+                    workspace_id=workspace_id,
+                    message_id=message_id,
+                    cree=cree,
+                    taille_max_octets=taille_max_octets,
+                    clamav_hote=clamav_hote,
+                    clamav_port=clamav_port,
+                    timeout=timeout,
+                    journal=journal,
+                )
+                pieces += posees
+                infectees += nouvelles_infectees
             # LA PROGRESSION N'EST ÉTENDUE QU'APRÈS le traitement du dossier, et avec les UID
             # RÉELLEMENT rapatriés — `imap.fetch` peut en rendre moins que demandé si un message a
             # été supprimé entre la recherche et la lecture. Enregistrer la liste demandée ferait

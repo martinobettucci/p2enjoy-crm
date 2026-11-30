@@ -4,6 +4,7 @@
 #       (docs/SPEC-mail-subsystem.md §24.2, docs/DAT.md §14 ; INC-349, décisions 873 et 874)
 # @spec CRM-143 (docs/BACKLOG.md) — tranche T2 : les compteurs de la reprise (docs/SPEC-pieces-jointes.md §17.5)
 # @spec CRM-158 (docs/BACKLOG.md) — les compteurs de l'envoi et le retard de la file (docs/SPEC-mail-subsystem.md §34.5, §34.6)
+# @spec INC-383 (docs/BACKLOG.md « Correctifs — INC-383, INC-384 et les harnais longs ») — `SAFE_FIELDS` admet `message_id`, `rang` et `restantes` : l'événement `piece_en_echec` (docs/SPEC-mail-subsystem.md §37.5)
 
 from __future__ import annotations
 
@@ -58,6 +59,10 @@ SAFE_FIELDS: Final = (
     "overdue_seconds",
     "outbox_id",
     "code",
+    # `INC-383` (docs/SPEC-mail-subsystem.md §37.5) : l'échec d'une pièce se dit par l'identifiant interne du message (UUID), le rang de la pièce et ce qu'il en reste (entiers) — jamais par son nom ni son contenu.
+    "message_id",
+    "rang",
+    "restantes",
 )
 
 
