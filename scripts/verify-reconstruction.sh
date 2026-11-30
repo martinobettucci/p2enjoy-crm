@@ -11,6 +11,8 @@
 # @verifies INC-298 (docs/INCONSISTENCY_REPORT.md) — la remontée ne recrée pas les services qu'elle n'a pas retirés : l'image de `webapp` reconstruite avant elle
 #           (ce que fait `verify-scripts.sh` §7) ne le fait pas recréer, aucune adresse ne glisse, et Kong ne sert aucune page de Studio sur `/rest/v1/`
 #           (docs/SPEC-test-harness.md §3.25, étapes 8 et 9 ; docs/JOURNAL.md décisions 1067 et 1074)
+# @verifies INC-392 (docs/BACKLOG.md « Correctifs — INC-390, INC-391 et INC-392 ») — la reconstruction REDÉMARRE `mcp` après le seed : la base neuve porte le socle des consignes (`connector_instructions.base`), que le service publie à son démarrage
+#           (docs/SPEC-test-harness.md §3.28 (c) ; docs/SPEC-seed.md §56 ; docs/JOURNAL.md décision 1103)
 # @verifies INC-298 (b) (docs/INCONSISTENCY_REPORT.md) — la remontée RECHARGE Kong : sur une adresse d'amont changée (permutation forcée de `storage`), seize workers sur seize échouent sans rechargement, aucun avec
 #           (docs/SPEC-test-harness.md §3.25, étapes 5 et 6, résultat de l'A/B du 2026-11-30 ; docs/JOURNAL.md décision 1101)
 #
@@ -20,6 +22,7 @@
 #      session — le conteneur `db` reste le même, en marche ;
 #   2. une reconstruction efface ce qu'une dégradation a posé (table sentinelle dans `public`), construit le
 #      répertoire dans l'ordre (une ligne d'adoption par fichier), et rend une pile entièrement `healthy` ;
+#   2 bis. le socle des consignes est publié après la reconstruction (INC-392) : `connector_instructions.base` n'est pas vide — `mcp` publie son socle à son démarrage, et la base neuve le porte vide ;
 #   3. elle recrée la base et ses seuls dérivés, et rien d'autre : les conteneurs et volumes conservés gardent
 #      leur identifiant, ceux du tableau du §3.6 en changent ;
 #   3 bis. la sortie de la remontée et du seed est gardée dans un journal (INC-298) ;
@@ -36,6 +39,7 @@
 # Usage :
 #   scripts/verify-reconstruction.sh
 #   scripts/verify-reconstruction.sh --seed-seul   # la seule section 0 (INC-366) : rien n'est reconstruit
+#   scripts/verify-reconstruction.sh --socle-seul  # UNE reconstruction (≈ 1 à 2 min, destructive pour la base), puis le seul constat du socle des consignes (INC-392)
 #   scripts/verify-reconstruction.sh --kong-seul   # les sections 0 et 5 (INC-366, INC-298 b) : rien n'est reconstruit ; `storage` change brièvement d'adresse (SOUS VERROU de campagne)
 
 set -euo pipefail
@@ -282,6 +286,35 @@ if [ "${1:-}" = "--kong-seul" ]; then
 	exit 1
 fi
 
+# --- INC-392 : le socle des consignes, publié par `mcp` à son démarrage ----------------------------------------------------------------------------------------
+# `connector_instructions.base` est le texte que le service `mcp` publie À SON DÉMARRAGE (docs/SPEC-seed.md §56 : « le socle n'est pas posé ici ») ; la base neuve le porte vide, et `mcp` est conservé par la reconstruction.
+# Sans redémarrage, `consignes-connecteur.spec.ts:93` rougissait 20 fois sur 20 (mesuré le 2026-11-30 : 0 caractère, puis 3 341 après un `docker restart` de `mcp`).
+constater_socle() {
+	local longueur
+	longueur=$(psql_db -c "select coalesce(length(base), 0) from public.connector_instructions limit 1" 2>/dev/null || echo erreur)
+	if [ "$longueur" != erreur ] && [ "${longueur:-0}" -gt 0 ] 2>/dev/null; then
+		ok "le socle des consignes est publié après la reconstruction : connector_instructions.base porte $longueur caractères (INC-392)"
+	else
+		fail "le socle des consignes est VIDE après la reconstruction (« ${longueur} ») : mcp ne l'a pas republié, consignes-connecteur.spec.ts:93 rougit (INC-392)"
+	fi
+}
+
+# `--socle-seul` : UNE reconstruction, puis le seul constat du socle.
+if [ "${1:-}" = "--socle-seul" ]; then
+	echo
+	echo "2 bis. Le socle des consignes est publié après la reconstruction (INC-392, docs/SPEC-test-harness.md §3.28 (c))"
+	if reconstruire_base_dev >"$TRAVAIL/reconstruction-socle.log" 2>&1; then
+		ok "reconstruire_base_dev se termine en 0"
+	else
+		fail "reconstruire_base_dev échoue : $(tail -n 5 "$TRAVAIL/reconstruction-socle.log")"
+	fi
+	constater_socle
+	echo
+	if [ "$failures" -eq 0 ]; then printf '\033[32m%d contrôles, aucune anomalie.\033[0m\n' "$checks"; exit 0; fi
+	printf '\033[31m%d contrôles, %d en échec.\033[0m\n' "$checks" "$failures"
+	exit 1
+fi
+
 # --- 1. Les refus ne touchent à rien ---------------------------------------------------------------
 
 echo
@@ -399,6 +432,7 @@ grep -q "registre absent ou vide — adoption" <(docker logs "$(conteneur migrat
 
 hors_sante=$("${COMPOSE[@]}" ps --format '{{.Service}} {{.Health}}' | awk '$2 != "healthy" {print $1}' | tr '\n' ' ')
 [ -z "$hors_sante" ] && ok "tous les services de la pile sont healthy" || fail "services hors d'état healthy : $hors_sante"
+constater_socle
 
 # --- 3. La base et ses seuls dérivés ------------------------------------------------------------------
 

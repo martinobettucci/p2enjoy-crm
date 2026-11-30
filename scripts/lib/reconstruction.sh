@@ -23,6 +23,9 @@
 # @spec INC-298 (b) (docs/INCONSISTENCY_REPORT.md), docs/SPEC-test-harness.md §3.25 (étape 5, résultat de l'A/B du 2026-11-30) ; docs/JOURNAL.md décision 1101 — après la remontée, Kong est RECHARGÉ :
 #       sur une adresse d'amont changée, chacun de ses seize workers garde l'ancienne (seize sur seize en échec sans geste, aucun après `kong reload`, mesuré). Voir `reconstruction_recharger_kong`.
 #
+# @spec INC-392 (docs/BACKLOG.md « Correctifs — INC-390, INC-391 et INC-392 »), docs/SPEC-test-harness.md §3.28 (c), docs/SPEC-seed.md §56 ; docs/JOURNAL.md décision 1103 — le service `mcp` PUBLIE son socle d'instructions
+#       (`connector_instructions.base`) à son démarrage, et la reconstruction le conserve : la base neuve le portait vide (`consignes-connecteur.spec.ts:93`, 20 rouges sur 20). Voir `reconstruction_republier_socle`.
+#
 # RÉSERVÉ AU DÉVELOPPEMENT : refusé, sans rien arrêter, si le fichier d'environnement ne porte pas le profil
 # `dev`. Deux sessions sur la même pile se suivent par un verrou de l'hôte.
 #
@@ -81,6 +84,29 @@ reconstruction_attendre_api() {
 # jamais Kong : elle le recharge, après sa remontée et AVANT la sonde d'INC-366 (`reconstruction_attendre_api`). Développement seulement : en production, recharger ou recréer Kong est un arbitrage du responsable (CLAUDE.md §9).
 reconstruction_recharger_kong() {
 	docker exec "$(conteneur kong)" kong reload
+}
+
+# @spec INC-392 (docs/BACKLOG.md), docs/SPEC-test-harness.md §3.28 (c), docs/SPEC-seed.md §56 ; docs/JOURNAL.md décision 1103 — le socle des consignes du connecteur n'est PAS posé par le seed : le service `mcp` le publie À SON DÉMARRAGE
+# (le chemin réel, CLAUDE.md §8 : aucune trace fabriquée). La reconstruction recrée la base et garde `mcp` ; la ligne neuve porte `base` vide, et tout écran ou scénario qui lit le socle voit « rien ». `mcp` est donc REDÉMARRÉ après le seed
+# (`docker restart` : le même conteneur, le même volume d'état) et l'on ATTEND que `connector_instructions.base` soit non vide — jusqu'à 120 s, puis qu'il soit `healthy` (120 s). Sans conteneur `mcp` dans la pile, il n'y a rien à republier.
+reconstruction_republier_socle() {
+	local mcp db i
+	mcp=$(conteneur mcp); db=$(conteneur db)
+	docker inspect "$mcp" >/dev/null 2>&1 || { echo "reconstruction_republier_socle : aucun conteneur mcp dans cette pile : rien à republier."; return 0; }
+	docker restart "$mcp" >/dev/null || { echo "reconstruction_republier_socle : « docker restart $mcp » échoue." >&2; return 1; }
+	for i in $(seq 60); do
+		[ "$(docker exec -i "$db" psql -U postgres -d postgres -qtA -c 'select coalesce(length(base), 0) > 0 from public.connector_instructions limit 1' 2>/dev/null)" = t ] && break
+		sleep 2
+	done
+	[ "$(docker exec -i "$db" psql -U postgres -d postgres -qtA -c 'select coalesce(length(base), 0) > 0 from public.connector_instructions limit 1' 2>/dev/null)" = t ] \
+		|| { echo "reconstruction_republier_socle : le service mcp n'a pas publié son socle (connector_instructions.base vide) en 120 s." >&2; return 1; }
+	# Le service publie tôt, mais le constat final de la reconstruction exige l'état `healthy` de TOUTE la pile : on l'attend aussi (120 s).
+	for i in $(seq 60); do
+		[ "$(docker inspect -f '{{.State.Health.Status}}' "$mcp" 2>/dev/null)" = healthy ] && return 0
+		sleep 2
+	done
+	echo "reconstruction_republier_socle : le service mcp a publié son socle mais n'est pas healthy après 120 s." >&2
+	return 1
 }
 
 # @spec INC-383 (b) (docs/INCONSISTENCY_REPORT.md), docs/SPEC-test-harness.md §3.26 (b) ; docs/JOURNAL.md décision 1078 — un seed qui meurt de façon intermittente (une pièce sur cinq, le
@@ -184,6 +210,10 @@ reconstruire_base_dev() {
 			P2ENJOY_ENV_FILE="$fichier" reconstruction_seeder "$RECONSTRUCTION_JOURNAL" 20 supabase/seed/apply-seed.sh \
 				|| { echo "reconstruire_base_dev : le seed échoue sur la base reconstruite — $RECONSTRUCTION_JOURNAL :" >&2; citer_journal; exit 1; }
 		fi
+
+		# INC-392 : `mcp` republie son socle d'instructions à son démarrage — la base neuve le porte vide, le service est conservé.
+		reconstruction_republier_socle >>"$RECONSTRUCTION_JOURNAL" 2>&1 \
+			|| { echo "reconstruire_base_dev : le socle des consignes n'est pas republié par mcp (INC-392) — $RECONSTRUCTION_JOURNAL :" >&2; citer_journal; exit 1; }
 
 		# INC-278 : le jour du seed qui vient de s'appliquer, pour que `campagne.sh seed-du-jour` sache s'il est du jour.
 		[ "$seed" = true ] && campagne_seed_jour_enregistrer
