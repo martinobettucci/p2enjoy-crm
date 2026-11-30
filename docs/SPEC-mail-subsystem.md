@@ -5901,11 +5901,11 @@ Dans le message ouvert (`RouteInbox`, `CorpsMessage`), un message `too_large` **
 
 ### 38.9 Le connecteur MCP
 
-*Les deux questions de `CLAUDE.md` (« Toute fonctionnalité pose la question du connecteur MCP ») sont à poser au responsable, par la session de livraison : (1) un message « trop volumineux » doit-il se lire aussi par le connecteur (ses en-têtes, et le fait qu'il n'a pas de corps) ? (2) si oui, dans la famille existante des messages (les cases de lecture), ou dans une famille nouvelle de la matrice (`docs/SPEC-mcp.md` §6.1) ? **Réponse en attente** : tant qu'elle manque, la tranche ne touche pas `mcp/`, et un outil de lecture d'un message qui rendrait un corps vide pour un message `too_large` est un défaut à consigner, non à corriger en silence.*
+*Les deux questions de `CLAUDE.md` (« Toute fonctionnalité pose la question du connecteur MCP ») ont été posées au responsable par la session de livraison ; **réponses du 2026-12-01 (journal, décision 1111)** : (a) **oui** — le connecteur montre un message « trop volumineux » : ses en-têtes et l'absence de corps ; (b) **famille existante `mail`, actions actuelles, aucune famille nouvelle** : les outils de messagerie le rendent avec l'indicateur `body_skip_reason`.* L'outil est spécifié au `docs/SPEC-mcp.md` §9.2 (« Un message trop volumineux se lit sans corps ») : `crm_card_mail_list` et `crm_mail_get` rendent `body_skip_reason` et `raw_size_bytes`, un extrait et un corps vides, et les consignes au modèle disent qu'un tel message n'est pas un message vide. Aucune case, aucune migration de la matrice (la famille `mail` est dans la liste fermée depuis `0090`). C'est la tranche **T4** (§38.13) ; l'image `mcp` est reconstruite à la livraison.
 
 ### 38.10 Ce qui part à la livraison, le seed, la documentation
 
-- **Livraison** : l'image `mail-sync` reconstruite ET recréée (le plafond), la migration des deux colonnes (le contrat dit son ordre : migration avant l'image), la webapp (le bloc d'avertissement) ; la variable `MAIL_MAX_MESSAGE_MB` ; le plafond de la cellule. Retour arrière : l'image précédente ignore les colonnes (elles sont nulles par défaut) ; le plafond relevé n'a pas de retour arrière nécessaire.
+- **Livraison** : l'image `mail-sync` reconstruite ET recréée (le plafond), la migration des deux colonnes (le contrat dit son ordre : migration avant l'image), la webapp (le bloc d'avertissement) ; l'image `mcp` reconstruite (les deux outils de lecture, §38.9) ; la variable `MAIL_MAX_MESSAGE_MB` ; le plafond de la cellule. Retour arrière : l'image précédente ignore les colonnes (elles sont nulles par défaut) ; le plafond relevé n'a pas de retour arrière nécessaire.
 - **Le seed** (`CLAUDE.md` §8) : un message `too_large` déposé **par le vrai chemin** (SMTP vers la boîte de développement, relevé par le vrai service) — un message de la borne plus 1 Mio, fabriqué à l'exécution dans un conteneur sans fichier versionné, comme la pièce `too_large` du §17 des pièces jointes. Si le serveur de développement refuse un message de cette taille, la spécification se corrige avant le code.
 - **Documentation** : `README.md` (variable), `docs/DAT.md` (le flux de la relève et le plafond), `docs/SCHEMA.md`, `docs/DESIGN_SYSTEM.md` (la section du bloc), `docs/PROD_MIGRATIONS.md`, `docs/SPEC-deploiement-spark.md` §8, le manuel, `CHANGELOG.md` sous « Non publié ».
 
@@ -5919,6 +5919,7 @@ Dans le message ouvert (`RouteInbox`, `CorpsMessage`), un message `too_large` **
 6. **Garde de sources** : le plafond de `mail-sync` dans `docker-compose.dev.yml` et `docker-compose.spark.yml` est le même, et ≥ socle + 10 × la borne par défaut de `docker-compose.yml`.
 7. **E2E `ui`** : le message seedé `too_large` montre le bloc, atteignable et lisible au clavier, sans écart d'accessibilité, sans corps ni liste de pièces ; un message ordinaire n'en montre pas.
 8. **Visuelle** : captures JPEG du bloc aux principaux formats d'écran, observées ; manuel renouvelé.
+9. **Connecteur** (T4) : les preuves de `docs/SPEC-mcp.md` §9.2 (« Un message trop volumineux se lit sans corps »), contre le message `too_large` du seed.
 
 ### 38.12 Limites nommées
 
@@ -5930,4 +5931,4 @@ Dans le message ouvert (`RouteInbox`, `CorpsMessage`), un message `too_large` **
 
 ### 38.13 Tranches (`docs/BACKLOG.md`, « Correctifs — INC-393 et INC-394 »)
 
-**T1** le service et la base : §38.3 à §38.6, preuves 1 à 4 ; **T3** les plafonds : §38.8, preuves 5 et 6, le contrat ; **T2** l'écran, le seed et le manuel : §38.7 et §38.10, preuves 7 et 8. L'ordre : T1, T3, T2. Aucune ne commence avant la levée du gel de livraison.
+**T1** le service et la base : §38.3 à §38.6, preuves 1 à 4 ; **T3** les plafonds : §38.8, preuves 5 et 6, le contrat ; **T2** l'écran, le seed et le manuel : §38.7 et §38.10, preuves 7 et 8 ; **T4** le connecteur : §38.9, preuve 9. L'ordre : T1, T3, T2, T4. Aucune ne commence avant la levée du gel de livraison.
