@@ -8,6 +8,7 @@
 #           docs/SPEC-test-harness.md §3.16 ; docs/INCONSISTENCY_REPORT.md INC-367
 # @verifies INC-278 (docs/BACKLOG.md « Correctif — INC-278 ») — « aujourd'hui » est toujours aujourd'hui : `seed-du-jour` et `ouvrir --seed-du-jour` rejouent le seed ENTIER quand son jour n'est pas le jour courant :
 #           docs/SPEC-test-harness.md §3.23 ; docs/INCONSISTENCY_REPORT.md INC-278
+# @verifies INC-386 (docs/BACKLOG.md « Correctifs — INC-383, INC-384 et les harnais longs ») — un SIGTERM envoyé à `ouvrir` arrête tout l'arbre de la commande avant de rendre le verrou (docs/SPEC-test-harness.md §3.27)
 # @verifies INC-125 (docs/BACKLOG.md « Correctifs — INC-383, INC-384 et les harnais longs ») — `verify-harness.sh` refuse de démarrer sous le témoin de reconstruction (docs/SPEC-test-harness.md §3.26 (a) ; docs/JOURNAL.md décision 1078)
 # @verifies INC-379 (docs/BACKLOG.md « INC-379 ») — une reconstruction inachevée laisse un témoin : la garde refuse (code 76) tout sauf une reconstruction, nomme la commande qui répare ; `statut`, `./runDev.sh`
 #           et la reconstruction elle-même le tiennent : docs/SPEC-test-harness.md §3.20 (i) ; docs/INCONSISTENCY_REPORT.md INC-379
@@ -219,6 +220,30 @@ printf '%s' "$sortie" | grep -q 'durée maximale dépassée' && printf '%s' "$so
 "$CAMPAGNE" statut >/dev/null 2>&1 && ok "…et libère le verrou" || fail "le verrou reste après un dépassement"
 sleep 1
 pgrep -f "sleep $SOMMEIL_BORNE" >/dev/null && fail "un descendant de la commande est resté vivant" || ok "…et aucun descendant de la commande ne reste vivant"
+# INC-386 (docs/SPEC-test-harness.md §3.27) : un SIGTERM ENVOYÉ À `ouvrir` arrête TOUT l'arbre de la commande — pas seulement son fils direct. Relevé par la session de livraison le 2026-11-30 : `kill -TERM` sur
+# `campagne.sh ouvrir` a rendu le verrou pendant que `verify-droits-fins.sh` et son `e2e:ui` couraient encore (SIGKILL nécessaire trois minutes plus tard) : une commande sans verrou mesure la pile des autres.
+SOMMEIL_SIGNAL=$((4000 + RANDOM))
+"$CAMPAGNE" ouvrir --nom arret-par-signal -- bash -c "bash -c 'sleep $SOMMEIL_SIGNAL' & wait" >/dev/null 2>&1 &
+pid_ouvrir=$!
+for _ in $(seq 1 50); do pgrep -f "sleep $SOMMEIL_SIGNAL" >/dev/null && break; sleep 0.1; done
+pgrep -f "sleep $SOMMEIL_SIGNAL" >/dev/null && ok "la commande tourne, avec un petit-fils (bash -c puis sleep) sous « ouvrir »" || fail "le petit-fils n'a pas démarré"
+kill -TERM "$pid_ouvrir"
+wait "$pid_ouvrir" 2>/dev/null
+sleep 1
+pgrep -f "sleep $SOMMEIL_SIGNAL" >/dev/null && { fail "un SIGTERM envoyé à « ouvrir » laisse un descendant vivant (INC-386)"; pkill -f "sleep $SOMMEIL_SIGNAL"; } \
+	|| ok "un SIGTERM envoyé à « ouvrir » arrête tout l'arbre de la commande, petit-fils compris (INC-386)"
+"$CAMPAGNE" statut >/dev/null 2>&1 && ok "…et le verrou est libre quand le dernier descendant est mort" || fail "le verrou reste après l'arrêt par signal"
+# …et un descendant qui IGNORE TERM est tué d'un KILL au bout de 15 s au plus, avant que le verrou soit rendu.
+SOMMEIL_TETU=$((4000 + RANDOM))
+"$CAMPAGNE" ouvrir --nom arret-tetu -- bash -c "trap '' TERM; sleep $SOMMEIL_TETU & wait" >/dev/null 2>&1 &
+pid_ouvrir=$!
+for _ in $(seq 1 50); do pgrep -f "sleep $SOMMEIL_TETU" >/dev/null && break; sleep 0.1; done
+debut=$(date +%s)
+kill -TERM "$pid_ouvrir"
+wait "$pid_ouvrir" 2>/dev/null
+duree=$(( $(date +%s) - debut ))
+if pgrep -f "sleep $SOMMEIL_TETU" >/dev/null; then fail "un descendant qui ignore TERM survit à l'arrêt de « ouvrir »"; pkill -9 -f "sleep $SOMMEIL_TETU"
+else [ "$duree" -le 20 ] && ok "un descendant qui ignore TERM est tué d'un KILL (${duree} s), le verrou n'est rendu qu'ensuite" || fail "l'arrêt d'un descendant têtu prend ${duree} s"; fi
 "$CAMPAGNE" ouvrir --nom rapide --duree-max 30 -- bash -c 'exit 5'
 [ "$?" = 5 ] && ok "sous la borne, le code de sortie de la commande est rendu tel quel" || fail "la borne altère le code de sortie"
 CAMPAGNE_DUREE_MAX=2 "$CAMPAGNE" ouvrir --nom par-variable -- sleep 30 >/dev/null 2>&1

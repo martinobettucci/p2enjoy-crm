@@ -13,6 +13,9 @@
 # @verifies CRM-111 (docs/BACKLOG.md) — tranche T1 ter.4, INC-304 (décision 701) : la sortie de chaque sous-harnais de
 #           la section 8 est gardée, et sa fin est citée sur un échec
 #
+# @verifies INC-387 (docs/BACKLOG.md « Correctifs — INC-383, INC-384 et les harnais longs ») — la section 9 ne rejoue que les specs de l'unité par défaut (`--suites-completes` pour l'entier), et garde la sortie
+#           d'une suite en échec (docs/SPEC-test-harness.md §3.27 (b) ; docs/JOURNAL.md décision 1081)
+#
 # Rejoue les preuves exigées par la Definition of Done de `CRM-012` :
 #
 #   1. la suite pgTAP `supabase/tests/0011_droits_fins.test.sql` est verte ;
@@ -41,6 +44,7 @@
 # Usage :
 #   scripts/verify-droits-fins.sh
 #   scripts/verify-droits-fins.sh --rapide   n'exécute ni Playwright ni le build
+#   scripts/verify-droits-fins.sh --suites-completes   rejoue `e2e:api` et `e2e:ui` ENTIERS (≈ 1 h 30), au lieu des seules specs de l'unité (INC-387)
 
 set -euo pipefail
 
@@ -83,9 +87,15 @@ MAIL_BIZDEV=bizdev@p2enjoy.test
 MAIL_VIEWER=viewer@p2enjoy.test
 
 RAPIDE=false
+# INC-387 (docs/SPEC-test-harness.md §3.27 b ; décision 1081) : la section 9 rejouait `npm run e2e:api` et `npm run e2e:ui` ENTIERS (≈ 1 h 30 sous le verrou, relevé par la session de livraison le 2026-11-30) et jetait
+# leur sortie. Elle ne joue plus, par défaut, que les specs de SON unité — comme `verify-tracks.sh` (INC-376) ; `--suites-completes` rétablit les suites entières, pour un jeu isolé sur base fraîche.
+SUITES_COMPLETES=false
+SPECS_API_UNITE=(e2e/api/droits-fins.spec.ts e2e/api/droits-interface.spec.ts)
+SPECS_UI_UNITE=(e2e/ui/droits-fins.spec.ts e2e/ui/droits-fins-croises.spec.ts e2e/ui/droits-interface.spec.ts)
 while [ $# -gt 0 ]; do
 	case "$1" in
 		--rapide) RAPIDE=true ;;
+		--suites-completes) SUITES_COMPLETES=true ;;
 		--help|-h) sed -n '2,36p' "$0"; exit 0 ;;
 		*) echo "option inconnue « $1 »." >&2; exit 1 ;;
 	esac
@@ -542,13 +552,33 @@ titre "9. Suites, tests unitaires et build"
 if [ "$RAPIDE" = true ]; then
 	printf '  (ignorés : --rapide)\n'
 else
-	npm run test:sql   >/dev/null 2>&1 && ok "npm run test:sql"   || fail "npm run test:sql"
-	npm run test:unit  >/dev/null 2>&1 && ok "npm run test:unit"  || fail "npm run test:unit"
-	npm run typecheck  >/dev/null 2>&1 && ok "npm run typecheck"  || fail "npm run typecheck"
-	npm run types:check >/dev/null 2>&1 && ok "npm run types:check" || fail "npm run types:check"
-	npm run build      >/dev/null 2>&1 && ok "npm run build"      || fail "npm run build"
-	npm run e2e:api    >/dev/null 2>&1 && ok "npm run e2e:api"    || fail "npm run e2e:api"
-	npm run e2e:ui     >/dev/null 2>&1 && ok "npm run e2e:ui"     || fail "npm run e2e:ui"
+	# INC-387 : la sortie de chaque suite est GARDÉE dans un fichier de l'emplacement, et sa fin citée sur un échec (comme la section 8) ; une suite verte ne laisse rien.
+	SORTIES_SUITES=$(mktemp -d "$P2ENJOY_TMP/p2enjoy-droits-fins-suites.XXXXXX")
+	suite() { # <nom> <commande…>
+		local nom=$1 journal
+		journal="$SORTIES_SUITES/$(printf '%s' "$1" | tr -c 'a-z0-9' '-').log"
+		shift
+		if "$@" >"$journal" 2>&1; then
+			ok "$nom"
+			rm -f -- "$journal"
+		else
+			fail "$nom — journal : $journal"
+			tail -n 12 "$journal" | sed 's/\x1b\[[0-9;]*m//g; s/^/        /'
+		fi
+	}
+	suite "npm run test:sql" npm run test:sql
+	suite "npm run test:unit" npm run test:unit
+	suite "npm run typecheck" npm run typecheck
+	suite "npm run types:check" npm run types:check
+	suite "npm run build" npm run build
+	if [ "$SUITES_COMPLETES" = true ]; then
+		suite "npm run e2e:api (entier)" npm run e2e:api
+		suite "npm run e2e:ui (entier)" npm run e2e:ui
+	else
+		suite "e2e:api, specs de l'unité (${#SPECS_API_UNITE[@]})" env E2E_PROJETS=api npx playwright test --config e2e/playwright.config.ts --project=api "${SPECS_API_UNITE[@]}"
+		suite "e2e:ui, specs de l'unité (${#SPECS_UI_UNITE[@]})" env E2E_PROJETS=ui npx playwright test --config e2e/playwright.config.ts --project=ui "${SPECS_UI_UNITE[@]}"
+	fi
+	rmdir -- "$SORTIES_SUITES" 2>/dev/null || true
 fi
 
 titre "Résultat"

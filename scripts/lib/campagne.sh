@@ -216,6 +216,32 @@ _campagne_tuer_arbre() { # <pid> [signal]
 	return 0
 }
 
+# @spec INC-386 (docs/BACKLOG.md « Correctifs — INC-383, INC-384 et les harnais longs »), docs/SPEC-test-harness.md §3.27 ; docs/JOURNAL.md décision 1081 — UN SIGNAL REÇU PAR `ouvrir` ARRÊTE TOUT L'ARBRE.
+# Le `trap` ne transmettait TERM qu'au fils DIRECT : `kill -TERM` sur `campagne.sh ouvrir` tuait le `bash -c` de la commande, `ouvrir` rendait le verrou, et ses descendants (`verify-droits-fins.sh`, son
+# `e2e:ui`) couraient encore — trois minutes, puis un SIGKILL de la session de livraison (2026-11-30) : une commande sans verrou mesure la pile des autres. TERM va donc à tout l'arbre, le plus profond d'abord,
+# puis `ouvrir` ATTEND (15 s au plus) que chacun soit mort, tue d'un KILL ce qui résiste, et ne rend le verrou qu'ensuite.
+_campagne_descendants() { # <pid> — tous ses descendants, un par ligne
+	local fils
+	for fils in $(pgrep -P "$1" 2>/dev/null); do
+		printf '%s\n' "$fils"
+		_campagne_descendants "$fils"
+	done
+}
+_campagne_arreter_et_attendre() { # <pid>
+	local pid=$1 arbre vivants processus i
+	arbre="$pid $(_campagne_descendants "$pid" | tr '\n' ' ')"
+	_campagne_tuer_arbre "$pid" TERM
+	for i in $(seq 1 150); do
+		vivants=''
+		for processus in $arbre; do kill -0 "$processus" 2>/dev/null && vivants="$vivants $processus"; done
+		[ -z "$vivants" ] && return 0
+		sleep 0.1
+	done
+	# shellcheck disable=SC2086
+	kill -KILL $vivants 2>/dev/null
+	return 0
+}
+
 campagne_ouvrir() { # [--nom N] [--duree-max S] [--seed-du-jour] -- commande…
 	local nom=${CAMPAGNE_NOM:-} duree=${CAMPAGNE_DUREE_MAX:-21600} enfant code veilleur depassement sommeils seed_du_jour=0
 	while [ $# -gt 0 ]; do
@@ -256,7 +282,7 @@ campagne_ouvrir() { # [--nom N] [--duree-max S] [--seed-du-jour] -- commande…
 	# `kill -0` : une commande déjà finie n'est jamais « arrêtée » (le sommeil tué à la fin de la commande rendait la main au veilleur).
 	( sleep "$duree" || exit 0; kill -0 "$enfant" 2>/dev/null || exit 0; : >"$depassement"; _campagne_tuer_arbre "$enfant" TERM; sleep 15; _campagne_tuer_arbre "$enfant" KILL ) &
 	veilleur=$!
-	trap 'kill -TERM "$enfant" 2>/dev/null' TERM INT
+	trap '_campagne_arreter_et_attendre "$enfant"' TERM INT
 	code=0
 	while kill -0 "$enfant" 2>/dev/null; do
 		wait "$enfant"

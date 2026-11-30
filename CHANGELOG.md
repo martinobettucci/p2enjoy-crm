@@ -13,6 +13,10 @@ d'exécuter le code attendu.
 
 ## [Non publié]
 
+### Campagnes : l'arrêt d'`ouvrir` arrête tout l'arbre, la section « Suites » de `verify-droits-fins.sh` se borne — `INC-386`, `INC-387` (décisions 1078 et 1081)
+
+- `scripts/lib/campagne.sh ouvrir` : un `SIGTERM` reçu arrête la commande ET tous ses descendants (attente de 15 s, puis `KILL`) avant de rendre le verrou, au lieu de ne tuer que le fils direct.
+- `scripts/verify-droits-fins.sh` : la section « Suites » joue les specs de son unité (`--suites-completes` pour les suites entières) et garde la sortie de chaque suite. Outillage de développement seulement : aucun effet sur le produit ni sur la production.
 ### Harnais longs : base cassée, journaux du seed, test aléatoire — `INC-125` (a), `INC-383` (b), `INC-384` (c) (décisions 1078 et 1080)
 
 - `verify-harness.sh` refuse de démarrer, et s'arrête entre deux suites, quand le témoin « reconstruction inachevée » est posé : il ne joue plus 2 h 23 sur une base seedée à moitié.
