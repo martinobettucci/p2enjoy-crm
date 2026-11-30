@@ -233,7 +233,9 @@ env_bootstrap_dev() {
 # « NOM:origine » : `alea:<longueur>` tire un secret comme au premier amorçage, `gabarit` recopie
 # le défaut documenté de `.env.example`, `copie:<ANCIEN>:<longueur>` reprend la valeur d'une variable
 # RENOMMÉE — et tire un secret si l'ancienne manque (décision 604 : le secret du client confidentiel
-# doit rester celui que le realm de développement a importé).
+# doit rester celui que le realm de développement a importé), `copie-ou-vide:<ANCIEN>` reprend la valeur d'une
+# variable RENOMMÉE qui n'est PAS un secret — et la pose VIDE si l'ancienne manque (`INC-286` lot 5, décisions 1056 et 1057 :
+# `CRM_SUPERADMINS_INITIAUX` → `CRM_INITIAL_SUPERADMINS`, une liste d'adresses facultative que `.env.example` déclare vide).
 #
 # Cette liste est **explicite, et doit le rester**. Compléter automatiquement toute variable
 # absente du fichier reviendrait à accepter un `.env` tronqué en lui substituant des défauts : un
@@ -249,6 +251,7 @@ MAIL_DEV_CORRESPONDENT_ADDRESS:gabarit
 SSO_OIDC_ISSUER:gabarit
 SSO_OIDC_CLIENT_ID:gabarit
 OIDC_CLIENT_SECRET:copie:SSO_OIDC_CLIENT_SECRET:32
+CRM_INITIAL_SUPERADMINS:copie-ou-vide:CRM_SUPERADMINS_INITIAUX
 SSO_DEV_PORT:gabarit
 SSO_DEV_ADMIN_PASSWORD:alea:20
 SPARK_HTTP_PORT:gabarit
@@ -286,6 +289,16 @@ env_ensure_dev_completions() {
 				else
 					env_append "$ENV_FILE" "$name" "$(gen_hex "$longueur")"
 					info "$name amorcé au hasard : secret introduit après $(basename "$ENV_FILE")."
+				fi
+				;;
+			copie-ou-vide:*)
+				local ancien=${origine#copie-ou-vide:}
+				if env_has "$ENV_FILE" "$ancien"; then
+					env_append "$ENV_FILE" "$name" "$(env_get "$ENV_FILE" "$ancien")"
+					info "$name repris de $ancien : variable renommée, valeur conservée."
+				else
+					env_append "$ENV_FILE" "$name" ""
+					info "$name posée vide : variable facultative introduite après $(basename "$ENV_FILE")."
 				fi
 				;;
 			gabarit)

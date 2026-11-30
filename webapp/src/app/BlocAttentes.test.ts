@@ -9,12 +9,12 @@ describe('la dernière tentative en mots (docs/SPEC-refus-admission.md §5)', ()
 		expect(texteTentative(null)).toBe('Aucune tentative refusée')
 	})
 	it('un seul refus : la date et le motif, sans compte', () => {
-		expect(texteTentative({ motif: 'attente_administrateur', premier: '2026-10-20T09:00:00Z', dernier: '2026-10-20T09:00:00Z', nombre: 1 })).toBe(
+		expect(texteTentative({ motif: 'awaiting_administrator', premier: '2026-10-20T09:00:00Z', dernier: '2026-10-20T09:00:00Z', nombre: 1 })).toBe(
 			'Refusée le 20/10 : l’espace n’a pas encore d’administrateur',
 		)
 	})
 	it('plusieurs refus : le compte et la date du premier', () => {
-		expect(texteTentative({ motif: 'adresse_non_verifiee', premier: '2026-10-18T09:00:00Z', dernier: '2026-10-21T09:00:00Z', nombre: 2 })).toBe(
+		expect(texteTentative({ motif: 'address_unverified', premier: '2026-10-18T09:00:00Z', dernier: '2026-10-21T09:00:00Z', nombre: 2 })).toBe(
 			'Refusée le 21/10 : adresse non vérifiée chez LeLabs (2 fois depuis le 18/10)',
 		)
 	})

@@ -1,5 +1,5 @@
 // @verifies CRM-101 (docs/BACKLOG.md) — tranche T2 : l'amorçage unique et l'admission révisée, par une VRAIE connexion
-// @verifies docs/SPEC-plateforme.md §3 (amorçage unique par `CRM_SUPERADMINS_INITIAUX`), §4 (admis sans appartenance,
+// @verifies docs/SPEC-plateforme.md §3 (amorçage unique par `CRM_INITIAL_SUPERADMINS`), §4 (admis sans appartenance,
 //           retrait effectif au renouvellement), §2 (le drapeau n'ouvre aucune donnée métier), §6 (garde des fonctions)
 // @verifies docs/SPEC-session-sso.md §6.1 (condition 3 révisée) ; CLAUDE.md §10 (requêtes directes, vrais identifiants)
 // @verifies CRM-101 (docs/BACKLOG.md) — tranche T4 : CHAQUE fonction de la plateforme refusée en requête directe à

@@ -1438,7 +1438,7 @@ la prise (`claimed_at`), puis `record_label_evaluation` sous la clé de service.
 |---|---|---|---|---|
 | `CRM_MCP_HOTE` | **variable d'exploitation** : l'hôte public du connecteur. Posée, elle active le profil `mcp` en production et l'aiguillage de Caddy ; vide, le connecteur est éteint (§2.1, §2.2) | nom d'hôte, sans schéma ni port | non, défaut : vide (connecteur éteint) ; sans objet en développement | `crm.mcp.lelabs.tech` |
 | `CRM_MCP_ORIGINE_PUBLIQUE` | origine publique, lue par le **service** ; **jamais posée à la main** : Compose la dérive — `https://${CRM_MCP_HOTE}` en production, `http://localhost:${MCP_DEV_PORT}` en développement | URL sans barre finale | oui, pour le service | `https://crm.mcp.lelabs.tech` |
-| `CRM_SUPERADMINS_INITIAUX` | adresses amorcées superadministratrices tant qu'aucune n'existe (`docs/SPEC-plateforme.md` §3) ; lue aussi par l'échangeur | adresses séparées par des virgules | non, défaut : aucune | `responsable@exemple.test` |
+| `CRM_INITIAL_SUPERADMINS` | adresses amorcées superadministratrices tant qu'aucune n'existe (`docs/SPEC-plateforme.md` §3) ; lue aussi par l'échangeur | adresses séparées par des virgules | non, défaut : aucune | `responsable@exemple.test` |
 | `CRM_MCP_REDIRECTIONS_CLIENTS` | adresses de retour acceptées des clients MCP (`*` : port ou segment quelconque) | liste | non, défaut : boucle locale, Claude, ChatGPT | `http://localhost:*,https://claude.ai/api/mcp/auth_callback` |
 | `CRM_MCP_TAILLE_MAX_REPONSE` | taille maximale d'une réponse d'outil, en caractères | entier | non, défaut `200000` | `200000` |
 | `CRM_MCP_DEBIT_OAUTH_MINUTE` | requêtes par minute et par adresse sur les points OAuth | entier | non, défaut `60` ; relevée seulement en développement | `60` |
@@ -1453,7 +1453,7 @@ une campagne de preuves vient d'une seule adresse (même choix qu'Evoliz). L'ét
 
 **Ce que le service reçoit de Compose** : `SUPABASE_URL=http://kong:8000`, `SUPABASE_ANON_KEY=${ANON_KEY}`,
 `SUPABASE_SERVICE_ROLE_KEY=${SERVICE_ROLE_KEY}`, `JWT_SECRET`, `SSO_OIDC_ISSUER`, `SSO_OIDC_CLIENT_ID`,
-`OIDC_CLIENT_SECRET`, `CRM_SUPERADMINS_INITIAUX`, `SITE_URL` (depuis T6) et les variables `CRM_MCP_*`. `scripts/verify-spark.sh` mesure que
+`OIDC_CLIENT_SECRET`, `CRM_INITIAL_SUPERADMINS`, `SITE_URL` (depuis T6) et les variables `CRM_MCP_*`. `scripts/verify-spark.sh` mesure que
 `JWT_SECRET` et `SERVICE_ROLE_KEY` n'atteignent `mcp` que lorsque son profil est actif.
 
 **Variables réutilisées, sans changement de nom :** `JWT_SECRET`, `ANON_KEY`, `SERVICE_ROLE_KEY`,
@@ -1559,7 +1559,7 @@ Elles sont tenues dans `docs/PROD_MIGRATIONS.md` §3, et aucune n'est exécutée
    `REDIRECT` du connecteur et `HORS_LIGNE=oui` (§3.2).
 2. **Le propriétaire du Spark :**
    - pose le DNS et la route `crm.mcp.lelabs.tech 8080 tls` (§2.2) ;
-   - pose les variables `CRM_MCP_HOTE` (qui allume le connecteur) et `CRM_SUPERADMINS_INITIAUX` ;
+   - pose les variables `CRM_MCP_HOTE` (qui allume le connecteur) et `CRM_INITIAL_SUPERADMINS` ;
    - applique la migration `0090`, instantané d'abord.
 3. **Le responsable fait le constat** : il ajoute le connecteur dans Claude ou ChatGPT, se connecte
    avec « Stay signed in », pose une matrice et voit un appel au journal.

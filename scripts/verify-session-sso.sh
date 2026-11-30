@@ -298,16 +298,16 @@ else
 	fail "la reconstruction de la base échoue"
 fi
 if [ "$(psql_dev -c "select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-                     where n.nspname = 'public' and p.proname in ('ouvrir_session_serveur', 'renouveler_session_serveur')")" = 2 ]; then
+                     where n.nspname = 'public' and p.proname in ('open_server_session', 'renew_server_session')")" = 2 ]; then
 	ok "une seule signature de chaque fonction de session serveur sur la base reconstruite"
 else
 	fail "des signatures de session serveur coexistent sur la base reconstruite : les appels de la suite 0070 sont ambigus"
 fi
 if [ "$(psql_dev -c "select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-                     where n.nspname = 'public' and p.proname = 'ouvrir_session_sso'")" = 1 ]; then
-	ok "une seule \`ouvrir_session_sso\` sur la base reconstruite : aucun appel ambigu"
+                     where n.nspname = 'public' and p.proname = 'open_sso_session'")" = 1 ]; then
+	ok "une seule \`open_sso_session\` sur la base reconstruite : aucun appel ambigu"
 else
-	fail "plusieurs \`ouvrir_session_sso\` coexistent après le rejeu : les appels à trois arguments sont ambigus"
+	fail "plusieurs \`open_sso_session\` coexistent après le rejeu : les appels à trois arguments sont ambigus"
 fi
 
 if psql_dev --single-transaction -f - < "$MIGRATION_CLAIMS" >"$WORK/dev-claims-postgres.log" 2>&1; then
@@ -363,7 +363,7 @@ degrader "inscription d'une attente permise au nom d'un autre administrateur" po
 	 with check (app.is_workspace_admin(workspace_id));"
 
 degrader "ouverture de session exécutable par authenticated" postgres \
-	"grant execute on function public.ouvrir_session_sso(uuid, text, text, boolean) to authenticated;"
+	"grant execute on function public.open_sso_session(uuid, text, text, boolean) to authenticated;"
 
 # `not valid` : un profil né d'un `sub` LeLabs n'a pas de ligne dans `auth.users`, et la contrainte
 # ne doit pas échouer sur lui — c'est sa PRÉSENCE que la suite doit voir, pas les lignes existantes.
@@ -373,10 +373,10 @@ degrader "profiles.id rattaché de nouveau à auth.users" postgres \
 
 # T3 bis : la table des sessions et ses fonctions ne s'ouvrent à personne d'autre que la clé de service.
 degrader "table des sessions serveur lisible par authenticated" postgres \
-	"grant select on public.sessions_sso to authenticated;"
+	"grant select on public.sso_sessions to authenticated;"
 
 degrader "lecture d'une session serveur exécutable par authenticated" postgres \
-	"grant execute on function public.lire_session_serveur(bytea) to authenticated;"
+	"grant execute on function public.read_server_session(bytea) to authenticated;"
 
 # T6 : un trigger reposé sur `auth.users` doit rougir `0071` ; le rejeu de `0077` le retire.
 degrader "trigger de création de profil reposé sur auth.users" postgres \
@@ -390,7 +390,7 @@ degrader "trigger de création de profil reposé sur auth.users" postgres \
 # de consommation est neutralisée dans sa propre définition.
 degrader "admission impatiente : l'attente d'un espace sans administrateur consommée" postgres \
 	"do \$\$ declare d text; begin
-	   d := pg_get_functiondef('public.ouvrir_session_sso(uuid, text, text, boolean)'::regprocedure);
+	   d := pg_get_functiondef('public.open_sso_session(uuid, text, text, boolean)'::regprocedure);
 	   d := replace(d, 'i.role = ''admin''', 'true');
 	   execute d;
 	 end \$\$;"
@@ -627,8 +627,8 @@ muter "jeton interne non borné par l'échéance du jeton LeLabs" supabase/funct
 	"Math.min(identite.exp, maintenant + DUREE_MAX_JETON_INTERNE)" \
 	"maintenant + DUREE_MAX_JETON_INTERNE" ../supabase/functions/session
 muter "JWT_SECRET remis à la fonction d'exemple" supabase/functions/main/environnement.ts \
-	"session: ['JWT_SECRET', 'SSO_OIDC_ISSUER', 'SSO_OIDC_CLIENT_ID', 'OIDC_CLIENT_SECRET', 'CRM_SUPERADMINS_INITIAUX']," \
-	"session: ['JWT_SECRET', 'SSO_OIDC_ISSUER', 'SSO_OIDC_CLIENT_ID', 'OIDC_CLIENT_SECRET', 'CRM_SUPERADMINS_INITIAUX'], example: ['JWT_SECRET']," ../supabase/functions/main
+	"session: ['JWT_SECRET', 'SSO_OIDC_ISSUER', 'SSO_OIDC_CLIENT_ID', 'OIDC_CLIENT_SECRET', 'CRM_INITIAL_SUPERADMINS']," \
+	"session: ['JWT_SECRET', 'SSO_OIDC_ISSUER', 'SSO_OIDC_CLIENT_ID', 'OIDC_CLIENT_SECRET', 'CRM_INITIAL_SUPERADMINS'], example: ['JWT_SECRET']," ../supabase/functions/main
 muter "le secret du client omis de l'échange du code" supabase/functions/session/handler.ts \
 	$'\t\t\tclient_secret: c.clientSecret,\n' \
 	"" ../supabase/functions/session
@@ -636,8 +636,8 @@ muter "HttpOnly retiré du cookie de la poignée" supabase/functions/session/coo
 	"; HttpOnly; SameSite=Strict" \
 	"; SameSite=Strict" ../supabase/functions/session
 muter "le jeton de rafraîchissement gardé en clair à l'ouverture" supabase/functions/session/handler.ts \
-	$'p_empreinte: await empreinteDe(poignee),\n\t\t\t\tp_rafraichissement: await chiffrer(jetons.rafraichissement, cle),' \
-	$'p_empreinte: await empreinteDe(poignee),\n\t\t\t\tp_rafraichissement: jetons.rafraichissement,' ../supabase/functions/session
+	$'p_fingerprint: await empreinteDe(poignee),\n\t\t\t\tp_refresh_token: await chiffrer(jetons.rafraichissement, cle),' \
+	$'p_fingerprint: await empreinteDe(poignee),\n\t\t\t\tp_refresh_token: jetons.rafraichissement,' ../supabase/functions/session
 
 if unites_session && grep -qE "Tests +$UNITES_SESSION passed" "$WORK/unites.log"; then
 	ok "après restauration, les tests unitaires sont de nouveau verts"

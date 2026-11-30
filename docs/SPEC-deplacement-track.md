@@ -79,7 +79,7 @@ réécrites selon §7.
 | `goal_boards` | le tableau d'objectifs ne suit pas un channel qu'il cite (décision 966) |
 | `staff_costs` | le coût d'une personne est par espace (décision 965) ; les temps déplacés lisent celui de l'arrivée (§9) |
 | `audit_log`, `mcp_journal`, `platform_events` | les journaux disent ce qui s'est passé où ; le déplacement y écrit sa ligne (§10) |
-| `mail_blocked_senders`, `mail_templates`, `mcp_droits`, `mcp_prompts`, `digest_runs`, `digest_subscriptions`, `workspace_members`, `workspace_invitations`, `organization_categories`, `organization_category_links`, `organization_comments`, `organization_comment_mentions`, `admission_refus`, `mail_sequence_steps` des séquences de départ | propres à l'espace ou à une personne ; ils ne citent aucune ligne déplacée, ou la citent par une clé simple qui reste valide |
+| `mail_blocked_senders`, `mail_templates`, `mcp_droits`, `mcp_prompts`, `digest_runs`, `digest_subscriptions`, `workspace_members`, `workspace_invitations`, `organization_categories`, `organization_category_links`, `organization_comments`, `organization_comment_mentions`, `admission_refusals`, `mail_sequence_steps` des séquences de départ | propres à l'espace ou à une personne ; ils ne citent aucune ligne déplacée, ou la citent par une clé simple qui reste valide |
 
 **Une référence croisée est admise** là où la clé étrangère est simple (sans `workspace_id`) : un mail passé cite une boîte
 du départ ; un `digest_runs` cite un envoi déplacé. Là où la clé est composite (`workspace_id` + identifiant), la ligne

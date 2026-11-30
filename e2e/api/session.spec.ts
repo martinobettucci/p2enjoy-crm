@@ -66,7 +66,7 @@ const INCONNU = '5eed0000-0000-4000-8000-000000000014'
 const ATTENDU = '5eed0000-0000-4000-8000-000000000015'
 const ADMIN = COMPTES_SEED[0].adresse
 
-type LigneSession = { sub: string; poignee_empreinte: string; rafraichissement: string; expire_le: string }
+type LigneSession = { sub: string; handle_fingerprint: string; refresh_token: string; expires_at: string }
 
 async function jetonInterne(adresse: string): Promise<string> {
 	const { statut, corps } = await ouvrirSession(adresse)
@@ -90,9 +90,9 @@ async function lireService<T>(chemin: string): Promise<T[]> {
 	return (await reponse.json()) as T[]
 }
 
-const COLONNES_SESSION = 'select=sub,poignee_empreinte,rafraichissement,expire_le'
+const COLONNES_SESSION = 'select=sub,handle_fingerprint,refresh_token,expires_at'
 
-const sessionsDe = (sub: string) => lireService<LigneSession>(`sessions_sso?${COLONNES_SESSION}&sub=eq.${sub}`)
+const sessionsDe = (sub: string) => lireService<LigneSession>(`sso_sessions?${COLONNES_SESSION}&sub=eq.${sub}`)
 
 /**
  * La session d'une poignée, filtrée PAR LA BASE. Un compte du seed accumule les sessions des campagnes
@@ -101,7 +101,7 @@ const sessionsDe = (sub: string) => lireService<LigneSession>(`sessions_sso?${CO
  */
 const sessionsDePoignee = (sub: string, poignee: string) =>
 	lireService<LigneSession>(
-		`sessions_sso?${COLONNES_SESSION}&sub=eq.${sub}&poignee_empreinte=eq.${encodeURIComponent(empreinte(poignee))}`,
+		`sso_sessions?${COLONNES_SESSION}&sub=eq.${sub}&handle_fingerprint=eq.${encodeURIComponent(empreinte(poignee))}`,
 	)
 
 /** Le cookie d'une poignée : `HttpOnly`, `SameSite=Strict`, chemin de l'échangeur, sans durée (§5.6). */
@@ -148,11 +148,11 @@ test.describe('Ouvrir, prolonger, fermer : les comptes du seed, et la pile de do
 		const ligne = lignes[0] as LigneSession
 		expect(JSON.stringify(ligne), 'la poignée elle-même n’est jamais gardée').not.toContain(poignee)
 		// `v1.<vecteur de 12 octets>.<chiffré>` : AES-GCM, jamais le jeton LeLabs en clair (un JWT `eyJ…`).
-		const [version, vecteur, chiffre] = ligne.rafraichissement.split('.')
+		const [version, vecteur, chiffre] = ligne.refresh_token.split('.')
 		expect(version).toBe('v1')
 		expect(Buffer.from(vecteur ?? '', 'base64url')).toHaveLength(12)
 		expect((chiffre ?? '').length).toBeGreaterThan(100)
-		expect(ligne.rafraichissement.startsWith('eyJ')).toBe(false)
+		expect(ligne.refresh_token.startsWith('eyJ')).toBe(false)
 
 		// Prolonger : un nouveau jeton interne, la même personne, et aucun nouveau cookie.
 		const prolongee = await prolonger(poignee)
@@ -162,7 +162,7 @@ test.describe('Ouvrir, prolonger, fermer : les comptes du seed, et la pile de do
 		expect(prolongee.corps?.identite).toMatchObject({ id: sub, adresse: ADMIN })
 		// LeLabs rend un nouveau jeton de rafraîchissement à chaque fois : il remplace l'ancien.
 		const [apres] = await sessionsDePoignee(sub, poignee)
-		expect(apres?.rafraichissement).not.toBe(ligne.rafraichissement)
+		expect(apres?.refresh_token).not.toBe(ligne.refresh_token)
 		expect((await prolonger(poignee)).statut, 'le jeton remplacé se prolonge encore').toBe(200)
 
 		// Fermer : 200 « fermee », cookie effacé, la poignée ne désigne plus rien.
@@ -185,15 +185,33 @@ test.describe('Ouvrir, prolonger, fermer : les comptes du seed, et la pile de do
 	test('la table des sessions n’est lisible ni par anon, ni par une personne connectée', async () => {
 		const interne = await jetonInterne(ADMIN)
 		for (const enTetes of [{ apikey: CLE_ANONYME, Authorization: `Bearer ${CLE_ANONYME}` }, enTetesAuthentifies(interne)]) {
-			const reponse = await fetch(`${URL_API}/rest/v1/sessions_sso?select=sub`, { headers: enTetes })
+			const reponse = await fetch(`${URL_API}/rest/v1/sso_sessions?select=sub`, { headers: enTetes })
 			expect([401, 403]).toContain(reponse.status)
 		}
-		const appel = await fetch(`${URL_API}/rest/v1/rpc/lire_session_serveur`, {
+		const appel = await fetch(`${URL_API}/rest/v1/rpc/read_server_session`, {
 			method: 'POST',
 			headers: { ...enTetesAuthentifies(interne), 'content-type': 'application/json' },
-			body: JSON.stringify({ p_empreinte: '\\x00' }),
+			body: JSON.stringify({ p_fingerprint: '\\x00' }),
 		})
 		expect([401, 403, 404]).toContain(appel.status)
+	})
+
+	test('les anciens noms de la session et de l’admission ne répondent plus : 404, `PGRST205` pour une table et `PGRST202` pour une fonction (`INC-286` lot 5, docs/SPEC-session-sso.md §17.6, §17.9)', async () => {
+		for (const table of ['sessions_sso', 'admission_refus']) {
+			const reponse = await fetch(`${URL_API}/rest/v1/${table}?select=*&limit=1`, { headers: enTetesService() })
+			expect(reponse.status, table).toBe(404)
+			expect(((await reponse.json()) as { code: string }).code, table).toBe('PGRST205')
+		}
+		for (const [fonction, corps] of [
+			['lire_session_serveur', { p_empreinte: '\\x00' }],
+			['ouvrir_session_sso', { p_sub: '00000000-0000-4000-8000-000000000000', p_email: 'x@exemple.test', p_nom: 'X' }],
+			['journaliser_refus_admission', { p_email: 'x@exemple.test', p_motif: 'attente_verification' }],
+			['inscrire_attente', { p_ws: '00000000-0000-4000-8000-000000000000', p_email: 'x@exemple.test', p_role: 'viewer' }],
+		] as const) {
+			const reponse = await fetch(`${URL_API}/rest/v1/rpc/${fonction}`, { method: 'POST', headers: { ...enTetesService(), 'content-type': 'application/json' }, body: JSON.stringify(corps) })
+			expect(reponse.status, fonction).toBe(404)
+			expect(((await reponse.json()) as { code: string }).code, fonction).toBe('PGRST202')
+		}
 	})
 
 	test('le jeton LeLabs présenté DIRECTEMENT à PostgREST est refusé : seul le jeton interne y entre', async () => {
@@ -289,12 +307,12 @@ test.describe('Les attentes et les refus du dictionnaire fermé (§5.5)', () => 
 		expect(await lireService(`profiles?select=id&id=eq.${INCONNU}`)).toEqual([])
 		expect(await sessionsDe(INCONNU)).toEqual([])
 		// `CRM-109` : personne n'attend l'adresse, aucune trace de refus (docs/SPEC-refus-admission.md §2).
-		expect(await lireService(`admission_refus?select=email&email=eq.inconnu@${DOMAINE}`)).toEqual([])
+		expect(await lireService(`admission_refusals?select=email&email=eq.inconnu@${DOMAINE}`)).toEqual([])
 	})
 
 	test('attendu@ : pas vérifié par LeLabs — 403 attente_verification, et rien n’est écrit', async () => {
 		// Une trace laissée par un passage précédent est retirée d'abord : le compte prouve CE refus-ci.
-		const retrait = await fetch(`${URL_API}/rest/v1/admission_refus?email=eq.attendu@${DOMAINE}`, { method: 'DELETE', headers: enTetesService() })
+		const retrait = await fetch(`${URL_API}/rest/v1/admission_refusals?email=eq.attendu@${DOMAINE}`, { method: 'DELETE', headers: enTetesService() })
 		expect(retrait.status, 'la clé de service retire une trace').toBeLessThan(300)
 		const { statut, corps, setCookie } = await ouvrirSession(`attendu@${DOMAINE}`)
 		expect(statut).toBe(403)
@@ -302,8 +320,8 @@ test.describe('Les attentes et les refus du dictionnaire fermé (§5.5)', () => 
 		expect(setCookie).toBeNull()
 		expect(await lireService(`profiles?select=id&id=eq.${ATTENDU}`)).toEqual([])
 		// `CRM-109` : l'adresse est attendue — le refus laisse sa trace, par l'échangeur réel, sur son attente.
-		expect(await lireService(`admission_refus?select=motif,refus&email=eq.attendu@${DOMAINE}`)).toEqual([
-			{ motif: 'attente_verification', refus: 1 },
+		expect(await lireService(`admission_refusals?select=refusal_reason,refusal_count&email=eq.attendu@${DOMAINE}`)).toEqual([
+			{ refusal_reason: 'awaiting_verification', refusal_count: 1 },
 		])
 	})
 
@@ -317,7 +335,7 @@ test.describe('Les attentes et les refus du dictionnaire fermé (§5.5)', () => 
 			expect(statut).toBe(403)
 			expect(corps).toEqual({ erreur: 'adresse_non_verifiee', adresse })
 			// `CRM-109` : adresse non vérifiée, mais que personne n'attend — aucune trace.
-			expect(await lireService(`admission_refus?select=email&email=eq.${adresse}`)).toEqual([])
+			expect(await lireService(`admission_refusals?select=email&email=eq.${adresse}`)).toEqual([])
 		} finally {
 			await exigerVerificationAdresse(true)
 			await effacerActionsRequises(sub)
@@ -489,8 +507,8 @@ test.describe('L’admission patiente : un espace sans administrateur n’empêc
 			expect(await lireService(`profiles?select=id&id=eq.${lectrice.sub}`)).toEqual([])
 			expect(await sessionsDe(lectrice.sub)).toEqual([])
 			// `CRM-109` : le refus d'une attente en suspens laisse sa trace, motif et compte.
-			expect(await lireService(`admission_refus?select=motif,refus&email=eq.${lectrice.adresse}`)).toEqual([
-				{ motif: 'attente_administrateur', refus: 1 },
+			expect(await lireService(`admission_refusals?select=refusal_reason,refusal_count&email=eq.${lectrice.adresse}`)).toEqual([
+				{ refusal_reason: 'awaiting_administrator', refusal_count: 1 },
 			])
 
 			// L'administratrice attendue entre, elle, dans ce même espace vide.
@@ -506,7 +524,7 @@ test.describe('L’admission patiente : un espace sans administrateur n’empêc
 			expect(await lireService(`workspace_members?select=role&user_id=eq.${lectrice.sub}`)).toEqual([{ role: 'viewer' }])
 			expect(await lireService(`workspace_invitations?select=email&email=eq.${lectrice.adresse}`)).toEqual([])
 			// `CRM-109` : l'attente consommée emporte sa trace (cascade, décision 644).
-			expect(await lireService(`admission_refus?select=email&email=eq.${lectrice.adresse}`)).toEqual([])
+			expect(await lireService(`admission_refusals?select=email&email=eq.${lectrice.adresse}`)).toEqual([])
 			expect((await fermer(ensuite.poignee)).statut).toBe(200)
 		} finally {
 			// L'espace d'abord — sa suppression emporte les appartenances, que la garde du dernier

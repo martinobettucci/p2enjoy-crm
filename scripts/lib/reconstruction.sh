@@ -176,7 +176,7 @@ reconstruire_base_dev() {
 		# Constat : une base NEUVE construite dans l'ordre porte une ligne d'adoption par fichier du répertoire.
 		attendus=$(find supabase/migrations -maxdepth 1 -name '*.sql' | wc -l | tr -d ' ')
 		inscrits=$(docker exec -i "$(conteneur db)" psql -U postgres -d postgres -qtA -v ON_ERROR_STOP=1 \
-			-c "select count(*) filter (where mode = 'adoption') || ':' || count(*) from app.migrations_appliquees")
+			-c "select count(*) filter (where mode = 'adoption') || ':' || count(*) from app.applied_migrations")
 		[ "$inscrits" = "$attendus:$attendus" ] \
 			|| { echo "reconstruire_base_dev : registre « $inscrits » (adoption:total), $attendus fichiers attendus en adoption." >&2; exit 1; }
 		hors_sante=$(compose ps --format '{{.Service}} {{.Health}}' | awk '$2 != "healthy" {print $1}' | tr '\n' ' ')

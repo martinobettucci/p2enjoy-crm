@@ -154,17 +154,17 @@ select is(
 
 select ok(
 	not has_function_privilege('authenticated',
-		'public.ouvrir_session_serveur(uuid, text, text, bytea, text, timestamptz, boolean, text[])', 'execute')
+		'public.open_server_session(uuid, text, text, bytea, text, timestamptz, boolean, text[])', 'execute')
 	and has_function_privilege('service_role',
-		'public.ouvrir_session_serveur(uuid, text, text, bytea, text, timestamptz, boolean, text[])', 'execute')
+		'public.open_server_session(uuid, text, text, bytea, text, timestamptz, boolean, text[])', 'execute')
 	and not has_function_privilege('authenticated',
-		'public.renouveler_session_serveur(bytea, uuid, text, text, text, timestamptz, boolean, text[])', 'execute'),
+		'public.renew_server_session(bytea, uuid, text, text, text, timestamptz, boolean, text[])', 'execute'),
 	'les fonctions de session serveur restent réservées à la clé de service');
 
 select is(
 	(select pg_catalog.count(*)::integer from pg_catalog.pg_proc p
 	  join pg_catalog.pg_namespace n on n.oid = p.pronamespace
-	 where n.nspname = 'public' and p.proname in ('ouvrir_session_serveur', 'renouveler_session_serveur')),
+	 where n.nspname = 'public' and p.proname in ('open_server_session', 'renew_server_session')),
 	2, 'les anciennes signatures des fonctions de session serveur sont retirées');
 
 select ok(
@@ -208,18 +208,18 @@ select is((select pg_catalog.count(*)::integer from public.profiles where id = '
 	0, 'un amorçage refusé ne crée aucun profil');
 
 select is(
-	(public.ouvrir_session_sso('a0890000-0000-4000-8000-000000000001', 'sabine@exemple.test', 'Sabine')) ->> 'admis',
+	(public.open_sso_session('a0890000-0000-4000-8000-000000000001', 'sabine@exemple.test', 'Sabine')) ->> 'admitted',
 	'false', 'avant l''amorçage, une personne sans appartenance ni attente n''est pas admise');
 
 select is(
-	(public.ouvrir_session_serveur('a0890000-0000-4000-8000-000000000001', '  Sabine@Exemple.TEST ', 'Sabine  Plateforme',
+	(public.open_server_session('a0890000-0000-4000-8000-000000000001', '  Sabine@Exemple.TEST ', 'Sabine  Plateforme',
 		sha256('poignee-0084'::bytea), 'v1.x.y', now() + interval '1 hour', false,
-		array['autre@exemple.test', ' sabine@exemple.test '])) ->> 'admis',
+		array['autre@exemple.test', ' sabine@exemple.test '])) ->> 'admitted',
 	'true', 'la session serveur amorce l''adresse listée (casse et espaces ignorés) et admet sans appartenance');
 select is((select pg_catalog.count(*)::integer from public.superadmins), 1, 'une seule ligne de superadministrateur');
 select is((select full_name from public.profiles where id = 'a0890000-0000-4000-8000-000000000001'),
 	'Sabine Plateforme', 'le profil est créé à l''amorçage, nom épuré');
-select is((select pg_catalog.count(*)::integer from public.sessions_sso
+select is((select pg_catalog.count(*)::integer from public.sso_sessions
 	        where sub = 'a0890000-0000-4000-8000-000000000001'), 1, 'la session serveur est enregistrée');
 select is((select action || ':' || coalesce(actor_id::text, 'null') from public.platform_events
 	        where id > (select id from depart_journal) order by id desc limit 1), 'superadmin_bootstrapped:null',
@@ -229,7 +229,7 @@ select is(app.bootstrap_superadmin('a0890000-0000-4000-8000-000000000002', 'xavi
 	array['xavier@exemple.test']), false, 'une fois amorcé, une seconde adresse listée n''a plus d''effet');
 select is((select pg_catalog.count(*)::integer from public.superadmins), 1, 'toujours une seule ligne');
 select is(
-	(public.ouvrir_session_sso('a0890000-0000-4000-8000-000000000002', 'xavier@exemple.test', 'Xavier')) ->> 'admis',
+	(public.open_sso_session('a0890000-0000-4000-8000-000000000002', 'xavier@exemple.test', 'Xavier')) ->> 'admitted',
 	'false', 'un profil sans appartenance et sans drapeau reste non admis');
 
 -- =============================================================================================
@@ -428,11 +428,11 @@ select is(public.is_superadmin(), false, 'le retrait agit à l''appel suivant');
 select pg_temp.redevenir_proprietaire();
 
 select is(
-	(public.renouveler_session_serveur(sha256('poignee-0084'::bytea), 'a0890000-0000-4000-8000-000000000001',
+	(public.renew_server_session(sha256('poignee-0084'::bytea), 'a0890000-0000-4000-8000-000000000001',
 		'sabine@exemple.test', 'Sabine', 'v1.z.w', now() + interval '1 hour', false,
-		array['sabine@exemple.test'])) ->> 'admis',
+		array['sabine@exemple.test'])) ->> 'admitted',
 	'false', 'au renouvellement, la personne sans drapeau ni appartenance n''est plus admise, liste ou non');
-select is((select pg_catalog.count(*)::integer from public.sessions_sso
+select is((select pg_catalog.count(*)::integer from public.sso_sessions
 	        where sub = 'a0890000-0000-4000-8000-000000000001'), 0, 'et sa session serveur est supprimée');
 
 select * from finish();

@@ -38,27 +38,27 @@ journal répond à « a-t-elle essayé, et qu'est-ce qui bloque ? », pas à « 
 
 ## 3. Le modèle
 
-Une table `public.admission_refus` :
+Une table `public.admission_refusals` :
 
 | Colonne | Type | Sens |
 |---|---|---|
 | `workspace_id` | `uuid` | l'espace de l'attente |
 | `email` | `text` | l'adresse attendue, normalisée comme celle de l'attente |
-| `motif` | `text` | `adresse_non_verifiee`, `attente_verification` ou `attente_administrateur` (contrainte fermée) |
-| `premier_refus` | `timestamptz` | le premier refus gardé |
-| `dernier_refus` | `timestamptz` | le plus récent |
-| `refus` | `integer` | leur nombre, `≥ 1` |
+| `refusal_reason` | `text` | `address_unverified`, `awaiting_verification` ou `awaiting_administrator` (contrainte fermée) — **les codes de refus rendus à la webapp** (`adresse_non_verifiee`…) **restent français** (lot 7) et sont traduits à la frontière par l'échangeur (`docs/SPEC-session-sso.md` §17.1) |
+| `first_refused_at` | `timestamptz` | le premier refus gardé |
+| `last_refused_at` | `timestamptz` | le plus récent |
+| `refusal_count` | `integer` | leur nombre, `≥ 1` |
 
 - Clé primaire `(workspace_id, email)` ; **clé étrangère vers `workspace_invitations (workspace_id, email)`, `on delete
   cascade`** : la trace **part avec l'attente**, consommée à l'admission ou retirée (décision 640, point 3).
-  *Conséquence voulue* : remplacer une attente (`inscrire_attente`, migration 97, qui la retire puis la réinscrit) efface
+  *Conséquence voulue* : remplacer une attente (`create_invitation`, migration 97, qui la retire puis la réinscrit) efface
   sa trace — l'administrateur a changé l'attente, l'histoire de l'ancienne ne la décrit plus.
 - **Conservation : 90 jours au plus après le dernier refus.** Une tâche `pg_cron` quotidienne supprime les traces dont
-  `dernier_refus` a plus de 90 jours, et la lecture ne rend jamais une trace plus ancienne (deux garde-fous : la tâche
+  `last_refused_at` a plus de 90 jours, et la lecture ne rend jamais une trace plus ancienne (deux garde-fous : la tâche
   peut manquer un jour).
-- **Écriture** : une fonction `public.journaliser_refus_admission(p_email text, p_motif text)`, `SECURITY DEFINER`,
+- **Écriture** : une fonction `public.log_admission_refusal(p_email text, p_reason text)`, `SECURITY DEFINER`,
   `search_path` vide, **exécutable par `service_role` seul** — l'échangeur l'appelle avec sa clé de service, comme il
-  appelle `ouvrir_session_sso`. Elle normalise l'adresse, refuse un motif hors des trois (`22023`), et pose ou met à jour
+  appelle `open_sso_session`. Elle normalise l'adresse, refuse un motif hors des trois (`22023`), et pose ou met à jour
   une trace **pour chaque attente de cette adresse, et seulement celles-là** : sans attente, elle n'écrit rien et ne le
   dit pas. Une seule écriture par refus, bornée par le nombre d'attentes de l'adresse.
 - **Aucune politique d'écriture** ; `insert`, `update` et `delete` révoqués à `anon` et `authenticated`.
@@ -71,7 +71,7 @@ Une table `public.admission_refus` :
 
 Dans `supabase/functions/session/handler.ts`, au point où un refus de l'un des trois codes est levé **avec une
 adresse** (vérification du jeton pour les deux premiers, `refusNonAdmise` pour le troisième), l'échangeur appelle
-`journaliser_refus_admission` **avant** de répondre. **Un échec de journalisation ne change jamais la réponse** : la
+`log_admission_refusal` **avant** de répondre. **Un échec de journalisation ne change jamais la réponse** : la
 personne reçoit le même refus, l'échec est consigné dans le journal du service, sans l'adresse en clair (`CLAUDE.md`
 §20). Le délai de l'appel est borné par l'échéance de la requête, comme les autres appels à la base.
 

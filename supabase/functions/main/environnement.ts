@@ -5,7 +5,7 @@
 // @spec docs/JOURNAL.md décision 584 (révision de la règle « JWT_SECRET n'est pas propagé »)
 // @spec CRM-097 (docs/BACKLOG.md) — tranche T1 : la fonction `ai` reçoit les variables `OLLAMA_*` et le
 //       simulateur de développement, elle seule, et une borne de 150 s (docs/SPEC-ia.md §11.1, §11.6)
-// @spec CRM-101 (docs/BACKLOG.md) — tranche T2 : `session` reçoit aussi `CRM_SUPERADMINS_INITIAUX`, la liste de
+// @spec CRM-101 (docs/BACKLOG.md) — tranche T2 : `session` reçoit aussi `CRM_INITIAL_SUPERADMINS`, la liste de
 //       l'amorçage unique (docs/SPEC-plateforme.md §3, décision 627)
 // @spec CRM-073 (docs/BACKLOG.md) — tranche T2 : `webhooks` reçoit les hôtes autorisés et l'adresse de l'autorité du
 //       récepteur local — deux variables de développement —, et une borne de 30 s (docs/SPEC-webhooks.md §5.2, §6, §12)
@@ -26,7 +26,7 @@ export const ENVIRONNEMENT_COMMUN = ['SUPABASE_URL', 'SUPABASE_ANON_KEY', 'SUPAB
 export const ENVIRONNEMENT_PROPRE: Readonly<Record<string, readonly string[]>> = {
 	// `CRM-101` : la liste d'amorçage du superadministrateur, qu'applique la seule fonction de session serveur
 	// (docs/SPEC-plateforme.md §3). Elle n'est pas un secret, mais aucune autre fonction n'en a l'emploi.
-	session: ['JWT_SECRET', 'SSO_OIDC_ISSUER', 'SSO_OIDC_CLIENT_ID', 'OIDC_CLIENT_SECRET', 'CRM_SUPERADMINS_INITIAUX'],
+	session: ['JWT_SECRET', 'SSO_OIDC_ISSUER', 'SSO_OIDC_CLIENT_ID', 'OIDC_CLIENT_SECRET', 'CRM_INITIAL_SUPERADMINS'],
 	// `CRM-097` : la clé du serveur LLM n'atteint que l'assistant ; `IA_SIMULATEUR_HOST` n'existe qu'en
 	// développement (docs/SPEC-ia.md §11.6).
 	ai: ['OLLAMA_HOST', 'OLLAMA_API_KEY', 'OLLAMA_MODEL', 'OLLAMA_CONTEXT_LENGTH', 'AI_SIMULATOR_HOST'],

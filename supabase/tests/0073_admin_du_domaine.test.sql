@@ -141,33 +141,33 @@ reset role;
 -- =============================================================================================
 
 select is(
-	public.ouvrir_session_sso(pg_temp.id('EXPL'), 'exploitante-0073@exemple.test', 'Exploitante', true)
-	  - 'espaces',
-	'{"admis": true, "rattachees": 0, "en_suspens": 0, "nom": "Exploitante"}'::jsonb,
+	public.open_sso_session(pg_temp.id('EXPL'), 'exploitante-0073@exemple.test', 'Exploitante', true)
+	  - 'workspaces',
+	'{"admitted": true, "joined": 0, "pending": 0, "name": "Exploitante"}'::jsonb,
 	'20 — le porteur est ADMIS sans appartenance ni attente');
 select is((select count(*)::int from public.profiles where id = pg_temp.id('EXPL')), 1,
 	'21 — et son profil est créé : il signe ce qu''il écrit');
 select is(
-	(public.ouvrir_session_sso(pg_temp.id('EXPL'), 'exploitante-0073@exemple.test', 'Exploitante', true) ->> 'espaces')::int,
+	(public.open_sso_session(pg_temp.id('EXPL'), 'exploitante-0073@exemple.test', 'Exploitante', true) ->> 'workspaces')::int,
 	(select count(*)::int from public.workspaces),
 	'22 — `espaces` compte tous les espaces, qu''il administre');
 select is(
-	public.ouvrir_session_sso(pg_temp.id('EXPL'), 'exploitante-0073@exemple.test', 'Exploitante') ->> 'admis',
+	public.open_sso_session(pg_temp.id('EXPL'), 'exploitante-0073@exemple.test', 'Exploitante') ->> 'admitted',
 	'false', '23 — sans le drapeau, la même personne n''est admise par rien : le rôle retiré ferme l''accès');
 
 -- =============================================================================================
 -- 5. Les contrats
 -- =============================================================================================
 
-select is(to_regprocedure('public.ouvrir_session_sso(uuid, text, text)'), null,
+select is(to_regprocedure('public.open_sso_session(uuid, text, text)'), null,
 	'24 — l''ancienne signature à trois arguments est retirée par 0079');
 select is(
 	(select pg_get_userbyid(proowner) || '|' || prosecdef::text || '|'
 	        || has_function_privilege('authenticated', p.oid, 'EXECUTE')::text || '|'
 	        || has_function_privilege('service_role', p.oid, 'EXECUTE')::text
-	   from pg_proc p where p.oid = 'public.ouvrir_session_sso(uuid, text, text, boolean)'::regprocedure),
+	   from pg_proc p where p.oid = 'public.open_sso_session(uuid, text, text, boolean)'::regprocedure),
 	'postgres|true|false|true',
-	'25 — `ouvrir_session_sso` : postgres, SECURITY DEFINER, service_role seul');
+	'25 — `open_sso_session` : postgres, SECURITY DEFINER, service_role seul');
 select ok(
 	has_function_privilege('authenticated', 'public.mon_role_espace(uuid)', 'EXECUTE')
 	and not has_function_privilege('anon', 'public.mon_role_espace(uuid)', 'EXECUTE')

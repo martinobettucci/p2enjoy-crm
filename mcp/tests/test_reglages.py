@@ -46,7 +46,7 @@ def test_site_url_manquante_est_nommee(env_complet):
 
 def test_valeurs_facultatives_lues(env_complet):
     env_complet.update(
-        CRM_SUPERADMINS_INITIAUX=" Resp@Exemple.test, resp@exemple.test,pas-une-adresse,autre@exemple.test",
+        CRM_INITIAL_SUPERADMINS=" Resp@Exemple.test, resp@exemple.test,pas-une-adresse,autre@exemple.test",
         CRM_MCP_REDIRECTIONS_CLIENTS="http://localhost:*, https://claude.ai/api/mcp/auth_callback ,",
         CRM_MCP_TAILLE_MAX_REPONSE="5000",
         CRM_MCP_DEBIT_OAUTH_MINUTE="1000",

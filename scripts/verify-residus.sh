@@ -94,7 +94,7 @@ else
 fi
 
 # Les tables que l'application remplit d'elle-même ne figurent pas au relevé.
-exclues=$(cut -d'|' -f1 "$TRAVAIL/avant.txt" | sort -u | grep -cE '^(card_events|notifications|sessions_sso|webhook_deliveries|profiles)$' || true)
+exclues=$(cut -d'|' -f1 "$TRAVAIL/avant.txt" | sort -u | grep -cE '^(card_events|notifications|sso_sessions|webhook_deliveries|profiles)$' || true)
 if [ "$exclues" = 0 ]; then
 	ok "les cinq tables que l'application remplit d'elle-même sont hors du relevé"
 else

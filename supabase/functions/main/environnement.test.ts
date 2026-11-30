@@ -27,7 +27,7 @@ const CONTENEUR: Record<string, string> = {
 	OLLAMA_MODEL: 'gemma4:e2b',
 	OLLAMA_CONTEXT_LENGTH: '36864',
 	AI_SIMULATOR_HOST: 'http://ollama-simulator:11434',
-	CRM_SUPERADMINS_INITIAUX: 'plateforme@p2enjoy.test',
+	CRM_INITIAL_SUPERADMINS: 'plateforme@p2enjoy.test',
 	WEBHOOKS_ALLOWED_HOSTS: 'webhook-sink',
 	WEBHOOKS_DEV_CA_URL: 'http://webhook-sink:8080/ca.pem',
 	MAIL_SYNC_URL: 'http://mail-sync:8080',
@@ -39,7 +39,7 @@ const noms = (valeurs: [string, string][]) => valeurs.map(([nom]) => nom).sort()
 describe('environnementDe', () => {
 	it('remet à `session` le commun, la clé de signature, la configuration SSO et le secret du client', () => {
 		expect(noms(environnementDe('session', lire))).toEqual(
-			['CRM_SUPERADMINS_INITIAUX', 'JWT_SECRET', 'OIDC_CLIENT_SECRET', 'SSO_OIDC_CLIENT_ID', 'SSO_OIDC_ISSUER', 'SUPABASE_ANON_KEY', 'SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_URL'],
+			['CRM_INITIAL_SUPERADMINS', 'JWT_SECRET', 'OIDC_CLIENT_SECRET', 'SSO_OIDC_CLIENT_ID', 'SSO_OIDC_ISSUER', 'SUPABASE_ANON_KEY', 'SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_URL'],
 		)
 	})
 
@@ -49,7 +49,7 @@ describe('environnementDe', () => {
 			expect(recu, fonction).toEqual([...ENVIRONNEMENT_COMMUN].sort())
 			expect(recu, fonction).not.toContain('JWT_SECRET')
 			expect(recu, fonction).not.toContain('OIDC_CLIENT_SECRET')
-			expect(recu, fonction).not.toContain('CRM_SUPERADMINS_INITIAUX')
+			expect(recu, fonction).not.toContain('CRM_INITIAL_SUPERADMINS')
 		}
 	})
 

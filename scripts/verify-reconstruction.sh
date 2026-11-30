@@ -269,7 +269,7 @@ grep -q "Container $DB_CONTAINER" "$RECONSTRUCTION_JOURNAL" && grep -q "verify-s
 	|| fail "la table sentinelle subsiste : la base n'a pas été reconstruite"
 
 attendus=$(find supabase/migrations -maxdepth 1 -name '*.sql' | wc -l | tr -d ' ')
-inscrits=$(psql_db -c "select count(*) filter (where mode = 'adoption') || ':' || count(*) from app.migrations_appliquees")
+inscrits=$(psql_db -c "select count(*) filter (where mode = 'adoption') || ':' || count(*) from app.applied_migrations")
 [ "$inscrits" = "$attendus:$attendus" ] \
 	&& ok "le registre porte les $attendus fichiers du répertoire, tous en adoption : construits dans l'ordre sur une base vide" \
 	|| fail "registre « $inscrits » (adoption:total) pour $attendus fichiers"

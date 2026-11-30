@@ -197,13 +197,13 @@ select results_eq(
 -- Les sessions qu'ouvre le seed sont refermées aussitôt ; celles des campagnes d'interface vivent
 -- jusqu'à leur échéance. Aucune, quelle qu'elle soit, ne garde le jeton LeLabs en clair (§7.4).
 select is(
-	(select count(*)::int from public.sessions_sso
-	  where sub::text like '5eed%' and rafraichissement not like 'v1.%'),
+	(select count(*)::int from public.sso_sessions
+	  where sub::text like '5eed%' and refresh_token not like 'v1.%'),
 	0,
 	'aucune session serveur d''une personne seedée ne garde son jeton de rafraîchissement en clair');
 
 select is(
-	(select count(*)::int from public.sessions_sso
+	(select count(*)::int from public.sso_sessions
 	  where sub in ('5eed0000-0000-4000-8000-000000000014'::uuid,
 	                '5eed0000-0000-4000-8000-000000000015'::uuid)),
 	0,

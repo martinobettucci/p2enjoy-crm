@@ -425,7 +425,7 @@ services:
     restart: "no"
     environment:
       AI_SIMULATOR_HOST: http://ollama-simulator:11434
-      CRM_SUPERADMINS_INITIAUX: ${CRM_SUPERADMINS_INITIAUX:-plateforme@${MAIL_DEV_PERSONAL_DOMAIN}}
+      CRM_INITIAL_SUPERADMINS: ${CRM_INITIAL_SUPERADMINS:-plateforme@${MAIL_DEV_PERSONAL_DOMAIN}}
       # `CRM-073` : le récepteur local est le seul hôte interne qu'une remise puisse joindre, et la fonction lit son
       # autorité chez lui — la production ne pose aucune des deux (docs/SPEC-webhooks.md §6, §12).
       WEBHOOKS_ALLOWED_HOSTS: webhook-sink
@@ -451,7 +451,7 @@ services:
         condition: service_healthy
     environment:
       CRM_MCP_ORIGINE_PUBLIQUE: http://localhost:${MCP_DEV_PORT}
-      CRM_SUPERADMINS_INITIAUX: ${CRM_SUPERADMINS_INITIAUX:-plateforme@${MAIL_DEV_PERSONAL_DOMAIN}}
+      CRM_INITIAL_SUPERADMINS: ${CRM_INITIAL_SUPERADMINS:-plateforme@${MAIL_DEV_PERSONAL_DOMAIN}}
       CRM_MCP_DEBIT_OAUTH_MINUTE: ${CRM_MCP_DEBIT_OAUTH_MINUTE:-1000}
       CRM_MCP_ENREGISTREMENTS_HEURE: ${CRM_MCP_ENREGISTREMENTS_HEURE:-1000}
     ports:

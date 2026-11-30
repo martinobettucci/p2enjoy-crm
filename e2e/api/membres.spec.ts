@@ -65,7 +65,7 @@ test.describe('l’accès effectif d’un membre (docs/SPEC-membres.md §3.3)', 
 })
 
 const ATTENTES = `${URL_API}/rest/v1/workspace_invitations`
-const INSCRIRE = `${URL_API}/rest/v1/rpc/inscrire_attente`
+const INSCRIRE = `${URL_API}/rest/v1/rpc/create_invitation`
 const ATTENDU = 'attendu@p2enjoy.test'
 
 test.describe('les attentes de l’espace (docs/SPEC-membres.md §3.2)', () => {

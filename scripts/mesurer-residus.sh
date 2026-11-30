@@ -26,7 +26,7 @@ source scripts/lib/conteneur.sh
 DB_CONTAINER=$(conteneur db)
 
 # Les tables que l'application remplit d'elle-même (docs/SPEC-test-harness.md §3.11) : ce n'est pas un résidu de preuve.
-EXCLUES="'card_events','notifications','sessions_sso','webhook_deliveries','profiles'"
+EXCLUES="'card_events','notifications','sso_sessions','webhook_deliveries','profiles'"
 
 psql_db() {
 	docker exec -i "$DB_CONTAINER" psql -U postgres -d postgres -qtA -v ON_ERROR_STOP=1 "$@"

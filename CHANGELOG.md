@@ -13,6 +13,13 @@ d'exécuter le code attendu.
 
 ## [Non publié]
 
+### La session et l'admission en anglais, le registre renommé, `CRM_INITIAL_SUPERADMINS` — `INC-286` lot 5, tranche 5b (décisions 1050, 1056, 1057, 1086, 1087 et 1088)
+
+- **`INC-286` lot 5 — la session et l'admission en anglais** (migration `0214`) : `sessions_sso` → `sso_sessions` et `admission_refus` → `admission_refusals`, leurs colonnes, index, contraintes, déclencheur et politique ; les sept fonctions (`open_sso_session`, `open_server_session`, `read_server_session`, `renew_server_session`, `close_server_session`, `log_admission_refusal`, `create_invitation`) et deux fonctions d'appui ; **les trois motifs de refus stockés convertis** (`address_unverified`, `awaiting_verification`, `awaiting_administrator`) ; la réponse d'admission aux clés `admitted`, `workspaces`, `joined`, `pending`, `name` ; la commande de la tâche `pg_cron` de purge ; **le registre du runner** (`app.applied_migrations`, que le runner à deux noms de la tranche 5a inscrit sous son nom nouveau). **Une session ouverte survit** (aucune ligne touchée) ; **les codes de refus rendus à la webapp restent français** (lot 7), traduits à la frontière par la fonction `session`.
+- **`CRM_SUPERADMINS_INITIAUX` devient `CRM_INITIAL_SUPERADMINS`** (décisions 1056 et 1057) : la fonction `session`, le service `mcp`, Compose, `.env.example` et le seed lisent le nom nouveau, **sans période où les deux vaudraient** ; `./runDev.sh` reprend la valeur d'un `.env` antérieur, ou pose la variable vide. **Geste de production** : la variable posée avant tout, l'ancienne retirée après le constat (contrat `docs/PROD_MIGRATIONS.md` §2.96).
+- Preuves : pgTAP `0199_session_admission_anglais` (48) et treize suites mises à jour ; le renommage sur une copie jetable de la base (la même poignée relue et renouvelée après) ; l'écart de fenêtre éprouvé en test unitaire (`502` sans effacer le cookie) ; E2E d'API et d'interface de la connexion et des membres ; `verify-scripts.sh` (la reprise de la variable).
+- **À la livraison** : la migration `0214`, la fonction `session`, l'image `mcp` et la webapp **ensemble** (contrat §2.96) ; la variable **avant tout**.
+
 ### `verify-harness.sh` cite les tests en échec de chaque suite, y compris au §10 — `INC-391` (décision 1097)
 
 - Outillage de preuve, sans effet sur le produit : la fonction `citer_suite` cite par leur nom les tests en échec (Playwright, vitest, pgTAP) puis la fin du journal ; le §10 garde la sortie de `test:sql` et `e2e:api` au lieu de la jeter. Garde de sources `webapp/src/lib/harnais-sortie-gardee.test.ts`, rouge avant, verte après.

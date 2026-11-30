@@ -209,7 +209,7 @@ values ('02200000-0000-4000-8000-0000000000a3', 'Workspace Auteur CRM022', 'work
 insert into public.workspace_invitations (workspace_id, email, role)
 values ('02200000-0000-4000-8000-0000000000a3', 'auteur-crm022@exemple.test', 'admin');
 select lives_ok(
-	$$ select public.ouvrir_session_sso('02200000-0000-4000-8000-000000000003',
+	$$ select public.open_sso_session('02200000-0000-4000-8000-000000000003',
 	                                     'auteur-crm022@exemple.test', repeat('N', 125)) $$,
 	'43 — un nom LeLabs trop long ne fait pas échouer l''admission');
 select is(

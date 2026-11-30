@@ -285,7 +285,7 @@ REQUETE_EMPREINTE="
 			  from pg_attribute a join pg_class c on c.oid = a.attrelid join pg_namespace n on n.oid = c.relnamespace
 			  left join pg_attrdef d on d.adrelid = a.attrelid and d.adnum = a.attnum
 			 where n.nspname in ('public', 'app') and a.attnum > 0 and not a.attisdropped
-			   and c.relname <> 'migrations_appliquees'
+			   and c.relname <> 'applied_migrations'
 			union all
 			select 'contraintes', conrelid::regclass || ':' || conname || ':' || pg_get_constraintdef(oid)
 			  from pg_constraint where connamespace in ('public'::regnamespace, 'app'::regnamespace)
@@ -380,7 +380,7 @@ rm -rf "$DOUBLE"
 # 2.3 Une base neuve, construite par le passage ordinaire du runner, puis seedée.
 if reconstruire_base_dev >$P2ENJOY_TMP/p2enjoy-reconstruction.log 2>&1 \
 	&& grep -q "adoption : rejeu complet de $nombre_migrations fichier(s)" <(docker logs "$(conteneur migrations-runner)" 2>&1) \
-	&& [ "$(psql_db -c "select count(*) from app.migrations_appliquees where mode = 'adoption'")" = "$nombre_migrations" ]
+	&& [ "$(psql_db -c "select count(*) from app.applied_migrations where mode = 'adoption'")" = "$nombre_migrations" ]
 then
 	ok "base neuve : le runner construit les $nombre_migrations fichiers dans l'ordre, se termine en 0 et les inscrit"
 else

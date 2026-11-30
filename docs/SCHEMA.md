@@ -39,7 +39,7 @@ Documents liés : `docs/DAT.md`, `docs/SPEC-permissions-rls.md`, `docs/SPEC-work
 ### `profiles`
 La personne du CRM. **Son identifiant est le `sub` du SSO LeLabs** (`CRM-092`,
 `docs/SPEC-session-sso.md` §1) : le profil naît à la première connexion admise, par
-`public.ouvrir_session_sso` (§6.2 de cette spécification). Il ne prolonge plus `auth.users` : la clé
+`public.open_sso_session` (§6.2 de cette spécification). Il ne prolonge plus `auth.users` : la clé
 étrangère est retirée par la migration 75. Le trigger historique `on_auth_user_created`, qui créait un
 profil pour chaque compte GoTrue, et sa fonction `app.handle_new_user()` sont retirés par la migration
 77 avec GoTrue (`CRM-092` T6, `docs/SPEC-session-sso.md` §7.5) : plus rien n'écrit dans `auth.users`,
@@ -52,7 +52,7 @@ dont les tables restent, inertes.
 | `avatar_url` | `text` | |
 | `locale` | `text` | défaut `'fr'` |
 | `created_at`, `updated_at` | `timestamptz` | |
-| `email` | `text` | nul tant que la personne ne s'est pas connectée ; l'adresse vérifiée du SSO, en minuscules, posée par `ouvrir_session_serveur` et `renouveler_session_serveur` ; aucun privilège client d'écriture ; lisible des membres de l'espace (migration `0133`, `CRM-069` T4, décision 773) |
+| `email` | `text` | nul tant que la personne ne s'est pas connectée ; l'adresse vérifiée du SSO, en minuscules, posée par `open_server_session` et `renew_server_session` ; aucun privilège client d'écriture ; lisible des membres de l'espace (migration `0133`, `CRM-069` T4, décision 773) |
 
 **Contrat `CRM-022` :** `full_name` est normalisé, non blanc et borné à 120 caractères ;
 `avatar_url` est nul, un chemin même origine ou une URL HTTPS, bornée à 2048 caractères. Un profil
@@ -103,13 +103,13 @@ Une attente n'est pas un compte : aucune identité ne naît dans le CRM.
 **Contrat :** un administrateur de l'espace lit, inscrit — en son propre nom — et retire les
 attentes de son espace ; **aucune mise à jour** n'est ouverte, ni par politique ni par privilège.
 L'anonyme et les autres membres lisent zéro ligne. La consommation n'est faite que par
-`public.ouvrir_session_sso(p_sub, p_email, p_nom, p_admin_lelabs)`, `SECURITY DEFINER`, exécutable par
+`public.open_sso_session(p_sub, p_email, p_name, p_admin_lelabs)`, `SECURITY DEFINER`, exécutable par
 la seule clé de service, qu'appelle l'échangeur de session après avoir vérifié le jeton LeLabs. Le
 drapeau `p_admin_lelabs` — rôle de realm `admin` présent — admet la personne sans attente et crée son
 profil ; ses droits d'administration ne s'écrivent nulle part : ils viennent de la revendication
 `lelabs_admin` du jeton, lue par `app.est_admin_lelabs()` (migration `0079`, décision 597).
 
-### `sessions_sso` — `CRM-092`, migration `0076`
+### `sso_sessions` — `CRM-092`, migration `0076`
 Les **sessions serveur** du client confidentiel (`docs/SPEC-session-sso.md` §5.6, §7.4 ; décision
 586). Une ligne par navigateur connecté : la poignée qu'il porte en cookie `httpOnly` la désigne, et
 elle garde le jeton de rafraîchissement LeLabs que le navigateur ne voit jamais.
@@ -118,19 +118,19 @@ elle garde le jeton de rafraîchissement LeLabs que le navigateur ne voit jamais
 |---|---|---|
 | `id` | `uuid` | PK, défaut `gen_random_uuid()` |
 | `sub` | `uuid` | FK `profiles` `ON DELETE CASCADE` — retirer une personne ferme ses sessions ; indexée |
-| `poignee_empreinte` | `bytea` | **SHA-256** de la poignée, 32 octets, **unique** — jamais la poignée elle-même |
-| `rafraichissement` | `text` | jeton de rafraîchissement **chiffré** AES-GCM, forme `v1.<vecteur>.<chiffré>` ; clé dérivée de `JWT_SECRET` par HKDF |
-| `expire_le` | `timestamptz` | échéance d'inactivité que LeLabs rend avec le jeton |
-| `cree_le`, `renouvele_le` | `timestamptz` | défaut `now()` |
+| `handle_fingerprint` | `bytea` | **SHA-256** de la poignée, 32 octets, **unique** — jamais la poignée elle-même |
+| `refresh_token` | `text` | jeton de rafraîchissement **chiffré** AES-GCM, forme `v1.<vecteur>.<chiffré>` ; clé dérivée de `JWT_SECRET` par HKDF |
+| `expires_at` | `timestamptz` | échéance d'inactivité que LeLabs rend avec le jeton |
+| `created_at`, `renewed_at` | `timestamptz` | défaut `now()` |
 
 **Contrat :** **personne ne la lit par l'API.** RLS activée **sans aucune politique**, tous privilèges
 retirés à `anon` et `authenticated`. Seules quatre fonctions `SECURITY DEFINER`, `search_path` vide,
 propriétaire `postgres`, exécutables par **`service_role` seul**, y touchent :
-`ouvrir_session_serveur` (applique `ouvrir_session_sso`, puis enregistre la session si la personne
-est admise), `lire_session_serveur` (rend le `sub` et le jeton chiffré d'une session non échue, et
-purge au passage celles échues depuis plus d'un jour), `renouveler_session_serveur` (rejoue
+`open_server_session` (applique `open_sso_session`, puis enregistre la session si la personne
+est admise), `read_server_session` (rend le `sub` et le jeton chiffré d'une session non échue, et
+purge au passage celles échues depuis plus d'un jour), `renew_server_session` (rejoue
 l'admission ; admise, remplace jeton et échéance ; sinon supprime la session) et
-`fermer_session_serveur`. Une fuite de la table ne livre ni poignée utilisable, ni jeton en clair.
+`close_server_session`. Une fuite de la table ne livre ni poignée utilisable, ni jeton en clair.
 
 ### `track_members`, `channel_members`
 Droits fins facultatifs. **Absence de ligne = accès hérité du rôle de workspace.** Une ligne
@@ -181,7 +181,7 @@ aussi superadministrateur, mais par son jeton (`lelabs_admin`) : il n'a pas de l
 - **Personne ne la lit par l'API** : RLS activée sans politique, privilèges retirés nommément à `anon` et
   `authenticated`.
 - **Une seule écriture hors produit** : `app.bootstrap_superadmin`, sous verrou consultatif, quand la table est vide et
-  que l'adresse vérifiée figure dans `CRM_SUPERADMINS_INITIAUX`.
+  que l'adresse vérifiée figure dans `CRM_INITIAL_SUPERADMINS`.
 - **Le reste passe par les fonctions gardées** du §6 de la spécification. La dernière ligne ne se retire pas.
 
 ### `platform_events` *(ex-`plateforme_journal`, migration `0211`)*
@@ -219,9 +219,9 @@ Le journal des gestes de la plateforme et du connecteur, en ajout seul.
   p_limit)`, une lecture de même forme, qui rend les profils avec leurs appartenances (`jsonb`), le drapeau et la
   dernière activité au connecteur lue dans `mcp_accounts` (arbitrage A6).
 
-**Admission révisée.** `public.ouvrir_session_sso` admet un superadministrateur en base sans appartenance.
-`public.ouvrir_session_serveur` et `public.renouveler_session_serveur` reçoivent
-`p_superadmins_initiaux text[] default '{}'`, et appellent l'amorçage avant l'admission.
+**Admission révisée.** `public.open_sso_session` admet un superadministrateur en base sans appartenance.
+`public.open_server_session` et `public.renew_server_session` reçoivent
+`p_initial_superadmins text[] default '{}'`, et appellent l'amorçage avant l'admission.
 
 ---
 
@@ -1391,24 +1391,24 @@ figée : une notification masquée ne peut plus être marquée lue (§44.1).
 l'historique natifs restent dans le schéma `cron`. Aucun des rôles `anon`, `authenticated` ou
 `service_role` n'a de privilège sur ces objets (`docs/SPEC-scheduler.md`).
 
-### `app.migrations_appliquees` — `CRM-096`, migration `0082`
+### `app.applied_migrations` (ex-`app.migrations_appliquees`) — `CRM-096`, migration `0082` ; renommée par la `0214`
 
 Le registre des migrations du `migrations-runner` (`docs/DAT.md` §3.2 bis, décision 616). Une ligne par
 fichier de `supabase/migrations/` appliqué à la base.
 
 | Colonne | Type | Contrainte |
 |---|---|---|
-| `fichier` | `text` | clé primaire ; `CHECK` sur la forme `^[0-9]{4}_[a-z0-9_]+\.sql$` — le nom seul, sans chemin |
-| `empreinte` | `text` | `NOT NULL` ; `CHECK` sur `^[0-9a-f]{64}$` — SHA-256 du contenu du fichier, en hexadécimal |
+| `file` (ex-`fichier`) | `text` | clé primaire ; `CHECK` sur la forme `^[0-9]{4}_[a-z0-9_]+\.sql$` — le nom seul, sans chemin |
+| `fingerprint` (ex-`empreinte`) | `text` | `NOT NULL` ; `CHECK` sur `^[0-9a-f]{64}$` — SHA-256 du contenu du fichier, en hexadécimal |
 | `mode` | `text` | `NOT NULL` ; `CHECK` sur `('application', 'adoption')` — appliqué sous le registre, ou rejoué avant qu'il existe puis inscrit |
-| `inscrite_le` | `timestamptz` | `NOT NULL`, défaut `now()` |
+| `registered_at` (ex-`inscrite_le`) | `timestamptz` | `NOT NULL`, défaut `now()` |
 
 **Aucun rôle de l'API n'y accède** : RLS activée sans politique, et aucun privilège pour `anon`,
 `authenticated` ni `service_role` ; le schéma `app` n'est pas exposé par PostgREST. Seul le rôle du
 runner y écrit. Pas de `workspace_id` : la table décrit la base, pas un espace de travail. La migration
 est idempotente (`create table if not exists`), comme toutes celles du dépôt.
 
-**Renommage en cours (`INC-286` lot 5, décisions 1087 et 1088).** La table devient `app.applied_migrations` — colonnes `file`, `fingerprint`, `mode` (inchangée : `application` ou `adoption`) et `registered_at`, contraintes `applied_migrations_{pkey,file_check,fingerprint_check,mode_check}` — par la migration `0214` (tranche 5b, `docs/SPEC-session-sso.md` §17.4), **dans la même transaction que les tables de session et d'admission**. Le runner (tranche 5a) lit et inscrit **sous l'un ou l'autre nom** en attendant ; tant que la `0214` n'est pas appliquée, **ce paragraphe décrit l'ancien nom, seul présent**.
+**Renommée (`INC-286` lot 5, décisions 1087 et 1088).** La table est devenue `app.applied_migrations` — colonnes `file`, `fingerprint`, `mode` (inchangée : `application` ou `adoption`) et `registered_at`, contraintes `applied_migrations_{pkey,file_check,fingerprint_check,mode_check}` — par la migration `0214` (tranche 5b, `docs/SPEC-session-sso.md` §17.4), **dans la même transaction que les tables de session et d'admission** ; le runner de la tranche 5a l'a inscrite sous le nom nouveau. **Le repli du runner sur l'ancien nom est une aide de livraison** que la tranche 5c retire.
 
 ---
 
@@ -1690,7 +1690,7 @@ pour une autre personne), `search_path` vide, garde `app.is_workspace_admin(p_ws
 `reserve_aux_administrateurs` ; `execute` révoqué à `public` et à `anon`, accordé à `authenticated`. Prouvée par
 `supabase/tests/0088_acces_effectif_membre.test.sql` (22) et `e2e/api/membres.spec.ts` (4, jetons réels).
 
-### 9 bis.8 quinquies `public.inscrire_attente(p_ws, p_email, p_role)` — inscrire ou remplacer une attente, migration 97
+### 9 bis.8 quinquies `public.create_invitation(p_ws, p_email, p_role)` — inscrire ou remplacer une attente, migration 97
 
 `CRM-070` T3 (`docs/SPEC-membres.md` §3.2, §5 point 3). `workspace_invitations` n'a pas de politique UPDATE et sa clé est
 `(workspace_id, email)` : changer le rôle d'une attente, c'est la retirer puis la réinscrire. La fonction tient les deux
@@ -1704,23 +1704,23 @@ remplacé**, `NULL` pour une inscription neuve. `search_path` vide ; `execute` �
 reste une suppression directe sous la politique. Prouvée par `supabase/tests/0089_inscrire_attente.test.sql` (18, trois
 mutations tuées) et `e2e/api/membres.spec.ts` (3 scénarios, jetons réels).
 
-### 9 bis.8 sexies `public.admission_refus` et `public.journaliser_refus_admission(p_email, p_motif)` — les refus d'admission d'une adresse attendue, migration 98
+### 9 bis.8 sexies `public.admission_refusals` et `public.log_admission_refusal(p_email, p_reason)` — les refus d'admission d'une adresse attendue, migration 98
 
 `CRM-109` T1 (`docs/SPEC-refus-admission.md` §2, §3 ; décisions 640 et 644). **Une trace par attente** : clé
 `(workspace_id, email)`, **clé étrangère vers `workspace_invitations (workspace_id, email)`, `on delete cascade`** — la
-trace part avec l'attente, consommée à l'admission, retirée, ou remplacée par `inscrire_attente`. Colonnes : `motif`
-(`adresse_non_verifiee`, `attente_verification`, `attente_administrateur`, contrainte fermée), `premier_refus`,
-`dernier_refus` (`≥ premier_refus`), `refus` (`≥ 1`). **Aucun `sub`, nom, adresse IP ni agent utilisateur.** RLS : une
-seule politique, `SELECT` à `app.is_workspace_admin(workspace_id)` et `dernier_refus` dans les 90 derniers jours ; aucune
+trace part avec l'attente, consommée à l'admission, retirée, ou remplacée par `create_invitation`. Colonnes : `refusal_reason`
+(`address_unverified`, `awaiting_verification`, `awaiting_administrator`, contrainte fermée), `first_refused_at`,
+`last_refused_at` (`≥ first_refused_at`), `refusal_count` (`≥ 1`). **Aucun `sub`, nom, adresse IP ni agent utilisateur.** RLS : une
+seule politique, `SELECT` à `app.is_workspace_admin(workspace_id)` et `last_refused_at` dans les 90 derniers jours ; aucune
 écriture cliente (`insert`, `update`, `delete` révoqués à `anon` et `authenticated`). **Écriture** :
-`journaliser_refus_admission`, `SECURITY DEFINER`, `search_path` vide, exécutable par **`service_role` seul** ; elle
+`log_admission_refusal`, `SECURITY DEFINER`, `search_path` vide, exécutable par **`service_role` seul** ; elle
 normalise l'adresse, refuse un autre motif (`22023` `motif_invalide`), et pose ou met à jour la trace de chaque attente
 de l'adresse — **sans attente, elle n'écrit rien** (minimisation, `docs/SPEC-session-sso.md` §6.1). **Purge** :
-`app.purger_refus_admission()` supprime les traces de plus de 90 jours, chaque jour à 3 h 53 (`pg_cron`,
+`app.purge_admission_refusals()` supprime les traces de plus de 90 jours, chaque jour à 3 h 53 (`pg_cron`,
 `p2enjoy-purge-refus-admission`). **Lecture par la plateforme** (migration 99, `CRM-109` T3) : `plateforme_attentes`
 rend avec chaque attente `refus_motif`, `refus_premier`, `refus_dernier` et `refus_nombre`, `NULL` sans trace ou
 au-delà de 90 jours ; l'écran d'un administrateur d'espace lit la même trace par l'embarquement
-`admission_refus(…)` de `workspace_invitations`, sous la politique de la table. Prouvée par
+`admission_refusals(…)` de `workspace_invitations`, sous la politique de la table. Prouvée par
 `supabase/tests/0090_refus_admission.test.sql` (29).
 
 ### 9 bis.9 `public.cards_figees()` — les affaires figées de l'appelant, migration 53
@@ -2044,6 +2044,29 @@ personnelle par conception : une proposition est une structure de configuration.
 - **`card_placements`** gagne `card_placements_lane_members_channel` : un rattachement qui change de channel perd ses affectations. **`public.move_track`** est redéfinie à l'identique, plus les couloirs : ceux de portée `channel` et `track` suivent le track ; ceux de portée `workspace` restent et leurs liens vers les channels déplacés sont retirés (`docs/SPEC-couloirs.md` §5.5).
 - **Preuves** : pgTAP `0194_couloirs` (96 assertions) et `0195_couloirs_deplacement_track` (14) ; API `e2e/api/couloirs.spec.ts` ; les guards de comptes de `0016`, `0099` et `0133` révisés (225 politiques, sept déclencheurs, 55 levées « introuvable »).
 - **Retour arrière** : `supabase/rollback/0209_couloirs.inverse.sql` — hors du runner ; ce qui a été rangé dans des couloirs est perdu, aucune affaire.
+
+### Migration `0214` — `INC-286` lot 5 : la session et l'admission en anglais, et le registre du runner (`0214_session_admission_anglais.sql` ; spécifiée le 2026-11-30, avant le code)
+
+`docs/SPEC-session-sso.md` §17 ; décisions 1050, 1056, 1057, 1086, 1087 et 1088. **Une transaction, aucune session perdue, aucun refus perdu** : des renommages, **une seule conversion de valeurs** (les trois motifs de refus stockés, une bijection) et le renommage du registre du runner ; avec une garde d'ensemble R3 (rejouable, `docs/SPEC-test-harness.md` §3.24) et une **empreinte des lignes** (sessions, refus) comparée avant et après. **Le runner qui l'applique est celui de la tranche 5a** (§8) : il l'inscrit sous le nom nouveau, dans la même transaction.
+
+| Avant | Après |
+|---|---|
+| `sessions_sso` (`poignee_empreinte`, `rafraichissement`, `expire_le`, `cree_le`, `renouvele_le`) | `sso_sessions` (`handle_fingerprint`, `refresh_token`, `expires_at`, `created_at`, `renewed_at`) |
+| `admission_refus` (`motif`, `premier_refus`, `dernier_refus`, `refus`) | `admission_refusals` (`refusal_reason`, `first_refused_at`, `last_refused_at`, `refusal_count`) |
+| motifs stockés `adresse_non_verifiee`, `attente_verification`, `attente_administrateur` | `address_unverified`, `awaiting_verification`, `awaiting_administrator` (bijection ; contrainte `admission_refusals_reason_check`) |
+| `ouvrir_session_sso`, `ouvrir_session_serveur`, `lire_session_serveur`, `renouveler_session_serveur`, `fermer_session_serveur` | `open_sso_session`, `open_server_session`, `read_server_session`, `renew_server_session`, `close_server_session` — paramètres `p_name`, `p_fingerprint`, `p_refresh_token`, `p_expires_at`, `p_initial_superadmins` ; la réponse d'admission rend `admitted`, `workspaces`, `joined`, `pending`, `name` |
+| `journaliser_refus_admission(p_email, p_motif)` ; `inscrire_attente(p_ws, p_email, p_role)` | `log_admission_refusal(p_email, p_reason)` ; `create_invitation(p_ws, p_email, p_role)` |
+| `app.purger_refus_admission`, `app.audit_sessions_sso` | `app.purge_admission_refusals`, `app.sso_sessions_audit` |
+| politique `admission_refus_lecture_admin` ; déclencheur `sessions_sso_audit` | `admission_refusals_select_admin` ; `sso_sessions_audit` (recréé avec sa fonction) |
+| tâche `pg_cron` `p2enjoy-purge-refus-admission`, commande `select app.purger_refus_admission();` | **même nom, même horaire**, commande `select app.purge_admission_refusals();` |
+| registre `app.migrations_appliquees` (`fichier`, `empreinte`, `inscrite_le`) | `app.applied_migrations` (`file`, `fingerprint`, `registered_at`) ; `mode` inchangée |
+
+- **Index, contraintes** : tous renommés (`sessions_sso_*` → `sso_sessions_*`, `admission_refus_*` → `admission_refusals_*`, `migrations_appliquees_*` → `applied_migrations_*`) ; `admission_refus_attente_fkey` devient `admission_refusals_invitation_fkey`.
+- **Fonctions** : remplacées par `drop` puis `create` (un nom de paramètre ne se renomme pas par `create or replace`), mêmes propriétaire, `SECURITY DEFINER`, `search_path` vide et **privilèges** (`service_role` seul pour les six de session et de journal ; `authenticated` et `service_role` pour `create_invitation` ; aucun rôle client pour les deux fonctions d'appui). **Reprises** (la référence seule change) : `public.platform_list_invitations`, `app.bootstrap_superadmin`.
+- **Inchangés** : les codes d'erreur (`motif_invalide`, `sub_requis`… : lot 7), **les codes de refus rendus à la webapp** (`adresse_non_verifiee`, `attente_verification`, `attente_administrateur` : traduits à la frontière par l'échangeur, une correspondance retirée au lot 7), le nom et l'horaire de la tâche `pg_cron`.
+- **Une session ouverte survit** : `sso_sessions` n'est que renommée — même empreinte de poignée, même jeton chiffré, mêmes échéances.
+- **Preuves** : pgTAP `0199_session_admission_anglais` (48 assertions) et les treize suites voisines mises à jour (`0003`, `0016`, `0023`, `0069`, `0070`, `0072`, `0073`, `0076`, `0084`, `0089`, `0090`, `0111`, `0124`) ; le renommage, sur une copie jetable de la base de développement (comptes, empreinte des lignes, motifs un à un, **la même poignée relue et renouvelée après**, privilèges, politique, rejeu, migration inverse) ; le runner de la tranche 5a sur le vrai répertoire (`scripts/verify-registre-migrations.sh`).
+- **Retour arrière** : `supabase/rollback/0214_session_admission_anglais.inverse.sql` (hors du runner), avec la fonction `session`, la webapp, le service `mcp` et le seed précédents ; les trois motifs reviennent à leurs valeurs d'avant (bijection).
 
 ### Migration `0213` — `INC-286` lot 4 : l'assistant IA en anglais, de bout en bout (`0213_assistant_ia_anglais.sql` ; spécifiée le 2026-11-29, avant le code)
 
@@ -2433,7 +2456,7 @@ app.contact_rgpd_guard(uuid), app.address_matches(text, text)` ; supprimer le d�
   `channel_members` (droits) ; `workspaces`, `tracks`, `channels`, `workflows`, `workflow_versions`, `workflow_steps`,
   `workflow_transitions`, `workflow_transition_required_fields`, `workflow_nodes_catalog`, `form_fields`,
   `form_field_rules`, `mail_inbound_accounts`, `mail_outbound_identities` (configuration) ; `cards`, `tracks`,
-  `channels`, `card_comments`, `card_activities`, `contacts`, `organizations` (effacements) ; `sessions_sso`
+  `channels`, `card_comments`, `card_activities`, `contacts`, `organizations` (effacements) ; `sso_sessions`
   (connexions).
 - **Rétention** : `app.purge_audit_logs()`, tâche `p2enjoy-purge-journaux` (`17 3 * * *`) ; geste `logs_purged` ajouté à
   `plateforme_journal_geste_check`.
@@ -3284,7 +3307,7 @@ rejouer les définitions d'avant ; sauvegarde exigée.
 ### Migration `0133` — le récapitulatif quotidien (`CRM-069` T4, décisions 769, 771 à 773 ; livrée en développement le 2026-10-28)
 
 `docs/SPEC-etiquettes-digest.md` §5. **`profiles.email`** (texte, nul pour qui ne s'est jamais connecté) : l'adresse vérifiée
-du SSO, posée par **`ouvrir_session_serveur`** et **`renouveler_session_serveur`** (redéfinies à l'identique, plus cette
+du SSO, posée par **`open_server_session`** et **`renew_server_session`** (redéfinies à l'identique, plus cette
 écriture) ; aucun privilège client. **`public.digest_subscriptions`** : `(profile_id, workspace_id)` clé primaire,
 `subscribed_at` ; la personne est l'appelant (`app.digest_subscriptions_avant`) ; RLS : lecture, insertion et suppression
 de SA ligne, l'insertion bornée à un espace dont elle est membre ; privilèges : `select`, `delete`, `insert

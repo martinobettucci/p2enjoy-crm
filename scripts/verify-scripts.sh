@@ -23,6 +23,8 @@
 # @verifies docs/PROD_MIGRATIONS.md §2.3 ; README.md §4, §5, §9, §11
 # @verifies CRM-092 (docs/BACKLOG.md), docs/SPEC-session-sso.md §12 bis ; docs/JOURNAL.md décision 604 —
 #           OIDC_CLIENT_SECRET repris d'un .env antérieur à la valeur de SSO_OIDC_CLIENT_SECRET
+# @verifies INC-286 (docs/BACKLOG.md « Lot K — INC-286 lot 5 », tranche 5b), docs/SPEC-session-sso.md §17.5 ; docs/JOURNAL.md décisions 1056, 1057 et 1086 —
+#           CRM_INITIAL_SUPERADMINS reprise de CRM_SUPERADMINS_INITIAUX dans un .env antérieur, ou posée vide
 #
 # Rejoue les preuves de `CRM-002` :
 #
@@ -424,6 +426,29 @@ if [ "${#secret_tire}" -ge 32 ] && printf '%s' "$secret_tire" | grep -qE '^[0-9a
 	ok "sans l'ancien nom, OIDC_CLIENT_SECRET est tiré au hasard, ${#secret_tire} caractères"
 else
 	fail "sans l'ancien nom, OIDC_CLIENT_SECRET vaut « $secret_tire »"
+fi
+
+# Variable RENOMMÉE (`INC-286` lot 5, décisions 1056 et 1057) : un `.env` qui porte encore `CRM_SUPERADMINS_INITIAUX` reçoit `CRM_INITIAL_SUPERADMINS` à la MÊME valeur — une liste
+# d'adresses, jamais tirée au hasard — et l'ancien nom n'est pas touché ; sans l'ancien nom, la variable facultative est posée VIDE.
+SUPER_RENOMMEE="$WORK/env.super-renommee"
+grep -v -e '^CRM_INITIAL_SUPERADMINS=' -e '^CRM_SUPERADMINS_INITIAUX=' "$BOOT1" > "$SUPER_RENOMMEE"
+printf 'CRM_SUPERADMINS_INITIAUX=ancienne@exemple.test,autre@exemple.test\n' >> "$SUPER_RENOMMEE"
+if P2ENJOY_ENV_FILE="$SUPER_RENOMMEE" ./runDev.sh --bootstrap >"$WORK/super-renommee.log" 2>&1 \
+	&& [ "$(env_get "$SUPER_RENOMMEE" CRM_INITIAL_SUPERADMINS)" = ancienne@exemple.test,autre@exemple.test ] \
+	&& [ "$(env_get "$SUPER_RENOMMEE" CRM_SUPERADMINS_INITIAUX)" = ancienne@exemple.test,autre@exemple.test ]; then
+	ok "CRM_INITIAL_SUPERADMINS reprend la valeur de CRM_SUPERADMINS_INITIAUX, qui reste intacte"
+else
+	fail "variable renommée : CRM_INITIAL_SUPERADMINS « $(env_get "$SUPER_RENOMMEE" CRM_INITIAL_SUPERADMINS) »"
+	cat "$WORK/super-renommee.log"
+fi
+SUPER_SANS="$WORK/env.super-sans"
+grep -v -e '^CRM_INITIAL_SUPERADMINS=' -e '^CRM_SUPERADMINS_INITIAUX=' "$BOOT1" > "$SUPER_SANS"
+if P2ENJOY_ENV_FILE="$SUPER_SANS" ./runDev.sh --bootstrap >"$WORK/super-sans.log" 2>&1 \
+	&& grep -qx 'CRM_INITIAL_SUPERADMINS=' "$SUPER_SANS"; then
+	ok "sans l'ancien nom, CRM_INITIAL_SUPERADMINS est posée vide : facultative, jamais tirée au hasard"
+else
+	fail "sans l'ancien nom, CRM_INITIAL_SUPERADMINS vaut « $(env_get "$SUPER_SANS" CRM_INITIAL_SUPERADMINS) »"
+	cat "$WORK/super-sans.log"
 fi
 
 # --- 4 bis. Rappel des identifiants de développement -------------------------------------------

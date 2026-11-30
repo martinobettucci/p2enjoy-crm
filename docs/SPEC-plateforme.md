@@ -63,10 +63,10 @@ base sans appartenance ne lit donc ni track, ni affaire, ni coût. Ce choix est 
 d'exploitation n'est pas un accès aux données commerciales. S'il en a besoin, il se donne une
 appartenance, et ce geste est journalisé (§5.2).
 
-## 3. L'amorçage unique — `CRM_SUPERADMINS_INITIAUX`
+## 3. L'amorçage unique — `CRM_INITIAL_SUPERADMINS`
 
 **Règle.** Tant que `public.superadmins` est **vide**, une personne dont l'adresse **vérifiée**
-figure dans `CRM_SUPERADMINS_INITIAUX` devient superadministratrice à sa connexion admise. Dès qu'une
+figure dans `CRM_INITIAL_SUPERADMINS` devient superadministratrice à sa connexion admise. Dès qu'une
 ligne existe, la variable **n'a plus aucun effet**. Le produit ne vide jamais la table : le dernier
 superadministrateur ne se retire pas (§6.5). Seule une opération hors produit pourrait la vider, et
 l'amorçage redeviendrait alors possible ; `platform_events` garde la trace de chaque amorçage
@@ -83,15 +83,15 @@ l'amorçage redeviendrait alors possible ; `platform_events` garde la trace de c
   - **Ce qu'elle fait :** elle prend `pg_advisory_xact_lock(hashtext('p2enjoy-crm/superadmins'))`,
     puis vérifie que la table est vide et que l'adresse normalisée figure dans la liste normalisée.
     Si c'est le cas, elle crée le profil s'il manque (même chaîne de repli du nom que
-    `ouvrir_session_sso`, `docs/SPEC-session-sso.md` §6.2, point 3), insère la ligne
+    `open_sso_session`, `docs/SPEC-session-sso.md` §6.2, point 3), insère la ligne
     (`granted_by = null`), journalise `superadmin_bootstrapped` et rend `true`. Sinon, elle rend `false`
     sans rien écrire.
   - **Concurrence :** deux premières connexions simultanées de deux adresses listées n'amorcent
     qu'**une** personne. Le verrou sérialise, et la seconde trouve la table non vide.
 - **Qui l'appelle**, et seulement après avoir vérifié le jeton LeLabs, l'adresse vérifiée
   (`email_verified = true`) et le rôle `verified` :
-  - `public.ouvrir_session_serveur` et `public.renouveler_session_serveur`, qui reçoivent un
-    paramètre de plus, `p_superadmins_initiaux text[] default '{}'`, et l'appellent **avant**
+  - `public.open_server_session` et `public.renew_server_session`, qui reçoivent un
+    paramètre de plus, `p_initial_superadmins text[] default '{}'`, et l'appellent **avant**
     l'admission ;
   - `public.mcp_register_account` (`docs/SPEC-mcp.md` §7), au retour du SSO du mandataire.
 - **D'où vient la liste.** Le worker `session` la reçoit de `main/environnement.ts`, qui la remet à
@@ -115,12 +115,12 @@ Sans cette révision, le superadministrateur amorcé sur une base sans espace se
 
 Mise en œuvre dans la migration `0089` :
 
-- `public.ouvrir_session_sso(p_sub, p_email, p_nom, p_admin_lelabs boolean default false)` garde sa
+- `public.open_sso_session(p_sub, p_email, p_name, p_admin_lelabs boolean default false)` garde sa
   signature. Elle admet la personne et crée son profil quand une ligne `superadmins` existe pour
   `p_sub`, comme pour le porteur d'`admin`.
-- `public.ouvrir_session_serveur` et `public.renouveler_session_serveur` reçoivent
-  `p_superadmins_initiaux text[] default '{}'` et appellent `app.bootstrap_superadmin` avant
-  `ouvrir_session_sso`. Les anciennes signatures sont retirées dans la même migration, comme l'a fait
+- `public.open_server_session` et `public.renew_server_session` reçoivent
+  `p_initial_superadmins text[] default '{}'` et appellent `app.bootstrap_superadmin` avant
+  `open_sso_session`. Les anciennes signatures sont retirées dans la même migration, comme l'a fait
   `0079`.
 - **Le retrait** du drapeau agit à la prolongation suivante, donc au plus tard 300 s après. Sans
   autre motif d'admission, la session est supprimée (`attente_espace`).
@@ -358,7 +358,7 @@ Aucune règle de droit n'est calculée dans le navigateur.
 
 - **Comptes Keycloak.** `keycloak/realm-lelabs.json` reçoit un compte **« Sabine Plateforme »**
   (`plateforme@p2enjoy.test`, rôle `verified` seul, identifiant stable `5eed…0018`), membre d'**aucun** espace.
-- **Variable de développement.** L'overlay `docker-compose.dev.yml` donne à `CRM_SUPERADMINS_INITIAUX` cette adresse
+- **Variable de développement.** L'overlay `docker-compose.dev.yml` donne à `CRM_INITIAL_SUPERADMINS` cette adresse
   pour défaut ; `.env.example` la laisse vide, comme en production.
 - **L'amorçage passe par une vraie connexion** (`sso_jeton_interne`), jamais par une insertion directe
   (`CLAUDE.md` §8). Le seed constate ensuite, par `public.is_superadmin()` sous le jeton de Sabine, que le drapeau
@@ -399,7 +399,7 @@ Aucune règle de droit n'est calculée dans le navigateur.
 Les opérations sont détaillées dans `docs/PROD_MIGRATIONS.md` §3, « en attente ».
 
 1. Appliquer la migration `0089`, instantané d'abord.
-2. Le propriétaire du Spark pose `CRM_SUPERADMINS_INITIAUX` (facultative) : l'adresse LeLabs du
+2. Le propriétaire du Spark pose `CRM_INITIAL_SUPERADMINS` (facultative) : l'adresse LeLabs du
    responsable.
 3. Redéployer les fonctions edge (`session`) et la webapp.
 4. **Constat :** la première connexion du responsable amorce le drapeau, et `/plateforme` liste les
@@ -429,7 +429,7 @@ Les opérations sont détaillées dans `docs/PROD_MIGRATIONS.md` §3, « en atte
 **Elle ne fait pas.**
 - **Aucune fonctionnalité nouvelle**, aucun écran changé (« l'écran `/plateforme` est identique à l'œil », ses captures le montrent), aucune règle d'accès modifiée : chaque fonction garde sa garde (`exiger_superadmin` → `require_superadmin`, appelée **en premier**, §6) et ses privilèges, un par un.
 - **Les codes d'erreur** (`reserve_aux_superadministrateurs`, `dernier_superadministrateur`, `espace_introuvable`, `profil_introuvable`, `nom_invalide`, `identifiant_invalide`, `identifiant_pris`, `domaine_invalide`, `role_invalide`, `adresse_invalide`, `confirmation_incorrecte` — §6.1) **restent** : ils sont le lot 7, avec la table de traduction de la webapp.
-- **Les fonctions de session** (`ouvrir_session_sso`, `ouvrir_session_serveur`, `renouveler_session_serveur`) : les **corps** de `ouvrir_session_serveur` et `renouveler_session_serveur` sont repris (ils appellent `app.amorcer_superadmin` et `app.est_superadmin_pour`) ; celui d'`ouvrir_session_sso` ne l'est pas (il ne cite que `public.superadmins` et sa colonne `sub`, inchangées, §13.3 point 6) ; leurs **noms et paramètres** restent (`p_superadmins_initiaux`, `p_nom`, `p_expire_le`…) : lot 5. La fonction edge `session` n'appelle aucune fonction renommée ici : elle n'est pas touchée.
+- **Les fonctions de session** (`open_sso_session`, `open_server_session`, `renew_server_session`) : les **corps** de `open_server_session` et `renew_server_session` sont repris (ils appellent `app.amorcer_superadmin` et `app.est_superadmin_pour`) ; celui d'`open_sso_session` ne l'est pas (il ne cite que `public.superadmins` et sa colonne `sub`, inchangées, §13.3 point 6) ; leurs **noms et paramètres** restent (`p_initial_superadmins`, `p_name`, `p_expires_at`…) : lot 5. La fonction edge `session` n'appelle aucune fonction renommée ici : elle n'est pas touchée.
 - **La variable d'environnement `CRM_SUPERADMINS_INITIAUX`** (§3, §11) **reste dans ce lot** : c'est un contrat d'exploitation, et la renommer demande une opération manuelle du propriétaire du Spark en production. **Le responsable a décidé de la renommer** (`docs/JOURNAL.md` décision 1056, point 2) : le renommage (`CRM_INITIAL_SUPERADMINS`) est inscrit au **lot 5** du plan d'`INC-286` (la fonction de session et son paramètre `p_superadmins_initiaux`), avec son geste de production et le README ; il ne dépend pas de ce lot.
 - **`app.est_admin_lelabs`** (le drapeau du domaine `lelabs.tech`), les **politiques RLS** (lot 9), les noms de **déclencheurs** des autres tables (lot 8), le **code applicatif français** (règle 9 ; lot 10) : inchangés. **Le verrou consultatif `p2enjoy-crm/superadmins`** (la chaîne que hache `pg_advisory_xact_lock`, §3 et §6.5) **ne change pas** : c'est une valeur, pas un identifiant stocké, et la changer ferait cohabiter deux verrous pendant un déploiement.
 

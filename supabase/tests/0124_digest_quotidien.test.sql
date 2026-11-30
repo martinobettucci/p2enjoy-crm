@@ -91,8 +91,8 @@ select is(app.envoyer_digests((select six from pg_temp.instants)), 0, '9 — à 
 -- L'adresse de Driss, posée comme à sa connexion par la fonction de session (décision 773) : le jeu ne garantit pas qu'il
 -- se soit connecté depuis la dernière reconstruction.
 update public.profiles set email = null where id = :driss;
-select is((public.ouvrir_session_serveur(:driss, '  BizDev@P2Enjoy.test ', 'Driss Lemoine', pg_catalog.sha256('preuve-0124'::bytea),
-                                         'r', now() + interval '1 hour') ->> 'admis'), 'true',
+select is((public.open_server_session(:driss, '  BizDev@P2Enjoy.test ', 'Driss Lemoine', pg_catalog.sha256('preuve-0124'::bytea),
+                                         'r', now() + interval '1 hour') ->> 'admitted'), 'true',
 	'9 bis — Driss ouvre une session, admis');
 select is((select email from public.profiles where id = :driss), 'bizdev@p2enjoy.test',
 	'9 ter — la base retient son adresse vérifiée, en minuscules');

@@ -1,5 +1,7 @@
 # Spécification — Le SSO, seule source d'identité : session ouverte par échange, GoTrue retiré
 
+*Noms mis à jour le 2026-11-30 par `INC-286` lot 5 (§17, décisions 1086, 1087 et 1088) : les §1 à §16 disent les noms d'**aujourd'hui** — `public.sso_sessions` et `public.admission_refusals`, les fonctions `open_sso_session`, `open_server_session`, `read_server_session`, `renew_server_session`, `close_server_session`, `log_admission_refusal` et `create_invitation`, la réponse d'admission `admitted`/`workspaces`/`joined`/`pending`/`name`, la variable `CRM_INITIAL_SUPERADMINS` —, y compris là où ils racontent une migration datée (`0074` à `0090`) ; le §17 dit d'où ils viennent. Les **codes de refus rendus à la webapp** (`adresse_non_verifiee`, `attente_verification`, `attente_administrateur`, `attente_espace`, `jeton_refuse`…) **restent français** (lot 7).*
+
 Unité de backlog : `CRM-092` (`docs/BACKLOG.md`).
 Décisions : `docs/JOURNAL.md` 578 (instruction du responsable, mesures K1 à K9), 579 (arbitrage A1 à
 A3), 580 (mesures K10 à K17), 581 (correction de K12 : migration élevée, harnais de l'unité),
@@ -145,8 +147,8 @@ le point 5.
       `Bearer`, `exp` futur sans tolérance, `iat` au plus 60 s dans le futur, `sub` UUID ; **jamais
       `aud`** (K14).
 5. **Admission** (§6) : adresse vérifiée, puis **présence** de `verified`, puis lecture de la
-   **présence** d'`admin` (règle du domaine, §6.1 bis), puis `public.ouvrir_session_serveur` (§7.4),
-   qui applique `ouvrir_session_sso` (§6.2) **et**, si la personne est admise, enregistre la session
+   **présence** d'`admin` (règle du domaine, §6.1 bis), puis `public.open_server_session` (§7.4),
+   qui applique `open_sso_session` (§6.2) **et**, si la personne est admise, enregistre la session
    serveur — en un seul appel.
 6. **Réponse** : jeton interne (§5.4) et `Set-Cookie` de la poignée (§5.6).
 
@@ -162,13 +164,13 @@ décision 587 est gardée : l'absence de session n'est pas un refus.*
    la restauration de chaque page anonyme. **Ce n'est pas un refus** (décision 587) : un navigateur
    journalise toute réponse `4xx` en erreur de console, et en rendre une à chaque chargement ferait
    d'un état normal une anomalie.
-2. `public.lire_session_serveur(hash(poignée))` rend le `sub` et le jeton de rafraîchissement chiffré
+2. `public.read_server_session(hash(poignée))` rend le `sub` et le jeton de rafraîchissement chiffré
    d'une session **non révoquée et non échue** ; sinon **`200` `{ "session": "absente" }`**, et le cookie est effacé. Un jeton gardé
    indéchiffrable ferme la session et rend de même cette absence, cookie effacé.
 3. Découverte, puis `grant_type=refresh_token` avec le secret. Un refus `4xx` de LeLabs — session LeLabs
    échue ou fermée — **supprime** la session serveur, efface le cookie et rend `401 session_expiree`.
 4. Vérification du nouveau jeton d'accès (§5.2, point 4). Son `sub` doit être celui de la session.
-5. Admission rejouée **en entier** : `public.renouveler_session_serveur` réapplique la règle du §6 et,
+5. Admission rejouée **en entier** : `public.renew_server_session` réapplique la règle du §6 et,
    si la personne est toujours admise, remplace le jeton de rafraîchissement — LeLabs en rend un
    nouveau à chaque fois — et son échéance. Sinon il **supprime** la session, et l'échangeur efface le
    cookie et rend le refus nommé : un `verified` retiré ou une appartenance retirée ferment l'accès au
@@ -233,7 +235,7 @@ puisse la nommer. Aucune autre information : ni motif technique, ni message du f
 Un `401 jeton_refuse` ne distingue pas ses causes : les distinguer n'aiderait que qui forge des jetons.
 
 *Ajouté par `CRM-109` T2 (décisions 640 et 644).* Avant de répondre `adresse_non_verifiee`, `attente_verification` ou
-`attente_administrateur` avec une adresse, l'échangeur appelle `journaliser_refus_admission` : la base garde une trace
+`attente_administrateur` avec une adresse, l'échangeur appelle `log_admission_refusal` : la base garde une trace
 **seulement si l'adresse est attendue** (`docs/SPEC-refus-admission.md`). `attente_espace` et les autres codes ne sont
 jamais journalisés, et la minimisation du §6.1 reste entière. Un échec de journalisation ne change pas la réponse ; il
 se consigne dans le journal du service (`refus_non_journalise`, le code seul, sans l'adresse).
@@ -262,8 +264,8 @@ comme « aucune session » — elle accepte encore l'ancien `204`, le temps que 
 - **Variables remises au seul worker `session`** (`main/environnement.ts`) : `JWT_SECRET`,
   `SSO_OIDC_ISSUER`, `SSO_OIDC_CLIENT_ID`, **`OIDC_CLIENT_SECRET`**, en plus du commun. Une autre
   fonction ne peut ni frapper un jeton, ni parler à LeLabs au nom du CRM. Depuis `CRM-101` T2,
-  `CRM_SUPERADMINS_INITIAUX` aussi : la liste de l'amorçage unique du superadministrateur, normalisée
-  puis transmise telle quelle à `ouvrir_session_serveur` et `renouveler_session_serveur`, qui décident
+  `CRM_INITIAL_SUPERADMINS` aussi : la liste de l'amorçage unique du superadministrateur, normalisée
+  puis transmise telle quelle à `open_server_session` et `renew_server_session`, qui décident
   (`docs/SPEC-plateforme.md` §3).
 - **Chiffrement au repos du jeton de rafraîchissement** : AES-GCM 256, vecteur de 12 octets tiré à
   chaque écriture, clé dérivée de `JWT_SECRET` par HKDF-SHA-256 (sel fixe, information
@@ -353,7 +355,7 @@ valent pour **tous les espaces** du CRM, présents et à venir, et ils sont **po
    `JWT_SECRET`, que seule la fonction `session` détient avec PostgREST, Realtime et Storage ; la clé
    anonyme ne la porte pas.
 
-### 6.2 `public.ouvrir_session_sso(p_sub uuid, p_email text, p_nom text) returns jsonb`
+### 6.2 `public.open_sso_session(p_sub uuid, p_email text, p_name text) returns jsonb`
 
 `SECURITY DEFINER`, propriétaire `postgres`, `search_path = ''`, `EXECUTE` retiré à `public`, `anon`
 et `authenticated`, accordé à **`service_role` seul** — le précédent est
@@ -370,14 +372,14 @@ Dans une transaction :
    administrateur ou dont la personne est déjà membre, se consomme toujours ;
 3. si des attentes ont été consommées ou si `p_sub` a déjà un profil : créer le profil s'il manque
    (`on conflict (id) do nothing`), le nom suivant la chaîne de repli de `docs/SCHEMA.md` §1 appliquée
-   aux revendications — `p_nom` épuré, puis la partie locale de l'adresse, puis
+   aux revendications — `p_name` épuré, puis la partie locale de l'adresse, puis
    « Utilisateur » suivi des huit premiers caractères du `sub` —, borné à 120 caractères
    (`docs/SPEC-identite.md` §4). **Un profil existant n'est jamais réécrit** : son nom est éditable
    par la personne ;
 4. insérer une appartenance par attente consommée, `on conflict do nothing` — une appartenance
    existante garde son rôle ;
-5. rendre `{"admis": <au moins une appartenance>, "espaces": n, "rattachees": m, "en_suspens": k, "nom": <nom du profil ou null>}`
-   — `en_suspens` compte les attentes laissées en place au point 2. Non admise et `en_suspens > 0`,
+5. rendre `{"admitted": <au moins une appartenance>, "workspaces": n, "joined": m, "pending": k, "name": <nom du profil ou null>}`
+   — `pending` compte les attentes laissées en place au point 2. Non admise et `pending > 0`,
    la personne reçoit `attente_administrateur` ; non admise sans attente en suspens, `attente_espace`.
 
 Deux ouvertures concurrentes de la même personne convergent : la seconde attend les verrous de la
@@ -432,7 +434,7 @@ ajoute ce fichier à la liste nommée des élévations.
   la réinscrire, comme pour une appartenance. Privilèges de table alignés sur la convention du projet
   (`docs/SPEC-permissions-rls.md` §3.2) : ce que `anon` peut lire rend zéro ligne, jamais une erreur
   de privilège.
-- **Crée `public.ouvrir_session_sso`** (§6.2).
+- **Crée `public.open_sso_session`** (§6.2).
 
 Le trigger `on_auth_user_created` **reste** jusqu'à T6 : tant que GoTrue tourne encore, il ne gêne
 rien, et le retirer avant que le seed ne passe par le SSO (T4) casserait le seed. La migration `0077`
@@ -445,20 +447,20 @@ exécutée sur instruction explicite seulement.
 
 ### 7.4 Migration `0076_sessions_serveur.sql` — sessions du client confidentiel (décision 586)
 
-- **Table `public.sessions_sso`** : `id` (`uuid`), `sub` (`uuid`, référence `profiles` en
-  **cascade** — retirer une personne ferme ses sessions), `poignee_empreinte` (`bytea`, 32 octets,
-  **unique**), `rafraichissement` (`text`, chiffré, jamais en clair), `expire_le` (`timestamptz`,
-  échéance d'inactivité que LeLabs rend avec le jeton), `cree_le`, `renouvele_le`.
+- **Table `public.sso_sessions`** : `id` (`uuid`), `sub` (`uuid`, référence `profiles` en
+  **cascade** — retirer une personne ferme ses sessions), `handle_fingerprint` (`bytea`, 32 octets,
+  **unique**), `refresh_token` (`text`, chiffré, jamais en clair), `expires_at` (`timestamptz`,
+  échéance d'inactivité que LeLabs rend avec le jeton), `created_at`, `renewed_at`.
 - **Personne ne la lit par l'API** : RLS activée **sans aucune politique**, tous privilèges retirés à
   `anon` et `authenticated`. Seules quatre fonctions `SECURITY DEFINER`, `search_path` vide,
   exécutables par **`service_role` seul**, y touchent :
 
   | Fonction | Rôle |
   |---|---|
-  | `ouvrir_session_serveur(p_sub, p_email, p_nom, p_empreinte, p_rafraichissement, p_expire_le)` | applique `ouvrir_session_sso` ; si admise, enregistre la session. Rend le même objet, plus rien d'autre |
-  | `lire_session_serveur(p_empreinte)` | rend `sub` et jeton chiffré d'une session non échue ; purge au passage les sessions échues depuis plus d'un jour |
-  | `renouveler_session_serveur(p_empreinte, p_sub, p_email, p_nom, p_rafraichissement, p_expire_le)` | réapplique l'admission ; admise, remplace jeton et échéance ; sinon supprime la session |
-  | `fermer_session_serveur(p_empreinte)` | supprime la session ; sans effet si elle n'existe pas |
+  | `open_server_session(p_sub, p_email, p_name, p_fingerprint, p_refresh_token, p_expires_at)` | applique `open_sso_session` ; si admise, enregistre la session. Rend le même objet, plus rien d'autre |
+  | `read_server_session(p_fingerprint)` | rend `sub` et jeton chiffré d'une session non échue ; purge au passage les sessions échues depuis plus d'un jour |
+  | `renew_server_session(p_fingerprint, p_sub, p_email, p_name, p_refresh_token, p_expires_at)` | réapplique l'admission ; admise, remplace jeton et échéance ; sinon supprime la session |
+  | `close_server_session(p_fingerprint)` | supprime la session ; sans effet si elle n'existe pas |
 
 - Un profil supprimé emporte ses sessions ; une session ne survit jamais à la personne.
 
@@ -479,9 +481,9 @@ exécutée sur instruction explicite seulement.
 
 ### 7.6 Migration `0078_admission_patiente.sql` — INC-249 (décision 593)
 
-Redéfinit `public.ouvrir_session_sso` selon le §6.2 : les attentes qui feraient d'une personne le
+Redéfinit `public.open_sso_session` selon le §6.2 : les attentes qui feraient d'une personne le
 premier membre non administrateur d'un espace sans administrateur restent en suspens, et l'objet rendu
-porte `en_suspens`. Signature, propriétaire, `search_path` et privilèges inchangés ; les fonctions de
+porte `pending`. Signature, propriétaire, `search_path` et privilèges inchangés ; les fonctions de
 session du §7.4, qui l'appellent et rendent son objet tel quel, ne changent pas. Ordinaire, idempotente
 (`create or replace`). Aucune donnée n'est modifiée.
 
@@ -496,17 +498,17 @@ Ordinaire, idempotente (`create or replace`), aucune donnée modifiée :
   ce cas. **`app.workspace_role_pour(ws, p_user)`** (auteur : `0063`) applique la même règle quand
   `p_user` est l'appelant, et les seules appartenances pour un tiers. Signatures, propriétaires et
   privilèges inchangés.
-- **`public.ouvrir_session_sso(p_sub, p_email, p_nom, p_admin_lelabs boolean default false)`** : un
-  porteur d'`admin` est admis sans appartenance ni attente ; son profil est créé ; `espaces` compte
+- **`public.open_sso_session(p_sub, p_email, p_name, p_admin_lelabs boolean default false)`** : un
+  porteur d'`admin` est admis sans appartenance ni attente ; son profil est créé ; `workspaces` compte
   alors les espaces qu'il administre. L'ancienne signature à trois arguments est retirée dans la même
-  migration, et `public.ouvrir_session_serveur` / `public.renouveler_session_serveur` (§7.4) reçoivent
+  migration, et `public.open_server_session` / `public.renew_server_session` (§7.4) reçoivent
   et transmettent le drapeau.
 - **`public.mon_role_espace(ws uuid) returns text`** — `SECURITY INVOKER`, `EXECUTE` à `authenticated`
   seul — rend `app.workspace_role(ws)` (§6.1 bis, point 7).
 
 Suite pgTAP dédiée : revendication présente → membre et administrateur de chaque espace, rôle `admin`,
 aucune ligne créée ; absente, `false` ou mal formée → rien ; un vrai membre garde son rôle sans elle ;
-`ouvrir_session_sso` admet le porteur sans attente et crée son profil, refuse le même sans le
+`open_sso_session` admet le porteur sans attente et crée son profil, refuse le même sans le
 drapeau ; privilèges de `mon_role_espace`.
 
 ## 8. Webapp
@@ -717,7 +719,7 @@ Le seed ne crée plus de compte : les comptes existent dans le Keycloak préchar
 1. crée l'espace et le reste de ses données comme aujourd'hui ;
 2. inscrit les **attentes** des quatre adresses attendues du §10 ;
 3. **ouvre la session de chaque compte seedé par la vraie connexion** — PKCE contre le Keycloak de
-   développement, puis l'échangeur (K2) : ce sont donc l'échangeur et `ouvrir_session_sso` qui créent
+   développement, puis l'échangeur (K2) : ce sont donc l'échangeur et `open_sso_session` qui créent
    profils et appartenances, par le chemin de production (`CLAUDE.md` §8) ;
 4. pose les avatars par la mise à jour de **son propre** profil, avec le jeton de chaque personne ;
 5. relit : trois profils aux identifiants stables, trois appartenances aux rôles attendus, l'attente
@@ -804,11 +806,11 @@ plus que le nouveau nom, sans période où les deux vaudraient.
 | Niveau | Preuve |
 |---|---|
 | Unitaire, Deno | `supabase/functions/session/*.test.ts` — **révisés par la décision 586** : corps d'ouverture invalide ; code refusé par LeLabs ; échange avec le secret et le vérificateur exacts ; trois gestes, chemin inconnu, méthode ; poignée absente, inconnue, échue — `204`, jamais un refus (décision 587) ; `session_expiree` qui supprime la session et efface le cookie ; admission rejouée à la prolongation ; cookie `HttpOnly`, `SameSite=Strict`, `Path`, `Secure` sur `https` seulement ; chiffrement AES-GCM : aller-retour, vecteur unique, altération refusée ; échéance globale ; et toujours : jeton mal formé ; `alg` `none`, `HS256`, `HS512`, `RS384` refusés **sans** lecture de clé ; `kid` inconnu ; signature altérée d'un octet ; `iss`, `azp`, `typ` différents ; `exp` passé d'une seconde ; `iat` futur ; `sub` non UUID ; adresse non vérifiée ; `verified` absent, puis présent parmi d'autres rôles dans un autre ordre ; découverte d'un autre émetteur ; délai dépassé ; jeton interne : revendications exactes, signature vérifiable par `JWT_SECRET`, `exp` = min des deux ; dictionnaire du §5.4 complet. Clés RSA et EC tirées par WebCrypto dans le test, jamais versées |
-| pgTAP | `sessions_sso` : aucune politique, aucun privilège pour `anon` et `authenticated`, empreinte unique, cascade depuis `profiles` ; les quatre fonctions de session réservées à `service_role`, admission appliquée à l'ouverture et au renouvellement, suppression d'une session non admise ; `workspace_invitations` : contraintes, clé, trois politiques et privilèges ; `ouvrir_session_sso` : attente consommée en appartenance au bon rôle, profil créé une fois, profil existant non réécrit, appartenance existante non rétrogradée, aucune trace sans attente, rejeu stable, `EXECUTE` refusé à `anon` et `authenticated` ; `profiles` sans clé vers `auth.users` |
+| pgTAP | `sso_sessions` : aucune politique, aucun privilège pour `anon` et `authenticated`, empreinte unique, cascade depuis `profiles` ; les quatre fonctions de session réservées à `service_role`, admission appliquée à l'ouverture et au renouvellement, suppression d'une session non admise ; `workspace_invitations` : contraintes, clé, trois politiques et privilèges ; `open_sso_session` : attente consommée en appartenance au bon rôle, profil créé une fois, profil existant non réécrit, appartenance existante non rétrogradée, aucune trace sans attente, rejeu stable, `EXECUTE` refusé à `anon` et `authenticated` ; `profiles` sans clé vers `auth.users` |
 | T8 (décision 597) | pgTAP `0073_admin_du_domaine.test.sql` (29) : revendication lue au seul booléen `true` ; membre et administrateur de tout espace sans ligne, lecture des espaces et écriture réservée à l'administrateur acceptées, refusées sans elle ; droits fins d'un channel ; un tiers jugé sur ses appartenances ; admission du porteur et profil créé ; contrats. Unitaire : présence d'`admin` rapportée quels que soient l'ordre et les autres rôles, `admin` sans `verified` refusé, revendication et drapeau à l'ouverture comme à la prolongation. API (`session.spec.ts`) : l'exploitante admise sans attente, administratrice sans appartenance, la lectrice refusée ; un compte jetable dont `admin` est retiré perd l'accès à la prolongation suivante. E2E : l'exploitante reçoit le geste de modération d'un propos d'autrui, capture. Harnais : `verify-session-sso` rougit si la revendication est ignorée, accordée sans le rôle, appliquée à un tiers, ou posée par l'échangeur sans le rôle |
 | T9 (décision 601) | Unitaire : sans session, chaque adresse de l'application mène à `/connexion` avec l'adresse demandée — chemin et paramètres — comme retour ; `/connexion` et l'URL de retour restent rendues ; pendant la restauration, l'écran de chargement seul. E2E : une adresse profonde ouverte sans session mène à `/connexion` sans rien montrer de la coquille, puis la connexion ramène à cette adresse ; les huit specs portées, vertes. Production : la même adresse ouverte sans session mène à `/connexion` |
 | INC-311 a (décision 1018) | Unitaire : la prolongation reprise **une fois** sur une perte de transport, jamais sur un refus de la fonction, jamais pour `ouvrir` ni `fermer` (§8.4 bis). E2E : un `503` vide forcé à la restauration, la personne reste connectée, deux `prolonger`, l'erreur de console consommée par son nom |
-| INC-249 (décision 593) | pgTAP `0072_admission_patiente.test.sql` : attente non administratrice dans un espace vide laissée **en suspens**, `en_suspens` compté, aucun profil ni appartenance créés ; attente `admin` consommée dans le même espace vide ; l'attente en suspens consommée à une ouverture suivante, une fois l'administrateur entré ; une personne admise ailleurs entre malgré une attente en suspens. API (`session.spec.ts`) : compte jetable attendu comme lecteur dans un espace vide → `403 attente_administrateur` avec l'adresse, attente intacte, **jamais `502`** ; puis admis après l'administrateur. Unitaire : dictionnaire du §5.5 et message du §9.2. E2E : la surface d'attente et son message, avec un compte jetable. Visuel : capture de cette attente |
+| INC-249 (décision 593) | pgTAP `0072_admission_patiente.test.sql` : attente non administratrice dans un espace vide laissée **en suspens**, `pending` compté, aucun profil ni appartenance créés ; attente `admin` consommée dans le même espace vide ; l'attente en suspens consommée à une ouverture suivante, une fois l'administrateur entré ; une personne admise ailleurs entre malgré une attente en suspens. API (`session.spec.ts`) : compte jetable attendu comme lecteur dans un espace vide → `403 attente_administrateur` avec l'adresse, attente intacte, **jamais `502`** ; puis admis après l'administrateur. Unitaire : dictionnaire du §5.5 et message du §9.2. E2E : la surface d'attente et son message, avec un compte jetable. Visuel : capture de cette attente |
 | Base neuve | T1 : un cluster jetable **sans GoTrue**, `0074` appliquée deux fois : `auth.uid()` rend le `sub` de `request.jwt.claims` (K11 levée), propriétaire inchangé. T6 : la pile entière recréée sans GoTrue par `./resetMe.sh`, seed et preuves d'API rejoués — une lecture RLS réelle aboutit ; `0077` rejouée est sans effet ; aucun conteneur `auth`, `auth-templates` ni `inbucket` |
 | pgTAP, T6 | `0071_retrait_gotrue.test.sql` : aucun trigger utilisateur sur `auth.users`, `app.handle_new_user()` absente, un profil naît sans ligne `auth.users`. Les assertions de `0001` et `0023` qui éprouvaient le trigger sont **retirées avec leur objet**, et nommées au journal avec ce qui les remplace |
 | API, pile réelle | `e2e/api/session.spec.ts`, **révisé par la décision 586** — code et vérificateur remis à l'échangeur, jamais de jeton LeLabs côté client : ouverture, prolongation par le cookie, fermeture qui rend le cookie inopérant ; la table de sessions ne porte aucun jeton en clair ; un code émis pour le client étranger est refusé ; un code rejoué est refusé ; et toujours : les trois comptes seedés ouvrent une session et lisent leurs données sous RLS ; `inconnu@`, `attendu@`, adresse non vérifiée rendent leur `403` et leur code ; jeton d'accès LeLabs, `id_token` ou jeton interne présentés à l'échangeur en `Authorization` : **n'ouvrent rien** — il n'en lit aucun (`400` à l'ouverture, `204` à la prolongation) ; jeton interne accepté par PostgREST, **Realtime** et **Storage** ; `verified` retiré par l'API d'administration de développement → **prolongation suivante** refusée et session supprimée ; appartenance retirée → de même ; session LeLabs close → `session_expiree` ; **rotation** : nouvelle clé prioritaire créée, suivie sans redémarrer à l'ouverture comme à la prolongation, anciennes clés désactivées sans gêner aucune session. *Révisé par la décision 587* : « ancien jeton refusé » ne se prouve plus par l'API, l'échangeur ne recevant jamais qu'un jeton qu'il vient d'obtenir lui-même de LeLabs ; la preuve de `kid` inconnu reste unitaire. `/auth/v1/*` → `404` après T6 |
@@ -836,7 +838,7 @@ passée au SSO.
 | **T4** | `e2e/api/jetons.ts` et `scripts/lib/sso.sh` par la vraie connexion, comptes jetables par l'API de développement, seed (§11), portage des 18 scripts et des specs d'API qui créaient des comptes GoTrue, `docs/SPEC-seed.md`, `docs/SPEC-test-harness.md` | T3, T5 |
 | **T6** | Retrait de GoTrue, d'`auth-templates` et d'Inbucket (§2), migration `0077` (§7.5) et suite `0071`, dix suites pgTAP portées, `404` de Caddy, retrait de `verify-auth.sh`, scripts d'environnement et de cellule (`proposer.sh` sans SMTP, `verifier.sh`, `verify-stack.sh`, `restore-drill.sh`), `docs/SPEC-auth.md` réduit à un renvoi | T4, T5 |
 | **T7** | `README.md`, `docs/DAT.md`, `docs/SPEC-deploiement-spark.md`, `docs/manual.md` chapitre 17, `docs/PROD_MIGRATIONS.md` (§12), `CHANGELOG.md` ; campagne des harnais touchés | T6 |
-| **T8** | Règle du domaine sur `admin` (§6.1 bis, décision 597) : revendication `lelabs_admin` posée par l'échangeur ; migration `0079_admin_du_domaine.sql` — `app.est_admin_lelabs()`, les trois fonctions d'appartenance, `ouvrir_session_sso` qui admet le porteur, `public.mon_role_espace` — et sa suite pgTAP ; `roles.ts` ; realm de développement (`viewer@` sans `admin`, `exploitante@`) ; preuves unitaires, d'API — admis sans attente, geste d'administration accepté, rôle retiré puis prolongation refusée ou déchue —, d'interface et `verify-session-sso` qui rougit si la revendication est ignorée ou accordée sans le rôle ; `docs/SSO-client-lelabs-crm.md`, `docs/SPEC-permissions-rls.md`, `docs/PROD_MIGRATIONS.md` | T7 |
+| **T8** | Règle du domaine sur `admin` (§6.1 bis, décision 597) : revendication `lelabs_admin` posée par l'échangeur ; migration `0079_admin_du_domaine.sql` — `app.est_admin_lelabs()`, les trois fonctions d'appartenance, `open_sso_session` qui admet le porteur, `public.mon_role_espace` — et sa suite pgTAP ; `roles.ts` ; realm de développement (`viewer@` sans `admin`, `exploitante@`) ; preuves unitaires, d'API — admis sans attente, geste d'administration accepté, rôle retiré puis prolongation refusée ou déchue —, d'interface et `verify-session-sso` qui rougit si la revendication est ignorée ou accordée sans le rôle ; `docs/SSO-client-lelabs-crm.md`, `docs/SPEC-permissions-rls.md`, `docs/PROD_MIGRATIONS.md` | T7 |
 | **T9** | Aucune page sans session (§8.7, décision 601) : garde des routes, retrait des rendus anonymes de la coquille, portage des huit specs d'interface qui naviguaient sans session, preuves unitaire et E2E, `docs/DESIGN_SYSTEM.md` §5.12, `docs/manual.md` chapitre 1 ; redéploiement de la webapp seule | T8 |
 
 ## 15. Hors périmètre
@@ -966,7 +968,7 @@ Une migration ordinaire, **un seul fichier, une seule transaction, rejouable** �
 **Effet réel, qui borne le risque.** La liste n'**amorce** que le premier superadministrateur, **à base vide** (`app.bootstrap_superadmin`, `docs/SPEC-plateforme.md` §3) : sur une base qui a déjà des superadministrateurs — **la production** —, elle est **inerte**. Un code livré **avant** la variable ne coupe donc **ni la connexion ni aucun droit** : la liste vide n'amorce rien. L'ordre ci-dessous est néanmoins fixé, pour qu'une cellule **neuve** amorce son premier superadministrateur et que le constat porte sur la lecture du nouveau nom.
 
 **Ordre en production** (le geste, écrit au contrat de déploiement, `docs/PROD_MIGRATIONS.md`, avec le lot) :
-1. **Avant tout** : le propriétaire de la cellule pose `CRM_INITIAL_SUPERADMINS`, **même valeur** que `CRM_SUPERADMINS_INITIAUX`, dans le plan de contrôle — la demande est reposée par `scripts/spark/proposer.sh --demandes-seules`, le seul mode permis sur une cellule en service (décisions 586 et 590) ; **l'ancienne variable reste**.
+1. **Avant tout** : le propriétaire de la cellule pose `CRM_INITIAL_SUPERADMINS`, **même valeur** que `CRM_SUPERADMINS_INITIAUX`, dans le plan de contrôle — **par saisie directe** dans l'éditeur de la variable de la cellule (`/etc/spark/env`) — aucune option de `scripts/spark/proposer.sh` ne la propose, une adresse ne se devine pas (`INC-276`, tranché le 2026-11-25) ; **l'ancienne variable reste**.
 2. **Fenêtre de livraison** : le code qui lit le nouveau nom est livré (la fonction `session` recréée, l'image `mcp`, la webapp) **avec** la migration `0214` (§17.6).
 3. **Constat** (sans afficher la valeur : elle contient des adresses) : la variable est **présente et non vide** dans l'environnement du conteneur `functions` et du conteneur `mcp` (sa longueur, par `printenv`), et une connexion réelle aboutit.
 4. **Après le constat** : l'ancienne variable est retirée par le propriétaire (à la console de la cellule).
@@ -985,7 +987,7 @@ Une migration ordinaire, **un seul fichier, une seule transaction, rejouable** �
 - **Fonction edge `session`** : `handler.ts` (les cinq appels RPC, leurs paramètres, les clés de la réponse d'admission, **la correspondance de frontière** code de refus → motif stocké du §17.1, la liste initiale), `refus.ts` (inchangé hors la correspondance), `dependances.ts` (la variable), `chiffrement.test.ts`, `dependances.test.ts`, `handler.test.ts`, `verification(.test).ts` ; `supabase/functions/main/environnement(.test).ts` (la variable transmise à la fonction).
 - **Webapp** : `lib/membres-espace.ts` (l'appel de `create_invitation`, l'**embarqué** `admission_refusals(refusal_reason, first_refused_at, last_refused_at, refusal_count)` de la lecture des invitations — le nom de la table est celui de l'embarqué —, ses types), `lib/refus-admission.ts` (les trois valeurs validées, la forme lue), `app/BlocAttentes.tsx` (les clés de libellé **suivent la valeur** ; **les libellés affichés ne changent pas**), `lib/database.types.ts` (**régénéré**) et son test ; `lib/sso.ts`, `lib/session.ts`, `app/EcranConnexion.tsx` **ne changent pas** (ils lisent les codes de refus de l'échangeur : lot 7).
 - **Service `mcp`** : `mcp/crm_mcp/reglages.py` (la variable), `mcp/tests/test_reglages.py`, `test_integration_oauth.py`.
-- **Compose et configuration** : `docker-compose.yml`, `docker-compose.dev.yml`, `.env.example` (la variable, son rôle, son format, son caractère facultatif), `README.md` (§ variables d'environnement), `keycloak/README.md`, `scripts/lib/env.sh` (la recopie de développement), `scripts/spark/proposer.sh` (la demande de variable) si elle nomme l'ancienne.
+- **Compose et configuration** : `docker-compose.yml`, `docker-compose.dev.yml`, `.env.example` (la variable, son rôle, son format, son caractère facultatif), `README.md` (§ variables d'environnement), `keycloak/README.md`, `scripts/lib/env.sh` (la recopie de développement) et `scripts/verify-scripts.sh` (sa preuve) ; `scripts/spark/proposer.sh` ne nomme pas la variable (`INC-276`).
 - **Runner et registre** : `supabase/docker/migrations-runner/apply-migrations.sh` (§17.4), `scripts/verify-registre-migrations.sh`, `scripts/verify-migrations.sh`, `scripts/verify-reconstruction.sh`, `scripts/mesurer-residus.sh` et `verify-residus.sh` (s'ils lisent le registre), `supabase/tests/0076_registre_migrations.test.sql`.
 - **Seed** : `supabase/seed/apply-seed.sh` (les appels de session et d'inscription, la variable) ; le jeu de `docs/SPEC-seed.md` est inchangé en substance.
 - **pgTAP** : `0001`, `0003`, `0016`, `0023`, `0069_identite_sso`, `0070_sessions_serveur`, `0072_admission_patiente`, `0073_admin_du_domaine`, `0076_registre_migrations`, `0084_plateforme`, `0089_inscrire_attente`, `0090_refus_admission`, `0111_journal_audit`, `0124_digest_quotidien` mis à jour, **plus** un fichier nouveau pour le lot (§17.9).

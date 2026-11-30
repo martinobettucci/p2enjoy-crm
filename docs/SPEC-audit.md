@@ -6,7 +6,7 @@ Contrat exécutable de `CRM-072` (`docs/BACKLOG.md`).
 - Arbitrages : `docs/JOURNAL.md` décision 708, point 5 (périmètre produit, tous en option A) ; décision 707 (connecteur
   MCP : non) ; décision 658 (noms anglais pour ce qui est stocké ou exposé).
 - Journaux existants : `docs/SPEC-plateforme.md` §5.2 (`platform_events`), `docs/SPEC-mcp.md` §7.1 (`mcp_calls`).
-- Sessions : `docs/SPEC-session-sso.md` (`sessions_sso`, migrations `0076`, `0079`, `0089`).
+- Sessions : `docs/SPEC-session-sso.md` (`sso_sessions`, migrations `0076`, `0079`, `0089`).
 - Contacts : `docs/SPEC-contacts.md`. Corbeille : `docs/SPEC-corbeille.md`.
 - Droits : `docs/SPEC-permissions-rls.md` §4 (ligne `audit_log`), preuve de refus n° 8.
 - Schéma : `docs/SCHEMA.md` §8 (ligne `audit_log`). Déploiement : `docs/PROD_MIGRATIONS.md`.
@@ -54,8 +54,8 @@ Cette unité **ne livre pas** :
 3. **`mcp_calls`** compte les appels d'outils du connecteur. Lui non plus n'a ni déclencheur ni purge.
 4. **`card_events`** est en ajout seul, tenu par le déclencheur `card_events_refuser_maj`, qui refuse toute
    modification et toute suppression, même à la clé de service (INC-185, décision 513). C'est le modèle repris ici.
-5. **`sessions_sso`** reçoit une ligne à chaque connexion admise (`ouvrir_session_serveur`). Les connexions refusées
-   sont comptées par `admission_refus`, purgé à 90 jours par la tâche `p2enjoy-purge-refus-admission`.
+5. **`sso_sessions`** reçoit une ligne à chaque connexion admise (`open_server_session`). Les connexions refusées
+   sont comptées par `admission_refusals`, purgé à 90 jours par la tâche `p2enjoy-purge-refus-admission`.
 6. **Aucun export** n'existe dans le produit. L'export RGPD de cette unité est le premier.
 7. **`contacts`** n'a ni corbeille ni marque d'anonymisation. Deux tables le référencent : `card_contacts` et
    `card_activity_participants`. Les messages ne le référencent pas : ils portent ses adresses en texte
@@ -178,12 +178,12 @@ six entrées. Le journal dit ce qui a disparu, sans rien résumer.
 
 | Événement | `entity_type` | `action` | Acteur |
 |---|---|---|---|
-| `sessions_sso` insertion (connexion admise) | `session` | `signed_in` | la personne connectée (`sub`) |
+| `sso_sessions` insertion (connexion admise) | `session` | `signed_in` | la personne connectée (`sub`) |
 
 La connexion n'appartient à aucun espace : elle est inscrite **dans chaque espace dont la personne est membre** au
 moment de la connexion. Le renouvellement d'une session n'écrit rien. La déconnexion n'est pas journalisée : la base ne
 distingue pas une déconnexion d'une session expirée et purgée (limite au §11). Les connexions refusées restent
-comptées par `admission_refus` (CRM-092).
+comptées par `admission_refusals` (CRM-092).
 
 ### 4.5 Exports — famille `export`
 

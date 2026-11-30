@@ -266,7 +266,7 @@ services:
       OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET}
       # @spec CRM-101 (docs/BACKLOG.md), docs/SPEC-plateforme.md §3 — la liste de l'amorçage unique du
       # superadministrateur. Facultative : vide, rien n'est amorcé. Remise au SEUL worker `session`.
-      CRM_SUPERADMINS_INITIAUX: ${CRM_SUPERADMINS_INITIAUX:-}
+      CRM_INITIAL_SUPERADMINS: ${CRM_INITIAL_SUPERADMINS:-}
       # @spec CRM-097 (docs/BACKLOG.md), docs/SPEC-ia.md §3 — le serveur LLM de l'assistant. Facultatives :
       # sans clé, l'assistant se déclare indisponible et rien d'autre n'est empêché. Le service principal ne
       # les remet QU'AU worker `ia` (`main/environnement.ts`).
@@ -456,7 +456,7 @@ services:
       SUPABASE_URL: http://kong:8000
       SUPABASE_ANON_KEY: ${ANON_KEY}
       SUPABASE_SERVICE_ROLE_KEY: ${SERVICE_ROLE_KEY}
-      CRM_SUPERADMINS_INITIAUX: ${CRM_SUPERADMINS_INITIAUX:-}
+      CRM_INITIAL_SUPERADMINS: ${CRM_INITIAL_SUPERADMINS:-}
       # CRM-102 T6 (docs/SPEC-mcp.md §2.2, §10) : l'origine de la webapp, vers laquelle mènent l'accueil et `/plateforme`.
       SITE_URL: ${SITE_URL}
       CRM_MCP_REDIRECTIONS_CLIENTS: ${CRM_MCP_REDIRECTIONS_CLIENTS:-}

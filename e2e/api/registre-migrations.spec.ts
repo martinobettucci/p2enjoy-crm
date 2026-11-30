@@ -1,5 +1,5 @@
 // @verifies CRM-096 (docs/BACKLOG.md) — tranche T1 : le registre des migrations est fermé à l'API
-// @verifies docs/SCHEMA.md §8 (`app.migrations_appliquees` : aucun rôle de l'API n'y accède) ;
+// @verifies docs/SCHEMA.md §8 (`app.applied_migrations`, ex-`migrations_appliquees` : aucun rôle de l'API n'y accède) ;
 //           docs/DAT.md §3.2 bis ; docs/JOURNAL.md décision 616
 // @verifies docs/SPEC-test-harness.md §4.3 (projet `api`) ; CLAUDE.md §10 (règle d'accès prouvée hors
 //           interface, avec les jetons réels)
@@ -16,11 +16,11 @@ import { COMPTES_SEED, URL_API, enTetesAnonymes, enTetesAuthentifies, enTetesSer
 
 const ADMIN = COMPTES_SEED[0]
 const rest = (chemin: string) => `${URL_API}/rest/v1/${chemin}`
-const LECTURE = rest('migrations_appliquees?select=fichier,empreinte&limit=1')
+const LECTURE = rest('applied_migrations?select=file,fingerprint&limit=1')
 
 const LIGNE = {
-	fichier: '9990_sonde_api.sql',
-	empreinte: 'a1'.repeat(32),
+	file: '9990_sonde_api.sql',
+	fingerprint: 'a1'.repeat(32),
 	mode: 'application',
 }
 
@@ -49,7 +49,7 @@ test.describe('Le registre des migrations, fermé à l’API (docs/SCHEMA.md §8
 			expect(lecture.status(), `${nom} lit : ${await lecture.text()}`).toBe(406)
 			expect(((await lecture.json()) as { code: string }).code, nom).toBe('PGRST106')
 
-			const ecriture = await request.post(rest('migrations_appliquees'), {
+			const ecriture = await request.post(rest('applied_migrations'), {
 				headers: { ...enTetes, 'Content-Profile': 'app', Prefer: 'return=minimal' },
 				data: LIGNE,
 			})

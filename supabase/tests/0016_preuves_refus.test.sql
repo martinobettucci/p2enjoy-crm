@@ -295,9 +295,9 @@ select is(
 	'`card_activities` — celles d''un commentaire, la modération bornée au retrait par trigger —, puis lecture, ajout '
 	'et retrait de ses participants, réservés à l''auteur. AUCUNE SUPPRESSION D''ACTIVITÉ, et c''est un refus double : ni '
 	'politique ni privilège — retirer pose la pierre tombale. Avant elles : 150, soit 149 avant `CRM-109` tranche 1, plus l''UNIQUE '
-	'politique de LECTURE de `admission_refus` (docs/SPEC-refus-admission.md §3) : l''administrateur de l''espace lit '
+	'politique de LECTURE de `admission_refusals` (docs/SPEC-refus-admission.md §3) : l''administrateur de l''espace lit '
 	'les refus de ses attentes, 90 jours au plus. AUCUNE ÉCRITURE, et c''est un refus double : ni politique ni '
-	'privilège — seule `journaliser_refus_admission`, sous la clé de service, écrit. Avant elle : 149, soit '
+	'privilège — seule `log_admission_refusal`, sous la clé de service, écrit. Avant elle : 149, soit '
 	'141 avant `CRM-108` tranche 2, plus les HUIT des '
 	'recettes (docs/SPEC-recettes.md §3) : lecture, création, mise à jour et retrait de `card_revenues`, celles de '
 	'l''affaire, et de `card_revenue_actuals`, déléguées à la ligne. Avant elles : 141, soit '
@@ -499,8 +499,8 @@ select is(pg_temp.politiques('card_activity_participants'),
 	array['card_activity_participants_ecriture','card_activity_participants_lecture','card_activity_participants_retrait']::text[],
 	'`card_activity_participants` : lecture, ajout et retrait, aucune mise à jour');
 
-select is(pg_temp.politiques('admission_refus'), array['admission_refus_lecture_admin']::text[],
-	'`admission_refus` porte sa seule politique de lecture administrateur, aucune écriture');
+select is(pg_temp.politiques('admission_refusals'), array['admission_refusals_select_admin']::text[],
+	'`admission_refusals` porte sa seule politique de lecture administrateur, aucune écriture');
 
 -- Ajoutée par `CRM-057` tranche 2 (docs/SPEC-mail-subsystem.md §18 bis.3) : chacun lit ses lectures, nul ne les écrit.
 -- Ajoutée par `CRM-072` tranche T1 (docs/SPEC-audit.md §3.2) : l'administrateur lit le journal, nul ne l'écrit.

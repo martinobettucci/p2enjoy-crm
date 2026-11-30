@@ -55,13 +55,13 @@ $$;
 -- 1. La forme
 -- ---------------------------------------------------------------------------------------------
 
-select has_function('public', 'inscrire_attente', array['uuid', 'text', 'text'], 'la fonction existe');
-select is((select prosecdef from pg_proc where proname = 'inscrire_attente'), false,
+select has_function('public', 'create_invitation', array['uuid', 'text', 'text'], 'la fonction existe');
+select is((select prosecdef from pg_proc where proname = 'create_invitation'), false,
           'SECURITY INVOKER : les politiques décident');
-select ok((select 'search_path=""' = any(proconfig) from pg_proc where proname = 'inscrire_attente'), 'search_path vide');
-select ok(has_function_privilege('authenticated', 'public.inscrire_attente(uuid, text, text)', 'execute'),
+select ok((select 'search_path=""' = any(proconfig) from pg_proc where proname = 'create_invitation'), 'search_path vide');
+select ok(has_function_privilege('authenticated', 'public.create_invitation(uuid, text, text)', 'execute'),
           'authenticated l''exécute');
-select ok(not has_function_privilege('anon', 'public.inscrire_attente(uuid, text, text)', 'execute'),
+select ok(not has_function_privilege('anon', 'public.create_invitation(uuid, text, text)', 'execute'),
           'anon ne l''exécute pas');
 
 -- ---------------------------------------------------------------------------------------------
@@ -70,21 +70,21 @@ select ok(not has_function_privilege('anon', 'public.inscrire_attente(uuid, text
 
 select pg_temp.endosser('5eed0000-0000-4000-8000-000000000011');
 
-select is(public.inscrire_attente('5eed0000-0000-4000-8000-000000000001', '  Nouvelle@P2Enjoy.test ', 'business_developer'),
+select is(public.create_invitation('5eed0000-0000-4000-8000-000000000001', '  Nouvelle@P2Enjoy.test ', 'business_developer'),
           null, 'inscription neuve : aucun rôle remplacé');
 select is((select count(*) from public.workspace_invitations
             where email = 'nouvelle@p2enjoy.test' and invited_by = '5eed0000-0000-4000-8000-000000000011'),
           1::bigint, 'l''adresse est normalisée, et l''auteur est l''administratrice');
 
-select is(public.inscrire_attente('5eed0000-0000-4000-8000-000000000001', 'attendu@p2enjoy.test', 'admin'),
+select is(public.create_invitation('5eed0000-0000-4000-8000-000000000001', 'attendu@p2enjoy.test', 'admin'),
           'viewer', 'remplacement : le rôle d''avant est rendu');
 select is(pg_temp.role_de('attendu@p2enjoy.test'), 'admin', 'l''attente porte le nouveau rôle');
 select is((select count(*) from public.workspace_invitations where email = 'attendu@p2enjoy.test'),
           1::bigint, 'une seule attente par adresse');
 
-select throws_ok($$ select public.inscrire_attente('5eed0000-0000-4000-8000-000000000001', 'attendu-sans-arobase', 'viewer') $$,
+select throws_ok($$ select public.create_invitation('5eed0000-0000-4000-8000-000000000001', 'attendu-sans-arobase', 'viewer') $$,
                  '22023', 'adresse_invalide', 'une adresse invalide est refusée');
-select throws_ok($$ select public.inscrire_attente('5eed0000-0000-4000-8000-000000000001', 'attendu@p2enjoy.test', 'owner') $$,
+select throws_ok($$ select public.create_invitation('5eed0000-0000-4000-8000-000000000001', 'attendu@p2enjoy.test', 'owner') $$,
                  '22023', 'role_invalide', 'un rôle inconnu est refusé');
 select is(pg_temp.role_de('attendu@p2enjoy.test'), 'admin',
           'les refus ne touchent pas l''attente existante');
@@ -98,12 +98,12 @@ select pg_temp.redevenir_proprietaire();
 -- ---------------------------------------------------------------------------------------------
 
 select pg_temp.endosser('5eed0000-0000-4000-8000-000000000012');
-select throws_ok($$ select public.inscrire_attente('5eed0000-0000-4000-8000-000000000001', 'attendu@p2enjoy.test', 'viewer') $$,
+select throws_ok($$ select public.create_invitation('5eed0000-0000-4000-8000-000000000001', 'attendu@p2enjoy.test', 'viewer') $$,
                  '42501', 'reserve_aux_administrateurs', 'le business developer est refusé');
 select pg_temp.redevenir_proprietaire();
 
 select pg_temp.endosser('5eed0000-0000-4000-8000-000000000013');
-select throws_ok($$ select public.inscrire_attente('5eed0000-0000-4000-8000-000000000001', 'autre@p2enjoy.test', 'viewer') $$,
+select throws_ok($$ select public.create_invitation('5eed0000-0000-4000-8000-000000000001', 'autre@p2enjoy.test', 'viewer') $$,
                  '42501', 'reserve_aux_administrateurs', 'la lectrice est refusée');
 select is(pg_temp.retirer(null), 0::bigint, 'la lectrice ne retire rien : la politique filtre');
 select pg_temp.redevenir_proprietaire();

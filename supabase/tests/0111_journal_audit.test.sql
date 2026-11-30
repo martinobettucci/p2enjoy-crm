@@ -190,7 +190,7 @@ select is(array[pg_temp.derniere() ->> 'entity_type', pg_temp.derniere() ->> 'ac
 -- =============================================================================================
 
 select pg_temp.claims(null);
-insert into public.sessions_sso (sub, poignee_empreinte, rafraichissement, expire_le)
+insert into public.sso_sessions (sub, handle_fingerprint, refresh_token, expires_at)
 values (:driss, decode(repeat('ab', 32), 'hex'), 'jeton-de-rafraichissement-de-test', now() + interval '1 hour');
 select is(array[pg_temp.derniere() ->> 'family', pg_temp.derniere() ->> 'action', pg_temp.derniere() ->> 'actor_id',
 		pg_temp.derniere() ->> 'workspace_id'],

@@ -1,7 +1,7 @@
 // @verifies CRM-092 (docs/BACKLOG.md) — entrées-sorties réelles de l'échangeur de session
 // @verifies docs/SPEC-session-sso.md §5.2 (point de jeton), §5.7 (échéance, 3 s par appel, environnement),
 //           §7.4 (fonctions de session appelées par PostgREST)
-// @verifies CRM-101 (docs/BACKLOG.md) — tranche T2 : la liste `CRM_SUPERADMINS_INITIAUX` lue et normalisée
+// @verifies CRM-101 (docs/BACKLOG.md) — tranche T2 : la liste `CRM_INITIAL_SUPERADMINS` lue et normalisée
 //           (docs/SPEC-plateforme.md §3)
 
 import { describe, expect, it } from 'vitest'
@@ -40,7 +40,7 @@ describe('lireConfiguration', () => {
 	})
 
 	it('lit la liste d’amorçage avec la configuration', () => {
-		expect(lireConfiguration(lire({ ...ENV, CRM_SUPERADMINS_INITIAUX: 'plateforme@p2enjoy.test' }))?.superadminsInitiaux)
+		expect(lireConfiguration(lire({ ...ENV, CRM_INITIAL_SUPERADMINS: 'plateforme@p2enjoy.test' }))?.superadminsInitiaux)
 			.toEqual(['plateforme@p2enjoy.test'])
 	})
 
@@ -108,22 +108,22 @@ describe('creerDependances', () => {
 	})
 
 	it('appelle une fonction de session par PostgREST, avec la clé de service et le corps exact', async () => {
-		const { f, appels } = fetchEnregistre(() => Response.json({ admis: true }))
-		const resultat = await creerDependances(lire(ENV), f).appelerBase('ouvrir_session_serveur', { p_sub: 's', p_empreinte: '\\x00' }, Date.now() + 8_000)
-		expect(resultat).toEqual({ admis: true })
-		expect(appels[0]?.url).toBe('http://kong:8000/rest/v1/rpc/ouvrir_session_serveur')
+		const { f, appels } = fetchEnregistre(() => Response.json({ admitted: true }))
+		const resultat = await creerDependances(lire(ENV), f).appelerBase('open_server_session', { p_sub: 's', p_fingerprint: '\\x00' }, Date.now() + 8_000)
+		expect(resultat).toEqual({ admitted: true })
+		expect(appels[0]?.url).toBe('http://kong:8000/rest/v1/rpc/open_server_session')
 		expect(appels[0]?.init?.headers).toEqual({
 			apikey: 'cle-de-service',
 			authorization: 'Bearer cle-de-service',
 			'content-type': 'application/json',
 		})
-		expect(JSON.parse(String(appels[0]?.init?.body))).toEqual({ p_sub: 's', p_empreinte: '\\x00' })
+		expect(JSON.parse(String(appels[0]?.init?.body))).toEqual({ p_sub: 's', p_fingerprint: '\\x00' })
 	})
 
 	it('rend null pour une fonction `returns void`, et lève sur un refus de la base', async () => {
 		const vide = fetchEnregistre(() => new Response(null, { status: 204 }))
-		expect(await creerDependances(lire(ENV), vide.f).appelerBase('fermer_session_serveur', {}, Date.now() + 8_000)).toBeNull()
+		expect(await creerDependances(lire(ENV), vide.f).appelerBase('close_server_session', {}, Date.now() + 8_000)).toBeNull()
 		const refus = fetchEnregistre(() => new Response('{"code":"42501"}', { status: 401 }))
-		await expect(creerDependances(lire(ENV), refus.f).appelerBase('lire_session_serveur', {}, Date.now() + 8_000)).rejects.toThrow('HTTP 401')
+		await expect(creerDependances(lire(ENV), refus.f).appelerBase('read_server_session', {}, Date.now() + 8_000)).rejects.toThrow('HTTP 401')
 	})
 })

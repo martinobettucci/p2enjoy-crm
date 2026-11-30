@@ -4,13 +4,13 @@
 //       `app.is_workspace_admin`), §3.1 (les membres : changer le rôle, retirer, le dernier administrateur), §3.4 (refus
 //       traduits) ; docs/SCHEMA.md §1 ; docs/JOURNAL.md décisions 634 et 635
 // @spec CRM-070 (docs/BACKLOG.md) — tranche T3 : les attentes, lues sous `workspace_invitations_lecture_admin`,
-//       inscrites ou remplacées par `inscrire_attente` (migration 97), retirées sous la politique de suppression ;
+//       inscrites ou remplacées par `create_invitation` (migration 97), retirées sous la politique de suppression ;
 //       docs/SPEC-membres.md §3.2 (en attente, en suspens), §5 point 3 ; docs/SCHEMA.md §9 bis.8 quinquies
 // @spec CRM-070 (docs/BACKLOG.md) — tranche T4 : les droits fins d'un membre, lus par `acces_effectif_membre`
 //       (migration 96, réservée à l'administrateur), posés dans `track_members` et `channel_members` sous leurs politiques
 //       `*_admin`, retirés pour revenir à « hérité » ; docs/SPEC-membres.md §3.3 ; docs/SCHEMA.md §9 bis.8 quater
 // @spec CRM-109 (docs/BACKLOG.md) — tranche T3 : chaque attente porte la trace de son dernier refus d'admission,
-//       embarquée depuis `admission_refus` (docs/SPEC-refus-admission.md §3, §5)
+//       embarquée depuis `admission_refusals` (docs/SPEC-refus-admission.md §3, §5)
 // @spec CLAUDE.md §10 — ce module ne décide AUCUN droit : il écrit dans la table, et la politique décide
 //
 // Ce module ne passe PAS par les fonctions `plateforme_*`, gardées par le drapeau de superadministrateur : l'écran d'un
@@ -171,10 +171,10 @@ export type AttenteEspace = {
 }
 
 type LigneRefus = {
-	readonly motif: string
-	readonly premier_refus: string
-	readonly dernier_refus: string
-	readonly refus: number
+	readonly refusal_reason: string
+	readonly first_refused_at: string
+	readonly last_refused_at: string
+	readonly refusal_count: number
 }
 
 type LigneAttente = {
@@ -183,7 +183,7 @@ type LigneAttente = {
 	readonly created_at: string
 	readonly profiles: { readonly full_name: string | null } | null
 	/** L'embarquement d'une relation un-à-un : un objet, `null`, ou — selon la version de PostgREST — un tableau. */
-	readonly admission_refus: LigneRefus | readonly LigneRefus[] | null
+	readonly admission_refusals: LigneRefus | readonly LigneRefus[] | null
 }
 
 /**
@@ -202,7 +202,7 @@ export async function lireAttentesEspace(
 	try {
 		const reponse = await client
 			.from('workspace_invitations')
-			.select('email, role, created_at, profiles(full_name), admission_refus(motif, premier_refus, dernier_refus, refus)')
+			.select('email, role, created_at, profiles(full_name), admission_refusals(refusal_reason, first_refused_at, last_refused_at, refusal_count)')
 			.eq('workspace_id', idWorkspace)
 			.order('email')
 		if (reponse.error !== null) return enErreur(classerErreur(reponse.status, reponse.error.message))
@@ -215,7 +215,7 @@ export async function lireAttentesEspace(
 					role: ligne.role as RoleEspace,
 					invitePar: ligne.profiles?.full_name ?? null,
 					depuis: ligne.created_at,
-					refus: refusDeLigne(ligne.admission_refus),
+					refus: refusDeLigne(ligne.admission_refusals),
 				})),
 		)
 	} catch (cause) {
@@ -223,11 +223,11 @@ export async function lireAttentesEspace(
 	}
 }
 
-/** La trace embarquée, que la politique de `admission_refus` borne déjà à l'administrateur et à 90 jours. */
-function refusDeLigne(valeur: LigneAttente['admission_refus']): RefusAdmission | null {
+/** La trace embarquée, que la politique de `admission_refusals` borne déjà à l'administrateur et à 90 jours. */
+function refusDeLigne(valeur: LigneAttente['admission_refusals']): RefusAdmission | null {
 	const ligne = Array.isArray(valeur) ? (valeur as readonly LigneRefus[])[0] : (valeur as LigneRefus | null)
 	if (ligne === undefined || ligne === null) return null
-	return refusAdmissionDe(ligne.motif, ligne.premier_refus, ligne.dernier_refus, ligne.refus)
+	return refusAdmissionDe(ligne.refusal_reason, ligne.first_refused_at, ligne.last_refused_at, ligne.refusal_count)
 }
 
 /** L'issue d'une inscription : le rôle remplacé, `null` pour une attente neuve. */
@@ -235,7 +235,7 @@ export type IssueInscription =
 	| { readonly ok: true; readonly remplace: RoleEspace | null }
 	| { readonly ok: false; readonly motif: MotifRefusMembre }
 
-/** Inscrit une attente, ou remplace celle de la même adresse, en une transaction (`inscrire_attente`, migration 97). */
+/** Inscrit une attente, ou remplace celle de la même adresse, en une transaction (`create_invitation`, migration 97). */
 export async function inscrireAttente(
 	client: ClientCrm,
 	idWorkspace: string,
@@ -243,7 +243,7 @@ export async function inscrireAttente(
 	role: RoleEspace,
 ): Promise<IssueInscription> {
 	try {
-		const reponse = await client.rpc('inscrire_attente', { p_ws: idWorkspace, p_email: email, p_role: role })
+		const reponse = await client.rpc('create_invitation', { p_ws: idWorkspace, p_email: email, p_role: role })
 		if (reponse.error === null) {
 			const avant = reponse.data as unknown
 			return { ok: true, remplace: typeof avant === 'string' && ROLES_CONNUS.has(avant) ? (avant as RoleEspace) : null }

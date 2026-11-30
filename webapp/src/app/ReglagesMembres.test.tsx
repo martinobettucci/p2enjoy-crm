@@ -37,7 +37,7 @@ type Attente = {
 	role: string
 	created_at: string
 	profiles: { full_name: string | null } | null
-	admission_refus?: { motif: string; premier_refus: string; dernier_refus: string; refus: number } | null
+	admission_refusals?: { refusal_reason: string; first_refused_at: string; last_refused_at: string; refusal_count: number } | null
 }
 
 const ATTENTES_SEED: readonly Attente[] = [
@@ -46,13 +46,13 @@ const ATTENTES_SEED: readonly Attente[] = [
 		role: 'viewer',
 		created_at: '2026-09-05T08:00:00Z',
 		profiles: null,
-		admission_refus: { motif: 'attente_verification', premier_refus: '2026-10-18T09:00:00Z', dernier_refus: '2026-10-21T09:00:00Z', refus: 3 },
+		admission_refusals: { refusal_reason: 'awaiting_verification', first_refused_at: '2026-10-18T09:00:00Z', last_refused_at: '2026-10-21T09:00:00Z', refusal_count: 3 },
 	},
 ]
 
 /**
  * Une base en mémoire. `refus` force la réponse d'une écriture : une erreur, ou zéro ligne. `lecture` force celle de la
- * lecture des membres. `refusAttente` force la réponse de `inscrire_attente`.
+ * lecture des membres. `refusAttente` force la réponse de `create_invitation`.
  */
 function base(options: { refus?: Reponse; lecture?: Reponse; refusAttente?: Reponse } = {}) {
 	let lignes = SEED.map((ligne) => ({ ...ligne }))
@@ -297,7 +297,7 @@ describe('les attentes (T3)', () => {
 		expect((await screen.findByTestId('message-attentes')).textContent).toBe('Attente de nouvelle@p2enjoy.test inscrite.')
 		expect(ecrituresAttentes).toEqual([
 			// Un champ `email` retire lui-même les espaces ; la casse part telle quelle, la base la normalise.
-			{ operation: 'inscrire_attente', charge: { p_ws: 'w', p_email: 'Nouvelle@P2Enjoy.test', p_role: 'business_developer' } },
+			{ operation: 'create_invitation', charge: { p_ws: 'w', p_email: 'Nouvelle@P2Enjoy.test', p_role: 'business_developer' } },
 		])
 		await waitFor(() => expect(attentes()).toEqual(['attendu@p2enjoy.test', 'nouvelle@p2enjoy.test']))
 		// Une attente neuve n'a aucune tentative refusée, et le dit.

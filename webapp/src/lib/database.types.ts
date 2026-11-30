@@ -20,34 +20,34 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
-      admission_refus: {
+      admission_refusals: {
         Row: {
-          dernier_refus: string
           email: string
-          motif: string
-          premier_refus: string
-          refus: number
+          first_refused_at: string
+          last_refused_at: string
+          refusal_count: number
+          refusal_reason: string
           workspace_id: string
         }
         Insert: {
-          dernier_refus?: string
           email: string
-          motif: string
-          premier_refus?: string
-          refus?: number
+          first_refused_at?: string
+          last_refused_at?: string
+          refusal_count?: number
+          refusal_reason: string
           workspace_id: string
         }
         Update: {
-          dernier_refus?: string
           email?: string
-          motif?: string
-          premier_refus?: string
-          refus?: number
+          first_refused_at?: string
+          last_refused_at?: string
+          refusal_count?: number
+          refusal_reason?: string
           workspace_id?: string
         }
         Relationships: [
           {
-            foreignKeyName: "admission_refus_attente_fkey"
+            foreignKeyName: "admission_refusals_invitation_fkey"
             columns: ["workspace_id", "email"]
             isOneToOne: true
             referencedRelation: "workspace_invitations"
@@ -4399,37 +4399,37 @@ export type Database = {
           },
         ]
       }
-      sessions_sso: {
+      sso_sessions: {
         Row: {
-          cree_le: string
-          expire_le: string
+          created_at: string
+          expires_at: string
+          handle_fingerprint: string
           id: string
-          poignee_empreinte: string
-          rafraichissement: string
-          renouvele_le: string
+          refresh_token: string
+          renewed_at: string
           sub: string
         }
         Insert: {
-          cree_le?: string
-          expire_le: string
+          created_at?: string
+          expires_at: string
+          handle_fingerprint: string
           id?: string
-          poignee_empreinte: string
-          rafraichissement: string
-          renouvele_le?: string
+          refresh_token: string
+          renewed_at?: string
           sub: string
         }
         Update: {
-          cree_le?: string
-          expire_le?: string
+          created_at?: string
+          expires_at?: string
+          handle_fingerprint?: string
           id?: string
-          poignee_empreinte?: string
-          rafraichissement?: string
-          renouvele_le?: string
+          refresh_token?: string
+          renewed_at?: string
           sub?: string
         }
         Relationships: [
           {
-            foreignKeyName: "sessions_sso_sub_fkey"
+            foreignKeyName: "sso_sessions_sub_fkey"
             columns: ["sub"]
             isOneToOne: false
             referencedRelation: "profiles"
@@ -5783,6 +5783,10 @@ export type Database = {
         Args: { p_card_id: string; p_message_id: string }
         Returns: string
       }
+      close_server_session: {
+        Args: { p_fingerprint: string }
+        Returns: undefined
+      }
       compare_workflow_versions: {
         Args: { base_version_id: string; target_version_id: string }
         Returns: Json
@@ -5804,6 +5808,10 @@ export type Database = {
       connector_instructions_text: { Args: never; Returns: string }
       copy_workflow_to_track: {
         Args: { new_name?: string; track_id: string; workflow_id: string }
+        Returns: string
+      }
+      create_invitation: {
+        Args: { p_email: string; p_role: string; p_ws: string }
         Returns: string
       }
       create_webhook_endpoint: {
@@ -5953,10 +5961,6 @@ export type Database = {
           phone: string
           role_title: string
         }[]
-      }
-      fermer_session_serveur: {
-        Args: { p_empreinte: string }
-        Returns: undefined
       }
       health_commercial: {
         Args: { "": Database["public"]["Tables"]["card_placements"]["Row"] }
@@ -6119,10 +6123,6 @@ export type Database = {
           workspace_id: string
         }[]
       }
-      inscrire_attente: {
-        Args: { p_email: string; p_role: string; p_ws: string }
-        Returns: string
-      }
       interrompre_sequence_relance: {
         Args: { p_enrollment_id: string }
         Returns: undefined
@@ -6134,10 +6134,6 @@ export type Database = {
         } & "the function public.is_read with parameter or with a single unnamed json/jsonb parameter, but no matches were found in the schema cache"
       }
       is_superadmin: { Args: never; Returns: boolean }
-      journaliser_refus_admission: {
-        Args: { p_email: string; p_motif: string }
-        Returns: undefined
-      }
       lane_create: {
         Args: {
           p_kind: string
@@ -6189,12 +6185,9 @@ export type Database = {
         Args: { p_lane: string; p_name?: string; p_rule?: Json }
         Returns: undefined
       }
-      lire_session_serveur: {
-        Args: { p_empreinte: string }
-        Returns: {
-          rafraichissement: string
-          sub: string
-        }[]
+      log_admission_refusal: {
+        Args: { p_email: string; p_reason: string }
+        Returns: undefined
       }
       mail_attachment_record_scan: {
         Args: { p_attachment_id: string; p_status: string }
@@ -6454,6 +6447,28 @@ export type Database = {
         Returns: Json
       }
       occupation_du_workflow: { Args: { p_workflow: string }; Returns: Json }
+      open_server_session: {
+        Args: {
+          p_admin_lelabs?: boolean
+          p_email: string
+          p_expires_at: string
+          p_fingerprint: string
+          p_initial_superadmins?: string[]
+          p_name: string
+          p_refresh_token: string
+          p_sub: string
+        }
+        Returns: Json
+      }
+      open_sso_session: {
+        Args: {
+          p_admin_lelabs?: boolean
+          p_email: string
+          p_name: string
+          p_sub: string
+        }
+        Returns: Json
+      }
       organization_list: {
         Args: {
           p_category_ids?: string[]
@@ -6505,28 +6520,6 @@ export type Database = {
       outbox_gestes_permis: {
         Args: { p_envoi: Database["public"]["Tables"]["mail_outbox"]["Row"] }
         Returns: boolean
-      }
-      ouvrir_session_serveur: {
-        Args: {
-          p_admin_lelabs?: boolean
-          p_email: string
-          p_empreinte: string
-          p_expire_le: string
-          p_nom: string
-          p_rafraichissement: string
-          p_sub: string
-          p_superadmins_initiaux?: string[]
-        }
-        Returns: Json
-      }
-      ouvrir_session_sso: {
-        Args: {
-          p_admin_lelabs?: boolean
-          p_email: string
-          p_nom: string
-          p_sub: string
-        }
-        Returns: Json
       }
       plan_card_remapping: {
         Args: {
@@ -6747,6 +6740,13 @@ export type Database = {
         }
         Returns: string
       }
+      read_server_session: {
+        Args: { p_fingerprint: string }
+        Returns: {
+          refresh_token: string
+          sub: string
+        }[]
+      }
       reassign_trashed_track_cost: {
         Args: { p_budget: string; p_cost: string; p_occurrence?: string }
         Returns: undefined
@@ -6817,16 +6817,16 @@ export type Database = {
           variables_nulles: string[]
         }[]
       }
-      renouveler_session_serveur: {
+      renew_server_session: {
         Args: {
           p_admin_lelabs?: boolean
           p_email: string
-          p_empreinte: string
-          p_expire_le: string
-          p_nom: string
-          p_rafraichissement: string
+          p_expires_at: string
+          p_fingerprint: string
+          p_initial_superadmins?: string[]
+          p_name: string
+          p_refresh_token: string
           p_sub: string
-          p_superadmins_initiaux?: string[]
         }
         Returns: Json
       }

@@ -36,7 +36,7 @@ export type ConfigurationSession = {
 	readonly clientSecret: string
 	/** Clé de signature du jeton interne (`JWT_SECRET`), dont dérive aussi la clé de chiffrement. */
 	readonly secretJwt: string
-	/** Adresses de l'amorçage unique (`CRM_SUPERADMINS_INITIAUX`), normalisées ; vide, rien n'est amorcé. */
+	/** Adresses de l'amorçage unique (`CRM_INITIAL_SUPERADMINS`), normalisées ; vide, rien n'est amorcé. */
 	readonly superadminsInitiaux: readonly string[]
 }
 
@@ -220,7 +220,7 @@ function contexteVerification(d: DependancesSession, c: ConfigurationSession, de
  * `attente_administrateur` : lui répondre qu'aucun espace ne l'attend serait faux.
  */
 function refusNonAdmise(admission: Record<string, unknown>, adresse: string): Refus {
-	const enSuspens = typeof admission.en_suspens === 'number' ? admission.en_suspens : 0
+	const enSuspens = typeof admission.pending === 'number' ? admission.pending : 0
 	return new Refus(enSuspens > 0 ? 'attente_administrateur' : 'attente_espace', adresse)
 }
 async function ouvrir(requete: Request, d: DependancesSession, c: ConfigurationSession, echeance: number, securise: boolean): Promise<Response> {
@@ -263,24 +263,24 @@ async function ouvrir(requete: Request, d: DependancesSession, c: ConfigurationS
 	const admission = objet(
 		await appelerBase(
 			d,
-			'ouvrir_session_serveur',
+			'open_server_session',
 			{
 				p_sub: identite.sub,
 				p_email: identite.adresse,
-				p_nom: identite.nom,
+				p_name: identite.nom,
 				p_admin_lelabs: identite.adminLelabs,
-				p_superadmins_initiaux: c.superadminsInitiaux,
-				p_empreinte: await empreinteDe(poignee),
-				p_rafraichissement: await chiffrer(jetons.rafraichissement, cle),
-				p_expire_le: jetons.expireLe,
+				p_initial_superadmins: c.superadminsInitiaux,
+				p_fingerprint: await empreinteDe(poignee),
+				p_refresh_token: await chiffrer(jetons.rafraichissement, cle),
+				p_expires_at: jetons.expireLe,
 			},
 			echeance,
 		),
 	)
-	if (admission === null || typeof admission.admis !== 'boolean') throw new Refus('service_indisponible')
-	if (!admission.admis) throw refusNonAdmise(admission, identite.adresse)
+	if (admission === null || typeof admission.admitted !== 'boolean') throw new Refus('service_indisponible')
+	if (!admission.admitted) throw refusNonAdmise(admission, identite.adresse)
 
-	return reponseSession(d, c, identite, admission.nom, cookieDePoignee(poignee, securise))
+	return reponseSession(d, c, identite, admission.name, cookieDePoignee(poignee, securise))
 }
 
 /** L'URL de retour : `http(s)`, terminée par `/auth/retour`. LeLabs la compare en outre au caractère près. */
@@ -316,14 +316,14 @@ async function prolonger(requete: Request, d: DependancesSession, c: Configurati
 	const empreinte = await empreinteDe(poignee)
 
 	// La poignée désigne-t-elle une session vivante ? Sinon le cookie ne sert plus à rien.
-	const lignes = await appelerBase(d, 'lire_session_serveur', { p_empreinte: empreinte }, echeance)
+	const lignes = await appelerBase(d, 'read_server_session', { p_fingerprint: empreinte }, echeance)
 	const session = Array.isArray(lignes) ? objet(lignes[0]) : null
-	if (session === null || typeof session.sub !== 'string' || typeof session.rafraichissement !== 'string') {
+	if (session === null || typeof session.sub !== 'string' || typeof session.refresh_token !== 'string') {
 		return aucuneSession(true, securise)
 	}
 	const cle = await cleDeChiffrement(c.secretJwt)
-	const rafraichissement = await dechiffrer(session.rafraichissement, cle)
-	const fermer = () => appelerBase(d, 'fermer_session_serveur', { p_empreinte: empreinte }, echeance)
+	const rafraichissement = await dechiffrer(session.refresh_token, cle)
+	const fermer = () => appelerBase(d, 'close_server_session', { p_fingerprint: empreinte }, echeance)
 	if (rafraichissement === null) {
 		await fermer()
 		return aucuneSession(true, securise)
@@ -365,25 +365,25 @@ async function prolonger(requete: Request, d: DependancesSession, c: Configurati
 	const renouvellement = objet(
 		await appelerBase(
 			d,
-			'renouveler_session_serveur',
+			'renew_server_session',
 			{
-				p_empreinte: empreinte,
+				p_fingerprint: empreinte,
 				p_sub: identite.sub,
 				p_email: identite.adresse,
-				p_nom: identite.nom,
+				p_name: identite.nom,
 				p_admin_lelabs: identite.adminLelabs,
-				p_superadmins_initiaux: c.superadminsInitiaux,
-				p_rafraichissement: await chiffrer(jetons.rafraichissement, cle),
-				p_expire_le: jetons.expireLe,
+				p_initial_superadmins: c.superadminsInitiaux,
+				p_refresh_token: await chiffrer(jetons.rafraichissement, cle),
+				p_expires_at: jetons.expireLe,
 			},
 			echeance,
 		),
 	)
-	if (renouvellement === null || typeof renouvellement.admis !== 'boolean') throw new Refus('service_indisponible')
+	if (renouvellement === null || typeof renouvellement.admitted !== 'boolean') throw new Refus('service_indisponible')
 	if (renouvellement.session === false) return aucuneSession(true, securise)
-	if (!renouvellement.admis) throw new RefusSession(refusNonAdmise(renouvellement, identite.adresse), true)
+	if (!renouvellement.admitted) throw new RefusSession(refusNonAdmise(renouvellement, identite.adresse), true)
 
-	return reponseSession(d, c, identite, renouvellement.nom)
+	return reponseSession(d, c, identite, renouvellement.name)
 }
 
 async function fermer(requete: Request, d: DependancesSession, echeance: number, securise: boolean): Promise<Response> {
@@ -391,7 +391,7 @@ async function fermer(requete: Request, d: DependancesSession, echeance: number,
 	// Le cookie est effacé dans tous les cas ; une suppression en échec est dite, elle n'est pas tue.
 	if (poignee !== null) {
 		try {
-			await d.appelerBase('fermer_session_serveur', { p_empreinte: await empreinteDe(poignee) }, echeance)
+			await d.appelerBase('close_server_session', { p_fingerprint: await empreinteDe(poignee) }, echeance)
 		} catch {
 			throw new RefusSession(new Refus('service_indisponible'), true)
 		}
@@ -411,16 +411,22 @@ const EVENEMENT_SUCCES: Readonly<Record<Geste, string>> = {
  * Les trois refus qui qualifient une personne peut-être attendue (`docs/SPEC-refus-admission.md` §2). `attente_espace`
  * n'en est pas : personne n'attend l'adresse, et elle ne laisse aucune trace (`docs/SPEC-session-sso.md` §6.1).
  */
-const REFUS_JOURNALISES: ReadonlySet<string> = new Set(['adresse_non_verifiee', 'attente_verification', 'attente_administrateur'])
+// `INC-286` lot 5 : le MOTIF STOCKÉ est anglais (`admission_refusals.refusal_reason`), le CODE rendu à la webapp reste français (lot 7) — une correspondance de frontière, dont l'identité remplacera la table au lot 7.
+const MOTIF_STOCKE: ReadonlyMap<string, string> = new Map([
+	['adresse_non_verifiee', 'address_unverified'],
+	['attente_verification', 'awaiting_verification'],
+	['attente_administrateur', 'awaiting_administrator'],
+])
 
 /**
  * Journalise le refus d'une adresse, que la base ne garde QUE si une attente l'attend. Au mieux : un échec est
  * consigné sans l'adresse (`CLAUDE.md` §20), et la personne reçoit le même refus (§4).
  */
 async function journaliserRefus(d: DependancesSession, refus: Refus, echeance: number): Promise<void> {
-	if (!REFUS_JOURNALISES.has(refus.code) || refus.adresse === null) return
+	const motif = MOTIF_STOCKE.get(refus.code)
+	if (motif === undefined || refus.adresse === null) return
 	try {
-		await d.appelerBase('journaliser_refus_admission', { p_email: refus.adresse, p_motif: refus.code }, echeance)
+		await d.appelerBase('log_admission_refusal', { p_email: refus.adresse, p_reason: motif }, echeance)
 	} catch {
 		d.journaliser({ event: 'refus_non_journalise', code: refus.code })
 	}

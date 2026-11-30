@@ -97,7 +97,7 @@ serveur maintient `updated_at`. Une URL d'un autre schéma est refusée par cont
 d'avatar applique la même liste sûre et se replie sur les initiales si l'image ne charge pas.
 
 **RÉVISÉ par `CRM-092`.** Le trigger de création depuis `auth.users` est retiré avec GoTrue (migration
-77, `docs/SPEC-session-sso.md` §7.5). Un profil naît de l'admission (`public.ouvrir_session_sso`), qui
+77, `docs/SPEC-session-sso.md` §7.5). Un profil naît de l'admission (`public.open_sso_session`), qui
 borne de même le nom reçu de LeLabs à 120 caractères, ne pose aucun avatar, et ne réécrit jamais un
 profil existant.
 

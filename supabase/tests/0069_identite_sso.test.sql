@@ -234,24 +234,24 @@ select pg_temp.redevenir_proprietaire();
 -- =============================================================================================
 
 select ok((select p.prosecdef from pg_proc p
-	where p.oid = 'public.ouvrir_session_sso(uuid, text, text, boolean)'::regprocedure),
+	where p.oid = 'public.open_sso_session(uuid, text, text, boolean)'::regprocedure),
 	'37 — SECURITY DEFINER');
 select is(
 	(select pg_get_userbyid(p.proowner) from pg_proc p
-	  where p.oid = 'public.ouvrir_session_sso(uuid, text, text, boolean)'::regprocedure),
+	  where p.oid = 'public.open_sso_session(uuid, text, text, boolean)'::regprocedure),
 	'postgres', '38 — propriétaire postgres');
 select is(
 	(select p.proconfig from pg_proc p
-	  where p.oid = 'public.ouvrir_session_sso(uuid, text, text, boolean)'::regprocedure),
+	  where p.oid = 'public.open_sso_session(uuid, text, text, boolean)'::regprocedure),
 	array['search_path=""'], '39 — search_path vide');
-select ok(has_function_privilege('service_role', 'public.ouvrir_session_sso(uuid, text, text, boolean)', 'EXECUTE')
-	and not has_function_privilege('anon', 'public.ouvrir_session_sso(uuid, text, text, boolean)', 'EXECUTE')
-	and not has_function_privilege('authenticated', 'public.ouvrir_session_sso(uuid, text, text, boolean)', 'EXECUTE'),
+select ok(has_function_privilege('service_role', 'public.open_sso_session(uuid, text, text, boolean)', 'EXECUTE')
+	and not has_function_privilege('anon', 'public.open_sso_session(uuid, text, text, boolean)', 'EXECUTE')
+	and not has_function_privilege('authenticated', 'public.open_sso_session(uuid, text, text, boolean)', 'EXECUTE'),
 	'40 — exécutable par la seule clé de service');
 
 select pg_temp.endosser(pg_temp.id('MBR'));
 select throws_ok(
-	format($$select public.ouvrir_session_sso(%L, 'membre@preuve.test', 'X')$$, pg_temp.id('MBR')),
+	format($$select public.open_sso_session(%L, 'membre@preuve.test', 'X')$$, pg_temp.id('MBR')),
 	'42501', null, '41 — un utilisateur ne peut pas s''ouvrir une session lui-même');
 select pg_temp.redevenir_proprietaire();
 
@@ -267,11 +267,11 @@ select pg_temp.endosser_role('service_role');
 create temporary table resultat (etape text primary key, valeur jsonb) on commit drop;
 grant all on resultat to service_role;
 insert into resultat
-select 'premiere', public.ouvrir_session_sso(pg_temp.id('NEUF'), '  Camille@Preuve.test ', '  Camille   Aubert ');
+select 'premiere', public.open_sso_session(pg_temp.id('NEUF'), '  Camille@Preuve.test ', '  Camille   Aubert ');
 select pg_temp.redevenir_proprietaire();
 
 select is((select valeur from resultat where etape = 'premiere'),
-	'{"admis": true, "espaces": 2, "rattachees": 2, "en_suspens": 0, "nom": "Camille Aubert"}'::jsonb,
+	'{"admitted": true, "workspaces": 2, "joined": 2, "pending": 0, "name": "Camille Aubert"}'::jsonb,
 	'42 — deux attentes consommées : admise, deux espaces, nom épuré');
 select is(
 	(select array_agg(workspace_id::text || ':' || role order by workspace_id) from public.workspace_members
@@ -289,29 +289,29 @@ values (pg_temp.id('W1'), 'camille@preuve.test', 'admin');
 
 select pg_temp.endosser_role('service_role');
 insert into resultat
-select 'seconde', public.ouvrir_session_sso(pg_temp.id('NEUF'), 'camille@preuve.test', 'Camille Aubert');
+select 'seconde', public.open_sso_session(pg_temp.id('NEUF'), 'camille@preuve.test', 'Camille Aubert');
 insert into resultat
-select 'rejeu', public.ouvrir_session_sso(pg_temp.id('NEUF'), 'camille@preuve.test', 'Camille Aubert');
+select 'rejeu', public.open_sso_session(pg_temp.id('NEUF'), 'camille@preuve.test', 'Camille Aubert');
 select pg_temp.redevenir_proprietaire();
 
 select is((select valeur from resultat where etape = 'seconde'),
-	'{"admis": true, "espaces": 2, "rattachees": 1, "en_suspens": 0, "nom": "Camille A."}'::jsonb,
+	'{"admitted": true, "workspaces": 2, "joined": 1, "pending": 0, "name": "Camille A."}'::jsonb,
 	'46 — un profil existant n''est jamais réécrit par le SSO');
 select is(
 	(select role from public.workspace_members
 	  where user_id = pg_temp.id('NEUF') and workspace_id = pg_temp.id('W1')),
 	'viewer', '47 — une appartenance existante garde son rôle : une attente ne promeut pas');
 select is((select valeur from resultat where etape = 'rejeu'),
-	'{"admis": true, "espaces": 2, "rattachees": 0, "en_suspens": 0, "nom": "Camille A."}'::jsonb,
+	'{"admitted": true, "workspaces": 2, "joined": 0, "pending": 0, "name": "Camille A."}'::jsonb,
 	'48 — le rejeu ne crée rien');
 
 select pg_temp.endosser_role('service_role');
 insert into resultat
-select 'inconnue', public.ouvrir_session_sso(pg_temp.id('ETRANGER'), 'personne@preuve.test', 'Personne');
+select 'inconnue', public.open_sso_session(pg_temp.id('ETRANGER'), 'personne@preuve.test', 'Personne');
 select pg_temp.redevenir_proprietaire();
 
 select is((select valeur from resultat where etape = 'inconnue'),
-	'{"admis": false, "espaces": 0, "rattachees": 0, "en_suspens": 0, "nom": null}'::jsonb,
+	'{"admitted": false, "workspaces": 0, "joined": 0, "pending": 0, "name": null}'::jsonb,
 	'49 — ni membre ni attendue : refusée');
 select is((select count(*)::integer from public.profiles where id = pg_temp.id('ETRANGER')), 0,
 	'50 — une personne non attendue ne laisse aucune trace');
@@ -320,9 +320,9 @@ select is((select count(*)::integer from public.profiles where id = pg_temp.id('
 delete from public.workspace_members where user_id = pg_temp.id('MBR');
 select pg_temp.endosser_role('service_role');
 insert into resultat
-select 'retiree', public.ouvrir_session_sso(pg_temp.id('MBR'), 'membre@preuve.test', 'Membre');
+select 'retiree', public.open_sso_session(pg_temp.id('MBR'), 'membre@preuve.test', 'Membre');
 select pg_temp.redevenir_proprietaire();
-select is((select valeur -> 'admis' from resultat where etape = 'retiree'), 'false'::jsonb,
+select is((select valeur -> 'admitted' from resultat where etape = 'retiree'), 'false'::jsonb,
 	'51 — un membre retiré de tous ses espaces n''est plus admis');
 
 -- Replis du nom.
@@ -331,9 +331,9 @@ values (pg_temp.id('W1'), 'jeanne.durand@preuve.test', 'viewer'),
        (pg_temp.id('W1'), 'long@preuve.test', 'viewer');
 select pg_temp.endosser_role('service_role');
 insert into resultat
-select 'sans-nom', public.ouvrir_session_sso(pg_temp.id('NEUF2'), 'jeanne.durand@preuve.test', '   ');
+select 'sans-nom', public.open_sso_session(pg_temp.id('NEUF2'), 'jeanne.durand@preuve.test', '   ');
 insert into resultat
-select 'long', public.ouvrir_session_sso(pg_temp.id('NEUF3'), 'long@preuve.test', repeat('a', 119) || ' b');
+select 'long', public.open_sso_session(pg_temp.id('NEUF3'), 'long@preuve.test', repeat('a', 119) || ' b');
 select pg_temp.redevenir_proprietaire();
 
 select is((select full_name from public.profiles where id = pg_temp.id('NEUF2')), 'jeanne.durand',
@@ -343,10 +343,10 @@ select is((select full_name from public.profiles where id = pg_temp.id('NEUF3'))
 
 select pg_temp.endosser_role('service_role');
 select throws_ok(
-	$$select public.ouvrir_session_sso(null, 'x@preuve.test', 'X')$$,
+	$$select public.open_sso_session(null, 'x@preuve.test', 'X')$$,
 	'22023', 'sub_requis', '54 — un sub absent est refusé');
 select throws_ok(
-	format($$select public.ouvrir_session_sso(%L, 'pas-une-adresse', 'X')$$, pg_temp.id('NEUF')),
+	format($$select public.open_sso_session(%L, 'pas-une-adresse', 'X')$$, pg_temp.id('NEUF')),
 	'22023', 'adresse_invalide', '55 — une adresse invalide est refusée');
 select pg_temp.redevenir_proprietaire();
 

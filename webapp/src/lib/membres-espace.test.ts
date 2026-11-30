@@ -3,7 +3,7 @@
 // @verifies docs/SPEC-membres.md §2 (les écritures passent par `workspace_members` sous la RLS, jamais par les fonctions
 //           `plateforme_*`), §3.1 (administrateurs d'abord, puis par nom ; le dernier administrateur), §3.4 (les refus
 //           traduits : dernier administrateur, sans effet, droit, réseau, inconnu)
-// @verifies CRM-070 (docs/BACKLOG.md) — tranche T3 : les attentes lues, inscrites par `inscrire_attente`, retirées ; « en
+// @verifies CRM-070 (docs/BACKLOG.md) — tranche T3 : les attentes lues, inscrites par `create_invitation`, retirées ; « en
 //           suspens » ; docs/SPEC-membres.md §3.2, §5 point 3
 // @verifies CRM-070 (docs/BACKLOG.md) — tranche T4 : la matrice lue par `acces_effectif_membre`, ordonnée track puis ses
 //           channels ; un droit posé par `upsert`, retiré pour « hérité » ; docs/SPEC-membres.md §3.3
@@ -165,7 +165,7 @@ describe('les attentes (T3)', () => {
 					role: 'viewer',
 					created_at: '2026-10-01',
 					profiles: { full_name: 'Camille Aubert' },
-					admission_refus: { motif: 'attente_verification', premier_refus: '2026-10-18', dernier_refus: '2026-10-21', refus: 3 },
+					admission_refusals: { refusal_reason: 'awaiting_verification', first_refused_at: '2026-10-18', last_refused_at: '2026-10-21', refusal_count: 3 },
 				},
 				{
 					email: 'b@x.test',
@@ -173,38 +173,38 @@ describe('les attentes (T3)', () => {
 					created_at: '2026-10-02',
 					profiles: null,
 					// Une version de PostgREST qui rend la relation un-à-un en tableau : la trace est lue quand même.
-					admission_refus: [{ motif: 'adresse_non_verifiee', premier_refus: '2026-10-20', dernier_refus: '2026-10-20', refus: 1 }],
+					admission_refusals: [{ refusal_reason: 'address_unverified', first_refused_at: '2026-10-20', last_refused_at: '2026-10-20', refusal_count: 1 }],
 				},
-				{ email: 'c@x.test', role: 'owner', created_at: '2026-10-03', profiles: null, admission_refus: null },
+				{ email: 'c@x.test', role: 'owner', created_at: '2026-10-03', profiles: null, admission_refusals: null },
 			],
 			error: null,
 			status: 200,
 		})
 		const etat = await lireAttentesEspace(client, 'w1')
 		expect(appels[0]).toMatchObject({ table: 'workspace_invitations', filtres: [['workspace_id', 'w1']] })
-		expect(appels[0]?.colonnes).toContain('admission_refus(motif, premier_refus, dernier_refus, refus)')
+		expect(appels[0]?.colonnes).toContain('admission_refusals(refusal_reason, first_refused_at, last_refused_at, refusal_count)')
 		expect(etat.statut === 'pret' && etat.donnees).toEqual([
 			{
 				email: 'a@x.test',
 				role: 'viewer',
 				invitePar: 'Camille Aubert',
 				depuis: '2026-10-01',
-				refus: { motif: 'attente_verification', premier: '2026-10-18', dernier: '2026-10-21', nombre: 3 },
+				refus: { motif: 'awaiting_verification', premier: '2026-10-18', dernier: '2026-10-21', nombre: 3 },
 			},
 			{
 				email: 'b@x.test',
 				role: 'admin',
 				invitePar: null,
 				depuis: '2026-10-02',
-				refus: { motif: 'adresse_non_verifiee', premier: '2026-10-20', dernier: '2026-10-20', nombre: 1 },
+				refus: { motif: 'address_unverified', premier: '2026-10-20', dernier: '2026-10-20', nombre: 1 },
 			},
 		])
 	})
 
-	it('inscrire appelle inscrire_attente et rend le rôle remplacé, ou null pour une attente neuve', async () => {
+	it('inscrire appelle create_invitation et rend le rôle remplacé, ou null pour une attente neuve', async () => {
 		const neuve = espion({ data: null, error: null, status: 200 })
 		expect(await inscrireAttente(neuve.client, 'w1', 'a@x.test', 'viewer')).toEqual({ ok: true, remplace: null })
-		expect(neuve.appels[0]).toMatchObject({ table: 'rpc:inscrire_attente', charge: { p_ws: 'w1', p_email: 'a@x.test', p_role: 'viewer' } })
+		expect(neuve.appels[0]).toMatchObject({ table: 'rpc:create_invitation', charge: { p_ws: 'w1', p_email: 'a@x.test', p_role: 'viewer' } })
 		const remplacee = espion({ data: 'business_developer', error: null, status: 200 })
 		expect(await inscrireAttente(remplacee.client, 'w1', 'a@x.test', 'admin')).toEqual({ ok: true, remplace: 'business_developer' })
 	})

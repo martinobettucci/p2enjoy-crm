@@ -397,7 +397,7 @@ refus de lecture se manifeste par zéro ligne et non par une erreur de privilèg
 tranche T4 — une livraison sans `--migrate` dépose le runner dans la cellule sans l'exécuter.* Motif : INC-264 — la production rejoue les 81
 fichiers à chaque fenêtre, et huit incidents consignés viennent de ce rejeu.
 
-**La table.** `app.migrations_appliquees` (`docs/SCHEMA.md` §8), créée par la migration `0082` :
+**La table.** `app.applied_migrations` (`docs/SCHEMA.md` §8) — née `app.migrations_appliquees` de la migration `0082`, renommée par la `0214` (`INC-286` lot 5) :
 une ligne par fichier appliqué — son nom, l'**empreinte SHA-256** de son contenu, la date, et le mode
 d'inscription (`application` ou `adoption`). Aucun rôle de l'API n'y accède ; le schéma `app` n'est pas
 exposé par PostgREST.
@@ -424,7 +424,7 @@ fichier rend sûr, puis, le rejeu réussi, inscrit **d'un seul geste**, en mode 
 rejoués. Un échec pendant le rejeu n'inscrit rien : le passage suivant recommence l'adoption. Le passage
 d'après n'applique plus que les fichiers absents du registre.
 
-**Le registre à deux noms — `INC-286` lot 5, tranche 5a (décisions 1087 et 1088).** Le registre se renomme en **deux livraisons** (`docs/SPEC-session-sso.md` §17.4) : `app.migrations_appliquees` (colonnes `fichier`, `empreinte`, `inscrite_le`) devient `app.applied_migrations` (`file`, `fingerprint`, `registered_at`) par la migration `0214`. **Depuis la tranche 5a**, le runner lit et inscrit sous l'**un OU l'autre** nom, résolu **au moment de l'exécution** : la lecture par `to_regclass`, l'inscription par un bloc `DO` joué dans la transaction de la migration, **après** elle — la migration qui renomme le registre s'inscrit donc sous son nom nouveau, atomiquement (si elle échoue, rien n'est renommé ni inscrit). « Registre absent ou vide » ne porte que sur l'absence **des deux** ; **les deux ensemble sont un refus** ; le journal du passage dit sous quel nom il a lu (« registre lu sous le nom … »). **Tant que la `0214` n'est pas appliquée**, le registre garde son ancien nom et rien ne change. **Le repli sur l'ancien nom est une aide de livraison, non un contrat** : la tranche 5c le retire (aucun alias durable, §12 bis règle 10). Preuve : `scripts/verify-registre-migrations.sh` (30 contrôles, dont trois dégradations qui reproduisent le runner d'avant).
+**Le registre à deux noms — `INC-286` lot 5, tranche 5a (décisions 1087 et 1088).** Le registre se renomme en **deux livraisons** (`docs/SPEC-session-sso.md` §17.4) : `app.migrations_appliquees` (colonnes `fichier`, `empreinte`, `inscrite_le`) devient `app.applied_migrations` (`file`, `fingerprint`, `registered_at`) par la migration `0214`. **Depuis la tranche 5a**, le runner lit et inscrit sous l'**un OU l'autre** nom, résolu **au moment de l'exécution** : la lecture par `to_regclass`, l'inscription par un bloc `DO` joué dans la transaction de la migration, **après** elle — la migration qui renomme le registre s'inscrit donc sous son nom nouveau, atomiquement (si elle échoue, rien n'est renommé ni inscrit). « Registre absent ou vide » ne porte que sur l'absence **des deux** ; **les deux ensemble sont un refus** ; le journal du passage dit sous quel nom il a lu (« registre lu sous le nom … »). **Avant la `0214`** le registre garde son ancien nom et rien ne change ; **depuis elle** il porte le nom nouveau. **Le repli sur l'ancien nom est une aide de livraison, non un contrat** : la tranche 5c le retire (aucun alias durable, §12 bis règle 10). Preuve : `scripts/verify-registre-migrations.sh` (30 contrôles, dont trois dégradations qui reproduisent le runner d'avant).
 
 **Une migration n'ouvre ni ne ferme de transaction — INC-318, spécifié le 2026-11-25 avant le code.** Le runner applique un fichier **et** son inscription dans UNE transaction (`psql --single-transaction`). Un fichier qui porte son propre `begin;` … `commit;` de premier niveau ferme cette
 transaction avant l'inscription : psql dit « there is already a transaction in progress » puis « there is no transaction in progress », et l'inscription se fait dans une transaction à elle — la garantie « appliquée, donc inscrite » ne tient plus, et un échec de l'inscription laisserait une migration appliquée que le passage suivant rejouerait.
@@ -923,7 +923,7 @@ comme en production. Le CRM en est un client **confidentiel**, `lelabs-crm-serve
    émetteur, `azp`, échéance), puis applique l'**admission** : adresse vérifiée, rôle de realm
    `verified`, et personne **attendue** par un espace (`workspace_invitations`), déjà membre, **ou
    porteuse du rôle de realm `admin`** — règle du domaine `lelabs.tech` (décision 597).
-   `public.ouvrir_session_serveur` consomme les attentes, crée le profil au `sub` LeLabs s'il manque
+   `public.open_server_session` consomme les attentes, crée le profil au `sub` LeLabs s'il manque
    et enregistre la session — jeton de rafraîchissement **chiffré** (AES-GCM), poignée désignée par
    son empreinte.
 4. Il rend un **jeton interne** HS256 signé par `JWT_SECRET` — 300 s au plus, jamais au-delà du
@@ -934,7 +934,7 @@ comme en production. Le CRM en est un client **confidentiel**, `lelabs-crm-serve
    LeLabs et **rejoue l'admission** — un rôle `verified` ou `admin` retiré, ou une appartenance
    supprimée, ferment l'accès au plus tard à la prolongation suivante. Sans session, prolonger rend `204` (décision 587).
    Un refus d'une adresse **attendue** — non vérifiée, sans `verified`, ou espace sans administrateur — est d'abord
-   journalisé par `public.journaliser_refus_admission` dans `admission_refus`, une trace par attente, 90 jours au plus
+   journalisé par `public.log_admission_refusal` dans `admission_refusals`, une trace par attente, 90 jours au plus
    (`CRM-109`, `docs/SPEC-refus-admission.md`) ; une adresse que personne n'attend ne laisse rien.
    **Fermer** supprime la session serveur et efface le cookie.
 6. Les politiques RLS résolvent les droits **à partir des tables d'appartenance** : un droit
@@ -1049,7 +1049,7 @@ Le modèle complet, colonne par colonne, est décrit dans **`docs/SCHEMA.md`**. 
 | Cards | `cards` (livrée, `CRM-040`) ; `card_placements` (`CRM-111` T2.1, migration `0108` — le rattachement d'une affaire à un channel ; pendant la transition, un par affaire, **miroir à sens unique** de `cards` écrit par déclencheur, lu sous la forme optimisée `app.readable_channel_ids()`, décision 667 ; depuis T2.2, migration `0109`, les valeurs de bloc, les inscriptions aux cadences et les événements de rattachement désignent leur rattachement, et les droits et lectures d'une affaire se jugent par ses rattachements ; depuis T2.3.0, migration `0110`, la timeline d'un rattachement est écrite par sa table, un miroir inverse tient `cards` égale, et un client écrit les sept colonnes ouvertes du rattachement s'il écrit son channel ; **depuis T2.4.5, migration `0134`, les treize colonnes ont quitté `cards`, les miroirs sont retirés, une affaire naît par `creer_affaire` avec son premier rattachement sous un invariant différé « au moins un rattachement », et ses scores de santé se calculent sur le rattachement**, décisions 768 et 770) ; `card_comments` (livrée, `CRM-043`) ; `card_comment_mentions` (livrée, `CRM-064` tranche 1 — **relation** remplaçant un `uuid[]` sans intégrité ni règle, et le seul endroit du produit où une règle d'accès juge un **tiers** : la chaîne `app.*_pour` généralise les quatre fonctions historiques, qui deviennent des délégations d'une ligne) ; `card_events` (livrée, `CRM-044` — **append-only**, alimentée par cinq triggers, aucune écriture cliente) ; `card_activities` et `card_activity_participants` (`CRM-067`, migration `0100` — activités réalisées d'une affaire, politiques d'un commentaire, pierre tombale au retrait, participants jugés par trigger ; **troisième source du fil**, lue par sa propre requête et rangée à `occurred_at`, `docs/SPEC-activites.md`) ; `card_tags`, `card_watchers`, `card_checklists`, `card_templates` — ces quatre dernières ne sont rattachées à aucune unité |
 | Relations | `organizations`, `contacts`, `card_contacts` (livrées, `CRM-060` tranche 1 — modèle et RLS ; cloisonnement `workspace_id` **structurel** par FK composites, aucun trigger de cohérence ; écriture ouverte au `business_developer` **et** à l'`admin` ; `card_contacts` compose `app.can_read_card` / `app.can_write_card`) |
 | Messagerie | `mail_inbound_accounts`, `mail_outbound_identities`, `mail_messages`, `mail_message_occurrences`, `mail_message_reads` (lectures personnelles, `CRM-057` tranche 2), `mail_attachments`, `mail_outbox` (copie cachée et pièces citées par chemin, `CRM-058` tranche 2 ; bucket privé `mail-outbound-attachments`), `mail_folder_map`, `mail_templates`, `mail_sequences`, `card_sequence_enrollments` |
-| Transverse | `notifications` (**livrée**, `CRM-064` tranche 2 — **produite** par un trigger `AFTER INSERT` sur la mention, `SECURITY DEFINER` par nécessité mesurée ; aucun rôle applicatif n'a de privilège `INSERT` ni `DELETE`, et la mise à jour est bornée à `read_at` par un privilège de **colonne** ; sa lecture **délègue** à `app.can_read_card`, si bien qu'une perte d'accès la masque sans détruire aucune ligne) ; `notification_preferences` (`CRM-064` tranche 4), `audit_log` (**livrée**, `CRM-072` T1, migration `0115` — **écrite par la base seule**, par des déclencheurs `SECURITY DEFINER` sur les tables de droits, de configuration, de corbeille et sur `sessions_sso` ; lue par les administrateurs de l'espace ; **ajout seul** tenu par déclencheur, propriétaire compris, sur elle, `platform_events` et `mcp_calls` ; purge d'un an par pg_cron, journalisée — `docs/SPEC-audit.md` ; le volet RGPD d'un contact, `export_contact` et `anonymize_contact` (`CRM-072` T3, migration `0118`), `SECURITY DEFINER` gardées pour les administrateurs de l'espace), `api_tokens` (**abandonnée**, décision 779 : le connecteur MCP suffit), `webhook_endpoints`, `webhook_deliveries`, `saved_views` |
+| Transverse | `notifications` (**livrée**, `CRM-064` tranche 2 — **produite** par un trigger `AFTER INSERT` sur la mention, `SECURITY DEFINER` par nécessité mesurée ; aucun rôle applicatif n'a de privilège `INSERT` ni `DELETE`, et la mise à jour est bornée à `read_at` par un privilège de **colonne** ; sa lecture **délègue** à `app.can_read_card`, si bien qu'une perte d'accès la masque sans détruire aucune ligne) ; `notification_preferences` (`CRM-064` tranche 4), `audit_log` (**livrée**, `CRM-072` T1, migration `0115` — **écrite par la base seule**, par des déclencheurs `SECURITY DEFINER` sur les tables de droits, de configuration, de corbeille et sur `sso_sessions` ; lue par les administrateurs de l'espace ; **ajout seul** tenu par déclencheur, propriétaire compris, sur elle, `platform_events` et `mcp_calls` ; purge d'un an par pg_cron, journalisée — `docs/SPEC-audit.md` ; le volet RGPD d'un contact, `export_contact` et `anonymize_contact` (`CRM-072` T3, migration `0118`), `SECURITY DEFINER` gardées pour les administrateurs de l'espace), `api_tokens` (**abandonnée**, décision 779 : le connecteur MCP suffit), `webhook_endpoints`, `webhook_deliveries`, `saved_views` |
 
 Les preuves rejouables des quatre surfaces du chunk 3 sont nommées avec leur architecture :
 `scripts/verify-formulaire.sh`, `scripts/verify-commentaires.sh`, `scripts/verify-timeline.sh` et
@@ -1075,14 +1075,14 @@ restauration).
 - **Authentification** — `CRM-092` : le SSO LeLabs (`oauth.lelabs.tech`) est la **seule** source
   d'identité, en développement (Keycloak préchargé) comme en production. Le CRM est un client
   **confidentiel** : la fonction edge `session` échange le code avec le secret du client, garde le
-  jeton de rafraîchissement chiffré (`public.sessions_sso`) et ne rend qu'un jeton interne de 300 s
+  jeton de rafraîchissement chiffré (`public.sso_sessions`) et ne rend qu'un jeton interne de 300 s
   au plus et une poignée `httpOnly`. Admission : personne attendue **et** rôle `verified`. Spécifiée
   par `docs/SPEC-session-sso.md`, prouvée par `scripts/verify-session-sso.sh` et
   `e2e/api/session.spec.ts`. GoTrue, ses gabarits et Inbucket ont quitté la pile (T6, décision 589) ;
   `docs/SPEC-auth.md` n'est plus qu'un renvoi.
 - **Superadministrateur de la plateforme** — `CRM-101`, décision 627 : `app.is_superadmin()`, vraie pour un porteur
   de `lelabs_admin` **ou** une ligne de `public.superadmins`.
-  - **Amorçage :** une seule fois, par `CRM_SUPERADMINS_INITIAUX`, à la première connexion admise d'une adresse
+  - **Amorçage :** une seule fois, par `CRM_INITIAL_SUPERADMINS`, à la première connexion admise d'une adresse
     vérifiée listée, tant qu'aucune ligne n'existe.
   - **Ce qu'il ouvre :** les fonctions `public.platform_*` (espaces, appartenances, attentes, superadministrateurs,
     journal) et l'administration du connecteur. Aucune politique RLS des données métier n'est élargie : un
@@ -1534,7 +1534,7 @@ Aucune trace n'est fabriquée artificiellement pour simuler l'exécution d'un pr
 travail et trois personnes couvrant les trois rôles de workspace. **Révisé par `CRM-092` T4** : les
 comptes vivent dans le LeLabs de développement ; le seed inscrit leurs attentes par l'API REST, puis
 ouvre la session de chacune par la vraie connexion, et ce sont l'échangeur et
-`public.ouvrir_session_sso` qui créent profils et appartenances : **aucun `INSERT` direct, aucun
+`public.open_sso_session` qui créent profils et appartenances : **aucun `INSERT` direct, aucun
 `psql`** (`docs/JOURNAL.md`, décisions 32 et 588). Le script est **convergent** — rejoué sans doublon, il rattrape une dérive — et
 refuse tout profil d'environnement autre que `dev`. Ses identifiants sont fixes et préfixés
 `5eed` (décision 33). Preuves : `scripts/verify-seed.sh` (49 contrôles) et

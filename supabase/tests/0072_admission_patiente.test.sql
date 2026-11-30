@@ -53,11 +53,11 @@ create temporary table resultat (etape text primary key, valeur jsonb) on commit
 
 select lives_ok(
 	$$ insert into resultat values ('solo-1',
-	     public.ouvrir_session_sso(pg_temp.id('SOLO'), 'solo-0072@exemple.test', 'Solo')) $$,
+	     public.open_sso_session(pg_temp.id('SOLO'), 'solo-0072@exemple.test', 'Solo')) $$,
 	'1 — la connexion ne lève plus : la garde du dernier administrateur n''est pas sollicitée');
 
 select is((select valeur from resultat where etape = 'solo-1'),
-	'{"admis": false, "espaces": 0, "rattachees": 0, "en_suspens": 1, "nom": null}'::jsonb,
+	'{"admitted": false, "workspaces": 0, "joined": 0, "pending": 1, "name": null}'::jsonb,
 	'2 — non admise, une attente en suspens : l''échangeur en tire `attente_administrateur`');
 
 select is((select count(*)::int from public.workspace_invitations
@@ -75,10 +75,10 @@ select is((select count(*)::int from public.workspace_members where workspace_id
 -- =============================================================================================
 
 insert into resultat values ('adm-e',
-	public.ouvrir_session_sso(pg_temp.id('ADM_E'), 'adm-e-0072@exemple.test', 'Adm E'));
+	public.open_sso_session(pg_temp.id('ADM_E'), 'adm-e-0072@exemple.test', 'Adm E'));
 
 select is((select valeur from resultat where etape = 'adm-e'),
-	'{"admis": true, "espaces": 1, "rattachees": 1, "en_suspens": 0, "nom": "Adm E"}'::jsonb,
+	'{"admitted": true, "workspaces": 1, "joined": 1, "pending": 0, "name": "Adm E"}'::jsonb,
 	'6 — une attente administratrice se consomme toujours, même dans un espace vide');
 
 select is((select role from public.workspace_members
@@ -90,10 +90,10 @@ select is((select role from public.workspace_members
 -- =============================================================================================
 
 insert into resultat values ('solo-2',
-	public.ouvrir_session_sso(pg_temp.id('SOLO'), 'solo-0072@exemple.test', 'Solo'));
+	public.open_sso_session(pg_temp.id('SOLO'), 'solo-0072@exemple.test', 'Solo'));
 
 select is((select valeur from resultat where etape = 'solo-2'),
-	'{"admis": true, "espaces": 1, "rattachees": 1, "en_suspens": 0, "nom": "Solo"}'::jsonb,
+	'{"admitted": true, "workspaces": 1, "joined": 1, "pending": 0, "name": "Solo"}'::jsonb,
 	'8 — l''administratrice entrée, la connexion suivante admet la lectrice');
 
 select is((select role from public.workspace_members
@@ -109,11 +109,11 @@ select is((select count(*)::int from public.workspace_invitations where email = 
 
 select lives_ok(
 	$$ insert into resultat values ('mix',
-	     public.ouvrir_session_sso(pg_temp.id('MIX'), 'mix-0072@exemple.test', 'Mix')) $$,
+	     public.open_sso_session(pg_temp.id('MIX'), 'mix-0072@exemple.test', 'Mix')) $$,
 	'11 — une attente en suspens ne fait plus échouer les autres');
 
 select is((select valeur from resultat where etape = 'mix'),
-	'{"admis": true, "espaces": 1, "rattachees": 1, "en_suspens": 1, "nom": "Mix"}'::jsonb,
+	'{"admitted": true, "workspaces": 1, "joined": 1, "pending": 1, "name": "Mix"}'::jsonb,
 	'12 — admise dans l''espace ouvert, une attente en suspens dans l''espace vide');
 
 select is((select role from public.workspace_members
@@ -135,7 +135,7 @@ select is(
 	(select pg_get_userbyid(proowner) || '|' || prosecdef::text || '|'
 	        || has_function_privilege('authenticated', p.oid, 'EXECUTE')::text || '|'
 	        || has_function_privilege('service_role', p.oid, 'EXECUTE')::text
-	   from pg_proc p where p.oid = 'public.ouvrir_session_sso(uuid, text, text, boolean)'::regprocedure),
+	   from pg_proc p where p.oid = 'public.open_sso_session(uuid, text, text, boolean)'::regprocedure),
 	'postgres|true|false|true',
 	'16 — toujours propriété de postgres, SECURITY DEFINER, exécutable par service_role seul');
 

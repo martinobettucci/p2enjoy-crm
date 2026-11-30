@@ -122,30 +122,30 @@ function monde(m: Monde = {}) {
 			echeances.push(echeance)
 			appelsBase.push({ fonction, args: { ...args }, echeance })
 			if (m.panneBase) throw new Error('HTTP 500')
-			const e = String(args.p_empreinte)
+			const e = String(args.p_fingerprint)
 			switch (fonction) {
-				case 'ouvrir_session_serveur':
-					if (m.admis === false) return { admis: false, espaces: 0, rattachees: 0, en_suspens: m.enSuspens ?? 0, nom: null }
-					sessions.set(e, { sub: String(args.p_sub), rafraichissement: String(args.p_rafraichissement), expire_le: String(args.p_expire_le) })
-					return { admis: true, espaces: 1, rattachees: 0, nom: 'Camille A.' }
-				case 'lire_session_serveur': {
+				case 'open_server_session':
+					if (m.admis === false) return { admitted: false, workspaces: 0, joined: 0, pending: m.enSuspens ?? 0, name: null }
+					sessions.set(e, { sub: String(args.p_sub), rafraichissement: String(args.p_refresh_token), expire_le: String(args.p_expires_at) })
+					return { admitted: true, workspaces: 1, joined: 0, name: 'Camille A.' }
+				case 'read_server_session': {
 					const s = sessions.get(e)
-					return s === undefined ? [] : [{ sub: s.sub, rafraichissement: s.rafraichissement }]
+					return s === undefined ? [] : [{ sub: s.sub, refresh_token: s.rafraichissement }]
 				}
-				case 'renouveler_session_serveur': {
+				case 'renew_server_session': {
 					const s = sessions.get(e)
-					if (s === undefined || s.sub !== args.p_sub) return { admis: false, session: false }
+					if (s === undefined || s.sub !== args.p_sub) return { admitted: false, session: false }
 					if (m.admis === false) {
 						sessions.delete(e)
-						return { admis: false, espaces: 0, rattachees: 0, en_suspens: m.enSuspens ?? 0, nom: 'Camille A.', session: true }
+						return { admitted: false, workspaces: 0, joined: 0, pending: m.enSuspens ?? 0, name: 'Camille A.', session: true }
 					}
-					sessions.set(e, { sub: s.sub, rafraichissement: String(args.p_rafraichissement), expire_le: String(args.p_expire_le) })
-					return { admis: true, espaces: 1, rattachees: 0, nom: 'Camille A.', session: true }
+					sessions.set(e, { sub: s.sub, rafraichissement: String(args.p_refresh_token), expire_le: String(args.p_expires_at) })
+					return { admitted: true, workspaces: 1, joined: 0, name: 'Camille A.', session: true }
 				}
-				case 'fermer_session_serveur':
+				case 'close_server_session':
 					sessions.delete(e)
 					return null
-				case 'journaliser_refus_admission':
+				case 'log_admission_refusal':
 					if (m.panneJournal) throw new Error('HTTP 500')
 					return null
 				default:
@@ -228,13 +228,13 @@ describe('ouvrir — succès (§5.2)', () => {
 	it('garde en base l’EMPREINTE de la poignée et le jeton de rafraîchissement CHIFFRÉ, jamais en clair', async () => {
 		const m = monde()
 		await traiterSession(requete('ouvrir', { corps: CORPS_OUVERTURE }), m.d)
-		const appel = m.appelsBase.find((a) => a.fonction === 'ouvrir_session_serveur')
-		expect(appel?.args.p_empreinte).toBe(await empreinteDe(POIGNEE))
+		const appel = m.appelsBase.find((a) => a.fonction === 'open_server_session')
+		expect(appel?.args.p_fingerprint).toBe(await empreinteDe(POIGNEE))
 		expect(JSON.stringify(appel?.args)).not.toContain(POIGNEE)
-		expect(appel?.args.p_rafraichissement).not.toContain('rt-1')
-		expect(await dechiffrer(String(appel?.args.p_rafraichissement), await cleDeChiffrement(SECRET_JWT))).toBe('rt-1')
-		expect(appel?.args).toMatchObject({ p_sub: SUB, p_email: 'admin@p2enjoy.test', p_nom: 'Camille Aubert' })
-		expect(appel?.args.p_expire_le).toBe(new Date(MAINTENANT_MS + 1800 * 1000).toISOString())
+		expect(appel?.args.p_refresh_token).not.toContain('rt-1')
+		expect(await dechiffrer(String(appel?.args.p_refresh_token), await cleDeChiffrement(SECRET_JWT))).toBe('rt-1')
+		expect(appel?.args).toMatchObject({ p_sub: SUB, p_email: 'admin@p2enjoy.test', p_name: 'Camille Aubert' })
+		expect(appel?.args.p_expires_at).toBe(new Date(MAINTENANT_MS + 1800 * 1000).toISOString())
 	})
 
 	// RÈGLE DU DOMAINE, décision 597 : `admin` présent → la revendication et le drapeau ; absent → ni
@@ -243,12 +243,12 @@ describe('ouvrir — succès (§5.2)', () => {
 		const admin = monde({ jeton: { realm_access: { roles: ['default-roles-lelabs', 'admin', 'verified'] } } })
 		const corpsAdmin = await json(await traiterSession(requete('ouvrir', { corps: CORPS_OUVERTURE }), admin.d))
 		expect(charge(corpsAdmin.jeton as string).lelabs_admin).toBe(true)
-		expect(admin.appelsBase.find((a) => a.fonction === 'ouvrir_session_serveur')?.args.p_admin_lelabs).toBe(true)
+		expect(admin.appelsBase.find((a) => a.fonction === 'open_server_session')?.args.p_admin_lelabs).toBe(true)
 
 		const ordinaire = monde()
 		const corps = await json(await traiterSession(requete('ouvrir', { corps: CORPS_OUVERTURE }), ordinaire.d))
 		expect('lelabs_admin' in charge(corps.jeton as string)).toBe(false)
-		expect(ordinaire.appelsBase.find((a) => a.fonction === 'ouvrir_session_serveur')?.args.p_admin_lelabs).toBe(false)
+		expect(ordinaire.appelsBase.find((a) => a.fonction === 'open_server_session')?.args.p_admin_lelabs).toBe(false)
 	})
 
 	// `CRM-101` T2 (docs/SPEC-plateforme.md §3) : la liste part TELLE QUE LUE, et la base décide. L'échangeur ne
@@ -256,12 +256,12 @@ describe('ouvrir — succès (§5.2)', () => {
 	it('transmet la liste d’amorçage à l’ouverture, vide quand la variable est absente', async () => {
 		const avec = monde({ superadminsInitiaux: ['plateforme@p2enjoy.test'] })
 		await traiterSession(requete('ouvrir', { corps: CORPS_OUVERTURE }), avec.d)
-		expect(avec.appelsBase.find((a) => a.fonction === 'ouvrir_session_serveur')?.args.p_superadmins_initiaux)
+		expect(avec.appelsBase.find((a) => a.fonction === 'open_server_session')?.args.p_initial_superadmins)
 			.toEqual(['plateforme@p2enjoy.test'])
 
 		const sans = monde()
 		await traiterSession(requete('ouvrir', { corps: CORPS_OUVERTURE }), sans.d)
-		expect(sans.appelsBase.find((a) => a.fonction === 'ouvrir_session_serveur')?.args.p_superadmins_initiaux).toEqual([])
+		expect(sans.appelsBase.find((a) => a.fonction === 'open_server_session')?.args.p_initial_superadmins).toEqual([])
 	})
 
 	it('ne dépasse jamais l’échéance du jeton d’accès LeLabs', async () => {
@@ -335,7 +335,7 @@ describe('ouvrir — refus (§5.2, §5.5)', () => {
 		expect(reponse.status).toBe(403)
 		expect(await json(reponse)).toEqual({ erreur: 'attente_verification', adresse: 'admin@p2enjoy.test' })
 		// Seule écriture : le refus, que la base ne garde que si l'adresse est attendue (`CRM-109`).
-		expect(m.appelsBase.map((a) => a.fonction)).toEqual(['journaliser_refus_admission'])
+		expect(m.appelsBase.map((a) => a.fonction)).toEqual(['log_admission_refusal'])
 	})
 
 	it('rend 403 attente_espace quand la base n’admet pas, sans poser de cookie', async () => {
@@ -394,7 +394,7 @@ describe('prolonger (§5.3)', () => {
 			...m.d,
 			appelerBase: async (fonction: string, args: Readonly<Record<string, unknown>>, echeance: number) => {
 				const resultat = await lire(fonction, args, echeance)
-				if (fonction === 'lire_session_serveur') sessions.clear()
+				if (fonction === 'read_server_session') sessions.clear()
 				return resultat
 			},
 		}
@@ -410,7 +410,7 @@ describe('prolonger (§5.3)', () => {
 		const reponse = await traiterSession(requete('prolonger', { cookie: COOKIE }), m.d)
 		expect(reponse.status).toBe(200)
 		expect(m.appelsJeton).toEqual([{ grant_type: 'refresh_token', client_id: CLIENT, client_secret: SECRET_CLIENT, refresh_token: 'rt-1' }])
-		expect(m.appelsBase.map((a) => a.fonction)).toEqual(['lire_session_serveur', 'renouveler_session_serveur'])
+		expect(m.appelsBase.map((a) => a.fonction)).toEqual(['read_server_session', 'renew_server_session'])
 		const garde = sessions.get(await empreinteDe(POIGNEE))
 		expect(await dechiffrer(garde?.rafraichissement ?? '', await cleDeChiffrement(SECRET_JWT))).toBe('rt-1')
 		expect(garde?.rafraichissement).not.toContain('rt-1')
@@ -445,19 +445,19 @@ describe('prolonger (§5.3)', () => {
 		const avec = monde({ sessions, jeton: { realm_access: { roles: ['verified', 'admin'] } } })
 		const corpsAvec = await json(await traiterSession(requete('prolonger', { cookie: COOKIE }), avec.d))
 		expect(charge(corpsAvec.jeton as string).lelabs_admin).toBe(true)
-		expect(avec.appelsBase.find((a) => a.fonction === 'renouveler_session_serveur')?.args.p_admin_lelabs).toBe(true)
+		expect(avec.appelsBase.find((a) => a.fonction === 'renew_server_session')?.args.p_admin_lelabs).toBe(true)
 
 		const sans = monde({ sessions, jeton: { realm_access: { roles: ['verified'] } } })
 		const corpsSans = await json(await traiterSession(requete('prolonger', { cookie: COOKIE }), sans.d))
 		expect('lelabs_admin' in charge(corpsSans.jeton as string)).toBe(false)
-		expect(sans.appelsBase.find((a) => a.fonction === 'renouveler_session_serveur')?.args.p_admin_lelabs).toBe(false)
+		expect(sans.appelsBase.find((a) => a.fonction === 'renew_server_session')?.args.p_admin_lelabs).toBe(false)
 	})
 
 	it('transmet aussi la liste d’amorçage à chaque prolongation (docs/SPEC-plateforme.md §3)', async () => {
 		const sessions = await sessionOuverte()
 		const m = monde({ sessions, superadminsInitiaux: ['plateforme@p2enjoy.test'] })
 		await traiterSession(requete('prolonger', { cookie: COOKIE }), m.d)
-		expect(m.appelsBase.find((a) => a.fonction === 'renouveler_session_serveur')?.args.p_superadmins_initiaux)
+		expect(m.appelsBase.find((a) => a.fonction === 'renew_server_session')?.args.p_initial_superadmins)
 			.toEqual(['plateforme@p2enjoy.test'])
 	})
 
@@ -496,6 +496,16 @@ describe('prolonger (§5.3)', () => {
 		expect(reponse.headers.get('set-cookie')).toMatch(/Max-Age=0/)
 		expect(sessions.size).toBe(0)
 		expect(m.appelsJeton).toEqual([])
+	})
+
+	it('garde la session et le cookie quand la base ne répond pas — l’écart de fenêtre d’`INC-286` lot 5 (docs/SPEC-session-sso.md §17.6)', async () => {
+		const sessions = await sessionOuverte()
+		const m = monde({ sessions, panneBase: true })
+		const reponse = await traiterSession(requete('prolonger', { cookie: COOKIE }), m.d)
+		expect(reponse.status).toBe(502)
+		expect(await json(reponse)).toEqual({ erreur: 'service_indisponible' })
+		expect(reponse.headers.get('set-cookie')).toBeNull()
+		expect(sessions.size).toBe(1)
 	})
 
 	it('garde la session et le cookie quand LeLabs est seulement injoignable', async () => {
@@ -581,8 +591,10 @@ describe('chemins, méthodes, configuration, journal (§5.1, §5.7)', () => {
 })
 
 describe('le journal des refus d’une adresse attendue (CRM-109, docs/SPEC-refus-admission.md §2, §4)', () => {
+	// `INC-286` lot 5 : le motif stocké est anglais, le code rendu à la webapp reste français (lot 7).
+	const MOTIF_STOCKE = { adresse_non_verifiee: 'address_unverified', attente_verification: 'awaiting_verification', attente_administrateur: 'awaiting_administrator' } as const
 	const journalises = (m: ReturnType<typeof monde>) =>
-		m.appelsBase.filter((a) => a.fonction === 'journaliser_refus_admission').map((a) => a.args)
+		m.appelsBase.filter((a) => a.fonction === 'log_admission_refusal').map((a) => a.args)
 
 	it.each([
 		['adresse_non_verifiee', { email_verified: false }, {}],
@@ -593,7 +605,7 @@ describe('le journal des refus d’une adresse attendue (CRM-109, docs/SPEC-refu
 		const reponse = await traiterSession(requete('ouvrir', { corps: CORPS_OUVERTURE }), m.d)
 		expect(reponse.status).toBe(403)
 		expect(await json(reponse)).toEqual({ erreur: code, adresse: 'admin@p2enjoy.test' })
-		expect(journalises(m)).toEqual([{ p_email: 'admin@p2enjoy.test', p_motif: code }])
+		expect(journalises(m)).toEqual([{ p_email: 'admin@p2enjoy.test', p_reason: MOTIF_STOCKE[code] }])
 	})
 
 	it('attente_espace — personne n’attend l’adresse — ne journalise rien (SPEC-session-sso §6.1)', async () => {
@@ -625,7 +637,7 @@ describe('le journal des refus d’une adresse attendue (CRM-109, docs/SPEC-refu
 		const m = monde({ sessions, admis: false, enSuspens: 1 })
 		const reponse = await traiterSession(requete('prolonger', { cookie: COOKIE }), m.d)
 		expect(reponse.status).toBe(403)
-		expect(journalises(m)).toEqual([{ p_email: 'admin@p2enjoy.test', p_motif: 'attente_administrateur' }])
+		expect(journalises(m)).toEqual([{ p_email: 'admin@p2enjoy.test', p_reason: 'awaiting_administrator' }])
 	})
 })
 

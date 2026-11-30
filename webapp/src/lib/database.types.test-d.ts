@@ -372,7 +372,7 @@ type _tables = Expect<
     // occurrence du défaut de chaîne décrit plus haut ; T4 régénère et le témoin rougit, ce qui est
     // exactement son rôle. Le type n'ouvre rien : la table n'accorde AUCUN privilège à `anon` ni
     // à `authenticated`, seule la clé de service de l'échangeur la lit (docs/SPEC-session-sso.md §5.6).
-    | 'sessions_sso'
+    | 'sso_sessions'
     | 'superadmins'
     // `0087` de `CRM-098` TRANCHE T1 ajoute `couts_personnel` et `saisies_temps` — le coût d'un quart versionné par
     // date d'effet, et le temps passé en minutes (docs/SPEC-temps.md §3, décision 621). CE QUI ÉCHAPPE AU
@@ -405,7 +405,7 @@ type _tables = Expect<
     // cliente (`Insert` et `Update` décrivent des gestes qu'aucun jeton de la webapp ne peut faire, seule
     // `journaliser_refus_admission` écrit, sous la clé de service) ; la lecture est réservée à l'administrateur de
     // l'espace et bornée à 90 jours ; `motif` est un texte libre pour le type, une liste fermée de trois pour la base.
-    | 'admission_refus'
+    | 'admission_refusals'
     // `0100` de `CRM-067` TRANCHE T1 ajoute `card_activities` et `card_activity_participants` (docs/SPEC-activites.md §3,
     // décisions 647 à 650). CE QUI ÉCHAPPE AU GÉNÉRATEUR : `workspace_id`, `author_id`, les dates et la pierre tombale
     // sont posés par les triggers, jamais par le client, et les privilèges de colonne l'imposent ; la date jamais
@@ -1163,7 +1163,7 @@ type _vueDerivationColonnes = Expect<
 // `0075` de `CRM-092` TRANCHE T1 ajoute `ouvrir_session_sso`, et le témoin la voit dans le même
 // changement, pour la NEUVIÈME fois consécutive. **Le type n'est pas une permission** : la fonction
 // n'est exécutable que par la clé de service, que la webapp ne détient jamais ; un
-// `client.rpc('ouvrir_session_sso')` de la webapp compile, et le serveur le refuse en `42501`
+// `client.rpc('open_sso_session')` de la webapp compile, et le serveur le refuse en `42501`
 // (docs/SPEC-session-sso.md §6.2). Quarante-neuf devient CINQUANTE.
 // `0076` de `CRM-092` TRANCHE T3 BIS ajoute les quatre fonctions de la session serveur —
 // `ouvrir_session_serveur`, `lire_session_serveur`, `renouveler_session_serveur`,
@@ -1465,8 +1465,8 @@ type _lesQuatreVingtsFonctions = Expect<
     | 'discard_email_draft'
     | 'preview_common_field_requirement'
     | 'acces_effectif_membre'
-    | 'inscrire_attente'
-    | 'journaliser_refus_admission'
+    | 'create_invitation'
+    | 'log_admission_refusal'
     | 'administration_permise'
     | 'edition_permise'
     | 'mcp_is_allowed'
@@ -1575,15 +1575,15 @@ type _lesQuatreVingtsFonctions = Expect<
     | 'restore_workflow_version'
     | 'snooze_card'
     | 'previsualiser_exigence'
-    | 'ouvrir_session_sso'
+    | 'open_sso_session'
     | 'mon_role_espace'
     | 'creer_workflow_de_depart'
     | 'set_default_workflow'
     | 'creer_affaire'
-    | 'ouvrir_session_serveur'
-    | 'lire_session_serveur'
-    | 'renouveler_session_serveur'
-    | 'fermer_session_serveur'
+    | 'open_server_session'
+    | 'read_server_session'
+    | 'renew_server_session'
+    | 'close_server_session'
     | 'queue_outbound_email'
     | 'reprendre_envois_orphelins'
     | 'reprogrammer_envoi'

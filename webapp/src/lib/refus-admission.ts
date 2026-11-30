@@ -1,11 +1,11 @@
 // @spec CRM-109 (docs/BACKLOG.md) — tranche T3 : la trace du dernier refus d'admission d'une attente, telle que la base la
-//       rend — à l'administrateur de l'espace par `admission_refus`, au superadministrateur par `platform_list_invitations`
+//       rend — à l'administrateur de l'espace par `admission_refusals`, au superadministrateur par `platform_list_invitations`
 // @spec docs/SPEC-refus-admission.md §2 (trois motifs), §3 (90 jours au plus, filtrés par la base), §5 (ce qu'on en voit)
 //
 // Ce module ne lit rien : il valide la forme rendue par l'une ou l'autre lecture. Un motif hors des trois est un défaut
 // de la contrainte de la base, pas une valeur à deviner : la trace est alors tenue pour absente.
 
-export type MotifRefusAdmission = 'adresse_non_verifiee' | 'attente_verification' | 'attente_administrateur'
+export type MotifRefusAdmission = 'address_unverified' | 'awaiting_verification' | 'awaiting_administrator'
 
 export type RefusAdmission = {
 	readonly motif: MotifRefusAdmission
@@ -14,7 +14,7 @@ export type RefusAdmission = {
 	readonly nombre: number
 }
 
-const MOTIFS: ReadonlySet<string> = new Set(['adresse_non_verifiee', 'attente_verification', 'attente_administrateur'])
+const MOTIFS: ReadonlySet<string> = new Set(['address_unverified', 'awaiting_verification', 'awaiting_administrator'])
 
 /** La trace, ou `null` quand la base n'en rend pas — aucune tentative refusée dans les 90 derniers jours. */
 export function refusAdmissionDe(motif: unknown, premier: unknown, dernier: unknown, nombre: unknown): RefusAdmission | null {

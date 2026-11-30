@@ -27,7 +27,7 @@ type Entree = {
 test.describe('le journal d’audit — hors interface (docs/SPEC-audit.md §3)', () => {
 	test('un geste de Camille par l’API paraît au journal, avec elle pour actrice, et elle le lit', async ({ request }) => {
 		const entetes = { ...enTetesAuthentifies(await jetonDe('admin@p2enjoy.test')), 'Content-Type': 'application/json' }
-		const inscription = await request.post(`${URL_API}/rest/v1/rpc/inscrire_attente`, {
+		const inscription = await request.post(`${URL_API}/rest/v1/rpc/create_invitation`, {
 			headers: entetes,
 			data: { p_ws: ESPACE, p_email: ADRESSE, p_role: 'viewer' },
 		})

@@ -3,7 +3,7 @@
 //       environnement), §7.4 (fonctions de session appelées par PostgREST)
 // @spec docs/SPEC-edge-functions.md §2 (runtime : 10 s de temps mur par worker)
 // @spec CLAUDE.md §19 (timeout et gestion d'erreur de tout service externe), §20 (aucun secret journalisé)
-// @spec CRM-101 (docs/BACKLOG.md) — tranche T2 : la liste `CRM_SUPERADMINS_INITIAUX` (docs/SPEC-plateforme.md §3)
+// @spec CRM-101 (docs/BACKLOG.md) — tranche T2 : la liste `CRM_INITIAL_SUPERADMINS` (docs/SPEC-plateforme.md §3)
 //
 // Module pur : `fetch`, l'horloge et l'environnement sont injectés, de sorte que la forme exacte des
 // appels — adresse, en-têtes, corps, délai — se prouve sans réseau. Chaque appel prend AU PLUS 3 s
@@ -42,7 +42,7 @@ export function lireConfiguration(lire: LireEnv): ConfigurationSession | null {
 		clientId,
 		clientSecret,
 		secretJwt,
-		superadminsInitiaux: listeSuperadminsInitiaux(lire('CRM_SUPERADMINS_INITIAUX')),
+		superadminsInitiaux: listeSuperadminsInitiaux(lire('CRM_INITIAL_SUPERADMINS')),
 	}
 }
 

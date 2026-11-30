@@ -169,7 +169,7 @@ describe('appels', () => {
 		const etat = await lireAttentes(
 			client(() => ({
 				data: [
-					{ email: 'a@x.test', role: 'viewer', invited_by_name: 'Sabine', created_at: '2026-10-01', refusal_reason: 'attente_verification', first_refused_at: '2026-10-18', last_refused_at: '2026-10-21', refusal_count: 3 },
+					{ email: 'a@x.test', role: 'viewer', invited_by_name: 'Sabine', created_at: '2026-10-01', refusal_reason: 'awaiting_verification', first_refused_at: '2026-10-18', last_refused_at: '2026-10-21', refusal_count: 3 },
 					{ email: 'b@x.test', role: 'admin', invited_by_name: null, created_at: '2026-10-02', refusal_reason: null, first_refused_at: null, last_refused_at: null, refusal_count: null },
 				],
 				error: null,
@@ -178,7 +178,7 @@ describe('appels', () => {
 			'w1',
 		)
 		expect(etat.statut === 'pret' && etat.donnees.map((attente) => attente.refus)).toEqual([
-			{ motif: 'attente_verification', premier: '2026-10-18', dernier: '2026-10-21', nombre: 3 },
+			{ motif: 'awaiting_verification', premier: '2026-10-18', dernier: '2026-10-21', nombre: 3 },
 			null,
 		])
 	})

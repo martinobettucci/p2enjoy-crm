@@ -961,7 +961,7 @@ info "$WS_NAME ($WS_SLUG) — $WS_ID"
 # LE SEED NE CRÉE PLUS AUCUN COMPTE : les comptes existent dans le Keycloak de développement,
 # préchargé avec leur `sub` stable (keycloak/realm-lelabs.json). Le seed inscrit les ATTENTES de
 # l'espace, puis OUVRE LA SESSION de chaque personne par la vraie connexion — page du realm, puis
-# échangeur de session. Ce sont donc l'échangeur et `ouvrir_session_sso` qui créent profils et
+# échangeur de session. Ce sont donc l'échangeur et `open_sso_session` qui créent profils et
 # appartenances, par le chemin de production (`CLAUDE.md` §8). Chaque personne pose ensuite son nom
 # et son avatar par la mise à jour de SON PROPRE profil, avec son propre jeton.
 #
@@ -1033,14 +1033,14 @@ inscrire_attente "$email" "$role"
 #          page du realm, puis échangeur. Elle est refusée (`attente_verification`), et c'est l'échangeur qui en laisse
 #          la trace sur l'attente, comme en production. Le rejeu retire d'abord la trace précédente : le compte reste à
 #          un, et l'état démontré est reproductible.
-code=$(api DELETE "/rest/v1/admission_refus?workspace_id=eq.$WS_ID&email=eq.$email")
+code=$(api DELETE "/rest/v1/admission_refusals?workspace_id=eq.$WS_ID&email=eq.$email")
 attendu "$code" "retrait de la trace de refus précédente de $email" 200 204
 if sso_jeton_interne "$API" "$ANON_KEY" "$email" >/dev/null 2>&1; then
 	die "la connexion de $email a été ADMISE : LeLabs l'a-t-il vérifié ? L'attente démontrée suppose le contraire (§10)."
 fi
-code=$(api GET "/rest/v1/admission_refus?select=motif,refus&workspace_id=eq.$WS_ID&email=eq.$email")
+code=$(api GET "/rest/v1/admission_refusals?select=refusal_reason,refusal_count&workspace_id=eq.$WS_ID&email=eq.$email")
 attendu "$code" "lecture de la trace de refus de $email" 200
-[ "$(jq -c '.' "$CORPS")" = '[{"motif":"attente_verification","refus":1}]' ] \
+[ "$(jq -c '.' "$CORPS")" = '[{"refusal_reason":"awaiting_verification","refusal_count":1}]' ] \
 	|| die "la connexion refusée de $email n'a pas laissé la trace attendue : $(cat "$CORPS") — l'échangeur journalise-t-il (CRM-109 T2) ?"
 printf '  %-22s %-20s %s\n' "$email" "$role" "attendu, non vérifié par LeLabs — connexion refusée, tracée"
 
@@ -5170,7 +5170,7 @@ fi
 #       (docs/SPEC-plateforme.md §3, §8 ; docs/SPEC-seed.md §19) ; décision 627
 #
 # Sabine Plateforme (`plateforme@`, `5eed…0018`) est le compte que l'overlay de développement liste dans
-# `CRM_SUPERADMINS_INITIAUX`. Sa première connexion admise l'amorce — la fonction `session` appelle
+# `CRM_INITIAL_SUPERADMINS`. Sa première connexion admise l'amorce — la fonction `session` appelle
 # `app.bootstrap_superadmin` avant l'admission —, crée son profil et inscrit l'amorçage au journal. Le seed ne pose
 # AUCUNE ligne lui-même : il se connecte, et constate.
 #

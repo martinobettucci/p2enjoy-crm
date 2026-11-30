@@ -117,7 +117,7 @@ class Reglages:
             api_crm=obligatoires["SUPABASE_URL"],
             cle_anonyme=obligatoires["SUPABASE_ANON_KEY"],
             cle_service=obligatoires["SUPABASE_SERVICE_ROLE_KEY"],
-            superadmins_initiaux=liste_superadmins(env.get("CRM_SUPERADMINS_INITIAUX")),
+            superadmins_initiaux=liste_superadmins(env.get("CRM_INITIAL_SUPERADMINS")),
             redirections_clients=redirections or REDIRECTIONS_PAR_DEFAUT,
             taille_max_reponse=_entier(env.get("CRM_MCP_TAILLE_MAX_REPONSE"), 200_000),
             debit_oauth_minute=_entier(env.get("CRM_MCP_DEBIT_OAUTH_MINUTE"), 60),

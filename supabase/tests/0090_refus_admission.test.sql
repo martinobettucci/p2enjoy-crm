@@ -43,32 +43,32 @@ end;
 $$;
 
 create or replace function pg_temp.trace(p_email text) returns text language sql as $$
-	select motif || '/' || refus from public.admission_refus
+	select refusal_reason || '/' || refusal_count from public.admission_refusals
 	 where workspace_id = '5eed0000-0000-4000-8000-000000000001' and email = p_email
 $$;
 
 -- La suite ne dépend pas de l'état de la base : une trace laissée par un passage réel de l'échangeur (`CRM-109` T2,
 -- `e2e/api/session.spec.ts`) est retirée ici, dans la transaction annulée.
-delete from public.admission_refus;
+delete from public.admission_refusals;
 
 -- ---------------------------------------------------------------------------------------------
 -- 1. La forme
 -- ---------------------------------------------------------------------------------------------
 
-select has_table('public', 'admission_refus', 'la table existe');
-select ok((select relrowsecurity from pg_class where oid = 'public.admission_refus'::regclass), 'RLS activée');
-select ok(not has_table_privilege('authenticated', 'public.admission_refus', 'insert')
-          and not has_table_privilege('authenticated', 'public.admission_refus', 'update')
-          and not has_table_privilege('authenticated', 'public.admission_refus', 'delete'),
+select has_table('public', 'admission_refusals', 'la table existe');
+select ok((select relrowsecurity from pg_class where oid = 'public.admission_refusals'::regclass), 'RLS activée');
+select ok(not has_table_privilege('authenticated', 'public.admission_refusals', 'insert')
+          and not has_table_privilege('authenticated', 'public.admission_refusals', 'update')
+          and not has_table_privilege('authenticated', 'public.admission_refusals', 'delete'),
           'aucune écriture pour authenticated');
-select ok(not has_table_privilege('anon', 'public.admission_refus', 'select'), 'anon ne lit pas');
-select is((select prosecdef from pg_proc where proname = 'journaliser_refus_admission'), true, 'SECURITY DEFINER');
-select ok((select 'search_path=""' = any(proconfig) from pg_proc where proname = 'journaliser_refus_admission'),
+select ok(not has_table_privilege('anon', 'public.admission_refusals', 'select'), 'anon ne lit pas');
+select is((select prosecdef from pg_proc where proname = 'log_admission_refusal'), true, 'SECURITY DEFINER');
+select ok((select 'search_path=""' = any(proconfig) from pg_proc where proname = 'log_admission_refusal'),
           'search_path vide');
-select ok(has_function_privilege('service_role', 'public.journaliser_refus_admission(text, text)', 'execute'),
+select ok(has_function_privilege('service_role', 'public.log_admission_refusal(text, text)', 'execute'),
           'service_role l''exécute');
-select ok(not has_function_privilege('authenticated', 'public.journaliser_refus_admission(text, text)', 'execute')
-          and not has_function_privilege('anon', 'public.journaliser_refus_admission(text, text)', 'execute'),
+select ok(not has_function_privilege('authenticated', 'public.log_admission_refusal(text, text)', 'execute')
+          and not has_function_privilege('anon', 'public.log_admission_refusal(text, text)', 'execute'),
           'ni authenticated ni anon ne l''exécutent');
 select is((select schedule from cron.job where jobname = 'p2enjoy-purge-refus-admission'), '53 3 * * *',
           'la purge est planifiée chaque jour');
@@ -78,23 +78,23 @@ select is((select schedule from cron.job where jobname = 'p2enjoy-purge-refus-ad
 -- ---------------------------------------------------------------------------------------------
 
 set local role service_role;
-select lives_ok($$ select public.journaliser_refus_admission(' Attendu@P2Enjoy.test ', 'adresse_non_verifiee') $$,
+select lives_ok($$ select public.log_admission_refusal(' Attendu@P2Enjoy.test ', 'address_unverified') $$,
                 'service_role journalise un refus');
-select lives_ok($$ select public.journaliser_refus_admission('inconnu@p2enjoy.test', 'adresse_non_verifiee') $$,
+select lives_ok($$ select public.log_admission_refusal('inconnu@p2enjoy.test', 'address_unverified') $$,
                 'une adresse inconnue ne lève rien');
-select throws_ok($$ select public.journaliser_refus_admission('attendu@p2enjoy.test', 'attente_espace') $$,
+select throws_ok($$ select public.log_admission_refusal('attendu@p2enjoy.test', 'attente_espace') $$,
                  '22023', 'motif_invalide', 'un motif hors des trois est refusé');
-select lives_ok($$ select public.journaliser_refus_admission('attendu@p2enjoy.test', 'attente_verification') $$,
+select lives_ok($$ select public.log_admission_refusal('attendu@p2enjoy.test', 'awaiting_verification') $$,
                 'un second refus');
 reset role;
 
-select is(pg_temp.trace('attendu@p2enjoy.test'), 'attente_verification/2',
+select is(pg_temp.trace('attendu@p2enjoy.test'), 'awaiting_verification/2',
           'l''adresse normalisée trouve son attente ; le dernier motif et le compte');
-select is((select count(*) from public.admission_refus where email = 'inconnu@p2enjoy.test'), 0::bigint,
+select is((select count(*) from public.admission_refusals where email = 'inconnu@p2enjoy.test'), 0::bigint,
           'une adresse que personne n''attend ne laisse aucune trace (SPEC-session-sso §6.1)');
 
 set local role authenticated;
-select throws_ok($$ select public.journaliser_refus_admission('attendu@p2enjoy.test', 'adresse_non_verifiee') $$,
+select throws_ok($$ select public.log_admission_refusal('attendu@p2enjoy.test', 'address_unverified') $$,
                  '42501', null, 'authenticated ne journalise pas');
 reset role;
 
@@ -103,40 +103,40 @@ reset role;
 -- ---------------------------------------------------------------------------------------------
 
 select pg_temp.endosser('5eed0000-0000-4000-8000-000000000011');
-select is((select count(*) from public.admission_refus), 1::bigint, 'l''administratrice lit la trace de son espace');
+select is((select count(*) from public.admission_refusals), 1::bigint, 'l''administratrice lit la trace de son espace');
 select pg_temp.redevenir_proprietaire();
 
 select pg_temp.endosser('5eed0000-0000-4000-8000-000000000012');
-select is((select count(*) from public.admission_refus), 0::bigint, 'le business developer ne lit rien');
+select is((select count(*) from public.admission_refusals), 0::bigint, 'le business developer ne lit rien');
 select pg_temp.redevenir_proprietaire();
 
 select pg_temp.endosser('5eed0000-0000-4000-8000-000000000013');
-select is((select count(*) from public.admission_refus), 0::bigint, 'la lectrice ne lit rien');
+select is((select count(*) from public.admission_refusals), 0::bigint, 'la lectrice ne lit rien');
 select pg_temp.redevenir_proprietaire();
 
-update public.admission_refus
-   set premier_refus = now() - interval '100 days', dernier_refus = now() - interval '91 days'
+update public.admission_refusals
+   set first_refused_at = now() - interval '100 days', last_refused_at = now() - interval '91 days'
  where email = 'attendu@p2enjoy.test';
 select pg_temp.endosser('5eed0000-0000-4000-8000-000000000011');
-select is((select count(*) from public.admission_refus), 0::bigint, 'une trace de plus de 90 jours n''est plus rendue');
+select is((select count(*) from public.admission_refusals), 0::bigint, 'une trace de plus de 90 jours n''est plus rendue');
 select pg_temp.redevenir_proprietaire();
-select is(app.purger_refus_admission(), 1, 'la purge la retire');
-select is((select count(*) from public.admission_refus), 0::bigint, 'plus rien ne reste');
+select is(app.purge_admission_refusals(), 1, 'la purge la retire');
+select is((select count(*) from public.admission_refusals), 0::bigint, 'plus rien ne reste');
 
 -- ---------------------------------------------------------------------------------------------
 -- 4. La cascade
 -- ---------------------------------------------------------------------------------------------
 
 set local role service_role;
-select public.journaliser_refus_admission('attendu@p2enjoy.test', 'attente_administrateur');
+select public.log_admission_refusal('attendu@p2enjoy.test', 'awaiting_administrator');
 reset role;
 select pg_temp.endosser('5eed0000-0000-4000-8000-000000000011');
-select public.inscrire_attente('5eed0000-0000-4000-8000-000000000001', 'attendu@p2enjoy.test', 'business_developer');
+select public.create_invitation('5eed0000-0000-4000-8000-000000000001', 'attendu@p2enjoy.test', 'business_developer');
 select pg_temp.redevenir_proprietaire();
 select is(pg_temp.trace('attendu@p2enjoy.test'), null, 'remplacer l''attente efface sa trace (décision 644)');
 
 set local role service_role;
-select public.journaliser_refus_admission('attendu@p2enjoy.test', 'attente_administrateur');
+select public.log_admission_refusal('attendu@p2enjoy.test', 'awaiting_administrator');
 reset role;
 delete from public.workspace_invitations where email = 'attendu@p2enjoy.test';
 select is(pg_temp.trace('attendu@p2enjoy.test'), null, 'retirer l''attente efface sa trace');
@@ -145,10 +145,10 @@ select is(pg_temp.trace('attendu@p2enjoy.test'), null, 'retirer l''attente effac
 insert into public.workspace_invitations (workspace_id, email, role)
 values ('5eed0000-0000-4000-8000-000000000001', 'consommee@p2enjoy.test', 'viewer');
 set local role service_role;
-select public.journaliser_refus_admission('consommee@p2enjoy.test', 'attente_verification');
+select public.log_admission_refusal('consommee@p2enjoy.test', 'awaiting_verification');
 reset role;
-select is(pg_temp.trace('consommee@p2enjoy.test'), 'attente_verification/1', 'la trace d''une nouvelle attente');
-select public.ouvrir_session_sso(gen_random_uuid(), 'consommee@p2enjoy.test', 'Personne Consommée');
+select is(pg_temp.trace('consommee@p2enjoy.test'), 'awaiting_verification/1', 'la trace d''une nouvelle attente');
+select public.open_sso_session(gen_random_uuid(), 'consommee@p2enjoy.test', 'Personne Consommée');
 select is(pg_temp.trace('consommee@p2enjoy.test'), null, 'consommer l''attente à l''admission efface sa trace');
 
 -- ---------------------------------------------------------------------------------------------
@@ -159,21 +159,21 @@ select is(pg_temp.trace('consommee@p2enjoy.test'), null, 'consommer l''attente �
 insert into public.workspace_invitations (workspace_id, email, role)
 values ('5eed0000-0000-4000-8000-000000000001', 'plateforme@p2enjoy.test', 'viewer');
 set local role service_role;
-select public.journaliser_refus_admission('plateforme@p2enjoy.test', 'adresse_non_verifiee');
-select public.journaliser_refus_admission('plateforme@p2enjoy.test', 'adresse_non_verifiee');
+select public.log_admission_refusal('plateforme@p2enjoy.test', 'address_unverified');
+select public.log_admission_refusal('plateforme@p2enjoy.test', 'address_unverified');
 reset role;
 insert into public.workspace_invitations (workspace_id, email, role)
 values ('5eed0000-0000-4000-8000-000000000001', 'sans-trace@p2enjoy.test', 'viewer');
 
 select pg_temp.endosser('5eed0000-0000-4000-8000-000000000018');
 select is((select refusal_reason || '/' || refusal_count from public.platform_list_invitations('5eed0000-0000-4000-8000-000000000001')
-            where email = 'plateforme@p2enjoy.test'), 'adresse_non_verifiee/2',
+            where email = 'plateforme@p2enjoy.test'), 'address_unverified/2',
           'la plateforme lit la trace avec l''attente : motif et nombre');
 select is((select refusal_reason from public.platform_list_invitations('5eed0000-0000-4000-8000-000000000001')
             where email = 'sans-trace@p2enjoy.test'), null, 'une attente sans trace rend NULL');
 select pg_temp.redevenir_proprietaire();
 
-update public.admission_refus set premier_refus = now() - interval '120 days', dernier_refus = now() - interval '95 days'
+update public.admission_refusals set first_refused_at = now() - interval '120 days', last_refused_at = now() - interval '95 days'
  where email = 'plateforme@p2enjoy.test';
 select pg_temp.endosser('5eed0000-0000-4000-8000-000000000018');
 select is((select refusal_reason from public.platform_list_invitations('5eed0000-0000-4000-8000-000000000001')

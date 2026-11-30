@@ -71,12 +71,12 @@ réseau tiers n'est nécessaire pour prouver le rendu des avatars.
 compte : les trois comptes existent dans le **Keycloak de développement**, préchargé avec leur `sub`
 égal à l'identifiant ci-dessus (`keycloak/realm-lelabs.json`). Le seed inscrit leurs **attentes**, puis
 ouvre la session de chacun par la **vraie connexion** — page du realm, puis échangeur de session : ce
-sont l'échangeur et `ouvrir_session_sso` qui créent profils et appartenances. Chaque personne pose
+sont l'échangeur et `open_sso_session` qui créent profils et appartenances. Chaque personne pose
 ensuite son nom et son avatar par la mise à jour de **son propre** profil, avec son propre jeton.
 S'y ajoute une **attente démontrée** : `attendu@p2enjoy.test`, rôle `viewer`, que LeLabs n'a pas
 vérifié — sa connexion est refusée et l'attente demeure. *Depuis `CRM-109` T3*, le seed **tente réellement** cette
 connexion, par la page du realm puis l'échangeur : le refus `attente_verification` laisse sa **trace** sur l'attente
-(`admission_refus`, un refus), écrite par l'échangeur comme en production ; le rejeu retire la trace précédente avant
+(`admission_refusals`, un refus), écrite par l'échangeur comme en production ; le rejeu retire la trace précédente avant
 la tentative, si bien que le compte reste à un (`docs/SPEC-refus-admission.md` §6). `inconnu@p2enjoy.test`, attendu par personne,
 ne laisse aucune trace. `exploitante@p2enjoy.test` (`5eed…0017`), porteuse du rôle de realm `admin`,
 n'est **pas connectée par le seed** : elle démontre la règle du domaine (`docs/SPEC-session-sso.md`
@@ -2288,7 +2288,7 @@ journal de la plateforme porte l'entrée « Superadministrateur amorcé ».
 ### 19.2 Le vrai chemin
 
 Le seed **se connecte** comme Sabine par la vraie page du SSO de développement (`sso_jeton_interne`). La fonction
-`session`, qui reçoit `CRM_SUPERADMINS_INITIAUX` de l'overlay de développement, amorce le drapeau avant l'admission.
+`session`, qui reçoit `CRM_INITIAL_SUPERADMINS` de l'overlay de développement, amorce le drapeau avant l'admission.
 Le seed ne pose aucune ligne lui-même : il **constate** par `public.is_superadmin()`, sous le jeton de Sabine, que le
 drapeau est posé, et s'arrête en nommant la cause sinon.
 
