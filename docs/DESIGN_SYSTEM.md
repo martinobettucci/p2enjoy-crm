@@ -2146,6 +2146,13 @@ deux à la fois, un refus n'efface pas la saisie.
   commande morte que le §5.21 refuse. Le chargement porte une unique option « Chargement… » et
   `aria-busy` ; l'erreur porte sa mention et son **action de reprise** (§5.8), qui relit la liste.
 
+- **Le contrôle reste « occupé » tant que l'autorisation d'écrire n'est pas lue** (`INC-395`, décisions 1107 et 1109 ;
+  `docs/SPEC-contacts.md` §13.5 bis). Une fois sa liste revenue, le sélecteur n'est pas encore autorisé : la lecture de la
+  capacité d'écrire sur la fiche dure ≈ 100 ms de plus. Pendant ce temps il garde l'état du chargement — désactivé,
+  `aria-busy="true"`, option « Chargement… » —, et **jamais** un état désactivé sans signal d'attente, que rien ne distingue
+  d'une lecture seule définitive (lecteur d'écran, clavier, test). Les deux lectures revenues, il est actif, ou désactivé
+  AVEC son motif (§5.59). *Écrit avant le code ; le code suit la levée du gel de livraison.*
+
 - **Une liste vide le dit en toutes lettres, sans action** : « cet espace de travail n'a aucun
   contact ». C'est le troisième vide du §5.21, repris sans changement — aucun écran du produit ne
   crée de contact, et un bouton y serait un chemin vers nulle part (§5.16, §5.19).

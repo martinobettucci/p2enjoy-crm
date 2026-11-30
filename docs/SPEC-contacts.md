@@ -1740,6 +1740,18 @@ a **rien à choisir** — la liste n'est pas là. La lecture précède toute int
 encore le focus, et un `select` vide mais actif serait une commande morte (§5.21). Le §13.9 du
 design system porte cette règle.
 
+### 13.5 bis Le contrôle reste « occupé » jusqu'à ce que l'autorisation d'écrire soit lue — `INC-395`
+
+*Écrit le 2026-12-01 (décision 1109), avant le code, sur l'arbitrage du responsable (décision 1107) : « garder `aria-busy` jusqu'à ce que l'autorisation soit lue (changement du produit), et le §5.22 du design system le dit ».*
+
+**Le constat** (`INC-392`, décision 1105 : un `MutationObserver` sur vingt chargements de la fiche) : le sélecteur « Référent technique » passe par trois états — « occupé » (désactivé, `aria-busy`) à ≈ 350 ms, **chargé, désactivé et NON occupé** à ≈ 440 ms, actif à ≈ 540 ms, quand la lecture de `ecriture_permise` (`channels?select=ecriture_permise`) revient. Le deuxième état est un « prêt, pas encore autorisé » que rien ne distingue d'une lecture seule définitive : ni un lecteur d'écran, ni le clavier (`focus()` y est sans effet), ni un test.
+
+**La règle.** Le sélecteur de contact et de membre est **occupé** — désactivé, `aria-busy="true"`, son unique option « Chargement… » — **tant que l'une ou l'autre de ces deux lectures n'est pas revenue** : sa liste, et la capacité d'écrire sur la fiche (`capaciteEnLecture` de `webapp/src/app/FormulaireCard.tsx`, c'est-à-dire un refus `disabled` SANS motif). Les deux lues, il est **actif**, ou **désactivé AVEC son motif** (`aria-describedby`, lecture seule définitive : §5.59) — jamais désactivé sans signal. L'erreur de lecture de la liste, la liste vide, la valeur qui ne se résout pas (§13.5, cas a à k) **ne changent pas**. Les autres contrôles du formulaire restent désactivés sans motif pendant la lecture de la capacité (§4, §5.59) : seule l'attente du sélecteur de référence se dit par `aria-busy`, parce qu'il est le seul à avoir déjà un état « occupé » pour sa liste.
+
+**Mise en œuvre.** `Controle` passe `capaciteEnLecture` à `SelecteurReference` (une propriété), qui rend son état « occupé » quand la liste est en chargement **ou** que la capacité est en lecture. Aucun jeton, aucune couleur, aucune icône, aucune clé de traduction nouvelle. **Connecteur MCP : sans objet** (un état d'écran). **Manuel : sans objet** (aucun changement visible : un attribut d'accessibilité, et ≈ 100 ms).
+
+**Preuves, rouge d'abord.** (1) Un test de composant : la liste chargée et la capacité en lecture → `aria-busy="true"` et option « Chargement… » ; la capacité lue → actif, sans `aria-busy` ; refusée avec motif → désactivé avec motif, sans `aria-busy` — **rouge** sur le code d'aujourd'hui (désactivé, sans `aria-busy`), vert après. (2) Un E2E `ui` déterministe : la lecture `channels?select=ecriture_permise` retardée (`page.route`, 2 s) alors que la liste est revenue — le sélecteur porte `aria-busy` pendant le retard, et ne l'a plus ensuite. (3) `e2e/ui/formulaire-selecteurs.spec.ts` rejoué ; l'option `{ actif: true }` de `selecteurPret` (`INC-392`) reste, ceinture et bretelles. **Design system** : le §5.22 le dit, dans ce changement-ci.
+
 ### 13.6 Le seed enrichi — deux champs, deux valeurs, et les compteurs qu'ils déplacent
 
 Le §9.6 avait **différé** cet enrichissement, en écrivant son motif : « le nombre *sept champs sur
