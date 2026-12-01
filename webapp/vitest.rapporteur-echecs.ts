@@ -2,6 +2,7 @@
 //       d'une exécution unitaire rouge est conservé, quel que soit l'appelant
 // @spec CRM-008 (docs/BACKLOG.md) — harnais de tests ; docs/SPEC-test-harness.md §6.1 ;
 //       README.md §7 (tests) ; docs/INCONSISTENCY_REPORT.md INC-189
+// @spec INC-396 (docs/BACKLOG.md ; docs/INCONSISTENCY_REPORT.md) — le journal d'une exécution rouge porte le relevé de la machine : charge, mémoire, échange (docs/SPEC-test-harness.md §3.30)
 //
 // POURQUOI CE RAPPORTEUR EXISTE. Trente harnais lancent `npm run test:unit`. Les uns jettent la
 // sortie (`>/dev/null`), les autres l'écrivent dans un répertoire temporaire qu'ils effacent en
@@ -15,7 +16,8 @@
 // s'accumuler sans fin. Le journal dit la commande, le répertoire et le fuseau de l'exécution —
 // un harnais de « Ma journée » rejoue la suite sous un fuseau décalé.
 
-import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { cpus } from 'node:os'
 import { join, resolve } from 'node:path'
 import type { SerializedError } from 'vitest'
 import type { Reporter, TestModule, TestRunEndReason } from 'vitest/node'
@@ -29,6 +31,25 @@ export type EchecUnitaire = {
 	readonly fichier: string
 	readonly test: string
 	readonly erreurs: readonly string[]
+}
+
+/**
+ * `INC-396` — LA MACHINE À L'INSTANT D'UN ÉCHEC : la charge sur trois durées, la mémoire disponible, l'échange utilisé, le nombre de processeurs — des nombres, rien d'autre. Les délais dépassés « sous charge » (`remise.test.ts` à 134 s
+ * d'import, `BlocChampsCommunsCard` T8, seize tests dans treize fichiers) n'ont jamais eu de mesure de cette charge : ce relevé est ce qui la nommera. Une machine dont `/proc` est illisible le dit.
+ */
+export function releverLaMachine(): string {
+	try {
+		const charge = readFileSync('/proc/loadavg', 'utf8').split(' ').slice(0, 3).join(' ')
+		const memoire = readFileSync('/proc/meminfo', 'utf8')
+		const mio = (cle: string): number => Math.round(Number(new RegExp(`^${cle}:\\s+(\\d+) kB`, 'm').exec(memoire)?.[1] ?? 0) / 1024)
+		return [
+			`charge (1, 5, 15 min) : ${charge}`,
+			`mémoire : ${mio('MemAvailable')} Mio disponibles sur ${mio('MemTotal')} Mio ; échange utilisé : ${mio('SwapTotal') - mio('SwapFree')} Mio`,
+			`processeurs : ${cpus().length}`,
+		].join('\n')
+	} catch (cause) {
+		return `relevé de la machine illisible : ${cause instanceof Error ? cause.message : String(cause)}`
+	}
 }
 
 /** Nom horodaté : l'ordre alphabétique des noms est l'ordre chronologique des exécutions. */
@@ -73,6 +94,8 @@ export function composerJournal(contenu: {
 	readonly raison: TestRunEndReason
 	readonly echecs: readonly EchecUnitaire[]
 	readonly horsTests: readonly string[]
+	/** `INC-396` : le relevé de la machine (`releverLaMachine`) ; absent, le journal reste ce qu'il était. */
+	readonly machine?: string
 }): string {
 	const lignes = [
 		`Exécution unitaire ROUGE — ${contenu.instant.toISOString()}`,
@@ -81,6 +104,7 @@ export function composerJournal(contenu: {
 		`Fuseau     : ${contenu.fuseau}`,
 		`Issue      : ${contenu.raison} — ${contenu.echecs.length} test(s) en échec, ${contenu.horsTests.length} erreur(s) hors test`,
 	]
+	if (contenu.machine !== undefined) lignes.push(`Machine    : ${contenu.machine.split('\n').join('\n             ')}`)
 	for (const echec of contenu.echecs) {
 		lignes.push('', `× ${echec.fichier} › ${echec.test}`)
 		for (const erreur of echec.erreurs) lignes.push(erreur)
@@ -146,6 +170,7 @@ export default class RapporteurEchecs implements Reporter {
 				raison,
 				echecs,
 				horsTests: toutesHorsTests,
+				machine: releverLaMachine(),
 			}),
 		)
 		for (const ancien of journauxASupprimer(readdirSync(this.repertoire), this.garder)) {

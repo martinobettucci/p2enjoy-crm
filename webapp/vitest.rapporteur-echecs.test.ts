@@ -2,6 +2,8 @@
 //           exécution unitaire rouge laisse son journal, une exécution verte n'écrit rien, et seuls
 //           les plus récents sont gardés
 // @verifies CRM-008 (docs/BACKLOG.md) — harnais de tests ; docs/SPEC-test-harness.md §6.1
+// @verifies INC-396 (docs/BACKLOG.md ; docs/INCONSISTENCY_REPORT.md) — le journal d'une exécution unitaire ROUGE porte le relevé de la machine à l'instant de l'échec (charge, mémoire, échange) : les délais
+//           dépassés « sous charge » (`remise.test.ts` à 134 s d'import, `BlocChampsCommunsCard` T8) n'ont jamais eu de mesure de cette charge (docs/SPEC-test-harness.md §3.30)
 
 import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -12,6 +14,7 @@ import RapporteurEchecs, {
 	composerJournal,
 	journauxASupprimer,
 	nomJournal,
+	releverLaMachine,
 	texteErreur,
 } from './vitest.rapporteur-echecs'
 
@@ -81,6 +84,29 @@ describe('le nom et le contenu du journal', () => {
 		expect(journal).toContain('Issue      : failed — 1 test(s) en échec, 1 erreur(s) hors test')
 		expect(journal).toContain('× src/app/routes.test.tsx › table des routes > /ma-journee\nError: expiré')
 		expect(journal).toContain('× hors test\nsrc/app/X.test.tsx\nError: import raté')
+	})
+})
+
+describe('le relevé de la machine (INC-396)', () => {
+	it('dit la charge sur trois durées et la mémoire disponible, des nombres seuls', () => {
+		const releve = releverLaMachine()
+		expect(releve).toMatch(/^charge \(1, 5, 15 min\) : \d+(\.\d+)? \d+(\.\d+)? \d+(\.\d+)?\n/)
+		expect(releve).toMatch(/mémoire : \d+ Mio disponibles sur \d+ Mio ; échange utilisé : \d+ Mio/)
+		expect(releve).toMatch(/processeurs : \d+/)
+	})
+
+	it('le journal d’une exécution rouge le porte ; sans relevé, il reste ce qu’il était', () => {
+		const base = {
+			instant: INSTANT,
+			commande: 'vitest run',
+			repertoire: '/depot',
+			fuseau: 'UTC',
+			raison: 'failed' as const,
+			echecs: [{ fichier: 'a.test.ts', test: 't', erreurs: ['Error: x'] }],
+			horsTests: [],
+		}
+		expect(composerJournal({ ...base, machine: 'charge (1, 5, 15 min) : 22.78 9.88 6.45' })).toContain('Machine    : charge (1, 5, 15 min) : 22.78 9.88 6.45')
+		expect(composerJournal(base)).not.toContain('Machine')
 	})
 })
 

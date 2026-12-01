@@ -7,8 +7,12 @@
 // @verifies INC-311 a (docs/BACKLOG.md), docs/SPEC-session-sso.md §8.4 bis — `ERREUR_RESSOURCE_HTTP[503]`, l'erreur du premier essai forcé
 // @verifies CRM-161 (docs/BACKLOG.md) — la connexion n'est rendue qu'une fois la page d'arrivée au repos (docs/SPEC-espace-courant.md §2)
 // @verifies CRM-001 tranche INC-299, docs/DAT.md §3.5 bis (décision 700) — `estUnCompte`, la forme d'un compte vue du navigateur
+// @verifies INC-392 (docs/BACKLOG.md « Correctifs — INC-390, INC-391 et INC-392 ») — un scénario ROUGE joint le relevé de l'infrastructure à l'instant de l'échec (charge, mémoire, services redémarrés ou malsains) :
+//           trois rouges de campagne n'ont jamais été reproduits seuls, et rien ne dit aujourd'hui ce que la machine faisait (docs/SPEC-test-harness.md §3.28 (c) ; docs/INCONSISTENCY_REPORT.md INC-392)
 
-import { expect, test as base, type Page, type Request } from '@playwright/test'
+import { execFileSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
+import { expect, test as base, type Page, type Request, type TestInfo } from '@playwright/test'
 import { lireEnv } from '../env'
 import { MOT_DE_PASSE_SEED } from '../api/jetons'
 
@@ -113,11 +117,51 @@ export function autoriserErreursConsole(page: Page, attendues: readonly string[]
 	anomalies.length = 0
 }
 
+/**
+ * `INC-392` — LE RELEVÉ DE L'INFRASTRUCTURE À L'INSTANT D'UN ÉCHEC. Trois scénarios rougissent en campagne et jamais seuls (`etat-messagerie`, `actions-groupees-inbox`, `pieces-non-analysees`) : leur cause est
+ * « l'ordre ou la charge, sans preuve ». Ce relevé est joint au scénario ROUGE — jamais à un vert, et il ne modifie aucun verdict : la charge de la machine, la mémoire, et les services de la pile qui ne sont pas sains
+ * ou ont redémarré. Aucune donnée personnelle, aucun secret : des nombres et des noms de services.
+ */
+export function releverLInfrastructure(): string {
+	const lignes: string[] = []
+	try {
+		lignes.push(`charge (1, 5, 15 min) : ${readFileSync('/proc/loadavg', 'utf8').split(' ').slice(0, 3).join(' ')}`)
+		const memoire = readFileSync('/proc/meminfo', 'utf8')
+		const mio = (cle: string): number => Math.round(Number(new RegExp(`^${cle}:\\s+(\\d+) kB`, 'm').exec(memoire)?.[1] ?? 0) / 1024)
+		lignes.push(`mémoire : ${mio('MemAvailable')} Mio disponibles sur ${mio('MemTotal')} Mio ; échange utilisé : ${mio('SwapTotal') - mio('SwapFree')} Mio`)
+	} catch (cause) {
+		lignes.push(`charge et mémoire illisibles : ${cause instanceof Error ? cause.message : String(cause)}`)
+	}
+	try {
+		const services = execFileSync('docker', ['ps', '--format', '{{.Names}}\t{{.Status}}'], { encoding: 'utf8', timeout: 10_000 })
+			.split('\n')
+			.filter((ligne) => ligne !== '' && !/\(healthy\)|Up [^(]*$/.test(ligne.split('\t')[1] ?? ''))
+		lignes.push(`services ni sains ni simplement démarrés : ${services.length === 0 ? 'aucun' : services.join(' ; ')}`)
+		const redemarres = execFileSync('docker', ['ps', '-q'], { encoding: 'utf8', timeout: 10_000 })
+			.split('\n')
+			.filter((id) => id !== '')
+			.map((id) => execFileSync('docker', ['inspect', id, '--format', '{{.Name}} {{.RestartCount}} {{.State.OOMKilled}}'], { encoding: 'utf8', timeout: 10_000 }).trim())
+			.filter((ligne) => !/ 0 false$/.test(ligne))
+		lignes.push(`services redémarrés ou tués par le noyau : ${redemarres.length === 0 ? 'aucun' : redemarres.join(' ; ')}`)
+	} catch (cause) {
+		lignes.push(`services illisibles : ${cause instanceof Error ? cause.message.split('\n')[0] : String(cause)}`)
+	}
+	return lignes.join('\n')
+}
+
+async function joindreLeReleve(testInfo: TestInfo): Promise<void> {
+	const releve = releverLInfrastructure()
+	console.log(`[INC-392 relevé] ${testInfo.titlePath.slice(1).join(' › ')}\n${releve.split('\n').map((ligne) => `  ${ligne}`).join('\n')}`)
+	await testInfo.attach('releve-infrastructure', { body: releve, contentType: 'text/plain' })
+}
+
 /** Chaque scénario UI reçoit une page dont la console fait partie du verdict. */
 export const test = base.extend({
-	page: async ({ page }, utiliser) => {
+	page: async ({ page }, utiliser, testInfo) => {
 		const anomalies = surveillerConsole(page)
 		await utiliser(page)
+		// `INC-392` : un scénario rouge — l'échec est déjà inscrit — joint le relevé de la machine ; un vert n'en porte pas.
+		if (testInfo.status !== testInfo.expectedStatus && testInfo.status !== 'skipped') await joindreLeReleve(testInfo)
 		expect(anomalies, 'aucun warning, error ou pageerror ne reste dans le navigateur').toEqual([])
 	},
 })
