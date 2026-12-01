@@ -2130,13 +2130,29 @@ La migration est **rejouable** (garde R3) : un rejeu sur une base qui l'a ne cha
 | 6 | Constater (technique) | session de livraison | `CRM_INITIAL_SUPERADMINS` **présente et non vide** dans le conteneur `functions` et dans le conteneur `mcp` (sa longueur, par `printenv`, **jamais sa valeur**) ; les comptes de `sso_sessions` et d'`admission_refusals` **égalent** ceux du geste 2, les motifs convertis un à un ; **aucun ancien nom** (`select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('public','app') and p.prosrc ~ '\m(sessions_sso|admission_refus|ouvrir_session_sso|…)\M'` rend 0) ; le **registre** porte la `0214` en mode `application`, et le passage suivant dit « registre lu sous le nom app.applied_migrations … 0 à appliquer » |
 | 7 | Constater (usage) | le responsable | **l'onglet resté ouvert depuis avant le geste 3 se prolonge sans nouvelle connexion** ; une connexion neuve aboutit ; « Réglages ▸ Membres » inscrit, remplace et retire une attente, la trace d'un refus se lit ; « Plateforme ▸ Attentes » ; les écrans sont **identiques à l'œil** (aucun libellé ne change) |
 | 8 | Retirer l'ancienne variable | propriétaire de la cellule | `CRM_SUPERADMINS_INITIAUX`, **après** le constat des gestes 6 et 7 (avant, c'est le retour arrière) |
-| 9 | Retirer le repli à deux noms du runner | session de livraison | **tranche 5c** (§2.97, à venir), livraison à part, **après** le constat de celle-ci |
+| 9 | Retirer le repli à deux noms du runner | session de livraison | **tranche 5c** (§2.97), livraison à part, **après** le constat de celle-ci |
 
 **Ce que la migration ne touche pas** : les codes d'erreur (lot 7), **les codes de refus rendus à la webapp** (`adresse_non_verifiee`, `attente_verification`, `attente_administrateur`), les noms du connecteur `mcp_*` (lots précédents). **Retour arrière** : `supabase/rollback/0214_session_admission_anglais.inverse.sql` (hors du runner : tables, colonnes, motifs, fonctions, privilèges, tâche, **registre**), **avec** la fonction `session`, l'image `mcp`, la webapp et le seed de la révision d'avant redéployés ; **l'ancienne variable est encore posée jusqu'au geste 8**, donc le code précédent la lit. **Risques connus** : la migration **échoue de façon franche** (rien n'est appliquée) si un motif inconnu ou un corps de fonction citant un ancien nom existe — la lecture du geste 2 le dit d'avance ; la connexion est indisponible entre 3 et 4 (annoncée, aucune session perdue) ; un runner **sans** la tranche 5a perdrait l'inscription de la `0214` — c'est pourquoi la tranche 5a est livrée et constatée **avant**.
+
+### 2.97 `INC-286` lot 5, tranche 5c, décisions 1087, 1088, 1108 et 1114 — le runner ne connaît plus que `app.applied_migrations` : le retrait du repli (À LIVRER ; AUCUNE migration, le script monté ; **seulement après le constat de la tranche 5b, §2.96**)
+
+`docs/SPEC-session-sso.md` §17.4 ; `docs/DAT.md` §3.2 bis ; `docs/SCHEMA.md` §8. **Livraison 3 des trois du registre** (décision 1087), **petite** : `supabase/docker/migrations-runner/apply-migrations.sh` n'est **pas** une migration, il est monté depuis le dépôt (service `migrations-runner`) et arrive avec la révision déployée. **Aucune migration, aucune variable, aucun service à redéployer, aucune écriture en production** ; le runner ne s'exécute qu'à `./runProd.sh --migrate`, en fenêtre de maintenance, et **aucune fenêtre n'est ouverte pour cette seule livraison**.
+
+**Pourquoi après le constat de la tranche 5b.** Le runner à un seul nom **refuse** une base qui porte encore l'ancien nom (décision 1108) : livré avant que la `0214` ait atteint la production, il refuserait la fenêtre de la livraison 2. **Le dépôt monté pendant la livraison 2 doit donc rester celui de la tranche 5b** ; la 5c ne se déploie qu'**après** son constat.
+
+| # | Geste | Qui | Comment |
+|---|---|---|---|
+| 1 | Constat préalable (lecture seule) | session de livraison | la livraison 2 est **constatée** (§2.96, gestes 6 et 7) ; en production `to_regclass('app.applied_migrations')` est non nul et `to_regclass('app.migrations_appliquees')` est nul (ou, s'il existe, il est vide : un reste que le rejeu de la `0082` peut recréer) |
+| 2 | Livrer la révision | session de livraison, sur instruction du responsable | le script arrive avec la révision déployée (§4) ; **rien d'autre à redémarrer** |
+| 3 | Constater | session de livraison, lecture seule | **au premier passage du runner qui suit** — la fenêtre suivante qui applique une migration — : le passage lit le registre **sans refus**, applique la migration et l'inscrit sous `app.applied_migrations`, mode `application`, à l'empreinte du fichier ; le passage d'après dit « 0 à appliquer ». **Aucune fenêtre n'est ouverte pour ce seul constat** ; entre-temps, `select count(*) from app.applied_migrations` (lecture seule) dit le registre |
+
+**Retour arrière** : remettre le script de la révision précédente (le runner à deux noms) ; **aucune donnée n'est touchée**. **Risques connus** : une base de développement d'un autre poste, restée à l'ancien nom, est **refusée** avec un message qui dit quoi faire (appliquer la `0214` avec le runner de la tranche 5b, ou `./resetMe.sh`) — c'est voulu (décision 1108) ; le rejeu complet d'une base peuplée reste le fait d'une **adoption** voulue, jamais d'un nom de registre inconnu.
 
 ## 3. Migrations en attente
 
 **Le runner à deux noms** (`INC-286` lot 5, tranche 5a, §2.95) est un script, non une migration : il part avec la `0212` et la `0213` et **n'ajoute aucune migration en attente**. **La `0214`** (lot 5, tranche 5b : la session, l'admission, le registre) **n'est pas dans le dépôt** : elle ne viendra qu'après le constat de cette livraison.
+
+**Le runner à un seul nom** (`INC-286` lot 5, tranche 5c, §2.97) est un script, non une migration : il **n'ajoute aucune migration en attente** ; il ne se livre qu'après le constat de la `0214`.
 
 **Geste préalable à toute fenêtre qui livre les fichiers d'`INC-374`** (décisions 1056 et 1066) : la **réinscription de SEIZE empreintes** au registre, §2.91 — sans migration, sans effet de schéma, à jouer **avant** le `--migrate`.
 

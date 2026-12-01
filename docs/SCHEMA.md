@@ -1408,7 +1408,7 @@ fichier de `supabase/migrations/` appliqué à la base.
 runner y écrit. Pas de `workspace_id` : la table décrit la base, pas un espace de travail. La migration
 est idempotente (`create table if not exists`), comme toutes celles du dépôt.
 
-**Renommée (`INC-286` lot 5, décisions 1087 et 1088).** La table est devenue `app.applied_migrations` — colonnes `file`, `fingerprint`, `mode` (inchangée : `application` ou `adoption`) et `registered_at`, contraintes `applied_migrations_{pkey,file_check,fingerprint_check,mode_check}` — par la migration `0214` (tranche 5b, `docs/SPEC-session-sso.md` §17.4), **dans la même transaction que les tables de session et d'admission** ; le runner de la tranche 5a l'a inscrite sous le nom nouveau. **Le repli du runner sur l'ancien nom est une aide de livraison** que la tranche 5c retire.
+**Renommée (`INC-286` lot 5, décisions 1087 et 1088).** La table est devenue `app.applied_migrations` — colonnes `file`, `fingerprint`, `mode` (inchangée : `application` ou `adoption`) et `registered_at`, contraintes `applied_migrations_{pkey,file_check,fingerprint_check,mode_check}` — par la migration `0214` (tranche 5b, `docs/SPEC-session-sso.md` §17.4), **dans la même transaction que les tables de session et d'admission** ; le runner de la tranche 5a l'a inscrite sous le nom nouveau. **Le runner ne connaît plus que ce nom** (tranche 5c, décision 1108) : une base qui porte encore l'ancien, seul, est **refusée** avant tout, jamais adoptée ; les deux noms ensemble laissent gouverner le nouveau (`docs/DAT.md` §3.2 bis).
 
 ---
 
