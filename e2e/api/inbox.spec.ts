@@ -1,3 +1,5 @@
+// @verifies INC-394 (docs/BACKLOG.md ; docs/INCONSISTENCY_REPORT.md) — l'affaire du scénario est choisie DÉTERMINISTEMENT — l'espace du seed, la plus petite clé —, non « la première ligne » d'une lecture sans ordre : depuis « Studio Lumen » (CRM-161),
+//           la première ligne pouvait être une affaire du second espace, dont l'adresse n'est pas classée par la boîte système du premier (docs/SPEC-test-harness.md §3.32)
 // @verifies CRM-156 (docs/BACKLOG.md) — tranche T5 : le non classé transféré à Driss par le seed §49, seul lisible (décision
 //           51 ; docs/SPEC-mail-subsystem.md §32.7 ; docs/SPEC-seed.md §49)
 // @verifies CRM-057 (docs/BACKLOG.md) — contrat d'API de l'inbox globale
@@ -142,7 +144,7 @@ test.describe('inbox globale — classer exige les DEUX droits (§18.2)', () => 
 
 		const entetes = enTetesAuthentifies(await jetonDe('bizdev@p2enjoy.test'))
 		const cards = await request.get(
-			`${URL_API}/rest/v1/cards?select=id,card_placements!card_placements_card_fk!inner(archived_at)&card_placements.archived_at=is.null&deleted_at=is.null&limit=1`,
+			`${URL_API}/rest/v1/cards?select=id,card_placements!card_placements_card_fk!inner(archived_at)&card_placements.archived_at=is.null&deleted_at=is.null&workspace_id=eq.${WORKSPACE}&order=id.asc&limit=1`,
 			{ headers: entetes },
 		)
 		expect(cards.status()).toBe(200)

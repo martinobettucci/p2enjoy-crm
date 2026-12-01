@@ -1,3 +1,5 @@
+// @verifies INC-394 (docs/BACKLOG.md ; docs/INCONSISTENCY_REPORT.md) — l'affaire du scénario est choisie DÉTERMINISTEMENT — l'espace du seed, la plus petite clé —, non « la première ligne » d'une lecture sans ordre : depuis « Studio Lumen » (CRM-161),
+//           la première ligne pouvait être une affaire du second espace, dont l'adresse n'est pas classée par la boîte système du premier (docs/SPEC-test-harness.md §3.32)
 // @verifies CRM-056 (docs/BACKLOG.md) — observation VISUELLE de l'arborescence dans Roundcube
 // @verifies INC-271 (docs/INCONSISTENCY_REPORT.md, décision 624) — nettoyage dans l'ordre qui ne laisse aucune
 //           correspondance vers un dossier supprimé
@@ -99,7 +101,7 @@ test.describe('M6 — l’arborescence des cards se voit dans Roundcube', () => 
 		const identifiant = `roundcube-${Date.now()}`
 
 		const cartes = await request.get(
-			`${URL_API}/rest/v1/cards?select=id,email_local_part,card_placements!card_placements_card_fk!inner(archived_at)&card_placements.archived_at=is.null&deleted_at=is.null&limit=1`,
+			`${URL_API}/rest/v1/cards?select=id,email_local_part,card_placements!card_placements_card_fk!inner(archived_at)&card_placements.archived_at=is.null&deleted_at=is.null&workspace_id=eq.5eed0000-0000-4000-8000-000000000001&order=id.asc&limit=1`,
 			{ headers: enTetesService() },
 		)
 		const [carte] = (await cartes.json()) as { id: string; email_local_part: string }[]
