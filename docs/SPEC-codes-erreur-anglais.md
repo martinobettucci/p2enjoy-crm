@@ -179,19 +179,24 @@ converti dans le même lot, et **les assistants qui lisent ces codes voient un c
 * **Consommateurs**, convertis dans le même lot (règle 10) : tables de traduction et appariements de la webapp (`presentation-plateforme.ts`, `plateforme.ts`,
   `entete-workflow.ts`, `administration-workflows.ts`, `saisie-temps.ts`, `creer-affaire`… : la liste complète est refaite en T1), service `mcp`, tests (pgTAP, vitest, e2e,
   `pytest`), seed, documents (`docs/SPEC-*`, manuel, `docs/SPEC-mcp.md`). **Les textes affichés ne changent pas.** Les codes déjà anglais ne bougent pas.
-* **Les harnais qui rejouent une migration historique** (mesuré le 2026-12-01 sur `9b2d68dbb`, décisions 1162 et 1163). Une migration passée ne se réécrit jamais, mais **onze
-  harnais `verify-*` rejouent le texte d'origine d'une migration qui lève un ancien code** de la table du §8 (`0008`, `0031`, `0035`, `0038`, `0054`, `0062`, `0063`, `0066`, `0067`,
-  `0089`, `0095`) : après la `0217`, tout rejeu de ce texte **réinstalle des codes français** dans les fonctions de la base vivante, et le harnais « restaure » l'ancien état.
-  **L'écart est mécanique** : il se rend par une table. Le lot 6 a déjà `scripts/lib/rejeu_renomme.py` (les noms de fonction, de paramètre, de colonne rendue) ; **le lot 7
-  y ajoute un étage « codes »** qui lit `scripts/lib/codes-erreur-anglais-noms.txt` (la table de la garde de clôture : une seule source) et remplace, dans le SQL rejoué,
-  **exactement les deux formes que la `0217` remplace** — `raise exception '<ancien>'` et `raise_http_error(<statut>, '<ancien>')` — sans rien d'autre (une chaîne égale à un
-  ancien code hors de ces deux formes ne bouge pas). **Partage, une seule main par harnais** (décision 1162, `dd`) : ce lot convertit les rejeux **directs** de
-  `coherence-workflow`, `colonnes-protegees`, `commentaires` (son en-tête dit qu'il restaure par le runner complet : à constater, sans doute rien à faire), `corbeille`, `mail-resilience`, `mentions`, `mentions-composeur`,
-  `plateforme`, `relances` et `sequences-ecran` pour qu'ils passent par le filtre ; **`preferences-notifications`, `recherche`, `mail-classement` et `modeles-emails` sont à `dd`**
-  (`INC-403` : la définition vivante, parce que leur écart est SÉMANTIQUE — `0188`, `0190`, `0191` — et qu'aucune table ne le rend). Les hunks de `mentions-composeur` se partagent
-  par commit : ce lot pousse les lignes de rejeu, `dd` le motif de dégradation, le compte des notifications et la constatation. `rejeu_renomme.py` est le fichier du lot 6 (`06`) : il est
-  **étendu, jamais réécrit** (un étage de plus, ses neuf cas de test intacts). **Garde de couverture** : le filtre, passé sur chaque migration historique `0001`–`0216`, ne laisse
-  **aucun** ancien code sous l'une des deux formes. Le garde de sources qui exige qu'un harnais rejoue une migration par le filtre OU par la capture vivante est proposé par `dd` (`INC-403`, plus tard) ; ce lot ne le promet pas.
+* **Les harnais qui rejouent une migration historique** (mesuré le 2026-12-01 sur `9b2d68dbb`, décisions 1162, 1163 et 1165). Une migration passée ne se réécrit jamais, mais certains
+  harnais `verify-*` rejouent le texte d'origine d'une migration qui lève un ancien code de la table du §8 : après la `0217`, ce rejeu **réinstalle des codes français** dans les fonctions
+  de la base vivante, et le harnais « restaure » l'ancien état. **L'écart est mécanique** : il se rend par une table. Le lot 6 a déjà `scripts/lib/rejeu_renomme.py` (les noms de fonction,
+  de paramètre, de colonne rendue) ; **le lot 7 y ajoute un étage « codes »** qui lit `scripts/lib/codes-erreur-anglais-noms.txt` (la table de la garde de clôture : une seule source) et
+  remplace, dans le SQL rejoué, **exactement les deux formes que la `0217` remplace** — `raise exception '<ancien>'` et `raise_http_error(<statut>, '<ancien>')` — sans rien d'autre (une
+  chaîne égale à un ancien code hors de ces deux formes ne bouge pas). L'étage lit le texte AVANT la segmentation : il voit les corps `$$…$$` et les blocs `do`. `rejeu_renomme.py` est le
+  fichier du lot 6 (`06`) : il est **étendu, jamais réécrit** (un étage de plus, ses neuf cas de test intacts).
+  **Mesure précisée par la lecture de chaque harnais (décision 1165 ; la décision 1163 en avait compté onze à partir d'une recherche textuelle trop large).** Des dix harnais de la liste
+  d'origine : **déjà derrière le filtre** (le nouvel étage les couvre sans autre changement) — `mentions-composeur`, `relances`, `sequences-ecran` ; **à convertir par ce lot** (rejeu direct d'un
+  texte qui porte un ancien code) — `coherence-workflow` (`0008`, trois rejeux) et `colonnes-protegees` (`0104`, `0051`, `0095`, quatre rejeux ; la `0095` lève des codes de recettes, et ses
+  suites de la section 8 tournent après) ; **non exposés** (ils ne rejouent aucun texte d'origine sur la base) — `commentaires` (le runner complet), `corbeille` et `mail-resilience` (des
+  fichiers dégradés, pgTAP joué), `mentions` et `plateforme` (la définition VIVANTE lue au catalogue). Les **motifs de dégradation restent le texte HISTORIQUE** : la conversion des
+  consommateurs avait converti à tort deux motifs de `sequences-ecran` (`raise exception 'paliers_requis'` et `'paliers_dupliques'`, cherchés dans la `0062`) ; ils sont rendus par deux variables
+  qui portent le marqueur `codes-erreur-anglais: ancien nom`. **Partage, une seule main par harnais** (décision 1162, `dd`) : `preferences-notifications`, `recherche`, `mail-classement` et
+  `modeles-emails` sont à `dd` (`INC-403` : la définition vivante, parce que leur écart est SÉMANTIQUE — `0188`, `0190`, `0191` — et qu'aucune table ne le rend). Les hunks de
+  `mentions-composeur` se partagent par commit (ce lot n'y touche pas : il passe déjà par le filtre). **Garde de couverture** : le filtre, passé sur chaque migration historique `0001`–`0216`,
+  ne laisse **aucun** ancien code sous l'une des deux formes (mesuré : un seul littéral subsiste, dans un commentaire de la `0212`). Le garde de sources qui exige qu'un harnais rejoue une
+  migration par le filtre OU par la capture vivante est proposé par `dd` (`INC-403`, plus tard) ; ce lot ne le promet pas.
 
 ## 6. Preuves attendues (rouge avant, vert après)
 
@@ -201,13 +206,13 @@ converti dans le même lot, et **les assistants qui lisent ces codes voient un c
 3. **webapp** : chaque appariement, sur le code nouveau ; **e2e `api`** pour les refus qui traversent PostgREST ; **`mcp`** : unitaires et intégration.
 4. **Fenêtre sur la pile réelle** (la leçon de la décision 1091) : la migration sur la base de développement reconstruite, puis `verify-migrations`, `test:sql`, `e2e:api`, `verify-mcp`.
 5. **Rejeu et inverse** : la migration rejouée sans effet ; l'inverse hors du runner rend l'état d'avant (empreinte du catalogue égale).
-6. **Les rejeux des harnais** (décision 1163) : les cas de test de l'étage « codes » (une forme remplacée, l'autre forme, une chaîne qui n'est pas un code, un code fusionné, un message libre à apostrophe, le détail `noeud archive : %`, l'idempotence) ; le filtre, passé sur les migrations historiques `0001`–`0216`, ne laisse aucun ancien code sous les deux formes ; **après chacun des dix harnais, la garde `--catalogue` reste verte** (aucun code français réinstallé) — **rouge** sur la révision d'avant (un harnais qui dégrade puis restaure réinstalle l'ancien code).
+6. **Les rejeux des harnais** (décision 1163) : les cas de test de l'étage « codes » (une forme remplacée, l'autre forme, une chaîne qui n'est pas un code, la table absente laisse le filtre du lot 6 intact, un message libre à apostrophe, le détail `noeud archive : %`, l'idempotence) ; le filtre, passé sur les migrations historiques `0001`–`0216`, ne laisse aucun ancien code sous les deux formes ; **après chacun des harnais exposés ou couverts par le filtre (`coherence-workflow`, `colonnes-protegees`, `sequences-ecran`, `relances`, `mentions-composeur`), la garde `--catalogue` reste verte** (aucun code français réinstallé) — **rouge** sur la révision d'avant (un harnais qui dégrade puis restaure réinstalle l'ancien code).
 
 ## 7. Tranches
 
 * **T1 — le relevé complet et la migration** : relevé refait au catalogue ET aux sources (famille A, B, doublons, colonnes qui stockent un code), table de correspondance arrêtée
   (fusions tranchées), garde de clôture **rouge**, migration écrite et répétée sur copie jetable, inverse. **Préparée hors de l'arbre dès la décision 1119 ; posée après le push de la `0216` (lot 6) ; livrée après la livraison du lot 6.**
-* **T2 — les consommateurs et la fenêtre** : webapp, `mcp`, tests, seed ; **l'étage « codes » de `rejeu_renomme.py` et les rejeux directs de dix harnais (§5)** ; fenêtre sur la pile réelle ; images à livrer (`webapp`, `mcp`).
+* **T2 — les consommateurs et la fenêtre** : webapp, `mcp`, tests, seed ; **l'étage « codes » de `rejeu_renomme.py`, les rejeux directs de deux harnais et les motifs historiques d'un troisième (§5)** ; fenêtre sur la pile réelle ; images à livrer (`webapp`, `mcp`).
 * **T3 — les documents et le contrat** : DAT, SCHEMA, manuel du connecteur, `docs/PROD_MIGRATIONS.md` (migration, images `mcp` et `webapp`), changelog.
 
 **Dépendances** : le lot 6 (`0215`, p2enjoy-crm-06) d'abord (≈ 270 fichiers de consommateurs touchés par les deux lots) ; le lot 7 bis (colonnes françaises restantes) après celui-ci.
