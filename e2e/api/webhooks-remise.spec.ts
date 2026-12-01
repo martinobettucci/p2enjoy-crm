@@ -2,6 +2,8 @@
 //           fonction edge par `pg_net`, la fonction signe et remet au récepteur local en HTTPS, la base inscrit le résultat ;
 //           l'échec et son prochain essai, le délai dépassé, l'adresse interne refusée, le renvoi, l'appel sans secret
 // @verifies docs/SPEC-webhooks.md §2, §5.1, §5.2, §5.3, §6, §8, §12 ; docs/JOURNAL.md décision 784 ; CLAUDE.md §10, §15
+// @verifies INC-396 (docs/BACKLOG.md ; docs/INCONSISTENCY_REPORT.md) — la scène part d'un état DÉTERMINISTE : la file des remises dues est vide, et un échec nomme l'arriéré qui l'a causé
+//           (docs/SPEC-webhooks.md §5.2 : 50 remises par passage, un passage par minute ; docs/SPEC-test-harness.md §3.30 ; docs/JOURNAL.md décision 1113 et suivantes)
 //
 // Aucun raccourci : la preuve attend la tâche `pg_cron` de la minute, comme en production. Les webhooks et l'affaire de la
 // preuve portent le préfixe `tst-crm073` et sont retirés à la fin ; le récepteur est lu par `docker exec`.
@@ -18,6 +20,8 @@ const DRISS = '5eed0000-0000-4000-8000-000000000012'
 const RPC = `${URL_API}/rest/v1/rpc`
 const RECEPTEUR = 'https://webhook-sink:8443'
 const json = (entetes: Record<string, string>) => ({ ...entetes, 'Content-Type': 'application/json' })
+/** `INC-396` : le temps que la scène veut bien attendre que la file se vide — un arriéré de 160 remises demande quatre passages, une campagne entière peut en laisser davantage. */
+const DELAI_FILE_VIDE = 600_000
 
 type Gardee = { chemin: string; entetes: Record<string, string>; corps: string }
 type Remise = { id: string; status: string; attempts: number; last_status_code: number | null; last_error: string | null; next_attempt_at: string | null; last_attempt_at: string | null; payload: unknown }
@@ -44,15 +48,43 @@ async function remisesDe(request: APIRequestContext, webhook: string): Promise<R
 	return (await reponse.json()) as Remise[]
 }
 
+/**
+ * `INC-396` — L'ARRIÉRÉ DE REMISES DUES : celles d'un webhook ACTIF dont l'échéance est passée, tous webhooks confondus. La fonction `webhooks` en prend `LIMITE_PASSAGE` = 50 par passage, et la tâche `pg_cron` fait un passage
+ * par minute, dans l'ordre de l'échéance (`claim_webhook_deliveries`) : un arriéré de plus de cent remises — les événements des scénarios précédents, vers les deux webhooks actifs du seed — fait attendre celles de CETTE scène plus de
+ * trois minutes, soit plus que ses 150 s. MESURÉ le 2026-12-01 : cent soixante remises dues insérées, le scénario seul échoue au premier sondage (« reçu 0 »), l'arriéré baisse de cinquante par minute (167, 117, 67…).
+ */
+async function remisesDues(request: APIRequestContext): Promise<number> {
+	const reponse = await request.get(
+		`${URL_API}/rest/v1/webhook_deliveries?status=eq.pending&next_attempt_at=lte.${encodeURIComponent(new Date().toISOString())}&select=id,endpoint:webhook_endpoints!inner(enabled)&endpoint.enabled=eq.true`,
+		{ headers: { ...enTetesService(), Prefer: 'count=exact', Range: '0-0' } },
+	)
+	const plage = reponse.headers()['content-range'] ?? ''
+	return Number(plage.split('/')[1] ?? Number.NaN)
+}
+
+/** La scène part d'une file de remises VIDE : un état déterministe (CLAUDE.md §15), jamais un délai allongé au hasard. Rend l'arriéré trouvé au départ. */
+async function attendreLaFileVide(request: APIRequestContext): Promise<number> {
+	const depart = await remisesDues(request)
+	await expect
+		.poll(() => remisesDues(request), { timeout: DELAI_FILE_VIDE, intervals: [5_000], message: `la file des remises dues se vide (${depart} au départ, cinquante par minute)` })
+		.toBe(0)
+	return depart
+}
+
 /** Attend qu'une remise ait été ESSAYÉE au moins `essais` fois : la tâche `pg_cron` tire chaque minute. */
 async function attendreEssai(request: APIRequestContext, webhook: string, essais = 1): Promise<Remise> {
 	let derniere: Remise | undefined
-	await expect
-		.poll(async () => ((derniere = (await remisesDe(request, webhook)).at(-1)), derniere?.attempts ?? 0), {
-			timeout: 150_000,
-			intervals: [2_000],
-		})
-		.toBeGreaterThanOrEqual(essais)
+	try {
+		await expect
+			.poll(async () => ((derniere = (await remisesDe(request, webhook)).at(-1)), derniere?.attempts ?? 0), {
+				timeout: 150_000,
+				intervals: [2_000],
+			})
+			.toBeGreaterThanOrEqual(essais)
+	} catch (cause) {
+		// `INC-396` : un échec NOMME sa cause — l'arriéré de remises dues, que la fonction vide à cinquante par minute — au lieu de ne rendre que « reçu 0 ».
+		throw new Error(`aucun essai en 150 s : ${await remisesDues(request)} remise(s) due(s) en file, cinquante prises par passage, un passage par minute (INC-396)\n${cause instanceof Error ? cause.message : String(cause)}`)
+	}
 	// L'essai compté, son résultat inscrit : la réservation de quinze minutes a cédé la place au vrai prochain essai.
 	await expect
 		.poll(async () => ((derniere = (await remisesDe(request, webhook)).at(-1)), derniere!.status !== 'pending' || derniere!.last_status_code !== null || derniere!.last_error !== null), {
@@ -63,7 +95,7 @@ async function attendreEssai(request: APIRequestContext, webhook: string, essais
 }
 
 test.describe('la remise des webhooks — de bout en bout (docs/SPEC-webhooks.md §2, §5)', () => {
-	test.setTimeout(300_000)
+	test.setTimeout(300_000 + DELAI_FILE_VIDE)
 
 	test.afterEach(async ({ request }) => {
 		await request.delete(`${URL_API}/rest/v1/cards?title=like.${encodeURIComponent('tst-crm073*')}`, { headers: enTetesService() })
@@ -71,6 +103,9 @@ test.describe('la remise des webhooks — de bout en bout (docs/SPEC-webhooks.md
 	})
 
 	test('remise signée, échec et prochain essai, délai dépassé, adresse interne, renvoi — par la tâche de la minute', async ({ request }) => {
+		// `INC-396` : la file des remises dues est vide AVANT la scène — les scénarios précédents laissent des remises vers les webhooks actifs du seed, que la fonction prend par cinquante.
+		const arriere = await attendreLaFileVide(request)
+		if (arriere > 0) console.log(`[mesure] INC-396 : ${arriere} remise(s) due(s) au départ de la scène, vidées avant elle`)
 		const admin = await jetonDe('admin@p2enjoy.test')
 		const marque = randomUUID()
 		const ok = await creer(request, admin, 'Réussie', `/crm/${marque}`)
@@ -83,9 +118,9 @@ test.describe('la remise des webhooks — de bout en bout (docs/SPEC-webhooks.md
 		const idInterne = ((await interne.json()) as { id: string }[])[0]!.id
 
 		// Un vrai geste : une affaire jetable confiée à Driss, par l'API, avec le jeton de l'administratrice.
-		const creation = await request.post(`${RPC}/creer_affaire`, {
+		const creation = await request.post(`${RPC}/create_card`, {
 			headers: json(enTetesAuthentifies(admin)),
-			data: { p_channel: REFONTE, p_titre: 'tst-crm073 Affaire remise' },
+			data: { p_channel: REFONTE, p_title: 'tst-crm073 Affaire remise' },
 		})
 		const affaire = (await creation.json()) as string
 		const geste = await request.patch(`${URL_API}/rest/v1/card_placements?card_id=eq.${affaire}`, {
@@ -109,7 +144,7 @@ test.describe('la remise des webhooks — de bout en bout (docs/SPEC-webhooks.md
 		expect((reussie.payload as { data: Record<string, unknown> }).data).toMatchObject({
 			card_id: affaire,
 			owner: { id: DRISS, full_name: 'Driss Lemoine' },
-			// `creer_affaire` ne pose aucun responsable : il n'y en avait pas avant.
+			// `create_card` ne pose aucun responsable : il n'y en avait pas avant.
 			from_owner: null,
 		})
 
