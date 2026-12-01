@@ -1,3 +1,4 @@
+# @spec INC-393 (docs/BACKLOG.md « Correctifs — INC-393 et INC-394 ») — tranche T1 : `MAIL_MAX_MESSAGE_MB`, la borne d'un message entier (docs/SPEC-mail-subsystem.md §38.3 ; décision 1107)
 # @spec CRM-069 (docs/BACKLOG.md) — tranche T4 : le digest sans affaire — aucun `Reply-To`, le jeton `{site}` remplacé par `SITE_URL`
 #       (docs/SPEC-etiquettes-digest.md §5.3, décision 772)
 # @spec CRM-051 (docs/BACKLOG.md), docs/SPEC-mail-subsystem.md §12.2 — configuration centralisée
@@ -62,6 +63,9 @@ class Settings(BaseSettings):
     #: Borne d'ingestion d'une pièce jointe. Le dépassement n'efface RIEN : la pièce est
     #: enregistrée `skipped`, donc non téléchargeable, et reste visible (§4.3).
     MAIL_MAX_ATTACHMENT_MB: int = Field(default=25, ge=1, le=200)
+    #: `INC-393` (docs/SPEC-mail-subsystem.md §38.3) : borne d'un MESSAGE entier, mesurée sur sa taille ANNONCÉE (`RFC822.SIZE`) avant tout téléchargement. Au-delà, le message est enregistré « trop volumineux » sur ses seuls
+    #: en-têtes, sans corps ni pièce. 40 : le plus gros message à pièce admis (25 Mio de pièce ≈ 34,2 Mio en base 64) passe, avec une marge ; le plafond de mémoire du service en découle (§38.8). Facultative.
+    MAIL_MAX_MESSAGE_MB: int = Field(default=40, ge=1, le=200)
 
     # --- CRM-059 : la veille ------------------------------------------------------------------
     #: Intervalle de la boucle de veille, en secondes. Déclarée depuis `CRM-051` et lue par RIEN

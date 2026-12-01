@@ -3177,6 +3177,7 @@ export type Database = {
         Row: {
           bcc_addresses: string[]
           body_html: string | null
+          body_skip_reason: string | null
           body_text: string | null
           card_id: string | null
           cc_addresses: string[]
@@ -3191,6 +3192,7 @@ export type Database = {
           from_address: string
           from_name: string | null
           id: string
+          raw_size_bytes: number | null
           received_at: string
           references_ids: string[]
           rfc822_message_id: string
@@ -3207,6 +3209,7 @@ export type Database = {
         Insert: {
           bcc_addresses?: string[]
           body_html?: string | null
+          body_skip_reason?: string | null
           body_text?: string | null
           card_id?: string | null
           cc_addresses?: string[]
@@ -3221,6 +3224,7 @@ export type Database = {
           from_address: string
           from_name?: string | null
           id?: string
+          raw_size_bytes?: number | null
           received_at?: string
           references_ids?: string[]
           rfc822_message_id: string
@@ -3234,6 +3238,7 @@ export type Database = {
         Update: {
           bcc_addresses?: string[]
           body_html?: string | null
+          body_skip_reason?: string | null
           body_text?: string | null
           card_id?: string | null
           cc_addresses?: string[]
@@ -3248,6 +3253,7 @@ export type Database = {
           from_address?: string
           from_name?: string | null
           id?: string
+          raw_size_bytes?: number | null
           received_at?: string
           references_ids?: string[]
           rfc822_message_id?: string
@@ -6085,6 +6091,7 @@ export type Database = {
         Returns: {
           bcc_addresses: string[]
           body_html: string | null
+          body_skip_reason: string | null
           body_text: string | null
           card_id: string | null
           cc_addresses: string[]
@@ -6099,6 +6106,7 @@ export type Database = {
           from_address: string
           from_name: string | null
           id: string
+          raw_size_bytes: number | null
           received_at: string
           references_ids: string[]
           rfc822_message_id: string

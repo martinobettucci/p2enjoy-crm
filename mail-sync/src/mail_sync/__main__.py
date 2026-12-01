@@ -1,3 +1,4 @@
+# @spec INC-393 (docs/BACKLOG.md « Correctifs — INC-393 et INC-394 ») — tranche T1 : la veille passe la borne d'un message à la relève (docs/SPEC-mail-subsystem.md §38.3 ; décision 1107)
 # @spec CRM-158 (docs/BACKLOG.md) — démarrage et arrêt de la boucle d'envoi (docs/SPEC-mail-subsystem.md §34.2, §34.3 ;
 #       décision 954), démarrée ici pour la même raison que la veille.
 # @spec CRM-138 (docs/BACKLOG.md) — tranche T2 : démarrage et arrêt des passes de la corbeille (docs/SPEC-mail-subsystem.md §29.5, §29.6)
@@ -93,6 +94,7 @@ def _relever_via_api_interne(settings, logger):
             clamav_hote=settings.CLAMAV_HOST,
             clamav_port=settings.CLAMAV_PORT,
             taille_max_octets=settings.MAIL_MAX_ATTACHMENT_MB * 1024 * 1024,
+            taille_max_message_octets=settings.MAIL_MAX_MESSAGE_MB * 1024 * 1024,
             timeout=settings.MAIL_SYNC_IMAP_TIMEOUT_SECONDS,
         )
 

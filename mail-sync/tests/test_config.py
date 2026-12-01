@@ -1,5 +1,6 @@
 # @verifies CRM-051 (docs/BACKLOG.md), docs/SPEC-mail-subsystem.md §12.2 — configuration
 # nominale, limites et erreurs sans fuite ; la portée couvre tous les cas de ce fichier.
+# @verifies INC-393 (docs/BACKLOG.md « Correctifs — INC-393 et INC-394 », tranche T1), docs/SPEC-mail-subsystem.md §38.3 — la borne facultative `MAIL_MAX_MESSAGE_MB` (40 par défaut, de 1 à 200).
 
 from __future__ import annotations
 
@@ -129,6 +130,16 @@ def test_le_refus_de_configuration_ne_cite_jamais_la_valeur(
 # --- CRM-059 : `MAIL_SYNC_POLL_INTERVAL` cesse d'être décorative -------------------------------
 # @verifies CRM-059 (docs/BACKLOG.md), docs/SPEC-mail-subsystem.md §20.10.5 — zéro désactive, et
 #           les bornes sont appliquées à la configuration, pas seulement dans la boucle.
+
+
+def test_la_borne_d_un_message_a_un_defaut_de_quarante_mio_et_des_bornes(tmp_path: Path) -> None:
+    # INC-393 (docs/SPEC-mail-subsystem.md §38.3) : `MAIL_MAX_MESSAGE_MB` est facultative, 40 par défaut — de quoi admettre le plus gros message à pièce de la borne de 25 Mio (≈ 34 Mio en base 64)
+    assert Settings(**valid_values(tmp_path)).MAIL_MAX_MESSAGE_MB == 40  # type: ignore[arg-type]
+    assert Settings(**{**valid_values(tmp_path), "MAIL_MAX_MESSAGE_MB": 1}).MAIL_MAX_MESSAGE_MB == 1  # type: ignore[arg-type]
+    assert Settings(**{**valid_values(tmp_path), "MAIL_MAX_MESSAGE_MB": 200}).MAIL_MAX_MESSAGE_MB == 200  # type: ignore[arg-type]
+    for hors_bornes in (0, 201):
+        with pytest.raises(ValidationError):
+            Settings(**{**valid_values(tmp_path), "MAIL_MAX_MESSAGE_MB": hors_bornes})  # type: ignore[arg-type]
 
 
 def test_l_intervalle_de_veille_a_un_defaut_applique(tmp_path: Path) -> None:

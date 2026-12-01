@@ -106,6 +106,7 @@ positionner `P2ENJOY_ENV_PROFILE=prod`.
 | ~~`SMTP_HOST`, `SMTP_PORT`, `SMTP_ADMIN_EMAIL`~~ | **Retirées par `CRM-092` T6** (décision 589) : courriels transactionnels de GoTrue, parti avec elles. Restées dans la cellule, elles sont inertes ; un import de la console ne les retire pas | — |
 | `CRM_INBOUND_DOMAIN` | Domaine des adresses de card | Oui |
 | `MAIL_MAX_ATTACHMENT_MB` | Borne d'ingestion des pièces jointes | Oui |
+| `MAIL_MAX_MESSAGE_MB` | Borne d'un MESSAGE entier (taille annoncée avant téléchargement ; au-delà, seuls les en-têtes sont gardés), entier de 1 à 200, défaut 40 — `INC-393`, §2.98 | Non |
 | `MAIL_SYNC_INTERNAL_TOKEN` | Jeton dédié à l'API interne de `mail-sync`, aléatoire, 32 caractères ou plus ; distinct de toute clé Supabase | Oui |
 | `MAIL_SYNC_LOG_LEVEL` | Niveau JSONL de `mail-sync` parmi `DEBUG`, `INFO`, `WARNING`, `ERROR`, `CRITICAL` ; `INFO` recommandé | Non |
 | `OLLAMA_HOST` | Serveur Ollama de LeLabs, `https://hôte:port` (`CRM-097`, à livrer) | Non — sans elle, l'assistant IA est indisponible |
@@ -2148,9 +2149,23 @@ La migration est **rejouable** (garde R3) : un rejeu sur une base qui l'a ne cha
 
 **Retour arrière** : remettre le script de la révision précédente (le runner à deux noms) ; **aucune donnée n'est touchée**. **Risques connus** : une base de développement d'un autre poste, restée à l'ancien nom, est **refusée** avec un message qui dit quoi faire (appliquer la `0214` avec le runner de la tranche 5b, ou `./resetMe.sh`) — c'est voulu (décision 1108) ; le rejeu complet d'une base peuplée reste le fait d'une **adoption** voulue, jamais d'un nom de registre inconnu.
 
+### 2.98 `INC-393`, décisions 1107, 1109 et 1121 — un message trop volumineux se reçoit sans s'analyser : la migration 0215, l'image `mail-sync` et la variable `MAIL_MAX_MESSAGE_MB` (À LIVRER ; tranche T1 faite ; T3, T2 et T4 à suivre)
+
+`docs/SPEC-mail-subsystem.md` §38 ; `docs/SCHEMA.md` « Migration `0215` » ; `docs/DAT.md` (la relève) ; `README.md` (la variable). **Ce que T1 livre** : (1) **la migration `0215_messages_trop_volumineux.sql`** — deux colonnes nulles de `mail_messages` ; l'image d'avant les ignore, donc **migration d'abord, image ensuite** ; (2) **l'image `mail-sync` reconstruite** (la borne, les tailles d'abord, les lots, les en-têtes seuls) ; (3) **la variable `MAIL_MAX_MESSAGE_MB`** — facultative, 40 par défaut : rien à poser, sauf à vouloir une autre borne (elle se relit avec `MAIL_MAX_ATTACHMENT_MB` : une borne de message sous la taille d'une pièce admise la rendrait inopérante). **Ce que les tranches suivantes ajoutent à CETTE section** : T3 le plafond de mémoire de la cellule (le geste « recréer `mail-sync` ») ; T2 la webapp ; T4 l'image `mcp`.
+
+| # | Geste | Qui | Comment |
+|---|---|---|---|
+| 1 | Migration | session de livraison, dans la fenêtre | `./runProd.sh --migrate` (ou le geste de la cellule), **avant** l'image : la `0215` ajoute deux colonnes nulles, sans reprise ; relue ensuite — `body_skip_reason` et `raw_size_bytes` existent sur `public.mail_messages`, le registre compte une ligne de plus |
+| 2 | Reconstruire et recréer `mail-sync` | session de livraison | `scripts/spark/livrer.sh` reconstruit l'image ; le service est recréé sain (`/health/ready`) ; la variable, absente, prend 40 |
+| 3 | Constater | session de livraison, lecture seule | le journal du service ne porte aucune erreur de relève après le redémarrage ; `select count(*) from mail_messages where body_skip_reason is not null` : un compte (zéro tant qu'aucun message n'a dépassé la borne), jamais une erreur |
+
+**Retour arrière** : l'image précédente ignore les colonnes (nulles par défaut) ; la migration n'a pas de retour arrière nécessaire (`supabase/rollback/0215_messages_trop_volumineux.inverse.sql` : les deux colonnes se suppriment, rien d'autre ne les lit avant la tranche T2). **Risques connus** : sans le plafond relevé de la tranche T3, un message admis à la borne de 40 Mio (≈ 395 Mio d'analyse) tiendrait plus que les 256 Mio de la cellule — **T3 et T1 se livrent ensemble**, ou la borne se pose à 20 (`MAIL_MAX_MESSAGE_MB=20`) en attendant.
+
 ## 3. Migrations en attente
 
 **Le runner à deux noms** (`INC-286` lot 5, tranche 5a, §2.95) est un script, non une migration : il part avec la `0212` et la `0213` et **n'ajoute aucune migration en attente**. **La `0214`** (lot 5, tranche 5b : la session, l'admission, le registre) **n'est pas dans le dépôt** : elle ne viendra qu'après le constat de cette livraison.
+
+**La `0215`** (`INC-393`, tranche T1, §2.98 : deux colonnes nulles de `mail_messages`) est **en attente** : à appliquer **avant** l'image `mail-sync` reconstruite.
 
 **Le runner à un seul nom** (`INC-286` lot 5, tranche 5c, §2.97) est un script, non une migration : il **n'ajoute aucune migration en attente** ; il ne se livre qu'après le constat de la `0214`.
 

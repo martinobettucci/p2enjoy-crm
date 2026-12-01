@@ -17,6 +17,8 @@
 #       (docs/SPEC-mail-subsystem.md §30.6)
 # @spec CRM-135 (docs/BACKLOG.md) — `classer_echec_releve` et l'écriture de l'échec dans `relever_compte`
 #       (docs/SPEC-mail-subsystem.md §24.3, INC-349, décisions 873 et 874)
+# @spec INC-393 (docs/BACKLOG.md « Correctifs — INC-393 et INC-394 ») — tranche T1 : la relève lit les tailles d'abord, les corps par lots bornés, et les seuls en-têtes d'un message au-delà de la borne
+#       (docs/SPEC-mail-subsystem.md §38.3 à §38.5 ; docs/JOURNAL.md décision 1107)
 #
 # CE MODULE ORCHESTRE, IL NE DÉCIDE PAS. L'analyse MIME vit dans `mime_analyse`, l'antivirus dans
 # `antivirus`, l'accès à la base dans `postgrest` : ce fichier enchaîne, et c'est tout. La
@@ -48,7 +50,8 @@ from mail_sync.dossiers import (
     renommer_dossier,
     supporte_les_dossiers,
 )
-from mail_sync.mime_analyse import MessageAnalyse, analyser
+from mail_sync.lots import ENTETES_OCTETS_MAX, MESSAGE_MAX_MB_PAR_DEFAUT, AuDela, lire_tailles, planifier_lecture
+from mail_sync.mime_analyse import MessageAnalyse, analyser, analyser_entetes
 from mail_sync.backfill import (
     EtatDossier,
     PlanDossier,
@@ -82,6 +85,8 @@ class ResultatReleve:
     rangements_repris: int = 0
     #: `CRM-069` T6 (§5.3 bis) : les courriels automatiques du CRM, relevés mais écartés.
     messages_ecartes: int = 0
+    #: `INC-393` (§38.5) : les messages annoncés au-dessus de la borne, enregistrés « trop volumineux » sur leurs seuls en-têtes.
+    messages_trop_volumineux: int = 0
 
 
 def ecarter(analyse: MessageAnalyse, adresses_service: frozenset[str]) -> bool:
@@ -380,6 +385,46 @@ def poser_pieces_du_message(  # type: ignore[no-untyped-def]
     return posees, infectees
 
 
+def _corps_rendu(donnees: dict) -> bytes | None:  # type: ignore[type-arg]
+    """Le corps d'un `FETCH BODY.PEEK[]` : `BODY[]` chez un serveur réel, `RFC822` chez les doubles d'avant `INC-393` — le même choix que `recompte.py`."""
+
+    return donnees.get(b"BODY[]") or donnees.get(b"RFC822") or None
+
+
+def _entetes_rendus(donnees: dict) -> bytes | None:  # type: ignore[type-arg]
+    """Les en-têtes d'un `FETCH BODY.PEEK[HEADER]<0.n>` : la clé rendue porte l'origine (`BODY[HEADER]<0>`), on la reconnaît par son préfixe."""
+
+    for cle, valeur in donnees.items():
+        if isinstance(cle, bytes) and cle.startswith(b"BODY[HEADER]") and valeur:
+            return valeur
+    return None
+
+
+def messages_analyses(*, imap, uids: list[int], borne_octets: int):  # type: ignore[no-untyped-def]
+    """Les messages d'un tour, ANALYSÉS UN À LA FOIS, dans l'ordre du tour — `INC-393`, §38.4 et §38.5. Rend des couples `(uid, analyse)`.
+
+    C'EST L'UNIQUE SITE QUI LIT UN CORPS DE MESSAGE ENTIER. Les tailles annoncées se lisent d'abord ; un message au-dessus de la borne n'est JAMAIS téléchargé — ses seuls en-têtes le sont
+    (`BODY.PEEK[HEADER]<0.n>`), et l'analyse porte `corps_ignore = "too_large"` ; les autres se rapatrient par lots dont la somme annoncée est bornée, un message de taille inconnue seul. `BODY.PEEK` : le dossier
+    est ouvert en lecture seule, aucun drapeau ne bouge. Le générateur ne rend PAS l'UID d'un message dont rien n'a pu être lu (un lot qui n'en rend pas, des en-têtes vides) : il n'est pas tenu pour
+    relevé, le tour suivant réessaie. Une panne de la connexion remonte, avant toute progression.
+    """
+
+    tailles = lire_tailles(imap, uids)
+    for etape in planifier_lecture(uids, tailles, borne_octets=borne_octets):
+        if isinstance(etape, AuDela):
+            rendus = imap.fetch([etape.uid], [f"BODY.PEEK[HEADER]<0.{ENTETES_OCTETS_MAX}>"])
+            entetes = _entetes_rendus(rendus.get(etape.uid) or {})
+            if entetes is None:
+                continue
+            yield etape.uid, analyser_entetes(entetes, taille_octets=etape.taille)
+            continue
+        for uid, donnees in imap.fetch(list(etape.uids), ["BODY.PEEK[]"]).items():
+            brut = _corps_rendu(donnees)
+            if not brut:
+                continue
+            yield int(uid), analyser(brut)
+
+
 def classer_echec_releve(erreur: BaseException) -> str | None:
     """Le code de l'échec d'une relève quand LA BOÎTE est en cause, `None` sinon — `CRM-135`, §24.3.
 
@@ -444,6 +489,7 @@ def _relever_compte(
     clamav_hote: str,
     clamav_port: int,
     taille_max_octets: int,
+    taille_max_message_octets: int = MESSAGE_MAX_MB_PAR_DEFAUT * 1024 * 1024,
     timeout: float = 30.0,
 ) -> ResultatReleve:
     """Relève un compte une fois, et rend ce qu'elle a produit.
@@ -453,7 +499,7 @@ def _relever_compte(
     donc rien de neuf, ce qui rend la preuve rejouable sans nettoyage.
     """
 
-    vus = nouveaux = classes = occurrences = pieces = infectees = ranges = renommes = reprises = ecartes = 0
+    vus = nouveaux = classes = occurrences = pieces = infectees = ranges = renommes = reprises = ecartes = trop_volumineux = 0
     # Les adresses de service de l'espace, lues une fois par relève : elles ne changent pas pendant le tour (§5.3 bis).
     adresses_service = client_base.adresses_de_service(workspace_id)
     imap = _connecter(compte, timeout)
@@ -537,13 +583,11 @@ def _relever_compte(
                 continue
 
             uids_traites: list[int] = []
-            for uid, donnees in imap.fetch(uids, ["RFC822"]).items():
-                brut = donnees.get(b"RFC822")
-                if not brut:
-                    continue
+            # `INC-393` (§38.4) : LES TAILLES D'ABORD, puis les corps par lots bornés, un message au-delà de la borne n'est jamais téléchargé (ses seuls en-têtes). Un seul `FETCH RFC822` sur tout le tour tenait
+            # tous les messages en mémoire à la fois — et la progression n'étant étendue qu'après le dossier, le même message était relu au redémarrage du service tué par le noyau : une boucle.
+            for uid, analyse in messages_analyses(imap=imap, uids=uids, borne_octets=taille_max_message_octets):
                 uids_traites.append(int(uid))
                 vus += 1
-                analyse = analyser(brut)
 
                 if ecarter(analyse, adresses_service):
                     # UN COURRIEL AUTOMATIQUE DU CRM N'EST PAS UN MESSAGE DE L'ESPACE (§5.3 bis) : ni enregistré, ni classé,
@@ -558,6 +602,16 @@ def _relever_compte(
                 )
                 if cree:
                     nouveaux += 1
+
+                if analyse.corps_ignore:
+                    # `INC-393` (§38.5) : un message trop volumineux est enregistré sur ses en-têtes, jamais en silence. Le journal nomme le message en base et les tailles — ni adresse, ni objet, ni dossier (CLAUDE.md §20).
+                    trop_volumineux += 1
+                    journal(
+                        "message_too_large",
+                        message_id=message_id,
+                        taille_mio=round((analyse.taille_octets or 0) / (1024 * 1024), 1),
+                        limite_mio=taille_max_message_octets // (1024 * 1024),
+                    )
 
                 if cree:
                     # LE CLASSEMENT SUIT L'INGESTION, ET NE LA CONDITIONNE PAS : un message qu'on
@@ -654,4 +708,5 @@ def _relever_compte(
         dossiers_renommes=renommes,
         rangements_repris=reprises,
         messages_ecartes=ecartes,
+        messages_trop_volumineux=trop_volumineux,
     )

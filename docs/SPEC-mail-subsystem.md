@@ -125,6 +125,7 @@ jamais. Une reprise analyse les pièces non analysées dès que l'antivirus rép
 
 Une taille maximale (`MAIL_MAX_ATTACHMENT_MB`) borne l'ingestion. Le dépassement est journalisé
 et visible dans la card : la pièce jointe manquante ne disparaît jamais silencieusement.
+*`INC-393` (§38) : un MESSAGE entier annoncé au-dessus de `MAIL_MAX_MESSAGE_MB` n'est jamais téléchargé ; ses seuls en-têtes sont gardés, la raison et la taille annoncée écrites avec lui.*
 
 ### 4.4 Classement
 
@@ -5882,7 +5883,7 @@ Pour chaque message « au-delà », le service lit **les seuls en-têtes** : `BO
 
 ### 38.6 Ce que la base garde — une migration, noms anglais (`docs/DAT.md` §12 bis)
 
-Deux colonnes nouvelles de `mail_messages` (la prochaine migration libre à l'écriture du code, après synchronisation ; `docs/SCHEMA.md` la décrit au même changement) :
+Deux colonnes nouvelles de `mail_messages` (**la migration `0215_messages_trop_volumineux.sql`** ; `docs/SCHEMA.md` « Migration `0215` » la décrit) :
 
 | Colonne | Type | Contraintes |
 |---|---|---|
@@ -5931,4 +5932,6 @@ Dans le message ouvert (`RouteInbox`, `CorpsMessage`), un message `too_large` **
 
 ### 38.13 Tranches (`docs/BACKLOG.md`, « Correctifs — INC-393 et INC-394 »)
 
-**T1** le service et la base : §38.3 à §38.6, preuves 1 à 4 ; **T3** les plafonds : §38.8, preuves 5 et 6, le contrat ; **T2** l'écran, le seed et le manuel : §38.7 et §38.10, preuves 7 et 8 ; **T4** le connecteur : §38.9, preuve 9. L'ordre : T1, T3, T2, T4. Aucune ne commence avant la levée du gel de livraison.
+**T1** le service et la base : §38.3 à §38.6, preuves 1 à 4 (**FAITE**, ci-dessous) ; **T3** les plafonds : §38.8, preuves 5 et 6, le contrat ; **T2** l'écran, le seed et le manuel : §38.7 et §38.10, preuves 7 et 8 ; **T4** le connecteur : §38.9, preuve 9. L'ordre : T1, T3, T2, T4. Le gel de livraison est levé depuis le 2026-12-01 (décision 1112).
+
+**T1 faite le 2026-12-01 (décision 1121).** Le service : `mail_sync.lots` (`LOT_OCTETS_MAX`, `lire_tailles`, `planifier_lecture` — fonctions pures, l'ordre du tour conservé), `ingestion.messages_analyses` (l'unique site qui lit un corps : les tailles d'abord, les lots, les seuls en-têtes d'un message au-delà), `mime_analyse.analyser_entetes`, `config.MAIL_MAX_MESSAGE_MB` (40 par défaut, de 1 à 200 ; `docker-compose.yml` et `.env.example`), `postgrest.enregistrer_message` (les deux colonnes ne partent QUE pour un message trop volumineux) ; la base : la migration **`0215_messages_trop_volumineux.sql`**. **Précisions de l'écriture** : (1) l'empreinte de repli d'un message sans `Message-ID` prend la taille ANNONCÉE à la place de la taille du corps (§15.3), qu'on ne lit pas — deux messages de même expéditeur, date et objet restent distincts s'ils n'ont pas la même taille ; (2) la réponse de `/poll` gagne `messages_too_large` (et `ResultatReleve.messages_trop_volumineux`), pour que la preuve observe le fait sans lire la base ; (3) le journal `message_too_large` porte `message_id`, `taille_mio` (une décimale) et `limite_mio`. **Mesures de T1 (2026-12-01).** E2E `e2e/mail/message-trop-volumineux.spec.ts`, exemplaire jetable de `mail-sync` à **128 Mio** (`--memory` et `--memory-swap`), borne abaissée à 1 Mio, un message de **12,3 Mio annoncés** (neuf Mio d'octets aléatoires en pièce, base 64) déposé par SMTP puis un message de dix Kio dans la même boîte : **ROUGE sur l'image d'avant** — le noyau tue le service (`OOMKilled`, code 137), la relève ne répond jamais (`RemoteDisconnected`) ; **VERT sur l'image corrigée** — mémoire de pointe **62 Mio**, le message enregistré « trop volumineux » (`raw_size_bytes` égal à la taille que le serveur annonce, corps nuls, aucune pièce), le petit message analysé avec sa pièce, la relève suivante ne voit plus rien (`messages_seen = 0`). pytest : **442 verts** (le dossier `mail-sync/tests` entier) dont **33 nouveaux** (30 dans les trois fichiers de l'unité, un de configuration, deux de la charge de `enregistrer_message`) ; pgTAP `0215` : **16 assertions** rouges avant la migration, vertes après ; API `e2e/api/messages-trop-volumineux.spec.ts` rouge avant la migration, vert après. 

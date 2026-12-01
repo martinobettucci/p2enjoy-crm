@@ -399,6 +399,8 @@ services:
       SITE_URL: ${SITE_URL}
       CLAMAV_PORT: 3310
       MAIL_MAX_ATTACHMENT_MB: ${MAIL_MAX_ATTACHMENT_MB:-25}
+      # `INC-393` (docs/SPEC-mail-subsystem.md §38.3) : la borne d'un MESSAGE entier, lue sur sa taille annoncée avant tout téléchargement ; au-delà, seuls ses en-têtes sont gardés.
+      MAIL_MAX_MESSAGE_MB: ${MAIL_MAX_MESSAGE_MB:-40}
     # L'image est volontairement dépourvue de `curl` et de `wget` : la sonde emprunte le seul
     # interpréteur présent, et interroge la readiness réelle plutôt qu'un port ouvert.
     healthcheck:

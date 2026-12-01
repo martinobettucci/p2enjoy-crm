@@ -1,3 +1,4 @@
+# @spec INC-393 (docs/BACKLOG.md « Correctifs — INC-393 et INC-394 ») — tranche T1 : `enregistrer_message` écrit `body_skip_reason` et `raw_size_bytes` d'un message trop volumineux (docs/SPEC-mail-subsystem.md §38.6 ; décision 1107)
 # @spec CRM-138 (docs/BACKLOG.md) — tranche T2 : les déplacements vers la corbeille d'une boîte et la purge des messages effacés
 #       (docs/SPEC-mail-subsystem.md §29.5, §29.6)
 # @spec CRM-069 (docs/BACKLOG.md) — tranche T6 : le CRM n'ingère pas ses propres courriels (docs/SPEC-etiquettes-digest.md §5.3 bis,
@@ -395,6 +396,11 @@ class PostgrestClient:
             "references_ids": list(analyse.references),
             "sent_at": None if analyse.sent_at is None else analyse.sent_at.isoformat(),
         }
+        if analyse.corps_ignore:
+            # `INC-393` (§38.6) : un message trop volumineux dit pourquoi son corps manque, et de quelle taille il était. Les deux colonnes ne s'envoient QUE dans ce cas : un message ordinaire s'écrit comme avant,
+            # même devant une base où la migration manquerait.
+            charge["body_skip_reason"] = analyse.corps_ignore
+            charge["raw_size_bytes"] = analyse.taille_octets
         # `on_conflict` N'EST PAS FACULTATIF, ET C'EST MESURÉ : sans lui, `resolution=
         # ignore-duplicates` ne s'applique pas et PostgREST rend un `409 / 23505`. Le paramètre
         # nomme la contrainte sur laquelle l'`upsert` doit se résoudre — la clé de dédoublonnage

@@ -1,3 +1,4 @@
+# @spec INC-393 (docs/BACKLOG.md « Correctifs — INC-393 et INC-394 ») — tranche T1 : la route `/poll` passe la borne d'un message à la relève (docs/SPEC-mail-subsystem.md §38.3 ; décision 1107)
 # @spec CRM-158 (docs/BACKLOG.md) — la route d'envoi appelle `executer_passe`, la passe de la boucle d'envoi
 #       (docs/SPEC-mail-subsystem.md §34.4, décision 954)
 # @spec CRM-138 (docs/BACKLOG.md) — tranche T2 : la route interne des déplacements vers la corbeille (docs/SPEC-mail-subsystem.md §29.5)
@@ -151,6 +152,8 @@ class ReleveResponse(StrictModel):
     renamed: int
     #: `CRM-069` T6 (docs/SPEC-etiquettes-digest.md §5.3 bis) : les courriels automatiques du CRM relevés et écartés.
     messages_skipped: int = 0
+    #: `INC-393` (docs/SPEC-mail-subsystem.md §38.5) : les messages annoncés au-dessus de `MAIL_MAX_MESSAGE_MB`, enregistrés sur leurs seuls en-têtes.
+    messages_too_large: int = 0
 
 
 class RetenueResponse(StrictModel):
@@ -517,6 +520,7 @@ def create_app(
                 clamav_hote=settings_courants.CLAMAV_HOST,
                 clamav_port=settings_courants.CLAMAV_PORT,
                 taille_max_octets=settings_courants.MAIL_MAX_ATTACHMENT_MB * 1024 * 1024,
+                taille_max_message_octets=settings_courants.MAIL_MAX_MESSAGE_MB * 1024 * 1024,
                 timeout=settings_courants.MAIL_SYNC_IMAP_TIMEOUT_SECONDS,
             )
         except PostgrestError as erreur:
@@ -550,6 +554,7 @@ def create_app(
             filed_retried=resultat.rangements_repris,
             renamed=resultat.dossiers_renommes,
             messages_skipped=resultat.messages_ecartes,
+            messages_too_large=resultat.messages_trop_volumineux,
         )
         return ReleveResponse(
             account_id=account_id,
@@ -564,6 +569,7 @@ def create_app(
             filed_retried=resultat.rangements_repris,
             renamed=resultat.dossiers_renommes,
             messages_skipped=resultat.messages_ecartes,
+            messages_too_large=resultat.messages_trop_volumineux,
         )
 
     # --- Envoi sortant — `CRM-058` ------------------------------------------------------------

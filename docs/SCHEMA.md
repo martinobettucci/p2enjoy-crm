@@ -977,6 +977,8 @@ Message canonique, dédoublonné.
 | `filed_at` | `timestamptz` | quand le message a été COPIÉ dans le dossier de sa card — `CRM-059` §20.5, nul si non rangé ou rangement manqué |
 | `snoozed_until` | `timestamptz` | mise en sommeil : non nulle ET future ⇒ la card dort. **Fermée en écriture à `authenticated` depuis `CRM-081`** — elle s'écrit par `snooze_card` et `wake_card` |
 | `search_tsv` | `tsvector` | index GIN |
+| `body_skip_reason` | `text` | **`INC-393`, migration `0215`** : nulle, ou `too_large` (liste fermée) — le message a été annoncé au-dessus de `MAIL_MAX_MESSAGE_MB`, seuls ses en-têtes sont gardés (ni corps ni pièce). Écrite par le service seul |
+| `raw_size_bytes` | `bigint` | **`INC-393`, migration `0215`** : la taille ANNONCÉE (`RFC822.SIZE`) du message non lu ; nulle si `body_skip_reason` l'est, strictement positive sinon — jamais l'une sans l'autre |
 
 **Livré par `CRM-059`** : `messages_a_ranger(account_id)` rend les messages classés dont aucune
 occurrence n'a jamais été rangée, pour ce compte — une seule ligne par message, sa plus ancienne
@@ -2044,6 +2046,10 @@ personnelle par conception : une proposition est une structure de configuration.
 - **`card_placements`** gagne `card_placements_lane_members_channel` : un rattachement qui change de channel perd ses affectations. **`public.move_track`** est redéfinie à l'identique, plus les couloirs : ceux de portée `channel` et `track` suivent le track ; ceux de portée `workspace` restent et leurs liens vers les channels déplacés sont retirés (`docs/SPEC-couloirs.md` §5.5).
 - **Preuves** : pgTAP `0194_couloirs` (96 assertions) et `0195_couloirs_deplacement_track` (14) ; API `e2e/api/couloirs.spec.ts` ; les guards de comptes de `0016`, `0099` et `0133` révisés (225 politiques, sept déclencheurs, 55 levées « introuvable »).
 - **Retour arrière** : `supabase/rollback/0209_couloirs.inverse.sql` — hors du runner ; ce qui a été rangé dans des couloirs est perdu, aucune affaire.
+
+### Migration `0215` — `INC-393` : un message trop volumineux se garde sans corps (`0215_messages_trop_volumineux.sql` ; 2026-12-01)
+
+`docs/SPEC-mail-subsystem.md` §38.5 et §38.6 ; décision 1107. **Deux colonnes** de `mail_messages`, nulles par défaut — l'image `mail-sync` d'avant les ignore et continue d'écrire des messages ordinaires, ce qui rend la migration compatible avec la livraison dans l'ordre du contrat (migration, puis image) : `body_skip_reason text` (liste fermée `mail_messages_body_skip_reason_valid` : `too_large`) et `raw_size_bytes bigint` (`mail_messages_raw_size_positive` : strictement positive ; la taille ANNONCÉE, `RFC822.SIZE`). **`mail_messages_body_skip_coherent`** : `(body_skip_reason is null) = (raw_size_bytes is null)` — l'une ne va pas sans l'autre. **Aucune reprise de l'existant** : aucun message n'est `too_large` avant la migration. **Droits** : aucun ajout — `authenticated` n'a que `select` sur la table (`0024`), `anon` rien, `service_role` tout : l'état s'écrit par le service seul ; la lecture suit les politiques de la table (`app.peut_voir_message`). **Preuves** : pgTAP `supabase/tests/0215_messages_trop_volumineux.test.sql` (16 assertions : les contraintes, le refus d'écriture à `authenticated` et à `anon`) ; API `e2e/api/messages-trop-volumineux.spec.ts` (la requête directe qui contourne l'interface) ; E2E `mail` `e2e/mail/message-trop-volumineux.spec.ts` (le service réel). **Retour arrière** : `supabase/rollback/0215_messages_trop_volumineux.inverse.sql` (les deux colonnes se suppriment, les contraintes avec elles) — hors du runner ; ce que le service a enregistré « trop volumineux » perd sa raison et sa taille, jamais le message.
 
 ### Migration `0214` — `INC-286` lot 5 : la session et l'admission en anglais, et le registre du runner (`0214_session_admission_anglais.sql` ; spécifiée le 2026-11-30, avant le code)
 

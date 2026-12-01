@@ -2,6 +2,8 @@
 #       pièce (docs/SPEC-mail-subsystem.md §30.6 ; docs/SCHEMA.md « Migration `0179` » ; décision 918)
 # @spec CRM-069 (docs/BACKLOG.md) — tranche T6 : le CRM n'ingère pas ses propres courriels (docs/SPEC-etiquettes-digest.md §5.3 bis,
 #       INC-321, décision 780)
+# @spec INC-393 (docs/BACKLOG.md « Correctifs — INC-393 et INC-394 ») — tranche T1 : `analyser_entetes`, les seuls en-têtes d'un message au-delà de la borne ; `corps_ignore` et `taille_octets` de `MessageAnalyse`
+#       (docs/SPEC-mail-subsystem.md §38.5 ; décision 1107)
 # @spec CRM-054 (docs/BACKLOG.md) — analyse MIME, empreinte de repli, assainissement des noms
 # @spec docs/SPEC-mail-subsystem.md §4.2 (dédoublonnage), §4.3 (pièces jointes), §15.3 (empreinte
 #       de repli et sa canonisation), §15.5 (nom assaini, chemin sans nom de fichier)
@@ -87,6 +89,10 @@ class MessageAnalyse:
     identifiant_derive: bool = False
     #: Vrai lorsque le message porte un `Auto-Submitted` autre que `no` (RFC 3834) : un courriel écrit par une machine.
     automatique: bool = False
+    #: `INC-393` (§38.5) : la raison pour laquelle le CORPS n'a pas été lu — `"too_large"` pour un message annoncé au-dessus de la borne, dont seuls les en-têtes l'ont été —, `None` pour un message lu en entier.
+    corps_ignore: str | None = None
+    #: `INC-393` (§38.5) : la taille ANNONCÉE du message non lu (`RFC822.SIZE`), portée avec `corps_ignore` ; `None` pour un message lu en entier.
+    taille_octets: int | None = None
 
 
 def assainir_nom(nom: str | None) -> str:
@@ -213,6 +219,34 @@ def analyser(brut: bytes) -> MessageAnalyse:
         elif partie.get_content_type() == "text/html" and corps_html is None:
             corps_html = contenu.decode(partie.get_content_charset() or "utf-8", errors="replace")
 
+    return _assembler(message, corps_texte, corps_html, pieces, taille_corps_de_repli=len((corps_texte or corps_html or "").encode("utf-8")))
+
+
+def analyser_entetes(brut: bytes, *, taille_octets: int) -> MessageAnalyse:
+    """Lit les SEULS en-têtes d'un message annoncé au-dessus de la borne — `INC-393`, §38.5.
+
+    `brut` porte les premiers octets du message (`BODY.PEEK[HEADER]<0.262144>`) : au plus les en-têtes, parfois tronqués. LE CORPS N'EST JAMAIS OUVERT (`headersonly=True`) : même si les octets reçus en contenaient, ni texte,
+    ni HTML, ni pièce n'en sortent. Le résultat porte `corps_ignore = "too_large"` et la taille ANNONCÉE.
+
+    Sans `Message-ID`, l'empreinte de repli (§15.3) prend la taille ANNONCÉE à la place de la taille du corps, qu'on ne lit pas : deux messages de même expéditeur, date et objet restent distincts s'ils n'ont pas la même taille.
+    """
+
+    message = BytesParser(policy=policy.default).parsebytes(brut, headersonly=True)
+    return _assembler(message, None, None, [], taille_corps_de_repli=taille_octets, corps_ignore="too_large", taille_octets=taille_octets)
+
+
+def _assembler(
+    message: EmailMessage,
+    corps_texte: str | None,
+    corps_html: str | None,
+    pieces: list[PieceJointe],
+    *,
+    taille_corps_de_repli: int,
+    corps_ignore: str | None = None,
+    taille_octets: int | None = None,
+) -> MessageAnalyse:
+    """Les en-têtes d'un message, lus UNE fois pour les deux entrées (`analyser`, `analyser_entetes`) : la lecture d'un message ordinaire et celle d'un message trop volumineux ne divergent jamais."""
+
     expediteurs = _adresses(message, "From")
     from_address = expediteurs[0] if expediteurs else ""
 
@@ -233,7 +267,7 @@ def analyser(brut: bytes) -> MessageAnalyse:
             from_address=from_address,
             sent_at=sent_at,
             subject=message["Subject"],
-            taille_corps=len((corps_texte or corps_html or "").encode("utf-8")),
+            taille_corps=taille_corps_de_repli,
         )
 
     nom_expediteur = None
@@ -262,6 +296,8 @@ def analyser(brut: bytes) -> MessageAnalyse:
         pieces=pieces,
         identifiant_derive=derive,
         automatique=est_automatique(message["Auto-Submitted"]),
+        corps_ignore=corps_ignore,
+        taille_octets=taille_octets,
     )
 
 

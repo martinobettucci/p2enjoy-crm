@@ -2,6 +2,8 @@
 # @verifies docs/SPEC-mail-subsystem.md §20.10.6 (quels comptes, dans quel ordre)
 # @verifies docs/JOURNAL.md décision 348 bis (nom réel de la colonne, mesuré contre la vraie base)
 # @verifies CRM-111 T2.4.2 (docs/BACKLOG.md) — le channel d'une card se lit sur son plus ancien rattachement (docs/SPEC-rattachements.md §7)
+# @verifies INC-393 (docs/BACKLOG.md « Correctifs — INC-393 et INC-394 », tranche T1) — `enregistrer_message` écrit `body_skip_reason` et `raw_size_bytes` d'un message trop volumineux, et rien de plus pour un message ordinaire
+#           (docs/SPEC-mail-subsystem.md §38.6 ; décision 1107)
 # @verifies INC-383 (docs/BACKLOG.md « Correctifs — INC-383, INC-384 et les harnais longs ») — la lecture des empreintes des pièces d'un message connu (docs/SPEC-mail-subsystem.md §37.1, §37.3)
 #
 # CE FICHIER N'EXISTAIT PAS : `test_veille.py` alimente `executer_un_tour` par un double de
@@ -104,7 +106,9 @@ def test_lire_comptes_a_veiller_traduit_la_presence_du_secret(
 class _AnalyseDePreuve:
     """Le strict nécessaire de `MessageAnalyse` pour composer une charge d'insertion."""
 
-    def __init__(self, references: list[str]) -> None:
+    def __init__(self, references: list[str], corps_ignore: str | None = None, taille_octets: int | None = None) -> None:
+        self.corps_ignore = corps_ignore
+        self.taille_octets = taille_octets
         self.rfc822_message_id = "<reponse@client.test>"
         self.from_address = "solene@client.test"
         self.from_name = "Solène Ferrand"
@@ -118,7 +122,7 @@ class _AnalyseDePreuve:
 
 
 def _charge_insertion(
-    monkeypatch: pytest.MonkeyPatch, references: list[str]
+    monkeypatch: pytest.MonkeyPatch, references: list[str], **analyse: Any
 ) -> dict[str, Any]:
     charges: list[dict[str, Any]] = []
 
@@ -131,7 +135,7 @@ def _charge_insertion(
     monkeypatch.setattr("mail_sync.postgrest.urllib.request.urlopen", faux_urlopen)
     _client().enregistrer_message(
         workspace_id="5eed0000-0000-4000-8000-000000000001",
-        analyse=_AnalyseDePreuve(references),
+        analyse=_AnalyseDePreuve(references, **analyse),
     )
     assert len(charges) == 1
     return charges[0]
@@ -170,6 +174,23 @@ def test_enregistrer_message_envoie_un_tableau_VIDE_et_jamais_null(
 
     assert charge["references_ids"] == []
     assert charge["references_ids"] is not None
+
+
+def test_un_message_trop_volumineux_ecrit_sa_raison_et_sa_taille_annoncee(monkeypatch: pytest.MonkeyPatch) -> None:
+    """INC-393 (§38.6) : `body_skip_reason` et `raw_size_bytes` partent AVEC le message, ensemble (la contrainte de la base veut les deux ou aucun)."""
+
+    charge = _charge_insertion(monkeypatch, [], corps_ignore="too_large", taille_octets=47_185_920)
+
+    assert charge["body_skip_reason"] == "too_large"
+    assert charge["raw_size_bytes"] == 47_185_920
+
+
+def test_un_message_ordinaire_n_envoie_ni_raison_ni_taille(monkeypatch: pytest.MonkeyPatch) -> None:
+    """INC-393 (§38.6) : les deux colonnes ne sont PAS dans la charge d'un message ordinaire — il s'écrit comme avant, même devant une base où la migration manquerait."""
+
+    charge = _charge_insertion(monkeypatch, [])
+
+    assert "body_skip_reason" not in charge and "raw_size_bytes" not in charge
 
 
 def test_empreintes_des_pieces_lit_la_colonne_sha256_du_message_et_garde_les_doublons(

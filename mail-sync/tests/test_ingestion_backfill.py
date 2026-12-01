@@ -49,7 +49,10 @@ class ImapFactice:
         self.recherches.append(list(criteres))
         return self._reponses.pop(0) if self._reponses else []
 
-    def fetch(self, uids, _champs):
+    def fetch(self, uids, champs):
+        # `INC-393` (§38.4) : la relève lit d'abord les TAILLES annoncées (quelques octets, jamais un corps), puis les corps ; seules les lectures de CORPS sont notées ici.
+        if list(champs) == ["RFC822.SIZE"]:
+            return {uid: {b"RFC822.SIZE": 1000} for uid in uids}
         self.fetchs.append(list(uids))
         # Aucun message rendu : ce fichier n'exerce pas le traitement, seulement la sélection.
         return {}
