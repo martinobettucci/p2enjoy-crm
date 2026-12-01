@@ -95,18 +95,20 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select plan(6);
 
+-- `INC-400` : L'IDENTITÉ EST CELLE DE L'ESPACE DE L'AFFAIRE — chaque espace porte la sienne (« Studio Lumen », `CRM-161`) ; et celle de Camille est sa PAR DÉFAUT : le seed lui en donne trois (« Envoi de Camille Aubert », et les deux des scénarios
+-- de relève en échec), et la sous-requête sur le seul `owner_id` rendait plusieurs lignes.
 -- UNE CADENCE ARMÉE AVEC L'IDENTITÉ DE SERVICE, comme la production peut en porter avant la migration. Elle est posée
 -- en propriétaire : l'armement la refuse désormais, et c'est précisément ce que la migration rattrape.
 insert into public.card_sequence_enrollments (workspace_id, card_id, placement_id, sequence_id, identity_id, armed_by)
 select c.workspace_id, c.id, app.card_first_placement(c.id), '$SEQUENCE_SEED',
-       (select id from public.mail_outbound_identities where owner_id is null), '$CAMILLE'
+       (select i.id from public.mail_outbound_identities i where i.owner_id is null and i.workspace_id = c.workspace_id), '$CAMILLE'
   from public.cards c where c.id = '$CARD_FIGEE'
 returning id as inscription_service \gset
 
 -- LE TÉMOIN : une cadence armée avec l'identité de Camille, que la migration ne doit pas toucher.
 insert into public.card_sequence_enrollments (workspace_id, card_id, placement_id, sequence_id, identity_id, armed_by)
 select c.workspace_id, c.id, app.card_first_placement(c.id), '$SEQUENCE_SEED',
-       (select id from public.mail_outbound_identities where owner_id = '$CAMILLE'), '$CAMILLE'
+       (select i.id from public.mail_outbound_identities i where i.owner_id = '$CAMILLE' and i.workspace_id = c.workspace_id and i.is_default), '$CAMILLE'
   from public.cards c where c.id = '$CARD_TEMOIN'
 returning id as inscription_temoin \gset
 

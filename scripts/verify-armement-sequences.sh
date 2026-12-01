@@ -244,7 +244,9 @@ fi
 # (le contrôle reste immédiat), mais la seule transaction qui supprime un espace l'ajourne, pour que la cascade de
 # l'espace emporte tout avant la validation. L'asymétrie du §12.3 tient donc encore ; le contrôle exige désormais
 # `a` (no action), différable et immédiat par défaut — `r` serait la régression, et `n`/`c` effaceraient en silence.
-for couple in 'card_sequence_enrollments_sequence_fk:a:true:false' 'card_sequence_enrollments_identity_fk:a:true:false' 'card_sequence_enrollments_card_fk:c:false:false'; do
+# RÉVISÉ (INC-400) : la clé vers `cards` est DIFFÉRABLE depuis `0197_deplacement_track.sql` — qui rend différables toutes les clés vers les affaires et leurs rattachements (« rien ne change hors du déplacement, qui seul les
+# diffère ») —, non depuis `0085`. Ce que le contrôle garde : `c` (cascade : supprimer l'affaire emporte ses inscriptions) et JAMAIS ajournée par défaut (`condeferred` faux). Le drapeau « différable » n'est plus l'asymétrie.
+for couple in 'card_sequence_enrollments_sequence_fk:a:true:false' 'card_sequence_enrollments_identity_fk:a:true:false' 'card_sequence_enrollments_card_fk:c:true:false'; do
 	nom=${couple%%:*}
 	attendu=${couple#*:}
 	obtenu=$(psql_db -c "select confdeltype::text || ':' || condeferrable::text || ':' || condeferred::text from pg_constraint where conrelid='public.card_sequence_enrollments'::regclass and conname='$nom';")
@@ -302,12 +304,23 @@ echo '4. app.mail_outbox_inserer est la SEULE ligne d'"'"'insertion dans la file
 # remplacée par une autre, et c'est la leçon de l'inventaire des politiques de
 # `0016_preuves_refus.test.sql`. Une QUATRIÈME signifierait qu'un nouveau chemin d'écriture a été
 # ouvert, et que la règle du §10.3 a cessé d'avoir une seule définition.
+#
+# RÉVISÉ (INC-400) : une QUATRIÈME est légitime et NOMMÉE — `0133_digest_quotidien.sql` : le digest quotidien écrit dans la file par SA fonction `app.` réservée au job (`kind = 'digest'`, `card_id` nul ; `docs/SPEC-etiquettes-digest.md`
+# §145 et §153), parce que la porte des séquences exige une affaire. La règle du §10.3 reste gardée : l'écriture du digest est la SEULE hors des trois d'origine, et chacune de ses insertions pose `kind = 'digest'` (contrôle suivant).
 ATTENDUES='supabase/migrations/0030_envoi_sortant.sql
 supabase/migrations/0058_signature_identite_sortante.sql
-supabase/migrations/0060_armement_sequences.sql'
+supabase/migrations/0060_armement_sequences.sql
+supabase/migrations/0133_digest_quotidien.sql'
 trouvees=$(grep -rl 'insert into public.mail_outbox' supabase/migrations/ 2>/dev/null | sort)
 if [ "$trouvees" = "$ATTENDUES" ]; then
-	ok "les TROIS migrations qui écrivent dans la file sont celles attendues — 30, 58 et 60"
+	ok "les QUATRE migrations qui écrivent dans la file sont celles attendues — 30, 58, 60 et le digest (133)"
+	insertions_digest=$(grep -c 'insert into public.mail_outbox' supabase/migrations/0133_digest_quotidien.sql)
+	digest_nomme=$(grep -A2 'insert into public.mail_outbox' supabase/migrations/0133_digest_quotidien.sql | grep -c "'digest'")
+	if [ "$insertions_digest" -ge 1 ] && [ "$insertions_digest" = "$digest_nomme" ]; then
+		ok "chaque insertion de la 133 dans la file pose \`kind = 'digest'\` : le digest n'est pas une cinquième porte ouverte aux envois d'affaire"
+	else
+		fail "la 133 écrit dans la file $insertions_digest fois, dont $digest_nomme en \`kind = 'digest'\` : une écriture d'affaire contournerait la porte extraite"
+	fi
 else
 	fail "les migrations qui écrivent dans la file ont changé : $(echo "$trouvees" | tr '\n' ' ') — la règle du §10.3 a DIVERGÉ"
 fi

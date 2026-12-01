@@ -413,8 +413,10 @@ else
 	fail "la fonction n'a PAS été restaurée : '$forme'"
 fi
 
-if git diff --quiet -- "$MODULE_TS"; then
-	ok "le module est restauré : aucun écart avec l'arbre de travail"
+# `INC-400` : LA RESTAURATION SE CONSTATE CONTRE LA COPIE PRISE AVANT LA DÉGRADATION (`module.orig`), non contre l'index — dans l'arbre PARTAGÉ, le fichier peut porter la modification non committée d'une autre session
+# (le lot 6 d'`INC-286` renomme ses fonctions), et `git diff` y voyait une restauration manquée qui n'en est pas une.
+if cmp -s "$MODULE_TS" "$TRAVAIL/module.orig"; then
+	ok "le module est restauré : aucun écart avec la copie prise avant la dégradation"
 else
 	fail "le module n'a PAS été restauré : $MODULE_TS diffère"
 fi
@@ -434,8 +436,11 @@ echo "8. Le SEED exerce les trois niveaux de la résolution — tranche 2 c"
 # `CLAUDE.md` §8 l'exige d'une règle métier neuve. Ce contrôle lit la base, jamais le seed : un seed
 # qui déclarerait la surcharge sans que la base la porte passerait une relecture de fichier.
 
+# `INC-400` (le catalogue des nœuds est PAR ESPACE) : « negociation » existe dans chaque espace — « Studio Lumen » (`CRM-161`) a le sien —, et la sous-requête sur la seule clé rendait deux lignes. Le nœud lu est celui de
+# l'ESPACE de l'étape seedée : la propriété (trois niveaux distincts sur l'étape seedée) ne dépend plus du nombre d'espaces.
 niveaux=$(psql_db -F '|' -c "select
-	(select n.default_probability from public.workflow_nodes_catalog n where n.key = '$SEED_NOEUD'),
+	(select n.default_probability from public.workflow_nodes_catalog n
+	  where n.key = '$SEED_NOEUD' and n.workspace_id = (select s.workspace_id from public.workflow_steps s where s.id = '$SEED_ETAPE')),
 	(select s.probability_override from public.workflow_steps s where s.id = '$SEED_ETAPE'),
 	(select c.probability_override from public.card_placements c where c.card_id = '$SEED_CARD');")
 if [ "$niveaux" = "$SEED_PROBA_NOEUD|$SEED_PROBA_ETAPE|$SEED_PROBA_CARD" ]; then
