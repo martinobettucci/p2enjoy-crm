@@ -535,10 +535,10 @@ describe('le réordonnancement — §13.3, §13.10', () => {
 		expect(await reordonnerPaliers(client, SEQUENCE, [PALIER_3, PALIER_1, PALIER_2])).toBe(
 			'reordonne',
 		)
-		expect(appel.fonction).toBe('reordonner_paliers_sequence')
+		expect(appel.fonction).toBe('reorder_sequence_steps')
 		expect(appel.arguments).toEqual({
 			p_sequence_id: SEQUENCE,
-			p_paliers: [PALIER_3, PALIER_1, PALIER_2],
+			p_steps: [PALIER_3, PALIER_1, PALIER_2],
 		})
 	})
 
@@ -563,7 +563,7 @@ describe('le réordonnancement — §13.3, §13.10', () => {
 })
 
 describe('le dictionnaire fermé de l’armement — §13.8', () => {
-	// LES HUIT REFUS DE `armer_sequence_relance` LÈVENT UN `message` QUI EST UN NOM, versionné par
+	// LES HUIT REFUS DE `arm_follow_up_sequence` LÈVENT UN `message` QUI EST UN NOM, versionné par
 	// la migration `0060` et mesuré par `e2e/api/armement-sequences.spec.ts`.
 	it.each([
 		[409, 'enrollment_exists', 'deja-armee'],
@@ -605,7 +605,7 @@ describe('armement et interruption — §13.8', () => {
 	it('appelle la RPC d’armement sous les noms d’arguments de la migration', async () => {
 		const { client, appel } = espionRpc({ data: 'inscription-1', error: null, status: 200 })
 		expect(await armerSequence(client, 'rattachement-1', SEQUENCE, 'identite-1')).toBe('arme')
-		expect(appel.fonction).toBe('armer_sequence_relance')
+		expect(appel.fonction).toBe('arm_follow_up_sequence')
 		expect(appel.arguments).toEqual({
 			p_placement: 'rattachement-1',
 			p_sequence_id: SEQUENCE,
@@ -625,7 +625,7 @@ describe('armement et interruption — §13.8', () => {
 	it('appelle la RPC d’interruption sous le nom d’argument de la migration', async () => {
 		const { client, appel } = espionRpc({ data: null, error: null, status: 204 })
 		expect(await interrompreSequence(client, 'inscription-1')).toBe('interrompue')
-		expect(appel.fonction).toBe('interrompre_sequence_relance')
+		expect(appel.fonction).toBe('stop_follow_up_sequence')
 		expect(appel.arguments).toEqual({ p_enrollment_id: 'inscription-1' })
 	})
 

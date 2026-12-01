@@ -186,7 +186,7 @@ export type RattachementSitue = {
 export type RattachementDuBloc = RattachementSitue & {
 	/** Le rattachement de la fiche : sa ligne ne répète ni l'étape, ni le responsable, ni le montant (§5.82). */
 	readonly courant: boolean
-	/** Son channel : le droit d'archiver est celui de l'écrire (`channels.ecriture_permise`, §5.59). */
+	/** Son channel : le droit d'archiver est celui de l'écrire (`channels.is_writable`, §5.59). */
 	readonly idChannel: string
 	readonly etape: string | null
 	/** `CRM-133` : la description effective de cette étape ; `null`, aucun bouton d'information (§5.58). */

@@ -183,7 +183,7 @@ class ClientCrm:
 
     async def retirer_objets(self, jeton: str, bucket: str, chemins: list[str]) -> None:
         """Retire des objets déposés par la personne, sous son jeton. Au mieux : un reste est effacé par la purge des dépôts
-        abandonnés (`depots_envoi_abandonnes`), et un échec n'est que journalisé."""
+        abandonnés (`abandoned_outbound_uploads`), et un échec n'est que journalisé."""
         if not chemins:
             return
         try:

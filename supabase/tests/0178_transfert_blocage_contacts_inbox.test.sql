@@ -160,7 +160,7 @@ values (:'espace', '<tst-156t2-b3@exemple.test>', 'unclassified', ' BLOQUE@exemp
 select id as b3 from public.mail_messages where rfc822_message_id = '<tst-156t2-b3@exemple.test>' \gset
 select is((select row(deleted_at is not null, deleted_by = :'admin')::text from public.mail_messages where id = :'b3'), '(t,t)',
 	'31 — reçu après le blocage : il naît en corbeille, effacé au nom de qui a bloqué');
-select is(public.classer_message_automatiquement(:'b3', null, null), null::uuid,
+select is(public.auto_classify_message(:'b3', null, null), null::uuid,
 	'32 — le classement automatique ne le classe pas');
 select ok(not exists (select 1 from public.claim_label_evaluations(1000) c where c.message_id = :'b3'),
 	'33 — la file des pastilles ne le prend pas');
@@ -200,8 +200,8 @@ select is((select c.source from issue_import r join public.contacts c on c.id = 
 -- et retient ce que la personne a décidé. Défaut trouvé à l'écran : la RPC de `0067` refusait tout type hors « mention ».
 reset role;
 select pg_temp.endosser(:'driss');
-select lives_ok($$ select public.definir_preference_notification('mail_transfer', false) $$,
-	'39 — `definir_preference_notification` accepte `mail_transfer`');
+select lives_ok($$ select public.set_notification_preference('mail_transfer', false) $$,
+	'39 — `set_notification_preference` accepte `mail_transfer`');
 select is((select in_app from public.notification_preferences where type = 'mail_transfer'), false,
 	'40 — la décision retenue est celle de l''appelant : il ne reçoit plus les transferts');
 

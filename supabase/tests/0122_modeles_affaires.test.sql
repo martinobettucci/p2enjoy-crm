@@ -1,6 +1,6 @@
 -- @verifies CRM-068 (docs/BACKLOG.md) — tranche T4a : les modèles d'affaires, en base
 -- @verifies docs/SPEC-checklists.md §3.5 (`card_templates` : écriture administrateur, lecture membre, nom unique parmi les
---           non archivés, valeurs validées par la règle d'une valeur d'affaire), §3.6 (`creer_affaire` applique le modèle,
+--           non archivés, valeurs validées par la règle d'une valeur d'affaire), §3.6 (`create_card` applique le modèle,
 --           `save_card_as_template`) ; docs/JOURNAL.md décisions 747 à 749
 --
 -- Joué sous le rôle `authenticated` de Camille (administratrice), Driss (business developer) et Farida (lectrice). Le
@@ -102,12 +102,12 @@ select lives_ok($$ insert into public.card_templates (workspace_id, workflow_id,
 select pg_temp.redevenir_proprietaire();
 
 -- =============================================================================================
--- 4. `creer_affaire` applique le modèle
+-- 4. `create_card` applique le modèle
 -- =============================================================================================
 
 select pg_temp.endosser(:driss);
 insert into pg_temp.ctx
-select 'affaire', public.creer_affaire(:channel, 'ZZ Audit flash — Cerfrance', valeur) from pg_temp.ctx where cle = 'modele';
+select 'affaire', public.create_card(:channel, 'ZZ Audit flash — Cerfrance', valeur) from pg_temp.ctx where cle = 'modele';
 select pg_temp.redevenir_proprietaire();
 insert into pg_temp.ctx
 select 'rattachement', p.id from public.card_placements p where p.card_id = (select valeur from pg_temp.ctx where cle = 'affaire');
@@ -127,13 +127,13 @@ select ok((select count(*) from public.card_checklist_items
 	'16 — les points de l''étape initiale s''y ajoutent, comme à toute création');
 
 select pg_temp.endosser(:driss);
-select throws_ok($$ select public.creer_affaire('5eed0000-0000-4000-8000-0000000c6841', 'ZZ autre workflow',
+select throws_ok($$ select public.create_card('5eed0000-0000-4000-8000-0000000c6841', 'ZZ autre workflow',
 	(select valeur from pg_temp.ctx where cle = 'modele')) $$,
 	'22023', 'template_workflow_mismatch', '17 — un modèle d''un autre workflow que celui du channel est refusé');
-select throws_ok($$ select public.creer_affaire('5eed0000-0000-4000-8000-000000000036', 'ZZ archivé',
+select throws_ok($$ select public.create_card('5eed0000-0000-4000-8000-000000000036', 'ZZ archivé',
 	(select valeur from pg_temp.ctx where cle = 'archive')) $$,
 	'PGRST', '{"code": "P0002", "message": "template_not_found"}', '18 — un modèle archivé n''est plus proposé');
-select lives_ok($$ select public.creer_affaire('5eed0000-0000-4000-8000-000000000036', 'ZZ sans modèle') $$,
+select lives_ok($$ select public.create_card('5eed0000-0000-4000-8000-000000000036', 'ZZ sans modèle') $$,
 	'19 — l''appel à deux arguments garde sa forme');
 
 -- =============================================================================================

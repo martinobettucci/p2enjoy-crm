@@ -14,21 +14,21 @@ import { URL_API, enTetesAuthentifies, enTetesService, jetonDe } from './jetons'
 
 const ESPACE = '5eed0000-0000-4000-8000-000000000001'
 const AFFAIRE = '5eed0000-0000-4000-8000-0000000000c1'
-const RPC = `${URL_API}/rest/v1/rpc/recherche_globale`
+const RPC = `${URL_API}/rest/v1/rpc/global_search`
 
-type Ligne = { objet: string; id: string; titre: string | null; extrait: string | null }
+type Ligne = { kind: string; id: string; title: string | null; excerpt: string | null }
 
 const champs: string[] = []
 
 async function chercher(request: import('@playwright/test').APIRequestContext, jeton: string, terme: string) {
-	const reponse = await request.post(RPC, { headers: enTetesAuthentifies(jeton), data: { p_terme: terme, p_limite: 20 } })
+	const reponse = await request.post(RPC, { headers: enTetesAuthentifies(jeton), data: { p_term: terme, p_limit: 20 } })
 	expect(reponse.status(), terme).toBe(200)
 	return (await reponse.json()) as Ligne[]
 }
 
 test.describe.configure({ mode: 'serial' })
 
-test.describe('recherche_globale — une affaire trouvée par un champ de l’affaire', () => {
+test.describe('global_search — une affaire trouvée par un champ de l’affaire', () => {
 	test.beforeAll(async ({ request }) => {
 		const creation = await request.post(`${URL_API}/rest/v1/card_common_fields`, {
 			headers: { ...enTetesService(), prefer: 'return=representation' },
@@ -68,14 +68,14 @@ test.describe('recherche_globale — une affaire trouvée par un champ de l’af
 	test('l’administratrice trouve l’affaire par le texte d’un champ, et l’extrait nomme le champ', async ({ request }) => {
 		const lignes = await chercher(request, await jetonDe('admin@p2enjoy.test'), 'zorglub')
 		expect(lignes).toEqual([
-			expect.objectContaining({ objet: 'affaire', id: AFFAIRE, extrait: 'SIRET : Zorglub 552 100 554' }),
+			expect.objectContaining({ kind: 'card', id: AFFAIRE, excerpt: 'SIRET : Zorglub 552 100 554' }),
 		])
 	})
 
 	test('un choix se trouve par son libellé, désaccentué, jamais par sa clé', async ({ request }) => {
 		const jeton = await jetonDe('admin@p2enjoy.test')
 		const parLibelle = await chercher(request, jeton, 'batiment')
-		expect(parLibelle.find((l) => l.id === AFFAIRE)?.extrait).toBe('Secteur : Bâtiment')
+		expect(parLibelle.find((l) => l.id === AFFAIRE)?.excerpt).toBe('Secteur : Bâtiment')
 		expect((await chercher(request, jeton, 'btp')).some((l) => l.id === AFFAIRE)).toBe(false)
 	})
 
@@ -85,7 +85,7 @@ test.describe('recherche_globale — une affaire trouvée par un champ de l’af
 
 	test('une affaire trouvée par son titre seulement garde un extrait nul', async ({ request }) => {
 		const lignes = await chercher(request, await jetonDe('admin@p2enjoy.test'), 'vitrine')
-		expect(lignes.find((l) => l.objet === 'affaire' && l.id === AFFAIRE)?.extrait).toBeNull()
+		expect(lignes.find((l) => l.kind === 'card' && l.id === AFFAIRE)?.excerpt).toBeNull()
 	})
 
 	test('le libellé d’un choix renommé est cherchable aussitôt : la base recalcule les valeurs', async ({ request }) => {
@@ -95,7 +95,7 @@ test.describe('recherche_globale — une affaire trouvée par un champ de l’af
 		})
 		expect(renommage.status()).toBe(204)
 		const jeton = await jetonDe('admin@p2enjoy.test')
-		expect((await chercher(request, jeton, 'construction')).find((l) => l.id === AFFAIRE)?.extrait).toBe(
+		expect((await chercher(request, jeton, 'construction')).find((l) => l.id === AFFAIRE)?.excerpt).toBe(
 			'Secteur : Construction',
 		)
 		expect((await chercher(request, jeton, 'batiment')).some((l) => l.id === AFFAIRE)).toBe(false)

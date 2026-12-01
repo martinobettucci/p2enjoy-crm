@@ -1,5 +1,5 @@
 // @spec CRM-108 (docs/BACKLOG.md) — tranche T3 : ce que l'écran « Rentabilité » et le bloc de la fiche lisent
-// @spec docs/SPEC-recettes.md §5 (`public.rentabilite_affaires` : période, `p_card`, refus `42501` à qui n'administre pas),
+// @spec docs/SPEC-recettes.md §5 (`public.card_profitability` : période, `p_card`, refus `42501` à qui n'administre pas),
 //       §6.2 (le bloc de la fiche : absent sur `42501`), §6.3 (l'écran : la seconde lecture qui nomme et range)
 // @spec CRM-111 T2.4.1 (docs/BACKLOG.md) — la seconde lecture nomme les channels des RATTACHEMENTS (docs/SPEC-rattachements.md
 //       §5 et §6) ; CRM-111 T5.1 : le montant est celui de CHAQUE rattachement, par channel (§6, décision 643)
@@ -24,9 +24,9 @@ export async function lireRentabilite(
 	idCard: string | null = null,
 ): Promise<EtatAsync<{ readonly lignes: readonly LigneRentabilite[]; readonly ecartees: number }>> {
 	try {
-		const reponse = await client.rpc('rentabilite_affaires', {
-			...(periode.du === null ? {} : { p_debut: periode.du }),
-			...(periode.au === null ? {} : { p_fin: periode.au }),
+		const reponse = await client.rpc('card_profitability', {
+			...(periode.du === null ? {} : { p_from: periode.du }),
+			...(periode.au === null ? {} : { p_to: periode.au }),
 			...(idCard === null ? {} : { p_card: idCard }),
 		})
 		if (reponse.error !== null) return enErreur(classerErreur(reponse.status, reponse.error.message))

@@ -278,7 +278,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
             "settled_at": "is.null",
             "cards.deleted_at": "is.null",
             "cards.workspace_id": f"eq.{appel.espace}",
-            "select": "id,label,estimated_cost,actual_cost,created_at,reel_saisissable,"
+            "select": "id,label,estimated_cost,actual_cost,created_at,is_actual_writable,"
             "budgets!inner(id,name,currency,track_id,closed_at),budget_occurrences(id,label,closed_at),"
             "cards!inner(id,title,workspace_id,deleted_at)",
             "order": "created_at.asc,label.asc",
@@ -295,7 +295,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
                 "estimated_cost": l.get("estimated_cost"),
                 "already_entered": l.get("actual_cost"),
                 "created_at": l["created_at"],
-                "you_can_enter": l.get("reel_saisissable") is True,
+                "you_can_enter": l.get("is_actual_writable") is True,
                 "budget": {"id": l["budgets"]["id"], "name": l["budgets"]["name"], "closed": l["budgets"]["closed_at"] is not None},
                 "occurrence": l.get("budget_occurrences"),
                 "currency": l["budgets"]["currency"],

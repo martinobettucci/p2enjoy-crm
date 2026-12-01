@@ -23,15 +23,15 @@ import type { ClientCrm } from '../lib/supabase'
 
 afterEach(cleanup)
 
-/** Une ligne de la règle, telle que `public.cards_figees()` la rend. */
+/** Une ligne de la règle, telle que `public.stale_cards()` la rend. */
 type LigneRegle = {
 	card_id: string
 	channel_id: string
 	title: string
 	step_id: string
-	seuil_jours: number
-	jours_dans_etape: number
-	retard_jours: number
+	threshold_days: number
+	days_in_step: number
+	days_overdue: number
 	workspace_id: string
 }
 
@@ -42,9 +42,9 @@ const REGLE: LigneRegle[] = [
 		channel_id: 'ch-refonte',
 		title: 'Refonte intranet Ville de Lyon',
 		step_id: 'st1',
-		seuil_jours: 5,
-		jours_dans_etape: 40,
-		retard_jours: 35,
+		threshold_days: 5,
+		days_in_step: 40,
+		days_overdue: 35,
 		workspace_id: 'ws-p',
 	},
 	{
@@ -52,9 +52,9 @@ const REGLE: LigneRegle[] = [
 		channel_id: 'ch-maintenance',
 		title: 'Contrat TMA 2026 — Mairie de Vaulx',
 		step_id: 'st2',
-		seuil_jours: 7,
-		jours_dans_etape: 25,
-		retard_jours: 18,
+		threshold_days: 7,
+		days_in_step: 25,
+		days_overdue: 18,
 		workspace_id: 'ws-p',
 	},
 	{
@@ -62,9 +62,9 @@ const REGLE: LigneRegle[] = [
 		channel_id: 'ch-grands-comptes',
 		title: 'Audit sécurité applicative',
 		step_id: 'st3',
-		seuil_jours: 14,
-		jours_dans_etape: 30,
-		retard_jours: 16,
+		threshold_days: 14,
+		days_in_step: 30,
+		days_overdue: 16,
 		workspace_id: 'ws-p',
 	},
 	{
@@ -72,9 +72,9 @@ const REGLE: LigneRegle[] = [
 		channel_id: 'ch-dossiers',
 		title: 'Reprise du dossier Marchand',
 		step_id: 'st4',
-		seuil_jours: 5,
-		jours_dans_etape: 12,
-		retard_jours: 7,
+		threshold_days: 5,
+		days_in_step: 12,
+		days_overdue: 7,
 		workspace_id: 'ws-p',
 	},
 ]
@@ -268,7 +268,7 @@ describe('`CRM-161` T3.a — la provenance et le filtre « Espace » (docs/DESIG
 	// Une affaire figée de « Studio Lumen », pour que les deux espaces aient chacun un groupe.
 	const REGLE_DEUX_ESPACES = [
 		...REGLE,
-		{ card_id: 'l1', channel_id: 'ch-tournages', title: 'Clip — Maison Arlo', step_id: 'st9', seuil_jours: 5, jours_dans_etape: 6, retard_jours: 1, workspace_id: 'ws-l' },
+		{ card_id: 'l1', channel_id: 'ch-tournages', title: 'Clip — Maison Arlo', step_id: 'st9', threshold_days: 5, days_in_step: 6, days_overdue: 1, workspace_id: 'ws-l' },
 	]
 	const CARTES_DEUX_ESPACES = [...CARTES, carte('l1', 'tournages', 'Tournages', 'productions', 'Productions', 'Prospection')]
 

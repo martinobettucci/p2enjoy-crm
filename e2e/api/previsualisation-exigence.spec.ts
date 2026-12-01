@@ -29,7 +29,7 @@
 import { expect, test, type APIRequestContext } from '@playwright/test'
 import { enTetesAnonymes, enTetesAuthentifies, jetonDe } from './jetons'
 
-const RPC = '/rest/v1/rpc/previsualiser_exigence'
+const RPC = '/rest/v1/rpc/preview_requirement'
 
 /** Identifiants STABLES du seed (`docs/SPEC-seed.md`). */
 const CHAMP_DATE_SIGNATURE = '5eed0000-0000-4000-8000-000000000083'
@@ -39,7 +39,7 @@ const ETAPE_SIGNATURE = '5eed0000-0000-4000-8000-000000000064'
 const ETAPE_PERDU = '5eed0000-0000-4000-8000-000000000067'
 const TRANSITION_PROSPECTION_PERDU = '5eed0000-0000-4000-8000-000000000077'
 
-type Effets = { sur_place: number; a_l_entree: number }
+type Effets = { in_step: number; entering: number }
 
 /** Appelle la fonction avec le jeton donné, et rend la réponse brute. */
 async function previsualiser(
@@ -85,7 +85,7 @@ test.describe('P1 — la prévisualisation rend les deux effets, et ils ne sont 
 			p_field_id: CHAMP_DATE_SIGNATURE,
 			p_step_id: ETAPE_PROSPECTION,
 		// RÉVISÉ PAR `CRM-130` T4 (décision 51, `docs/SPEC-seed.md` §59) : les trois affaires du channel « Couloirs » en `Prospection` : 15.
-		})).toEqual({ sur_place: 15, a_l_entree: 0 })
+		})).toEqual({ in_step: 15, entering: 0 })
 
 		// `Signature` rend l'INVERSE EXACT : personne sur place, des affaires empêchées d'entrer.
 		// Ces deux lignes ensemble sont la preuve qu'un seul nombre n'aurait pas suffi.
@@ -109,14 +109,14 @@ test.describe('P1 — la prévisualisation rend les deux effets, et ils ne sont 
 			p_field_id: CHAMP_DATE_SIGNATURE,
 			p_step_id: ETAPE_SIGNATURE,
 		// RÉVISÉ PAR `CRM-130` T4 : les trois affaires de « Couloirs » en `Négociation` peuvent entrer en `Signature` : 12.
-		})).toEqual({ sur_place: 0, a_l_entree: 12 })
+		})).toEqual({ in_step: 0, entering: 12 })
 
 		// `Perdu` porte les deux à la fois.
 		expect(await effets(request, jeton, {
 			p_field_id: CHAMP_DATE_SIGNATURE,
 			p_step_id: ETAPE_PERDU,
 		// RÉVISÉ PAR `CRM-130` T4 : les neuf affaires de « Couloirs » en `Prospection`, `Relance` et `Négociation` peuvent entrer en `Perdu` : 42.
-		})).toEqual({ sur_place: 1, a_l_entree: 42 })
+		})).toEqual({ in_step: 1, entering: 42 })
 	})
 
 	test('une cible de TRANSITION ne compte que son chemin, jamais l’étape d’arrivée', async ({
@@ -128,12 +128,12 @@ test.describe('P1 — la prévisualisation rend les deux effets, et ils ne sont 
 			p_transition_id: TRANSITION_PROSPECTION_PERDU,
 		})
 
-		// `sur_place` est TOUJOURS nul pour une transition : elle ne porte pas sur une étape.
-		expect(parChemin.sur_place).toBe(0)
+		// `in_step` est TOUJOURS nul pour une transition : elle ne porte pas sur une étape.
+		expect(parChemin.in_step).toBe(0)
 		// Et son compte est strictement inférieur à celui de l'étape d'arrivée, qui agrège ses cinq
 		// chemins : 15 contre 42 (révisé par `CRM-111` T8, puis par `CRM-130` T4 : les trois affaires de « Couloirs » en `Prospection`). Un écran qui
 		// aurait confondu les deux cibles aurait doublé l'effet annoncé sur le geste le plus courant du bloc des exigences.
-		expect(parChemin.a_l_entree).toBe(15)
+		expect(parChemin.entering).toBe(15)
 	})
 })
 
@@ -152,12 +152,12 @@ test.describe('P2 — `security invoker` : le compte est celui de ce que l’app
 
 		// RÉVISÉ PAR `CRM-111` T8 : la lectrice lit les deux rattachements en relance du §36 (« Refonte de site »,
 		// « Maintenance »), jamais ceux de « Grands comptes » — 27 contre 33 ; puis `CRM-130` T4 : elle lit aussi « Couloirs » — 36 contre 42.
-		expect(vuParLAdmin).toEqual({ sur_place: 1, a_l_entree: 42 })
-		expect(vuParLeViewer).toEqual({ sur_place: 1, a_l_entree: 36 })
+		expect(vuParLAdmin).toEqual({ in_step: 1, entering: 42 })
+		expect(vuParLeViewer).toEqual({ in_step: 1, entering: 36 })
 		// L'inégalité est écrite explicitement : si un jour la fonction passait en
 		// `security definer`, les deux nombres deviendraient égaux et cette assertion tomberait
 		// AVANT que quiconque ne s'aperçoive que le produit annonce des affaires interdites.
-		expect(vuParLeViewer.a_l_entree).toBeLessThan(vuParLAdmin.a_l_entree)
+		expect(vuParLeViewer.entering).toBeLessThan(vuParLAdmin.entering)
 	})
 
 	test('le `business_developer` obtient bien un compte, la fonction n’étant pas réservée aux administrateurs', async ({
@@ -169,7 +169,7 @@ test.describe('P2 — `security invoker` : le compte est celui de ce que l’app
 		expect(await effets(request, jeton, {
 			p_field_id: CHAMP_DATE_SIGNATURE,
 			p_step_id: ETAPE_PERDU,
-		})).toEqual({ sur_place: 1, a_l_entree: 42 })
+		})).toEqual({ in_step: 1, entering: 42 })
 	})
 
 	test('l’appelant ANONYME est refusé par le privilège, avant toute politique', async ({
@@ -186,7 +186,7 @@ test.describe('P2 — `security invoker` : le compte est celui de ce que l’app
 		expect(reponse.status()).toBe(401)
 		const corps = (await reponse.json()) as { code: string; message: string }
 		expect(corps.code).toBe('42501')
-		expect(corps.message).toContain('previsualiser_exigence')
+		expect(corps.message).toContain('preview_requirement')
 	})
 })
 
@@ -225,7 +225,7 @@ test.describe('P3 — les refus de cible et les cas sans effet', () => {
 		expect(await effets(request, jeton, {
 			p_field_id: CHAMP_ARCHIVE,
 			p_step_id: ETAPE_PERDU,
-		})).toEqual({ sur_place: 0, a_l_entree: 0 })
+		})).toEqual({ in_step: 0, entering: 0 })
 
 		// Une cible disparue entre la lecture de l'écran et l'appel est une course ordinaire :
 		// l'écriture qui suit la signalera par son `23503`, et prévisualiser n'est pas le moment de
@@ -233,6 +233,6 @@ test.describe('P3 — les refus de cible et les cas sans effet', () => {
 		expect(await effets(request, jeton, {
 			p_field_id: CHAMP_DATE_SIGNATURE,
 			p_step_id: '00000000-0000-4000-8000-0000000000ff',
-		})).toEqual({ sur_place: 0, a_l_entree: 0 })
+		})).toEqual({ in_step: 0, entering: 0 })
 	})
 })

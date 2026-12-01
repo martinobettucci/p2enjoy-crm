@@ -6,7 +6,7 @@
 // @spec CRM-070 (docs/BACKLOG.md) — tranche T3 : les attentes, lues sous `workspace_invitations_lecture_admin`,
 //       inscrites ou remplacées par `create_invitation` (migration 97), retirées sous la politique de suppression ;
 //       docs/SPEC-membres.md §3.2 (en attente, en suspens), §5 point 3 ; docs/SCHEMA.md §9 bis.8 quinquies
-// @spec CRM-070 (docs/BACKLOG.md) — tranche T4 : les droits fins d'un membre, lus par `acces_effectif_membre`
+// @spec CRM-070 (docs/BACKLOG.md) — tranche T4 : les droits fins d'un membre, lus par `effective_member_access`
 //       (migration 96, réservée à l'administrateur), posés dans `track_members` et `channel_members` sous leurs politiques
 //       `*_admin`, retirés pour revenir à « hérité » ; docs/SPEC-membres.md §3.3 ; docs/SCHEMA.md §9 bis.8 quater
 // @spec CRM-109 (docs/BACKLOG.md) — tranche T3 : chaque attente porte la trace de son dernier refus d'admission,
@@ -276,7 +276,7 @@ export type AccesEffectif = 'write' | 'read' | 'none'
 const ACCES_POSES: ReadonlySet<string> = new Set(['member', 'viewer', 'none'])
 const ACCES_EFFECTIFS: ReadonlySet<string> = new Set(['write', 'read', 'none'])
 
-/** Une ligne de la matrice, telle que `acces_effectif_membre` la rend. L'accès effectif n'est JAMAIS recalculé ici. */
+/** Une ligne de la matrice, telle que `effective_member_access` la rend. L'accès effectif n'est JAMAIS recalculé ici. */
 export type DroitFin = {
 	readonly objet: 'track' | 'channel'
 	readonly id: string
@@ -290,14 +290,14 @@ export type DroitFin = {
 }
 
 type LigneDroit = {
-	readonly objet: string
+	readonly kind: string
 	readonly id: string
 	readonly track_id: string
-	readonly nom: string
-	readonly archive: boolean
-	readonly acces_pose: string | null
-	readonly acces_effectif: string
-	readonly lisible_par_un_channel: boolean | null
+	readonly name: string
+	readonly is_archived: boolean
+	readonly granted_access: string | null
+	readonly effective_access: string
+	readonly is_readable_by_a_channel: boolean | null
 }
 
 /**
@@ -317,23 +317,23 @@ export async function lireDroitsFins(
 	idUtilisateur: string,
 ): Promise<EtatAsync<readonly DroitFin[]>> {
 	try {
-		const reponse = await client.rpc('acces_effectif_membre', { p_ws: idWorkspace, p_user: idUtilisateur })
+		const reponse = await client.rpc('effective_member_access', { p_ws: idWorkspace, p_user: idUtilisateur })
 		if (reponse.error !== null) return enErreur(classerErreur(reponse.status, reponse.error.message))
 		const lignes = (reponse.data ?? []) as unknown as readonly LigneDroit[]
 		return pret(
 			ordonnerDroits(
 				lignes
 					// Une valeur hors du vocabulaire est un défaut de la fonction, pas une valeur à deviner : la ligne est écartée.
-					.filter((ligne) => (ligne.objet === 'track' || ligne.objet === 'channel') && ACCES_EFFECTIFS.has(ligne.acces_effectif))
+					.filter((ligne) => (ligne.kind === 'track' || ligne.kind === 'channel') && ACCES_EFFECTIFS.has(ligne.effective_access))
 					.map((ligne) => ({
-						objet: ligne.objet as 'track' | 'channel',
+						objet: ligne.kind as 'track' | 'channel',
 						id: ligne.id,
 						idTrack: ligne.track_id,
-						nom: ligne.nom,
-						archive: ligne.archive,
-						pose: ligne.acces_pose !== null && ACCES_POSES.has(ligne.acces_pose) ? (ligne.acces_pose as AccesPose) : null,
-						effectif: ligne.acces_effectif as AccesEffectif,
-						lisibleParUnChannel: ligne.lisible_par_un_channel,
+						nom: ligne.name,
+						archive: ligne.is_archived,
+						pose: ligne.granted_access !== null && ACCES_POSES.has(ligne.granted_access) ? (ligne.granted_access as AccesPose) : null,
+						effectif: ligne.effective_access as AccesEffectif,
+						lisibleParUnChannel: ligne.is_readable_by_a_channel,
 					})),
 			),
 		)

@@ -10,15 +10,15 @@
 // @verifies CRM-071 (docs/BACKLOG.md) — tranche T4 : `export_cards` et `export_contacts` au témoin des fonctions
 // @verifies CRM-071 (docs/BACKLOG.md) — tranche T1 : `saved_views` au témoin des tables (docs/SPEC-vues-import-export.md §2)
 // @verifies CRM-069 (docs/BACKLOG.md) — tranches T1 et T4 : `labels`, `card_labels`, `digest_subscriptions` et `digest_runs` au témoin des tables (docs/SPEC-etiquettes-digest.md §2)
-// @verifies CRM-093 (docs/BACKLOG.md) — tranche T1 : les trois surcharges de `ecriture_permise`, docs/SCHEMA.md §9 bis.8 ter
+// @verifies CRM-093 (docs/BACKLOG.md) — tranche T1 : les trois surcharges de `is_writable`, docs/SCHEMA.md §9 bis.8 ter
 // @verifies CRM-006 (docs/BACKLOG.md) — contrat des types générés depuis le schéma
 // @verifies docs/SPEC-types.md §5 (fichier produit), §7 (ce que les types n'expriment pas)
 // @verifies docs/SCHEMA.md §1 (socle d'identité) ; docs/INCONSISTENCY_REPORT.md INC-010
-// @verifies CRM-094 (docs/BACKLOG.md) tranche T1 — `creer_workflow_de_depart` au témoin des fonctions
+// @verifies CRM-094 (docs/BACKLOG.md) tranche T1 — `create_starter_workflow` au témoin des fonctions
 //           (docs/SPEC-workflow-engine.md §7 quater)
 // @verifies CRM-118 (docs/BACKLOG.md) tranche T1.b — `set_default_workflow` au témoin des fonctions
 //           (docs/SPEC-workflow-engine.md §7 quinquies.1)
-// @verifies CRM-095 (docs/BACKLOG.md) tranche T1 — `creer_affaire` au témoin des fonctions
+// @verifies CRM-095 (docs/BACKLOG.md) tranche T1 — `create_card` au témoin des fonctions
 //           (docs/SPEC-cards.md §18.2)
 // @verifies CRM-097 (docs/BACKLOG.md) tranches T1 et T2 — `suggestions_ia`, `suggestions_ia_revisions` et
 //           `accepter_suggestion_ia` aux témoins (docs/SPEC-ia.md §5, §12.3 ; décisions 617 et 618)
@@ -31,7 +31,7 @@
 //           §2.3 bis ; décision 622)
 // @verifies CRM-111 (docs/BACKLOG.md) tranche T4.1 — `temps_valorise` rend `shared` (docs/SPEC-rattachements.md §6,
 //           docs/SPEC-temps.md §6.2 ; décision 814)
-// @verifies CRM-111 (docs/BACKLOG.md) tranche T5.1 — `rentabilite_affaires` rend `shared` (docs/SPEC-recettes.md §5 ;
+// @verifies CRM-111 (docs/BACKLOG.md) tranche T5.1 — `card_profitability` rend `shared` (docs/SPEC-recettes.md §5 ;
 //           décision 643)
 // @verifies CRM-128 (docs/BACKLOG.md) tranche T2 — `mail_drafts`, `prepare_email`, `send_email_draft`, `discard_email_draft`
 //           (docs/SPEC-mails-prepares.md §3)
@@ -262,7 +262,7 @@ type _tables = Expect<
     // `0060` de `CRM-063` sous-tranche 4b ajoute `card_sequence_enrollments`, et LE TÉMOIN NE L'A
     // PAS VU EN SON TEMPS : la sous-tranche ne livrait aucune ligne de TypeScript, donc aucune
     // raison de régénérer. C'est la TROISIÈME occurrence du même défaut de chaîne — après
-    // `cards_figees` et `mail_templates` —, et sa répétition dit que la règle ne peut pas dépendre
+    // `stale_cards` et `mail_templates` —, et sa répétition dit que la règle ne peut pas dépendre
     // du fait qu'une sous-tranche touche ou non l'interface : une migration qui ajoute un objet au
     // schéma exposé régénère les types DANS LE MÊME CHANGEMENT, écran ou pas.
     | 'card_sequence_enrollments'
@@ -295,7 +295,7 @@ type _tables = Expect<
     | 'mail_sequence_steps'
     | 'mail_sequences'
     // `0055` de `CRM-063` tranche 1 ajoute `mail_templates`, et LE TÉMOIN NE L'A PAS VU EN SON
-    // TEMPS — même défaut de chaîne que celui décrit plus bas pour `cards_figees`, et pour la
+    // TEMPS — même défaut de chaîne que celui décrit plus bas pour `stale_cards`, et pour la
     // même cause : la migration a été livrée sans que `scripts/generate-types.sh` soit rejoué. Le
     // fichier généré ignorait la table, ce témoin comparait donc deux états également périmés, et
     // il est resté VERT. Il n'a rougi qu'à la régénération, faite par la sous-tranche 2b parce que
@@ -331,7 +331,7 @@ type _tables = Expect<
     // CE QUE LE TYPE PORTE, ET CE QU'IL NE PORTERA JAMAIS. `Insert` et `Update` sont EXPOSÉS par
     // le générateur alors que les deux sont IMPOSSIBLES par la vraie route : la table n'accorde
     // à `authenticated` ni `insert`, ni `update`, ni `delete` (§46.2), et n'a aucune politique
-    // d'écriture. Le seul chemin est la RPC `definir_preference_notification` ci-dessous. Un
+    // d'écriture. Le seul chemin est la RPC `set_notification_preference` ci-dessous. Un
     // générateur ne lit ni les privilèges, ni les politiques : c'est exactement la même frontière
     // que pour `notifications`, et elle se prouve par le contrat d'API, jamais par un type.
     //
@@ -740,10 +740,10 @@ type _valeurDuRattachement = Expect<Equal<Tables<'card_field_values'>['placement
 type _tempsValorisePorteLePartage = Expect<
   Equal<Database['public']['Functions']['valued_time']['Returns'][number]['shared'], boolean>
 >
-// `CRM-111` T5.1 : une ligne de `rentabilite_affaires` dit si l'affaire est partagée entre plusieurs rattachements — un
+// `CRM-111` T5.1 : une ligne de `card_profitability` dit si l'affaire est partagée entre plusieurs rattachements — un
 // total ne compte alors ses sommes qu'une fois (`construireRapport`, `crm_profitability_report`).
 type _rentabilitePorteLePartage = Expect<
-  Equal<Database['public']['Functions']['rentabilite_affaires']['Returns'][number]['shared'], boolean>
+  Equal<Database['public']['Functions']['card_profitability']['Returns'][number]['shared'], boolean>
 >
 // `CRM-161` T3.c : la liste des organisations lit plusieurs espaces et dit l'espace de chaque ligne ; `p_workspace_id`,
 // gardé pour la webapp d'avant et le connecteur, devient facultatif (docs/SPEC-espace-courant.md §16.8.1).
@@ -1004,20 +1004,20 @@ type _vueDerivationColonnes = Expect<
 // réservée à `service_role`.
 //
 // RÉVISÉ UNE HUITIÈME FOIS PAR `CRM-057` — ET LA RÉVISION EN RATTRAPE UNE AUTRE, OMISE. `CRM-056`
-// avait livré `chemin_dossier_entite` et `mail_folder_map_reparenter` **sans régénérer les types**
+// avait livré `entity_folder_path` et `mail_folder_map_reparent` **sans régénérer les types**
 // versionnés : cette assertion serait donc devenue rouge dès la régénération suivante, exactement
 // comme elle est faite pour le faire. Elle a joué, avec un chunk de retard, et le retard est nommé
 // plutôt que corrigé en silence — `scripts/verify-types.sh` mesure cet écart, mais il n'appartient
 // pas au harnais global de `CRM-008`, qui ne l'exécute pas.
 //
-// `CRM-057` ajoute `inbox_arborescence`, **appelable par le client** — contrairement aux deux
+// `CRM-057` ajoute `inbox_tree`, **appelable par le client** — contrairement aux deux
 // précédentes, réservées à `service_role`. C'est la première fonction de messagerie qu'un écran
 // appelle vraiment.
 // RÉVISÉ UNE NEUVIÈME FOIS PAR `CRM-058`, qui livre quatre fonctions d'envoi. UNE SEULE est
 // appelable par le client — `queue_outbound_email` : les trois autres sont le fait du worker et
 // réservées à `service_role`. Le type les voit, la base les refuse.
 // RÉVISÉ UNE DIXIÈME FOIS PAR `CRM-059`, qui livre trois fonctions de résilience. Une seule est
-// appelable par le client — `etat_messagerie`, qui montre l'état RÉEL ; les deux autres sont le
+// appelable par le client — `mailbox_status`, qui montre l'état RÉEL ; les deux autres sont le
 // fait du worker.
 //
 // RÉVISÉ UNE ONZIÈME FOIS LE 2026-08-14, ET LE RETARD EST DE NOUVEAU NOMMÉ PLUTÔT QUE TU. La
@@ -1025,18 +1025,18 @@ type _vueDerivationColonnes = Expect<
 // types versionnés : la migration `0035` l'a créée sans les régénérer, et le compilateur refusait
 // la colonne dans le `select` du fil. MESURÉ AVANT TOUTE MODIFICATION — `npm run types:check` est
 // rouge **sur la ligne de base**, et l'écart porte sur QUATRE sources, dont trois étrangères à
-// cette unité : `mail_messages.filed_at`, la colonne `attempts` du retour de `reserver_envois`, et
+// cette unité : `mail_messages.filed_at`, la colonne `attempts` du retour de `claim_outbound_emails`, et
 // les deux fonctions ci-dessous. Régénérer est le seul geste honnête sur un fichier ENGENDRÉ — le
 // corriger à la main pour la seule colonne due l'aurait laissé dans un état qu'aucun générateur ne
 // produit —, et cette assertion a joué exactement comme elle est faite pour le faire.
 //
 // Les deux nouvelles sont le fait du RANGEMENT, et **aucune n'est appelable par le client** :
-// `messages_a_ranger` et `marquer_message_range` sont réservées au worker `mail-sync`, comme
-// `dossiers_a_renommer`. Le type les voit, la base les refuse — c'est la limite que ce bloc
+// `messages_to_file` et `mark_message_filed` sont réservées au worker `mail-sync`, comme
+// `folders_to_rename`. Le type les voit, la base les refuse — c'est la limite que ce bloc
 // répète depuis la première révision. Le nom du type suit le compte : vingt-six.
 //
 // RÉVISÉ UNE DOUZIÈME FOIS PAR `CRM-076`, sixième tranche (décision 390). L'assertion est devenue
-// rouge parce que la RÈGLE a changé : la migration `0036` ajoute `previsualiser_exigence`, et
+// rouge parce que la RÈGLE a changé : la migration `0036` ajoute `preview_requirement`, et
 // c'est la SECONDE fonction de ce fichier réellement appelable par un écran sans être réservée au
 // worker. Elle est ajoutée, non contournée, et une propriété la distingue des vingt-six autres :
 // elle est `SECURITY INVOKER`, si bien que le nombre qu'elle rend est borné par la RLS de son
@@ -1046,12 +1046,12 @@ type _vueDerivationColonnes = Expect<
 // migration `0039` ajoute `publish_workflow_version`, TROISIÈME fonction de ce fichier réellement
 // appelable par un écran sans être réservée au worker — même si l'écran, lui, ne viendra qu'à la
 // cinquième tranche. Elle est `SECURITY DEFINER` et vérifie donc le rôle elle-même, à la
-// différence de `previsualiser_exigence`. Vingt-sept devient vingt-huit.
+// différence de `preview_requirement`. Vingt-sept devient vingt-huit.
 //
 // RÉVISÉ UNE QUATORZIÈME FOIS PAR `CRM-078`, deuxième tranche. La règle a changé de nouveau : la
 // migration `0040` ajoute `compare_workflow_versions`, QUATRIÈME fonction de ce fichier appelable
 // par un écran sans être réservée au worker. Elle est `SECURITY INVOKER` comme
-// `previsualiser_exigence`, et c'est un choix documenté : la politique de lecture de
+// `preview_requirement`, et c'est un choix documenté : la politique de lecture de
 // `workflow_versions` est déjà la règle d'autorisation exacte du geste
 // (docs/SPEC-workflow-engine.md §7 ter.11.3). Vingt-huit devient vingt-neuf.
 //
@@ -1092,7 +1092,7 @@ type _vueDerivationColonnes = Expect<
 // qui ne prêterait pas ses privilèges ne pourrait rien écrire.
 // Trente-quatre devient TRENTE-SIX.
 //
-// `0052` de `CRM-086` tranche 6a ajoute `reel_saisissable`, et **ce n'est pas une RPC** : c'est une
+// `0052` de `CRM-086` tranche 6a ajoute `is_actual_writable`, et **ce n'est pas une RPC** : c'est une
 // COLONNE CALCULÉE au sens de PostgREST (`docs/SCHEMA.md` §9 bis.8). Elle paraît néanmoins ici,
 // parce que le générateur range toute fonction de la schéma exposé sous `Functions` sans distinguer
 // les deux usages — et c'est tant mieux : le témoin figé est ainsi ce qui a signalé la dérive.
@@ -1101,11 +1101,11 @@ type _vueDerivationColonnes = Expect<
 // commentaire du module et dans la migration.
 // Trente-six devient TRENTE-SEPT.
 //
-// `0053` de `CRM-062` tranche 1 ajoute `cards_figees`, et LE TÉMOIN NE L'A PAS VU EN SON TEMPS —
+// `0053` de `CRM-062` tranche 1 ajoute `stale_cards`, et LE TÉMOIN NE L'A PAS VU EN SON TEMPS —
 // c'est le fait le plus utile de cette révision. La migration a été livrée le 2026-08-24 sans que
 // `scripts/generate-types.sh` soit rejoué : le fichier généré ignorait la fonction, ce témoin
 // comparait donc deux états également périmés, et il est resté VERT. Il n'a rougi qu'à la
-// régénération, faite par la tranche 3c parce que son écran appelle `client.rpc('cards_figees')` —
+// régénération, faite par la tranche 3c parce que son écran appelle `client.rpc('stale_cards')` —
 // appel que TypeScript refusait sur des types qui ne connaissaient pas la fonction.
 //
 // LA LEÇON EST DANS LA CHAÎNE, PAS DANS LE TÉMOIN : un témoin figé ne mesure une dérive que si la
@@ -1113,31 +1113,31 @@ type _vueDerivationColonnes = Expect<
 // régénère les types DANS LE MÊME CHANGEMENT, faute de quoi le garde-fou dort avec elle.
 // Trente-sept devient TRENTE-HUIT.
 //
-// `0056` et `0057` de `CRM-063` tranche 2 ajoutent `rendre_modele_email` et
+// `0056` et `0057` de `CRM-063` tranche 2 ajoutent `render_email_template` et
 // `mail_template_variables`, et LE TÉMOIN NE LES A PAS VUES NON PLUS EN LEUR TEMPS : la 2a a livré
 // sa fonction sans régénérer, et c'est la 2b — dont l'écran appelle les deux par `client.rpc` —
-// qui a rejoué le générateur. Le défaut est le MÊME que celui de `cards_figees` décrit ci-dessus,
+// qui a rejoué le générateur. Le défaut est le MÊME que celui de `stale_cards` décrit ci-dessus,
 // et sa répétition dit que la leçon vaut pour la chaîne et non pour un cas : une migration qui
 // ajoute une fonction au schéma exposé régénère les types dans le même changement.
 // Trente-huit devient QUARANTE.
 //
-// `0060` de la sous-tranche 4b ajoute `armer_sequence_relance` et `interrompre_sequence_relance`,
-// et `0062` de la 4c ajoute `reordonner_paliers_sequence`. LES DEUX PREMIÈRES N'ONT PAS ÉTÉ VUES
+// `0060` de la sous-tranche 4b ajoute `arm_follow_up_sequence` et `stop_follow_up_sequence`,
+// et `0062` de la 4c ajoute `reorder_sequence_steps`. LES DEUX PREMIÈRES N'ONT PAS ÉTÉ VUES
 // EN LEUR TEMPS, pour la cause désormais habituelle : 4b ne livrait aucun écran. La 4c régénère,
 // et les trois entrent ensemble. Quarante devient QUARANTE-TROIS.
 //
-// `0066` de `CRM-064` sous-tranche 3b ajoute `mentionnables`, ET LE TÉMOIN L'A VUE DANS LE MÊME
+// `0066` de `CRM-064` sous-tranche 3b ajoute `mentionable_people`, ET LE TÉMOIN L'A VUE DANS LE MÊME
 // CHANGEMENT — pour la troisième fois consécutive depuis que la leçon ci-dessus a été tirée. La
 // migration et la régénération des types sont dans le même commit, parce que l'écran qui appelle
-// `client.rpc('mentionnables')` est livré par la même sous-tranche : la chaîne tient quand la
+// `client.rpc('mentionable_people')` est livré par la même sous-tranche : la chaîne tient quand la
 // fonction naît AVEC son appelant. Quarante-trois devient QUARANTE-QUATRE.
-// `0067` de `CRM-064` TRANCHE 4 ajoute `definir_preference_notification`, et le témoin la voit
+// `0067` de `CRM-064` TRANCHE 4 ajoute `set_notification_preference`, et le témoin la voit
 // dans le même changement, pour la QUATRIÈME fois consécutive. Elle est le seul chemin d'écriture
 // d'une préférence, et la mesure l'a décidé plutôt que le goût : l'upsert PostgREST est refusé par
 // `403 / 42501` dès que les colonnes sont figées par un privilège de colonne (§46.3, M10).
 // Quarante-quatre devient QUARANTE-CINQ.
 //
-// `0068` de `CRM-065` TRANCHE 1 ajoute `recherche_globale`, et le témoin la voit dans le même
+// `0068` de `CRM-065` TRANCHE 1 ajoute `global_search`, et le témoin la voit dans le même
 // changement, pour la CINQUIÈME fois consécutive — cette fois SANS que la tranche livre le moindre
 // écran. C'est ce que les cinq entrées ci-dessus réclamaient : la régénération ne suit plus
 // l'arrivée d'un appelant, elle suit l'arrivée de la FONCTION. La palette qui l'appellera est la
@@ -1148,15 +1148,15 @@ type _vueDerivationColonnes = Expect<
 // déclarée quelques lignes plus bas depuis `CRM-055` : les deux gestes d'un même couple sont
 // désormais tous deux dans le contrat de types. Quarante-six devient QUARANTE-SEPT.
 //
-// `0071` de `CRM-083` TRANCHE 3 ajoute `ecriture_permise`, et le témoin la voit dans le même
+// `0071` de `CRM-083` TRANCHE 3 ajoute `is_writable`, et le témoin la voit dans le même
 // changement, pour la SEPTIÈME fois consécutive. **Ce n'est pas une RPC** : c'est la seconde
-// COLONNE CALCULÉE du dépôt, jumelle de `reel_saisissable` déclarée quelques lignes plus haut, et
+// COLONNE CALCULÉE du dépôt, jumelle de `is_actual_writable` déclarée quelques lignes plus haut, et
 // `supabase gen types` les range toutes deux ici — une fonction dont l'unique argument est le type
 // composite d'une table reste une fonction pour le générateur. Sa présence dans cette liste ne dit
-// donc PAS qu'un `client.rpc('ecriture_permise')` existe : elle se demande dans un `select`
+// donc PAS qu'un `client.rpc('is_writable')` existe : elle se demande dans un `select`
 // (`docs/SCHEMA.md` §9 bis.8 bis). Quarante-sept devient QUARANTE-HUIT.
-// `0073` de `CRM-066` TRANCHE 2 a ajoute `entonnoir_conversion`, et le témoin la voit dans le même
-// changement, pour la HUITIÈME fois consécutive. Comme `recherche_globale` avant elle, elle arrive
+// `0073` de `CRM-066` TRANCHE 2 a ajoute `conversion_funnel`, et le témoin la voit dans le même
+// changement, pour la HUITIÈME fois consécutive. Comme `global_search` avant elle, elle arrive
 // SANS écran : la régénération suit l'arrivée de la FONCTION, jamais celle de son appelant.
 // `webapp/src/lib/analytique.ts` l'appelle bien dès cette tranche, mais l'écran `/pilotage` est la
 // tranche 3 et trouvera son type déjà là. Quarante-huit devient QUARANTE-NEUF.
@@ -1171,22 +1171,22 @@ type _vueDerivationColonnes = Expect<
 // chaîne que `sessions_sso`). Même limite que `ouvrir_session_sso` : elles ne sont exécutables que
 // par `service_role`, et le type ne dit rien de ce refus (docs/SPEC-session-sso.md §5.6).
 // Cinquante devient CINQUANTE-QUATRE.
-// `0079` de `CRM-092` TRANCHE T8 ajoute `mon_role_espace` — la seule fonction de la tranche que la
+// `0079` de `CRM-092` TRANCHE T8 ajoute `my_workspace_role` — la seule fonction de la tranche que la
 // webapp appelle, par `webapp/src/lib/roles.ts` : elle rend le rôle que la base applique à l'appelant,
 // règle du domaine sur `admin` comprise (docs/SPEC-session-sso.md §6.1 bis, décision 597). Les trois
 // fonctions de session y gagnent `p_admin_lelabs`, facultatif. Cinquante-quatre devient
 // CINQUANTE-CINQ.
-// `0080` de `CRM-094` TRANCHE T1 ajoute `creer_workflow_de_depart` — le geste du guide de démarrage qui
+// `0080` de `CRM-094` TRANCHE T1 ajoute `create_starter_workflow` — le geste du guide de démarrage qui
 // pose le cycle commercial d'un espace neuf (docs/SPEC-workflow-engine.md §7 quater, décision 606).
 // Cinquante-cinq devient CINQUANTE-SIX.
-// `0081` de `CRM-095` TRANCHE T1 ajoute `creer_affaire` — le geste du board qui crée une affaire à
+// `0081` de `CRM-095` TRANCHE T1 ajoute `create_card` — le geste du board qui crée une affaire à
 // l'étape INITIALE du workflow de son channel, avec le seul titre (docs/SPEC-cards.md §18.2, décision
 // 609). SECURITY INVOKER : le type ne dit rien du refus de la lectrice, que `cards_insertion` rend en
 // `42501`. Cinquante-six devient CINQUANTE-SEPT.
 // `0084` de `CRM-097` TRANCHE T2 ajoute `accepter_suggestion_ia` — le geste qui crée le workflow entier d'une
 // suggestion acceptée (docs/SPEC-ia.md §12.3, décision 618). SECURITY DEFINER : ses sept refus, dont
 // « introuvable » en `PT404`, ne se lisent pas dans le type. Cinquante-sept devient CINQUANTE-HUIT.
-// `0086` de `CRM-097` TRANCHE T3 ajoute `proposition_du_workflow` et `occupation_du_workflow` — la composition
+// `0086` de `CRM-097` TRANCHE T3 ajoute `proposition_du_workflow` et `workflow_occupancy` — la composition
 // vivante d'un workflow au format d'une proposition, et le nombre d'affaires de chacune de ses étapes, que l'écran
 // et la fonction `ai` lisent avant de suggérer une modification (docs/SPEC-ia.md §13.2, décision 620). SECURITY
 // INVOKER : un workflow invisible à l'appelant rend `null` et une occupation `{}`, ce que le type ne dit pas.
@@ -1204,7 +1204,7 @@ type _vueDerivationColonnes = Expect<
 // 627). CE QUE LE TYPE NE DIT PAS : `mcp_is_allowed` est la seule qu'un jeton de la webapp puisse appeler ; les trois
 // autres compilent mais sont refusées en `42501` à tout rôle sauf `service_role`. Soixante-seize devient QUATRE-VINGTS.
 // `0091` de `CRM-093` TRANCHE T1 n'ajoute AUCUN nom : ses deux colonnes calculées sont des surcharges de
-// `ecriture_permise`, déjà comptée. `0092` ajoute `administration_permise` et `edition_permise`, les capacités de
+// `is_writable`, déjà comptée. `0092` ajoute `is_administrable` et `is_editable`, les capacités de
 // l'espace (docs/SPEC-droits-interface.md §2.2, décision 628). SECURITY INVOKER : une colonne CALCULÉE que PostgREST
 // rend avec la ligne de `workspaces`, jamais une RPC qu'un écran appellerait. Quatre-vingts devient QUATRE-VINGT-DEUX.
 // `0093` de `CRM-101` TRANCHE T6 ajoute `platform_list_users` — la liste des utilisateurs de la plateforme, leurs
@@ -1215,11 +1215,11 @@ type _vueDerivationColonnes = Expect<
 // `mcp_account`, `mcp_set_grants` et `mcp_list_calls` (docs/SPEC-mcp.md §8.2, décision 627, A5 et D9). SECURITY
 // DEFINER, gardées par le drapeau : le type ne dit pas le refus `42501` à qui n'est pas superadministrateur, ni les refus
 // `profil_introuvable`, `droit_invalide` et `issue_invalide`. Quatre-vingt-trois devient QUATRE-VINGT-SEPT.
-// `0095` de `CRM-108` TRANCHE T2 ajoute `recette_saisissable` — une colonne CALCULÉE de `card_revenues`, que l'onglet
-// « À saisir » lit avec la ligne — et `rentabilite_affaires` (docs/SPEC-recettes.md §5, §6.4, décision 632). SECURITY
+// `0095` de `CRM-108` TRANCHE T2 ajoute `is_writable` — une colonne CALCULÉE de `card_revenues`, que l'onglet
+// « À saisir » lit avec la ligne — et `card_profitability` (docs/SPEC-recettes.md §5, §6.4, décision 632). SECURITY
 // INVOKER : le type ne dit pas le refus `42501 rentabilite_reservee` à qui n'administre aucun espace. Quatre-vingt-sept
 // devient QUATRE-VINGT-NEUF.
-// `0096` de `CRM-070` TRANCHE T1 ajoute `acces_effectif_membre` — les droits posés et l'accès effectif d'un membre, par
+// `0096` de `CRM-070` TRANCHE T1 ajoute `effective_member_access` — les droits posés et l'accès effectif d'un membre, par
 // track et par channel (docs/SPEC-membres.md §3.3, décision 635). SECURITY DEFINER, gardée par l'administration de
 // l'espace : le type ne dit pas le refus `42501 reserve_aux_administrateurs`. Quatre-vingt-neuf devient QUATRE-VINGT-DIX.
 // `0097` de `CRM-070` TRANCHE T3 ajoute `inscrire_attente` — inscrire ou remplacer une attente en une transaction
@@ -1234,7 +1234,7 @@ type _vueDerivationColonnes = Expect<
 // dans la ligne (`is_read: boolean | null`), ce qui type la liste sans conversion, et lui prête une signature RPC
 // d'erreur que personne n'appelle. Le type ne dit ni `too_many_messages` (`22023`) ni que les messages invisibles sont
 // ignorés sans erreur. Quatre-vingt-douze devient QUATRE-VINGT-QUINZE.
-// `0106` de `CRM-058` TRANCHE 2 ajoute `depots_envoi_abandonnes` — les pièces à envoyer jamais mises en file, que la
+// `0106` de `CRM-058` TRANCHE 2 ajoute `abandoned_outbound_uploads` — les pièces à envoyer jamais mises en file, que la
 // veille de `mail-sync` efface par l'API de stockage (docs/SPEC-mail-subsystem.md §19 bis.2 point 8). Exécutable par
 // `service_role` SEUL : le type la montre à la webapp, qui ne peut pas l'appeler. `queue_outbound_email` gagne `p_bcc` et
 // `p_attachments` ; le type ne dit pas ses trois refus nouveaux. Quatre-vingt-quinze devient QUATRE-VINGT-SEIZE.
@@ -1300,7 +1300,7 @@ type _vueDerivationColonnes = Expect<
 // (docs/SPEC-mails-prepares.md §3.3 à §3.5). CE QUI ÉCHAPPE AU GÉNÉRATEUR : `send_email_draft` refuse le jeton du connecteur
 // (`review_required`, `42501`) ; `draft_not_found` en 404, `draft_not_pending`, `draft_limit_reached` (200). Le compte
 // s'accroît de trois.
-// `0167` de `CRM-112` TRANCHE T5 ajoute `mail_template_variables_espace` — les variables de la palette, natives puis une
+// `0167` de `CRM-112` TRANCHE T5 ajoute `mail_template_workspace_variables` — les variables de la palette, natives puis une
 // par champ de l'affaire actif, sous son libellé (docs/SPEC-champs-communs.md §9, précision T5). CE QUI ÉCHAPPE AU
 // GÉNÉRATEUR : `label` est nul pour une variable native ; aucun refus nommé (la RLS des champs s'applique). Le compte
 // s'accroît de un.
@@ -1319,7 +1319,7 @@ type _vueDerivationColonnes = Expect<
 // (docs/SPEC-mail-subsystem.md §27.2), que le générateur range aussi dans `mail_messages.Row`, comme `is_read`. CE QUI
 // ÉCHAPPE AU GÉNÉRATEUR : l'identité de service et celles des autres personnes ne comptent jamais. Le compte s'accroît de un.
 // `0176` de `CRM-144` TRANCHE T1 ajoute `cancel_outbound_email` (rend la date de l'annulation), `retry_outbound_email` (rend
-// l'identifiant de l'envoi) et `outbox_gestes_permis`, la colonne calculée « l'appelant peut annuler ou réessayer »
+// l'identifiant de l'envoi) et `is_manageable`, la colonne calculée « l'appelant peut annuler ou réessayer »
 // (docs/SPEC-mail-subsystem.md §28.3, §28.4, §28.6). CE QUI ÉCHAPPE AU GÉNÉRATEUR : les refus nommés, `outbox_not_found`
 // (404), `forbidden` (42501), `outbox_sending`, `outbox_sent`, `outbox_failed`, `outbox_cancelled`, `outbox_queued`,
 // `outbox_uncertain` (409), `card_not_available` (23514), `quota_exceeded` (23505). Le compte s'accroît de trois.
@@ -1364,7 +1364,7 @@ type _vueDerivationColonnes = Expect<
 // `search_hidden_mail_counts`, les mails que la recherche a écartés (docs/SPEC-mail-subsystem.md §31.13.4 à §31.13.6). CE QUI
 // ÉCHAPPE AU GÉNÉRATEUR : `p_limit` est borné à 200 côté serveur ; la limite et l'ordre sont ceux de la base. Le compte
 // s'accroît de trois.
-// `0195` de CRM-161, TRANCHE T1, REMPLACE `inbox_messages`, `inbox_hidden_counts` et `inbox_arborescence` : elles gagnent
+// `0195` de CRM-161, TRANCHE T1, REMPLACE `inbox_messages`, `inbox_hidden_counts` et `inbox_tree` : elles gagnent
 // `p_workspace_id`, EN TÊTE et EXIGÉ ; les anciennes signatures sont retirées (docs/SPEC-mail-subsystem.md §35.2). Elle
 // ajoute `inbox_unread_by_workspace`, les non-lus de chaque espace (§35.4). CE QUI ÉCHAPPE AU GÉNÉRATEUR : le refus
 // `workspace_required` d'un espace nul ; la portée des actions groupées exige `workspace_id` (§35.3). Le compte s'accroît
@@ -1455,20 +1455,20 @@ type _lesQuatreVingtsFonctions = Expect<
     | 'acknowledge_unscanned_attachment'
     | 'cancel_outbound_email'
     | 'retry_outbound_email'
-    | 'outbox_gestes_permis'
+    | 'is_manageable'
     | 'organization_revenue_totals'
     | 'mail_attachments_to_rescan'
     | 'mail_attachment_record_scan'
-    | 'mail_template_variables_espace'
+    | 'mail_template_workspace_variables'
     | 'prepare_email'
     | 'send_email_draft'
     | 'discard_email_draft'
     | 'preview_common_field_requirement'
-    | 'acces_effectif_membre'
+    | 'effective_member_access'
     | 'create_invitation'
     | 'log_admission_refusal'
-    | 'administration_permise'
-    | 'edition_permise'
+    | 'is_administrable'
+    | 'is_editable'
     | 'mcp_is_allowed'
     | 'mcp_register_account'
     | 'mcp_account_state'
@@ -1496,49 +1496,49 @@ type _lesQuatreVingtsFonctions = Expect<
     | 'valued_time'
     | 'accept_ai_suggestion'
     | 'workflow_proposal'
-    | 'occupation_du_workflow'
-    | 'entonnoir_conversion'
-    | 'ecriture_permise'
+    | 'workflow_occupancy'
+    | 'conversion_funnel'
+    | 'is_writable'
     | 'unclassify_message'
-    | 'armer_sequence_relance'
+    | 'arm_follow_up_sequence'
     | 'attach_card'
     | 'detach_card'
-    | 'cards_figees'
-    | 'mentionnables'
-    | 'recherche_globale'
-    | 'definir_preference_notification'
-    | 'interrompre_sequence_relance'
-    | 'reordonner_paliers_sequence'
+    | 'stale_cards'
+    | 'mentionable_people'
+    | 'global_search'
+    | 'set_notification_preference'
+    | 'stop_follow_up_sequence'
+    | 'reorder_sequence_steps'
     | 'mail_template_variables'
     | 'render_mail_template_sample'
-    | 'rendre_modele_email'
-    | 'reel_saisissable'
-    | 'recette_saisissable'
-    | 'rentabilite_affaires'
+    | 'render_email_template'
+    | 'is_actual_writable'
+    | 'is_writable'
+    | 'card_profitability'
     | 'change_channel_workflow'
     | 'compare_workflow_versions'
     | 'compare_workflow_with_source'
     | 'copy_workflow_to_track'
-    | 'chemin_dossier_card'
-    | 'chemin_dossier_entite'
-    | 'classer_message_automatiquement'
+    | 'card_folder_path'
+    | 'entity_folder_path'
+    | 'auto_classify_message'
     | 'classification_candidates'
     | 'concerns_me'
     | 'mail_inbound_account_record_poll_failure'
     | 'classify_message'
-    | 'dossiers_a_renommer'
-    | 'etat_messagerie'
-    | 'inbox_arborescence'
-    | 'marquer_envoi_echoue'
-    | 'marquer_envoi_reussi'
-    | 'mail_folder_map_reparenter'
+    | 'folders_to_rename'
+    | 'mailbox_status'
+    | 'inbox_tree'
+    | 'mark_outbound_email_failed'
+    | 'mark_outbound_email_sent'
+    | 'mail_folder_map_reparent'
     | 'mail_inbound_account_credentials'
     | 'mail_inbound_account_record_check'
     | 'mail_inbound_account_record_sync'
     | 'authorize_mail_connection_test'
-    | 'marquer_message_range'
+    | 'mark_message_filed'
     | 'mark_messages_read'
-    | 'depots_envoi_abandonnes'
+    | 'abandoned_outbound_uploads'
     | 'health_momentum'
     | 'health_commercial'
     | 'export_cards'
@@ -1560,12 +1560,12 @@ type _lesQuatreVingtsFonctions = Expect<
     | 'trash_blocking_costs'
     | 'reassign_trashed_track_cost'
     // `0131` de `CRM-068` T4a — « Enregistrer comme modèle » : réservée à l'administrateur (`42501 reserved_to_admins`),
-    // un rattachement illisible rend `P0002 placement_not_found` ; `creer_affaire` gagne `p_template`, sa forme d'appel
+    // un rattachement illisible rend `P0002 placement_not_found` ; `create_card` gagne `p_template`, sa forme d'appel
     // à deux arguments gardée (`22023 template_workflow_mismatch`, `P0002 template_not_found`).
     | 'save_card_as_template'
     | 'mark_message_unread'
     | 'is_read'
-    | 'messages_a_ranger'
+    | 'messages_to_file'
     | 'mail_outbound_identity_credentials'
     | 'mail_outbound_identity_record_check'
     | 'move_card'
@@ -1574,20 +1574,20 @@ type _lesQuatreVingtsFonctions = Expect<
     | 'plan_card_remapping'
     | 'restore_workflow_version'
     | 'snooze_card'
-    | 'previsualiser_exigence'
+    | 'preview_requirement'
     | 'open_sso_session'
-    | 'mon_role_espace'
-    | 'creer_workflow_de_depart'
+    | 'my_workspace_role'
+    | 'create_starter_workflow'
     | 'set_default_workflow'
-    | 'creer_affaire'
+    | 'create_card'
     | 'open_server_session'
     | 'read_server_session'
     | 'renew_server_session'
     | 'close_server_session'
     | 'queue_outbound_email'
-    | 'reprendre_envois_orphelins'
-    | 'reprogrammer_envoi'
-    | 'reserver_envois'
+    | 'resume_orphaned_outbound_emails'
+    | 'reschedule_outbound_email'
+    | 'claim_outbound_emails'
     | 'upsert_mail_inbound_account'
     | 'upsert_mail_outbound_identity'
     | 'wake_card'
@@ -1605,13 +1605,13 @@ type _lesQuatreVingtsFonctions = Expect<
 // écran peut réellement recevoir.
 type _signatureReelSaisissable = Expect<
   Equal<
-    Database['public']['Functions']['reel_saisissable']['Args'],
-    { ligne: Database['public']['Tables']['card_costs']['Row'] }
+    Database['public']['Functions']['is_actual_writable']['Args'],
+    { line: Database['public']['Tables']['card_costs']['Row'] }
   >
 >
 
 type _retourReelSaisissable = Expect<
-  Equal<Database['public']['Functions']['reel_saisissable']['Returns'], boolean>
+  Equal<Database['public']['Functions']['is_actual_writable']['Returns'], boolean>
 >
 
 // LA JUMELLE DE LA COLONNE CI-DESSUS — `CRM-083` tranche 3, `docs/SCHEMA.md` §9 bis.8 bis. Elle
@@ -1631,27 +1631,29 @@ type _retourReelSaisissable = Expect<
 // `card_placements`, qui dit si l'appelant écrit le channel du rattachement.
 type _ecriturePermisePrendUneLigne = Expect<
   Equal<
-    Database['public']['Functions']['ecriture_permise']['Args'],
+    Database['public']['Functions']['is_writable']['Args'],
     | { p: Database['public']['Tables']['card_placements']['Row'] }
     | { c: Database['public']['Tables']['cards']['Row'] }
     | { ch: Database['public']['Tables']['channels']['Row'] }
-    | { tableau: Database['public']['Tables']['goal_boards']['Row'] }
+    | { board: Database['public']['Tables']['goal_boards']['Row'] }
+    // la colonne calculée de `card_revenues` (ex-`recette_saisissable`, `INC-286` lot 6 ; fonctions-anglais: ancien nom) partage désormais le nom `is_writable` : une cinquième surcharge
+    | { line: Database['public']['Tables']['card_revenues']['Row'] }
   >
 >
 type _ecriturePermiseRendUnBooleen = Expect<
-  Equal<Database['public']['Functions']['ecriture_permise']['Returns'], boolean>
+  Equal<Database['public']['Functions']['is_writable']['Returns'], boolean>
 >
 // Les deux capacités de l'espace — `CRM-093` T1, migration 92, `docs/SCHEMA.md` §9 bis.8 ter : une ligne de
 // `workspaces` en argument, un booléen en retour.
 type _administrationPermise = Expect<
   Equal<
-    Database['public']['Functions']['administration_permise'],
+    Database['public']['Functions']['is_administrable'],
     { Args: { w: Database['public']['Tables']['workspaces']['Row'] }; Returns: boolean }
   >
 >
 type _editionPermise = Expect<
   Equal<
-    Database['public']['Functions']['edition_permise'],
+    Database['public']['Functions']['is_editable'],
     { Args: { w: Database['public']['Tables']['workspaces']['Row'] }; Returns: boolean }
   >
 >
@@ -1660,7 +1662,7 @@ type _editionPermise = Expect<
 // `CRM-161` T1 (§35.2) — l'espace, EXIGÉ. Elle rend toujours ce que l'appelant voit, jamais ce qu'on lui demande de voir
 // (§18.3) : les arguments ne font que RESTREINDRE l'affichage.
 type _signatureArborescence = Expect<
-  Equal<Database['public']['Functions']['inbox_arborescence']['Args'], { p_only_me?: boolean; p_workspace_id: string }>
+  Equal<Database['public']['Functions']['inbox_tree']['Args'], { p_only_me?: boolean; p_workspace_id: string }>
 >
 
 // La signature exposée au client TypeScript est celle du contrat d'API : `new_name` facultatif,
@@ -1735,7 +1737,7 @@ type _retourChangementPorteLAffaire = Expect<
 // affaire est supprimée. Il rend toujours l'identifiant de l'inscription.
 type _signatureArmement = Expect<
   Equal<
-    Database['public']['Functions']['armer_sequence_relance']['Args'],
+    Database['public']['Functions']['arm_follow_up_sequence']['Args'],
     { p_identity_id: string; p_placement: string; p_sequence_id: string }
   >
 >

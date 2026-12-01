@@ -10,7 +10,7 @@
 //
 // UN WORKFLOW JETABLE, ET NON CELUI DU SEED : une exigence posée sur le workflow par défaut bloquerait, le temps de la
 // preuve, tout déplacement que d'autres specs jouent sur la même pile. L'affaire naît par la vraie fonction
-// `creer_affaire` ; tout est retiré à la fin, par la clé de service.
+// `create_card` ; tout est retiré à la fin, par la clé de service.
 // *Révisé le 2026-11-21 (`CRM-161` T2.a, docs/SPEC-espace-courant.md §15.5, décision 51)* : les pages d'un espace sont sous
 // le slug de l'espace (`/p2enjoy/…`) ; les adresses et leurs attentes suivent, sans changer ce que la preuve prouve.
 
@@ -52,9 +52,9 @@ test.describe('le board refuse un déplacement dont la checklist n’est pas coc
 			await inserer(request, 'workflow_transition_required_checklist_items', { transition_id: ids.transition, step_item_id: ids.point })
 			await inserer(request, 'channels', { id: ids.channel, workspace_id: ESPACE, track_id: TRACK.id, name: 'ZZ checklist', slug: slugChannel, workflow_id: ids.workflow, position: 99 })
 			const jeton = await jetonDe('admin@p2enjoy.test')
-			const creation = await request.post(rest('rpc/creer_affaire'), {
+			const creation = await request.post(rest('rpc/create_card'), {
 				headers: { ...enTetesAuthentifies(jeton), 'Content-Type': 'application/json' },
-				data: { p_channel: ids.channel, p_titre: 'ZZ affaire à qualifier' },
+				data: { p_channel: ids.channel, p_title: 'ZZ affaire à qualifier' },
 			})
 			expect(creation.status(), await creation.text()).toBe(200)
 			const carte = (await creation.json()) as string
@@ -104,7 +104,7 @@ test.describe('le board refuse un déplacement dont la checklist n’est pas coc
 const STUDIO = { slug: 'studio-web' }
 const CHANNEL_CHECKLISTS = { id: '5eed0000-0000-4000-8000-0000000c6841', slug: 'checklists' }
 
-/** L'affaire du jeu au titre donné, dans le channel « Checklists » — les affaires naissent par `creer_affaire`. */
+/** L'affaire du jeu au titre donné, dans le channel « Checklists » — les affaires naissent par `create_card`. */
 async function affaireDuJeu(requete: APIRequestContext, titre: string): Promise<string> {
 	const reponse = await requete.get(
 		rest(`card_placements?select=card_id,affaire:cards!inner(title)&channel_id=eq.${CHANNEL_CHECKLISTS.id}&affaire.title=eq.${encodeURIComponent(titre)}`),
@@ -180,9 +180,9 @@ test.describe('la checklist d’une affaire — la fiche et le board (docs/DESIG
 		request,
 	}) => {
 		const jeton = await jetonDe('bizdev@p2enjoy.test')
-		const creation = await request.post(rest('rpc/creer_affaire'), {
+		const creation = await request.post(rest('rpc/create_card'), {
 			headers: { ...enTetesAuthentifies(jeton), 'Content-Type': 'application/json' },
-			data: { p_channel: CHANNEL_CHECKLISTS.id, p_titre: `ZZ checklist ${randomUUID().slice(0, 8)}` },
+			data: { p_channel: CHANNEL_CHECKLISTS.id, p_title: `ZZ checklist ${randomUUID().slice(0, 8)}` },
 		})
 		expect(creation.status(), await creation.text()).toBe(200)
 		const carte = (await creation.json()) as string

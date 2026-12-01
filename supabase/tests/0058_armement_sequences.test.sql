@@ -13,7 +13,7 @@
 --           §12.5 (quand un palier est dû), §12.6 (ce qu'une réponse produit et son ancre),
 --           §12.7 (les cinq fins), §12.8 (`app.mail_outbox_inserer`), §12.9 (le job),
 --           §12.10 (autorisations)
--- @verifies docs/SPEC-relances.md §2.4 (les trois exclusions de `cards_figees`), §9.5 (l'acteur nul)
+-- @verifies docs/SPEC-relances.md §2.4 (les trois exclusions de `stale_cards`), §9.5 (l'acteur nul)
 -- @verifies docs/SCHEMA.md §7 (`card_sequence_enrollments`)
 -- @verifies CRM-111 T2.4.4 (docs/BACKLOG.md) — les colonnes de rattachement se lisent et se mettent à jour sur
 --           `card_placements` (docs/SPEC-rattachements.md §3.2, §5)
@@ -163,7 +163,7 @@ select ok(
 
 select ok(
 	not has_table_privilege('authenticated', 'public.card_sequence_enrollments', 'INSERT'),
-	'9. `authenticated` n''INSÈRE pas — `armer_sequence_relance` est la seule porte (§12.10)');
+	'9. `authenticated` n''INSÈRE pas — `arm_follow_up_sequence` est la seule porte (§12.10)');
 
 select ok(
 	not has_table_privilege('authenticated', 'public.card_sequence_enrollments', 'UPDATE'),
@@ -183,8 +183,8 @@ select ok(
 	'13. La porte extraite est fermée aux QUATRE rôles — elle vit dans `app` (§12.8)');
 
 select ok(
-	has_function_privilege('authenticated', 'public.armer_sequence_relance(uuid,uuid,uuid)', 'EXECUTE'),
-	'14. `armer_sequence_relance` est exécutable par un porteur de jeton');
+	has_function_privilege('authenticated', 'public.arm_follow_up_sequence(uuid,uuid,uuid)', 'EXECUTE'),
+	'14. `arm_follow_up_sequence` est exécutable par un porteur de jeton');
 
 -- =============================================================================================
 -- 3. Les huit refus de l'armement, CHACUN PRÉCÉDÉ DE SON TÉMOIN — §12.4
@@ -197,9 +197,9 @@ select ok(
 -- pourraient tomber pour la mauvaise raison.
 
 select ok(
-	exists (select 1 from public.cards_figees() f
+	exists (select 1 from public.stale_cards() f
 	         where f.card_id = '5eed0000-0000-4000-8000-0000000000c4'),
-	'15. TÉMOIN DE MONTAGE : l''affaire d''essai est bien figée au sens de `cards_figees()`');
+	'15. TÉMOIN DE MONTAGE : l''affaire d''essai est bien figée au sens de `stale_cards()`');
 
 -- L'IDENTITÉ DE SERVICE N'A PAS D'IDENTIFIANT STABLE DANS LE SEED : elle est capturée ici, en
 -- propriétaire, dans un GUC de session. MESURÉ : lue depuis `anon`, la sous-requête meurt en
@@ -230,18 +230,18 @@ select pg_temp.endosser('5eed0000-0000-4000-8000-000000000011');
 -- donc aucune différence — mais le dépôt, lui, doit savoir laquelle des deux gardes tient.
 select pg_temp.anonyme();
 select throws_ok(
-	$$ select public.armer_sequence_relance(
+	$$ select public.arm_follow_up_sequence(
 	     '5eed0000-0000-4000-8000-0000000000c4'::uuid,
 	     'd0000000-0000-4000-8000-0000000000b1'::uuid,
 	     current_setting('tests.identite_service')::uuid) $$,
 	'42501',
-	'permission denied for function armer_sequence_relance',
+	'permission denied for function arm_follow_up_sequence',
 	'16. REFUS (a), chemin `anon` — arrêté par le PRIVILÈGE, avant même d''entrer dans la fonction');
 
 select pg_temp.redevenir_proprietaire();
 set local role service_role;
 select throws_ok(
-	$$ select public.armer_sequence_relance(
+	$$ select public.arm_follow_up_sequence(
 	     '5eed0000-0000-4000-8000-0000000000c4'::uuid,
 	     'd0000000-0000-4000-8000-0000000000b1'::uuid,
 	     current_setting('tests.identite_service')::uuid) $$,
@@ -254,7 +254,7 @@ select pg_temp.endosser('5eed0000-0000-4000-8000-000000000011');
 
 -- (e) `identity_not_available` — l'identité doit être empruntable
 select throws_ok(
-	$$ select public.armer_sequence_relance(
+	$$ select public.arm_follow_up_sequence(
 	     app.card_first_placement('5eed0000-0000-4000-8000-0000000000c4'),
 	     'd0000000-0000-4000-8000-0000000000b1'::uuid,
 	     '00000000-0000-4000-8000-000000000000'::uuid) $$,
@@ -266,7 +266,7 @@ select throws_ok(
 -- qu'aux envois automatiques. Le témoin est l'assertion 21, où la même administratrice arme la même affaire avec SA
 -- identité.
 select throws_ok(
-	$$ select public.armer_sequence_relance(
+	$$ select public.arm_follow_up_sequence(
 	     app.card_first_placement('5eed0000-0000-4000-8000-0000000000c4'),
 	     'd0000000-0000-4000-8000-0000000000b1'::uuid,
 	     current_setting('tests.identite_service')::uuid) $$,
@@ -276,7 +276,7 @@ select throws_ok(
 
 -- (c) `sequence_not_available` — la séquence doit exister dans le workspace de l'identité
 select throws_ok(
-	$$ select public.armer_sequence_relance(
+	$$ select public.arm_follow_up_sequence(
 	     app.card_first_placement('5eed0000-0000-4000-8000-0000000000c4'),
 	     '00000000-0000-4000-8000-000000000000'::uuid,
 	     current_setting('tests.identite_camille')::uuid) $$,
@@ -286,7 +286,7 @@ select throws_ok(
 
 -- (d) `sequence_empty` — une cadence sans palier n'enverrait jamais rien
 select throws_ok(
-	$$ select public.armer_sequence_relance(
+	$$ select public.arm_follow_up_sequence(
 	     app.card_first_placement('5eed0000-0000-4000-8000-0000000000c4'),
 	     'd0000000-0000-4000-8000-0000000000b2'::uuid,
 	     current_setting('tests.identite_camille')::uuid) $$,
@@ -297,7 +297,7 @@ select throws_ok(
 -- TÉMOIN de (d) : le MÊME geste, avec la MÊME affaire, passe dès que la cadence porte un palier.
 -- C'est ce témoin qui établit que le refus 19 tient à la cadence et non à autre chose.
 select lives_ok(
-	$$ select public.armer_sequence_relance(
+	$$ select public.arm_follow_up_sequence(
 	     app.card_first_placement('5eed0000-0000-4000-8000-0000000000c4'),
 	     'd0000000-0000-4000-8000-0000000000b1'::uuid,
 	     current_setting('tests.identite_camille')::uuid) $$,
@@ -311,7 +311,7 @@ select is(
 
 -- (h) `enrollment_exists` — UNE seule inscription active par rattachement (par affaire tant qu'elle n'en a qu'un)
 select throws_ok(
-	$$ select public.armer_sequence_relance(
+	$$ select public.arm_follow_up_sequence(
 	     app.card_first_placement('5eed0000-0000-4000-8000-0000000000c4'),
 	     'd0000000-0000-4000-8000-0000000000b1'::uuid,
 	     current_setting('tests.identite_camille')::uuid) $$,
@@ -322,7 +322,7 @@ select throws_ok(
 -- TÉMOIN de (h) : une AUTRE affaire figée s'arme sans difficulté — l'unicité est PAR AFFAIRE,
 -- jamais globale.
 select lives_ok(
-	$$ select public.armer_sequence_relance(
+	$$ select public.arm_follow_up_sequence(
 	     app.card_first_placement('5eed0000-0000-4000-8000-0000000000cf'),
 	     'd0000000-0000-4000-8000-0000000000b1'::uuid,
 	     current_setting('tests.identite_camille')::uuid) $$,
@@ -334,14 +334,14 @@ select pg_temp.redevenir_proprietaire();
 -- `entered_step_at` est fermée en écriture à `authenticated` : le vieillissement se fait ici, en
 -- propriétaire, ce qui est aussi une mesure du produit.
 select ok(
-	not exists (select 1 from public.cards_figees() f
+	not exists (select 1 from public.stale_cards() f
 	             where f.card_id = '5eed0000-0000-4000-8000-00000000d010'),
 	'24. TÉMOIN DE MONTAGE : l''affaire du refus (f) n''est PAS figée avant vieillissement');
 
 select pg_temp.endosser('5eed0000-0000-4000-8000-000000000011');
 
 select throws_ok(
-	$$ select public.armer_sequence_relance(
+	$$ select public.arm_follow_up_sequence(
 	     app.card_first_placement('5eed0000-0000-4000-8000-00000000d010'),
 	     'd0000000-0000-4000-8000-0000000000b1'::uuid,
 	     current_setting('tests.identite_camille')::uuid) $$,
@@ -354,7 +354,7 @@ update public.card_placements set entered_step_at = now() - interval '90 days' w
 select pg_temp.endosser('5eed0000-0000-4000-8000-000000000011');
 
 select lives_ok(
-	$$ select public.armer_sequence_relance(
+	$$ select public.arm_follow_up_sequence(
 	     app.card_first_placement('5eed0000-0000-4000-8000-00000000d010'),
 	     'd0000000-0000-4000-8000-0000000000b1'::uuid,
 	     current_setting('tests.identite_camille')::uuid) $$,
@@ -369,7 +369,7 @@ update public.workspaces set inbound_domain = null
 select pg_temp.endosser('5eed0000-0000-4000-8000-000000000011');
 
 select throws_ok(
-	$$ select public.armer_sequence_relance(
+	$$ select public.arm_follow_up_sequence(
 	     app.card_first_placement('5eed0000-0000-4000-8000-0000000000c3'),
 	     'd0000000-0000-4000-8000-0000000000b1'::uuid,
 	     current_setting('tests.identite_camille')::uuid) $$,
@@ -385,7 +385,7 @@ update public.workspaces set inbound_domain = 'exemple.test'
 select pg_temp.endosser('5eed0000-0000-4000-8000-000000000011');
 
 select lives_ok(
-	$$ select public.armer_sequence_relance(
+	$$ select public.arm_follow_up_sequence(
 	     app.card_first_placement('5eed0000-0000-4000-8000-0000000000c3'),
 	     'd0000000-0000-4000-8000-0000000000b1'::uuid,
 	     current_setting('tests.identite_camille')::uuid) $$,
@@ -396,7 +396,7 @@ select lives_ok(
 select pg_temp.endosser('5eed0000-0000-4000-8000-000000000013');
 
 select throws_ok(
-	$$ select public.armer_sequence_relance(
+	$$ select public.arm_follow_up_sequence(
 	     app.card_first_placement('5eed0000-0000-4000-8000-0000000000c4'),
 	     'd0000000-0000-4000-8000-0000000000b1'::uuid,
 	     current_setting('tests.identite_camille')::uuid) $$,
@@ -407,13 +407,13 @@ select throws_ok(
 select pg_temp.redevenir_proprietaire();
 
 -- =============================================================================================
--- 4. `interrompre_sequence_relance` — le geste, son refus, et son IDEMPOTENCE — §12.4
+-- 4. `stop_follow_up_sequence` — le geste, son refus, et son IDEMPOTENCE — §12.4
 -- =============================================================================================
 
 select pg_temp.endosser('5eed0000-0000-4000-8000-000000000011');
 
 select lives_ok(
-	$$ select public.interrompre_sequence_relance(
+	$$ select public.stop_follow_up_sequence(
 	     (select id from public.card_sequence_enrollments
 	       where card_id = '5eed0000-0000-4000-8000-0000000000cf' and status = 'active')) $$,
 	'30. Le geste explicite ferme une inscription active');
@@ -436,7 +436,7 @@ select is(
 -- IDEMPOTENTE : un geste que l'on peut poser deux fois sans le savoir — deux onglets, un double
 -- clic. Ce n'est PAS un `try/catch` vide : rien n'est masqué, la ligne est déjà dans l'état demandé.
 select lives_ok(
-	$$ select public.interrompre_sequence_relance(
+	$$ select public.stop_follow_up_sequence(
 	     (select id from public.card_sequence_enrollments
 	       where card_id = '5eed0000-0000-4000-8000-0000000000cf'
 	       order by created_at desc limit 1)) $$,
@@ -451,7 +451,7 @@ select is(
 
 -- UNE INSCRIPTION FERMÉE N'EST JAMAIS ROUVERTE : réarmer, c'est armer DE NOUVEAU (§12.7).
 select lives_ok(
-	$$ select public.armer_sequence_relance(
+	$$ select public.arm_follow_up_sequence(
 	     app.card_first_placement('5eed0000-0000-4000-8000-0000000000cf'),
 	     'd0000000-0000-4000-8000-0000000000b1'::uuid,
 	     current_setting('tests.identite_camille')::uuid) $$,
@@ -460,7 +460,7 @@ select lives_ok(
 -- Introuvable et interdite rendent le MÊME refus : les distinguer dirait à qui n'a pas le droit de
 -- lire qu'une ligne existe.
 select throws_ok(
-	$$ select public.interrompre_sequence_relance('00000000-0000-4000-8000-000000000000'::uuid) $$,
+	$$ select public.stop_follow_up_sequence('00000000-0000-4000-8000-000000000000'::uuid) $$,
 	'42501',
 	'forbidden',
 	'35. Une inscription INTROUVABLE rend le MÊME refus qu''une inscription interdite');
@@ -488,13 +488,13 @@ values ('5eed0000-0000-4000-8000-000000000001', 'suite-0058-reponse@exemple.test
         'client@exemple.test', array['nous@exemple.test'], 'Re: votre message', 'Je reviens vers vous.');
 
 -- UNE INÉLIGIBILITÉ, réellement produite : l'affaire est déplacée d'étape, donc `entered_step_at`
--- retombe à `now()` et elle sort de `cards_figees()`. Aucun prédicat n'est réécrit ici (§12.7).
+-- retombe à `now()` et elle sort de `stale_cards()`. Aucun prédicat n'est réécrit ici (§12.7).
 update public.card_placements set entered_step_at = now() where card_id = '5eed0000-0000-4000-8000-00000000d010';
 
 select ok(
-	not exists (select 1 from public.cards_figees() f
+	not exists (select 1 from public.stale_cards() f
 	             where f.card_id = '5eed0000-0000-4000-8000-00000000d010'),
-	'36. TÉMOIN — l''affaire déplacée est SORTIE de `cards_figees()` : un prédicat, quatre fins');
+	'36. TÉMOIN — l''affaire déplacée est SORTIE de `stale_cards()` : un prédicat, quatre fins');
 
 select lives_ok(
 	$$ select app.executer_sequences_relance() $$,
@@ -519,7 +519,7 @@ select is(
 	  where card_id = '5eed0000-0000-4000-8000-00000000d010' and status = 'closed'
 	  order by created_at desc limit 1),
 	'closed/card_ineligible',
-	'40. FIN 2 sur 4 — `card_ineligible` : sortir de `cards_figees()` termine l''inscription');
+	'40. FIN 2 sur 4 — `card_ineligible` : sortir de `stale_cards()` termine l''inscription');
 
 -- =============================================================================================
 -- 6. Le délai relatif, et l'épuisement — §12.5, §12.7

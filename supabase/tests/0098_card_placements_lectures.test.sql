@@ -174,7 +174,7 @@ select is(
 	null::uuid,
 	'la création de l''affaire n''en désigne aucun');
 
--- 3.3 Une inscription à une cadence, écrite SANS rattachement — comme l'écrivait `armer_sequence_relance` avant
+-- 3.3 Une inscription à une cadence, écrite SANS rattachement — comme l'écrivait `arm_follow_up_sequence` avant
 --     `CRM-111` T2.3.5, qui le nomme désormais : le déclencheur de remplissage reste le filet, et le rattachement est posé. Le seed n'arme aucune cadence ; la ligne est écrite en
 --     propriétaire, la table étant fermée à tout client.
 insert into public.card_sequence_enrollments (card_id, workspace_id, sequence_id, identity_id)

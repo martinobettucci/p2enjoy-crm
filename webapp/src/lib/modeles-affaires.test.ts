@@ -2,7 +2,7 @@
 // @verifies CRM-068 (docs/BACKLOG.md) — tranche T4b2 : les questions d'un modèle et la composition de ses réponses
 //           (docs/DESIGN_SYSTEM.md §5.71 bis, décision 766)
 // @verifies docs/SPEC-checklists.md §3.5 (la forme d'un modèle tenue par la base, ses refus nommés), §3.6
-//           (`save_card_as_template`, `creer_affaire` et son modèle) ; docs/DESIGN_SYSTEM.md §5.71
+//           (`save_card_as_template`, `create_card` et son modèle) ; docs/DESIGN_SYSTEM.md §5.71
 //
 // Ces tests éprouvent la requête RÉELLEMENT émise et la traduction de chaque réponse, telles que
 // `e2e/api/modeles-affaires.spec.ts` et la suite pgTAP `0122` les mesurent sur la pile réelle.

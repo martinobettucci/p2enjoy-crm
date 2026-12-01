@@ -196,7 +196,7 @@ test.describe('file d’envoi — ce que la pile refuse', () => {
 
 		// LES TROIS FONCTIONS DU WORKER SONT FERMÉES AU CLIENT : les offrir laisserait déclarer
 		// qu'un message est parti alors qu'il ne l'est pas.
-		for (const fonction of ['reserver_envois', 'marquer_envoi_reussi', 'marquer_envoi_echoue']) {
+		for (const fonction of ['claim_outbound_emails', 'mark_outbound_email_sent', 'mark_outbound_email_failed']) {
 			const refus = await request.post(`${URL_API}/rest/v1/rpc/${fonction}`, {
 				headers: { ...entetes, 'Content-Type': 'application/json' },
 				data: {},

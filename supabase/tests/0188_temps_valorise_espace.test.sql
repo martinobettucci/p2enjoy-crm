@@ -1,12 +1,12 @@
 -- @verifies CRM-161 (docs/BACKLOG.md) — tranche T3.c : `valued_time` rend `workspace_id`, l'espace de la saisie, en
 --           dernière colonne ; ses paramètres, sa RLS et ses droits inchangés ; une saisie d'un espace non lu reste absente ;
---           `rentabilite_affaires`, qui l'appelle, tourne toujours
+--           `card_profitability`, qui l'appelle, tourne toujours
 -- @verifies docs/SPEC-espace-courant.md §16.8.2 ; docs/SPEC-temps.md §6.2 ; docs/SCHEMA.md « Migration `0202` » ;
 --           docs/SPEC-permissions-rls.md §7 ; CLAUDE.md §10
 --
 -- Sur le seed (docs/SPEC-seed.md §54) : Camille (…011) a une saisie dans « Studio Lumen », sur son track « Productions »,
 -- et les autres saisies sont dans « P2Enjoy SAS » (…001) ; Farida (…013), lectrice, ne lit que ce premier espace. Les
--- sommes de `rentabilite_affaires` sont prouvées inchangées par ses suites (0087, 0140, 0142), rejouées après la
+-- sommes de `card_profitability` sont prouvées inchangées par ses suites (0087, 0140, 0142), rejouées après la
 -- migration. Rien n'est écrit.
 
 begin;
@@ -58,8 +58,8 @@ select is((select count(*)::int from public.valued_time('-infinity', 'infinity',
             join public.tracks tr on tr.id = t.track_id
            where tr.workspace_id is distinct from t.workspace_id),
 	0, '7 — sur chaque ligne, l''espace est celui du track de la ligne');
-select lives_ok($$select * from public.rentabilite_affaires(null, null, null)$$,
-	'8 — rentabilite_affaires, qui lit ses colonnes par leur nom, tourne sans être réécrite');
+select lives_ok($$select * from public.card_profitability(null, null, null)$$,
+	'8 — card_profitability, qui lit ses colonnes par leur nom, tourne sans être réécrite');
 reset role;
 
 -- ------------------------------------------------------------------------------------------------------------------

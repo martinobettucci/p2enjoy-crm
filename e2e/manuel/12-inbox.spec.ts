@@ -440,7 +440,7 @@ test('écrire depuis une affaire : la copie cachée, les pièces jointes', async
 		await expect(formulaire).toBeVisible()
 	} finally {
 		// Les dépôts que le formulaire a laissés, jamais envoyés.
-		const restes = await lireService<{ name: string }[]>(request, `rpc/depots_envoi_abandonnes?p_age=${encodeURIComponent('-1 minute')}`)
+		const restes = await lireService<{ name: string }[]>(request, `rpc/abandoned_outbound_uploads?p_age=${encodeURIComponent('-1 minute')}`)
 		const aRetirer = restes.map((ligne) => ligne.name).filter((nom) => /Proposition lot 2|Planning/.test(nom.split('/').at(-1) ?? ''))
 		if (aRetirer.length > 0)
 			await request.delete(`${URL_API}/storage/v1/object/mail-outbound-attachments`, {

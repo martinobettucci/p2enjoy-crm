@@ -44,7 +44,7 @@ const fichier = (nom: string, octets: number, mimeType = 'text/plain') => ({
  */
 async function depots(page: Page, noms?: readonly string[]): Promise<string[]> {
 	const reponse = await page.request.get(
-		`${URL_API}/rest/v1/rpc/depots_envoi_abandonnes?p_age=${encodeURIComponent('-1 minute')}`,
+		`${URL_API}/rest/v1/rpc/abandoned_outbound_uploads?p_age=${encodeURIComponent('-1 minute')}`,
 		{ headers: enTetesService() },
 	)
 	return ((await reponse.json()) as { name: string }[])

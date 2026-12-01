@@ -17,7 +17,7 @@
 --    l'appariement (cloisonnement).
 -- 4. La règle 3 n'est PAS atteinte quand les règles 1 (adresse) ou 2 (filiation) ont classé : la
 --    suggestion reste nulle.
--- 5. `classer_message_automatiquement` reste réservée à `service_role`.
+-- 5. `auto_classify_message` reste réservée à `service_role`.
 --
 -- La suite s'exécute en transaction et fait `rollback` ; les cas mutants sont isolés par des
 -- savepoints pour ne pas polluer les suivants. Le seed est rendu intact.
@@ -54,7 +54,7 @@ select col_is_null('public', 'mail_messages', 'suggested_card_id',
 insert into public.mail_messages (id, workspace_id, rfc822_message_id, from_address)
 values ('aaaa0000-0000-4000-8000-0000000000a1', '5eed0000-0000-4000-8000-000000000001',
         '<regle3-a>', 'leo.marchand@sogexia.example');
-select public.classer_message_automatiquement('aaaa0000-0000-4000-8000-0000000000a1', null, null);
+select public.auto_classify_message('aaaa0000-0000-4000-8000-0000000000a1', null, null);
 
 select is(
 	(select suggested_card_id from public.mail_messages where id = 'aaaa0000-0000-4000-8000-0000000000a1'),
@@ -85,7 +85,7 @@ select is(
 insert into public.mail_messages (id, workspace_id, rfc822_message_id, from_address)
 values ('aaaa0000-0000-4000-8000-0000000000b1', '5eed0000-0000-4000-8000-000000000001',
         '<regle3-b>', 'LEO.MARCHAND@Sogexia.Example');
-select public.classer_message_automatiquement('aaaa0000-0000-4000-8000-0000000000b1', null, null);
+select public.auto_classify_message('aaaa0000-0000-4000-8000-0000000000b1', null, null);
 select is(
 	(select suggested_card_id from public.mail_messages where id = 'aaaa0000-0000-4000-8000-0000000000b1'),
 	'5eed0000-0000-4000-8000-0000000000c2'::uuid,
@@ -98,7 +98,7 @@ select is(
 insert into public.mail_messages (id, workspace_id, rfc822_message_id, from_address)
 values ('aaaa0000-0000-4000-8000-0000000000c1', '5eed0000-0000-4000-8000-000000000001',
         '<regle3-c>', 'inconnu@nulle-part.test');
-select public.classer_message_automatiquement('aaaa0000-0000-4000-8000-0000000000c1', null, null);
+select public.auto_classify_message('aaaa0000-0000-4000-8000-0000000000c1', null, null);
 select ok(
 	(select suggested_card_id is null from public.mail_messages where id = 'aaaa0000-0000-4000-8000-0000000000c1'),
 	'11 — CAS c : un expéditeur qui n''est aucun contact ne suggère rien');
@@ -112,7 +112,7 @@ update public.card_placements set archived_at = now() where card_id = '5eed0000-
 insert into public.mail_messages (id, workspace_id, rfc822_message_id, from_address)
 values ('aaaa0000-0000-4000-8000-0000000000d1', '5eed0000-0000-4000-8000-000000000001',
         '<regle3-d>', 'leo.marchand@sogexia.example');
-select public.classer_message_automatiquement('aaaa0000-0000-4000-8000-0000000000d1', null, null);
+select public.auto_classify_message('aaaa0000-0000-4000-8000-0000000000d1', null, null);
 select ok(
 	(select suggested_card_id is null from public.mail_messages where id = 'aaaa0000-0000-4000-8000-0000000000d1'),
 	'12 — CAS d : une card archivée ne compte pas — aucune suggestion vers un dossier fermé');
@@ -129,7 +129,7 @@ values ('5eed0000-0000-4000-8000-000000000001', '5eed0000-0000-4000-8000-0000000
 insert into public.mail_messages (id, workspace_id, rfc822_message_id, from_address)
 values ('aaaa0000-0000-4000-8000-0000000000e1', '5eed0000-0000-4000-8000-000000000001',
         '<regle3-e>', 'leo.marchand@sogexia.example');
-select public.classer_message_automatiquement('aaaa0000-0000-4000-8000-0000000000e1', null, null);
+select public.auto_classify_message('aaaa0000-0000-4000-8000-0000000000e1', null, null);
 select ok(
 	(select suggested_card_id is null from public.mail_messages where id = 'aaaa0000-0000-4000-8000-0000000000e1'),
 	'13 — CAS e : deux cards actives, on se tait plutôt que de choisir au hasard');
@@ -148,7 +148,7 @@ values ('bbbb0000-0000-4000-8000-0000000000f0', 'Workspace B (test)', 'ws-b-test
 insert into public.mail_messages (id, workspace_id, rfc822_message_id, from_address)
 values ('aaaa0000-0000-4000-8000-0000000000f1', 'bbbb0000-0000-4000-8000-0000000000f0',
         '<regle3-f>', 'leo.marchand@sogexia.example');
-select public.classer_message_automatiquement('aaaa0000-0000-4000-8000-0000000000f1', null, null);
+select public.auto_classify_message('aaaa0000-0000-4000-8000-0000000000f1', null, null);
 select ok(
 	(select suggested_card_id is null from public.mail_messages where id = 'aaaa0000-0000-4000-8000-0000000000f1'),
 	'14 — CAS f : le contact d''un autre workspace ne fuit pas — le workspace borne l''appariement');
@@ -167,7 +167,7 @@ values ('aaaa0000-0000-4000-8000-0000000000a7'::uuid, '5eed0000-0000-4000-8000-0
         array[(select c.email_local_part || '@' || w.inbound_domain
                  from public.cards c join public.workspaces w on w.id = c.workspace_id
                 where c.id = '5eed0000-0000-4000-8000-0000000000c2')]);
-select public.classer_message_automatiquement('aaaa0000-0000-4000-8000-0000000000a7'::uuid, null, null);
+select public.auto_classify_message('aaaa0000-0000-4000-8000-0000000000a7'::uuid, null, null);
 select is(
 	(select classification from public.mail_messages where id = 'aaaa0000-0000-4000-8000-0000000000a7'::uuid),
 	'auto',
@@ -193,7 +193,7 @@ values ('aaaa0000-0000-4000-8000-0000000000b7', '5eed0000-0000-4000-8000-0000000
 insert into public.mail_messages (id, workspace_id, rfc822_message_id, from_address)
 values ('aaaa0000-0000-4000-8000-0000000000c7', '5eed0000-0000-4000-8000-000000000001',
         '<regle3-enfant-h>', 'leo.marchand@sogexia.example');
-select public.classer_message_automatiquement('aaaa0000-0000-4000-8000-0000000000c7', '<regle3-parent-h>', null);
+select public.auto_classify_message('aaaa0000-0000-4000-8000-0000000000c7', '<regle3-parent-h>', null);
 select is(
 	(select card_id from public.mail_messages where id = 'aaaa0000-0000-4000-8000-0000000000c7'),
 	'5eed0000-0000-4000-8000-0000000000c1'::uuid,
@@ -215,12 +215,12 @@ insert into public.mail_messages (id, workspace_id, rfc822_message_id, from_addr
 values ('aaaa0000-0000-4000-8000-0000000000d2', '5eed0000-0000-4000-8000-000000000001',
         '<regle3-det>', 'leo.marchand@sogexia.example');
 -- Premier passage : une seule card active → suggestion …00c2.
-select public.classer_message_automatiquement('aaaa0000-0000-4000-8000-0000000000d2', null, null);
+select public.auto_classify_message('aaaa0000-0000-4000-8000-0000000000d2', null, null);
 -- L'état change : Léo gagne une seconde card active. Second passage → la suggestion s'EFFACE.
 insert into public.card_contacts (workspace_id, card_id, contact_id)
 values ('5eed0000-0000-4000-8000-000000000001', '5eed0000-0000-4000-8000-0000000000c1',
         '5eed0000-0000-4000-8000-000000000091');
-select public.classer_message_automatiquement('aaaa0000-0000-4000-8000-0000000000d2', null, null);
+select public.auto_classify_message('aaaa0000-0000-4000-8000-0000000000d2', null, null);
 select ok(
 	(select suggested_card_id is null from public.mail_messages where id = 'aaaa0000-0000-4000-8000-0000000000d2'),
 	'20 — DÉTERMINISME : un second passage devenu ambigu efface la suggestion, il ne la fige pas');
@@ -232,7 +232,7 @@ rollback to savepoint cas_det;
 
 select is(
 	has_function_privilege('authenticated',
-		'public.classer_message_automatiquement(uuid, text, text[])', 'execute'),
+		'public.auto_classify_message(uuid, text, text[])', 'execute'),
 	false,
 	'21 — le classement automatique n''est pas offert au client : réservé à service_role');
 

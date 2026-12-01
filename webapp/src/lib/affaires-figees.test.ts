@@ -26,14 +26,14 @@ import {
 } from './affaires-figees'
 import type { ClientCrm } from './supabase'
 
-/** Une ligne de la règle, telle que `public.cards_figees()` la rend. */
+/** Une ligne de la règle, telle que `public.stale_cards()` la rend. */
 const figee = (partiel: Partial<LigneFigeeLue> & { card_id: string }): LigneFigeeLue => ({
 	channel_id: 'ch1',
 	title: 'Une affaire',
 	step_id: 'st1',
-	seuil_jours: 14,
-	jours_dans_etape: 30,
-	retard_jours: 16,
+	threshold_days: 14,
+	days_in_step: 30,
+	days_overdue: 16,
 	workspace_id: 'ws1',
 	...partiel,
 })
@@ -121,7 +121,7 @@ describe('les adresses (docs/DESIGN_SYSTEM.md §5.32)', () => {
 describe('l’appariement des deux lectures (docs/SPEC-relances.md §10.5)', () => {
 	it('porte le retard, le seuil et le titre de la RÈGLE, jamais de la seconde lecture', () => {
 		const affaire = apparier(
-			figee({ card_id: 'c1', title: 'Audit sécurité applicative', retard_jours: 16, seuil_jours: 14 }),
+			figee({ card_id: 'c1', title: 'Audit sécurité applicative', days_overdue: 16, threshold_days: 14 }),
 			indexerRattachements([complete('c1')]),
 		)
 		expect(affaire.titre).toBe('Audit sécurité applicative')
@@ -160,7 +160,7 @@ describe('l’appariement des deux lectures (docs/SPEC-relances.md §10.5)', () 
 	// corbeille entre elles disparaîtrait de la seconde. Elle reste LISTÉE avec ce que la règle
 	// rend, et perd ce que seule la seconde apportait.
 	it('garde une affaire que la seconde lecture n’a pas rapportée, sans lien ni pilule', () => {
-		const affaire = apparier(figee({ card_id: 'c9', title: 'Disparue', retard_jours: 3 }), new Map())
+		const affaire = apparier(figee({ card_id: 'c9', title: 'Disparue', days_overdue: 3 }), new Map())
 		expect(affaire.titre).toBe('Disparue')
 		expect(affaire.retardJours).toBe(3)
 		expect(affaire.adresse).toBeNull()
@@ -174,7 +174,7 @@ describe('l’appariement des deux lectures (docs/SPEC-relances.md §10.5)', () 
 	// affaire atteinte exactement sur son seuil est figée. Une composition qui la traiterait comme
 	// une valeur manquante ferait disparaître de l'écran la ligne du jour même de la bascule.
 	it('conserve un retard de ZÉRO, qui est légitime', () => {
-		const affaire = apparier(figee({ card_id: 'c1', retard_jours: 0, seuil_jours: 5 }), new Map())
+		const affaire = apparier(figee({ card_id: 'c1', days_overdue: 0, threshold_days: 5 }), new Map())
 		expect(affaire.retardJours).toBe(0)
 		expect(affaire.seuilJours).toBe(5)
 	})
@@ -220,7 +220,7 @@ describe('le regroupement par dossier (docs/SPEC-relances.md §10.7)', () => {
 	})
 
 	// L'ORDRE SERVEUR EST CONSERVÉ DANS UN GROUPE, jamais rejoué : la fonction ordonne déjà par
-	// `retard_jours desc, title asc`, et le refaire ici le ferait diverger le jour où elle
+	// `days_overdue desc, title asc`, et le refaire ici le ferait diverger le jour où elle
 	// changera.
 	it('conserve l’ordre du serveur À L’INTÉRIEUR d’un groupe', () => {
 		const groupes = regrouperParDossier([

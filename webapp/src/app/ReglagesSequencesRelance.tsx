@@ -16,7 +16,7 @@
 //
 // UN ÉCRAN QUI LIT ET QUI ÉCRIT, ET QUI N'OUVRE AUCUNE POLITIQUE. La lecture et l'écriture passent
 // par les routes REST de `mail_sequences` et `mail_sequence_steps` sous la RLS de la migration
-// `0059` ; le réordonnancement appelle `public.reordonner_paliers_sequence` de la `0062`. Aucun
+// `0059` ; le réordonnancement appelle `public.reorder_sequence_steps` de la `0062`. Aucun
 // droit n'est calculé ici : l'écran envoie, et traduit le refus.
 //
 // LA POSITION N'EST JAMAIS UN CHAMP (§13.6). C'est le rang dans la liste, déplacé par deux flèches,

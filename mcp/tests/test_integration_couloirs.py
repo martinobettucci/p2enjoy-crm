@@ -56,7 +56,7 @@ async def _rpc(qui, fonction: str, arguments: dict):
 async def _sondes(combien: int) -> list[str]:
     identifiants = []
     for rang in range(combien):
-        reponse = await _rpc(CAMILLE, "creer_affaire", {"p_channel": REFONTE, "p_titre": f"{PREFIXE} sonde {rang}"})
+        reponse = await _rpc(CAMILLE, "create_card", {"p_channel": REFONTE, "p_title": f"{PREFIXE} sonde {rang}"})
         assert reponse.status_code == 200, reponse.text
         identifiants.append(reponse.json())
     return identifiants

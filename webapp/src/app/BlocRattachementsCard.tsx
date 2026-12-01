@@ -4,7 +4,7 @@
 // @spec docs/SPEC-rattachements.md §5 (archiver, désarchiver), §8.1 (décision 823) ; docs/DESIGN_SYSTEM.md §5.82, §5.3 bis
 //       (« Aucun responsable », la pilule « Archivé »), §5.3 quater (la pastille de sommeil), §5.54 (le chemin)
 //
-// LE BLOC NE DÉCIDE D'AUCUN DROIT. La base dit, par `channels.ecriture_permise`, quels channels l'appelant écrit : la
+// LE BLOC NE DÉCIDE D'AUCUN DROIT. La base dit, par `channels.is_writable`, quels channels l'appelant écrit : la
 // commande d'un channel refusé est éteinte avec le motif du bloc (§5.59), et la politique `card_placements_update` reste
 // la règle — un refus qui survient malgré tout se dit dans la ligne. Un succès fait relire la fiche en place : l'en-tête
 // et le bloc disent alors le même état, sans écran de chargement intermédiaire.

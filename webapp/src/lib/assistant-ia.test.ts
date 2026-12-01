@@ -254,7 +254,7 @@ describe('T3.c — faire évoluer un workflow existant', () => {
 	it('le workflow vivant : sa composition et son occupation ; une occupation non numérique est écartée', async () => {
 		const { client: c } = clientLectures({
 			workflow_proposal: { data: { ...PROPOSITION, workflow: { name: 'Pipeline' } }, error: null },
-			occupation_du_workflow: { data: { relance: 9, perdu: 'x' }, error: null },
+			workflow_occupancy: { data: { relance: 9, perdu: 'x' }, error: null },
 		})
 		expect(await lireWorkflowVivant(c, WF)).toEqual({
 			statut: 'pret',
@@ -265,12 +265,12 @@ describe('T3.c — faire évoluer un workflow existant', () => {
 	it('un workflow illisible rend `null` ; une erreur reste une erreur, jamais un vide', async () => {
 		const illisible = clientLectures({
 			workflow_proposal: { data: null, error: null },
-			occupation_du_workflow: { data: {}, error: null },
+			workflow_occupancy: { data: {}, error: null },
 		})
 		expect(await lireWorkflowVivant(illisible.client, WF)).toEqual({ statut: 'pret', donnees: null })
 		const panne = clientLectures({
 			workflow_proposal: { data: null, error: { message: 'boom' }, status: 500 },
-			occupation_du_workflow: { data: {}, error: null },
+			workflow_occupancy: { data: {}, error: null },
 		})
 		expect((await lireWorkflowVivant(panne.client, WF)).statut).toBe('erreur')
 	})

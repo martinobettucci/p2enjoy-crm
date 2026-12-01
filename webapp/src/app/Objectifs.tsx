@@ -1588,7 +1588,7 @@ export function CanevasObjectifs({ client = clientCrm }: ProprietesCanevas = {})
 	const zoom = ZOOMS[rangZoom] ?? 1
 
 	// L'ÉTAT DE LECTURE SEULE VIENT DE LA BASE, JAMAIS D'UN RÔLE (§5.7, INC-170 close par la
-	// décision 546). `ecriture_permise` est une colonne calculée de `goal_boards` (migration 71),
+	// décision 546). `is_writable` est une colonne calculée de `goal_boards` (migration 71),
 	// évaluée sous l'identité de l'appelant : l'écran ne lit aucun rôle et n'en déduit rien. Absente
 	// ou nulle, elle FERME — un type ne garantit jamais une valeur (§5.7.4, ligne c).
 	//

@@ -274,7 +274,7 @@ fi
 # `!!` ou un `!== false` l'ouvrirait — `Boolean('true')` comme `Boolean('false')` valent `true`. Le
 # scénario unitaire le tient, mais il est ici doublé parce que le SENS de ce repli est la seule
 # décision de la tranche qu'une réécriture de confort peut inverser sans en avoir l'air.
-if grep -qE "ecriture_permise === true" "$LECTURE"; then
+if grep -qE "is_writable === true" "$LECTURE"; then
 	ok "la capacité se lit par une comparaison STRICTE à « true » — l'absence FERME (§5.7.4, ligne c)"
 else
 	fail "« ecritureConsentie » ne compare plus strictement à « true » : une colonne absente ouvrirait l'écriture"
@@ -468,8 +468,8 @@ else
 	# supprime. C'est la décision de la tranche la plus facile à inverser par une réécriture de
 	# confort, et la dégradation est ce qui l'empêche.
 	degrader "l'absence de la capacité OUVRE l'écriture — la commande promettrait un envoi refusé (§5.7.4, ligne c)" \
-		"$LECTURE" "return tableau?.ecriture_permise === true" \
-		"return tableau?.ecriture_permise !== false" \
+		"$LECTURE" "return tableau?.is_writable === true" \
+		"return tableau?.is_writable !== false" \
 		'lib/objectifs.test'
 
 	titre "8. Restauration"

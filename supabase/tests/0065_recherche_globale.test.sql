@@ -120,7 +120,7 @@ select is(
 	   join pg_am am on am.oid = c.relam
 	  where n.nspname = 'public' and c.relname like '%\_recherche\_idx' and am.amname = 'gin'),
 	-- RÉVISÉE PAR `CRM-111` T2.4.5 : `cards_recherche_idx` indexait le titre, la PROCHAINE ACTION et la description de
-	-- l'affaire ; la prochaine action a quitté `cards`, et l'index avec elle. Depuis T2.2, `recherche_globale` lit la
+	-- l'affaire ; la prochaine action a quitté `cards`, et l'index avec elle. Depuis T2.2, `global_search` lit la
 	-- prochaine action sur le rattachement, par une jointure qu'aucun index d'expression de `cards` ne sert.
 	array['card_comments_recherche_idx', 'contacts_recherche_idx',
 	      'mail_messages_recherche_idx', 'organizations_recherche_idx'],
@@ -158,27 +158,27 @@ select is(
 
 select is(
 	(select p.prosecdef from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-	  where n.nspname = 'public' and p.proname = 'recherche_globale'),
+	  where n.nspname = 'public' and p.proname = 'global_search'),
 	false,
 	'CRM-065 §6.3 — `SECURITY INVOKER`. En `DEFINER`, la fonction répondrait pour `postgres`, qui '
 	'traverse toute la RLS : elle rendrait à chacun les objets de tous. Ne jamais la convertir');
 
 select is(
 	(select p.provolatile::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-	  where n.nspname = 'public' and p.proname = 'recherche_globale'),
+	  where n.nspname = 'public' and p.proname = 'global_search'),
 	's',
 	'CRM-065 §6.3 — `stable` : PostgREST n''expose en `GET` que les fonctions non volatiles, et la '
 	'recherche lit. Pas `immutable` non plus — le corps lit des tables');
 
 select is(
 	(select p.proconfig from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-	  where n.nspname = 'public' and p.proname = 'recherche_globale'),
+	  where n.nspname = 'public' and p.proname = 'global_search'),
 	array['search_path=""'],
 	'CRM-065 §6.3 — `search_path` vide, comme toute fonction du dépôt : tous les objets sont '
 	'qualifiés');
 
 select is(
-	has_function_privilege('anon', 'public.recherche_globale(text, integer)', 'EXECUTE'),
+	has_function_privilege('anon', 'public.global_search(text, integer)', 'EXECUTE'),
 	false,
 	'CRM-065 §6.3, ligne *a* — `anon` N''A PAS `execute`. `pg_default_acl` le lui accorde sur toute '
 	'fonction neuve de `public` : sans le `revoke` nominatif, l''anonyme aurait `200 []` au lieu '
@@ -186,8 +186,8 @@ select is(
 
 select is(
 	array[
-		has_function_privilege('authenticated', 'public.recherche_globale(text, integer)', 'EXECUTE'),
-		has_function_privilege('service_role', 'public.recherche_globale(text, integer)', 'EXECUTE')
+		has_function_privilege('authenticated', 'public.global_search(text, integer)', 'EXECUTE'),
+		has_function_privilege('service_role', 'public.global_search(text, integer)', 'EXECUTE')
 	],
 	array[true, true],
 	'CRM-065 §6.3 — `authenticated` et `service_role` ont `execute`');
@@ -200,8 +200,8 @@ set local role authenticated;
 set local request.jwt.claims to '{"sub":"5eed0000-0000-4000-8000-000000000011","role":"authenticated"}';
 
 select is(
-	(select array_agg(r.titre order by r.titre)
-	   from public.recherche_globale('audi', 20) r),
+	(select array_agg(r.title order by r.title)
+	   from public.global_search('audi', 20) r),
 	-- RÉVISÉ PAR `CRM-130` T4 (décision 51) : « Couloirs — Orange Cyberdefense, audit » (`docs/SPEC-seed.md` §59) porte aussi le mot.
 	array['Audit de performance — portail Meunier', 'Audit sécurité applicative', 'Couloirs — Orange Cyberdefense, audit'],
 	'CRM-065 §6.7 lignes *b* et *m* — « audi » trouve les deux affaires « Audit… » — et celle de « Couloirs », dont le titre porte « audit » — par PRÉFIXE. '
@@ -210,48 +210,48 @@ select is(
 -- RÉVISÉ PAR `CRM-111` T8 (décision 51) : SIX — la prochaine action de l'infogérance du §36 de docs/SPEC-seed.md,
 -- « Valider le périmètre des astreintes », porte le terme.
 select is(
-	(select count(*)::integer from public.recherche_globale('astreint', 20)),
+	(select count(*)::integer from public.global_search('astreint', 20)),
 	6,
 	'CRM-065 §6.7 ligne *m* — « astreint » trouve les SIX lignes du seed qui le portent');
 
 select is(
 	array[
-		(select count(*)::integer from public.recherche_globale('elise', 20)),
-		(select count(*)::integer from public.recherche_globale('Élise', 20))
+		(select count(*)::integer from public.global_search('elise', 20)),
+		(select count(*)::integer from public.global_search('Élise', 20))
 	],
 	array[1, 1],
 	'CRM-065 §6.7 lignes *k* et *l* — « Élise Fabre » se trouve saisie SANS accent comme AVEC. '
 	'Avec `french` seule, l''un des deux sens échouerait (assertion 3)');
 
 select is(
-	(select r.objet from public.recherche_globale('elise', 20) r),
+	(select r.kind from public.global_search('elise', 20) r),
 	'contact',
 	'CRM-065 §4 — le discriminant de famille est `contact`, valeur STABLE dont la tranche 2 '
 	'dépendra pour router vers l''écran');
 
 select is(
-	(select count(*)::integer from public.recherche_globale('audit zzzzz', 20)),
+	(select count(*)::integer from public.global_search('audit zzzzz', 20)),
 	0,
 	'CRM-065 §6.7 ligne *n* — CONJONCTION : deux mots saisis, un seul présent, aucune ligne. '
 	'L''union noierait la ligne cherchée dès le deuxième mot');
 
 select is(
-	(select array_agg(distinct r.objet order by r.objet)
-	   from public.recherche_globale('refonte', 20) r),
-	array['affaire', 'commentaire', 'message'],
+	(select array_agg(distinct r.kind order by r.kind)
+	   from public.global_search('refonte', 20) r),
+	array['card', 'comment', 'message'],
 	'CRM-065 §6.7 ligne *j* — « refonte » traverse TROIS familles, classées entre elles');
 
 -- L'EXTRAIT — §6.5. Il n'existe que là où il y a un corps long, et il est replié sur une ligne :
 -- mesuré (M11), `ts_headline` rend un corps court EN ENTIER, retours à la ligne compris.
 select is(
-	(select r.extrait ~ '\s\s' or r.extrait ~ E'\n'
-	   from public.recherche_globale('gabarit', 20) r where r.objet = 'commentaire'),
+	(select r.excerpt ~ '\s\s' or r.excerpt ~ E'\n'
+	   from public.global_search('gabarit', 20) r where r.kind = 'comment'),
 	false,
 	'CRM-065 §6.5 — l''extrait d''un commentaire est REPLIÉ : ni retour à la ligne, ni double '
 	'blanc. Une palette n''affiche qu''une ligne');
 
 select is(
-	(select array_agg(r.extrait) from public.recherche_globale('audi', 20) r),
+	(select array_agg(r.excerpt) from public.global_search('audi', 20) r),
 	array[null, null, null]::text[],
 	'CRM-065 §6.5 — une affaire n''a pas d''extrait : `null`, et non une chaîne vide qui se '
 	'confondrait avec un corps sans correspondance');
@@ -265,9 +265,9 @@ select is(
 
 select is(
 	array[
-		(select count(*)::integer from public.recherche_globale('vitrine', 20)),
-		(select count(*)::integer from public.recherche_globale('gabarit', 20)),
-		(select count(*)::integer from public.recherche_globale('candidature', 20))
+		(select count(*)::integer from public.global_search('vitrine', 20)),
+		(select count(*)::integer from public.global_search('gabarit', 20)),
+		(select count(*)::integer from public.global_search('candidature', 20))
 	],
 	array[2, 1, 1],
 	'CRM-065 §2 M6 — sous l''administratrice : DEUX LIGNES sur « vitrine » — l''affaire et le '
@@ -279,10 +279,10 @@ set local request.jwt.claims to '{"sub":"5eed0000-0000-4000-8000-000000000013","
 
 select is(
 	array[
-		(select count(*)::integer from public.recherche_globale('vitrine', 20)),
-		(select count(*)::integer from public.recherche_globale('gabarit', 20)),
-		(select count(*)::integer from public.recherche_globale('candidature', 20)),
-		(select count(*)::integer from public.recherche_globale('astreint', 20))
+		(select count(*)::integer from public.global_search('vitrine', 20)),
+		(select count(*)::integer from public.global_search('gabarit', 20)),
+		(select count(*)::integer from public.global_search('candidature', 20)),
+		(select count(*)::integer from public.global_search('astreint', 20))
 	],
 	array[0, 0, 0, 6],
 	'CRM-065 §6.7 ligne *c* — sous la lectrice, les TROIS familles se taisent : l''affaire de '
@@ -293,8 +293,8 @@ set local request.jwt.claims to '{"sub":"5eed0000-0000-4000-8000-000000000012","
 
 select is(
 	array[
-		(select count(*)::integer from public.recherche_globale('candidature', 20)),
-		(select count(*)::integer from public.recherche_globale('vitrine', 20))
+		(select count(*)::integer from public.global_search('candidature', 20)),
+		(select count(*)::integer from public.global_search('vitrine', 20))
 	],
 	array[0, 2],
 	'CRM-065 §2 M6 — le business developer LIT les deux lignes de « vitrine » mais NE LIT PAS le '
@@ -308,9 +308,9 @@ set local request.jwt.claims to '{"sub":"5eed0000-0000-4000-8000-000000000011","
 
 select is(
 	array[
-		(select count(*)::integer from public.recherche_globale(null, 20)),
-		(select count(*)::integer from public.recherche_globale('', 20)),
-		(select count(*)::integer from public.recherche_globale('   !!  ---  ', 20))
+		(select count(*)::integer from public.global_search(null, 20)),
+		(select count(*)::integer from public.global_search('', 20)),
+		(select count(*)::integer from public.global_search('   !!  ---  ', 20))
 	],
 	array[0, 0, 0],
 	'CRM-065 §6.7 lignes *d* et *e* — terme nul, vide, ou fait de blancs et de ponctuation : zéro '
@@ -318,7 +318,7 @@ select is(
 	'chaque frappe serait un défaut visible');
 
 select is(
-	(select count(*)::integer from public.recherche_globale('le la de', 20)),
+	(select count(*)::integer from public.global_search('le la de', 20)),
 	0,
 	'CRM-065 §6.7 ligne *f* — un terme fait uniquement de mots vides français rend zéro ligne. Le '
 	'garde-fou passe par `to_tsvector` et non `to_tsquery`, qui journaliserait un NOTICE à chaque '
@@ -326,15 +326,15 @@ select is(
 
 select is(
 	array[
-		(select count(*)::integer from public.recherche_globale('astreint', 0)),
-		(select count(*)::integer from public.recherche_globale('astreint', -3)),
-		(select count(*)::integer from public.recherche_globale('astreint', null))
+		(select count(*)::integer from public.global_search('astreint', 0)),
+		(select count(*)::integer from public.global_search('astreint', -3)),
+		(select count(*)::integer from public.global_search('astreint', null))
 	],
 	array[0, 0, 0],
 	'CRM-065 §6.7 ligne *g* — une borne nulle, zéro ou négative rend zéro ligne');
 
 select is(
-	(select count(*)::integer from public.recherche_globale('astreint', 2)),
+	(select count(*)::integer from public.global_search('astreint', 2)),
 	2,
 	'CRM-065 §6.6 — la borne demandée est RESPECTÉE quand elle est inférieure au nombre de lignes');
 
@@ -349,14 +349,14 @@ set local role authenticated;
 set local request.jwt.claims to '{"sub":"5eed0000-0000-4000-8000-000000000011","role":"authenticated"}';
 
 select is(
-	(select count(*)::integer from public.recherche_globale('plafondier', 999)),
+	(select count(*)::integer from public.global_search('plafondier', 999)),
 	50,
 	'CRM-065 §6.7 ligne *h* — soixante lignes correspondent, neuf cent quatre-vingt-dix-neuf sont '
 	'demandées, CINQUANTE sont rendues. La borne est celle du SERVEUR : un client demande ce '
 	'qu''il veut');
 
 select is(
-	(select count(*)::integer from public.recherche_globale('plafondier', 7)),
+	(select count(*)::integer from public.global_search('plafondier', 7)),
 	7,
 	'CRM-065 §6.6 — sous le plafond, c''est la borne demandée qui s''applique');
 
@@ -370,8 +370,8 @@ select is(
 select is(
 	(select bool_and(ordonne)
 	   from (select r.rang <= lag(r.rang) over (order by ordinality) as ordonne
-	           from public.recherche_globale('refonte', 20) with ordinality as r(objet, id,
-	                workspace_id, titre, sous_titre, extrait, rang, ordinality)) t
+	           from public.global_search('refonte', 20) with ordinality as r(objet, id,
+	                workspace_id, titre, subtitle, extrait, rang, ordinality)) t
 	  where ordonne is not null),
 	true,
 	'CRM-065 §6.6 — les lignes sortent par rang DÉCROISSANT');
@@ -384,8 +384,8 @@ set local request.jwt.claims to '{"sub":"5eed0000-0000-4000-8000-000000000011","
 
 select is(
 	array[
-		(select count(*)::integer from public.recherche_globale('vitrine', 20)),
-		(select count(*)::integer from public.recherche_globale('gabarit', 20))
+		(select count(*)::integer from public.global_search('vitrine', 20)),
+		(select count(*)::integer from public.global_search('gabarit', 20))
 	],
 	array[1, 0],
 	'CRM-065 §6.7 ligne *i* — une affaire mise à la CORBEILLE sort de la recherche, ET SON '
@@ -399,7 +399,7 @@ reset role;
 set local request.jwt.claims to '';
 
 select is(
-	(select count(*)::integer from public.recherche_globale('candidature', 20)),
+	(select count(*)::integer from public.global_search('candidature', 20)),
 	1,
 	'CRM-065 §6.7 ligne *o* — sans revendication, le propriétaire traverse la RLS et voit le '
 	'message non classé. La fonction ne pose AUCUN filtre qui lui soit propre : elle laisse '

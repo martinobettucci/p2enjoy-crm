@@ -2,7 +2,7 @@
 
 *Écrite le 2026-11-30, avant le code, par la session `p2enjoy-crm-06` (4891a451), après la livraison du lot 4 (décision 1094). Unité : `docs/BACKLOG.md`, **Lot L**. Plan : `docs/INCONSISTENCY_REPORT.md` INC-286, ligne 6. Règles : `docs/DAT.md` §12 bis (règles 2, 3 et 10). Précédents : lot 1 (`docs/SPEC-mcp.md`), lot 2 (`docs/SPEC-plateforme.md`), lot 3 (`docs/SPEC-temps.md` §12), lot 4 (`docs/SPEC-ia.md` §18).*
 
-> **Statut : spécifiée — le code est écrit hors de l'arbre, la migration est la `0216` ; le relevé complet du T1 a ajouté quatre éléments à la liste (§10).** Les noms de la §3 sont **retenus par le responsable, sans relecture préalable** (2026-12-01, décision 1107) ; il peut encore **en changer un avant la fenêtre de livraison** : la table de correspondances est donc une **source unique** (§9, T1), et un renommage de dernière minute ne touche qu'elle. **La migration est la `0215`** (la `0214` du lot 5 est au dépôt).
+> **Statut : implémentée et vérifiée en développement (décisions 1125, 1147 et 1159) ; reste la livraison.** La migration est la **`0216`** (la `0215` est celle d'`INC-393`, la `0217` celle du lot 7) ; le relevé complet du T1 a ajouté quatre éléments à la liste (§10). Les noms de la §3 sont **retenus par le responsable, sans relecture préalable** (2026-12-01, décision 1107) ; la table de correspondances reste la **source unique** (§9, T1 ; `scripts/lib/fonctions-anglais-noms.txt`). Les harnais qui rejouent une migration passée la rejouent à travers `scripts/lib/rejeu_renomme.py` (§6).
 
 ## 1. Ce que l'unité fait, et ce qu'elle ne fait pas
 

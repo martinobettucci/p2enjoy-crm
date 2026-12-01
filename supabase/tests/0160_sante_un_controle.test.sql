@@ -27,7 +27,7 @@ $$;
 
 -- La définition de la `0134`, recopiée sans changement : la référence de l'équivalence.
 create function pg_temp.health_context_avant(p_card public.card_placements)
- returns table(seuil_jours integer, jours_dans_etape integer, jours_sans_contact integer, probabilite numeric)
+ returns table(seuil_jours integer, jours_dans_etape integer, jours_sans_contact integer, probabilite numeric) -- fonctions-anglais: ancien nom (copie de la 0134, la référence de l'équivalence : hors lot)
  language sql stable set search_path to ''
 as $function$
 	select coalesce(ws.stale_after_days, n.default_stale_after_days),

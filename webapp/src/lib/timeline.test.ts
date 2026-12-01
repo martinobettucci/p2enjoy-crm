@@ -524,12 +524,12 @@ describe('la résolution des libellés (§14.6)', () => {
 	// (§14.10). La valeur vient du backend, et un type ne garantit jamais une valeur.
 	it('ne rend AUCUN détail sur un payload de relance incomplet ou mal typé', () => {
 		for (const payload of [
-			{ seuil_jours: 14 },
-			{ retard_jours: 16 },
+			{ seuil_jours: 14 }, // fonctions-anglais: ancien nom (clés de la charge d'un événement : donnée stockée, hors lot)
+			{ retard_jours: 16 }, // fonctions-anglais: ancien nom (clés de la charge d'un événement : donnée stockée, hors lot)
 			{},
-			{ seuil_jours: '14', retard_jours: '16' },
-			{ seuil_jours: 14, retard_jours: Number.NaN },
-			{ seuil_jours: 14, retard_jours: 2.5 },
+			{ seuil_jours: '14', retard_jours: '16' }, // fonctions-anglais: ancien nom (clés de la charge d'un événement : donnée stockée, hors lot)
+			{ seuil_jours: 14, retard_jours: Number.NaN }, // fonctions-anglais: ancien nom (clés de la charge d'un événement : donnée stockée, hors lot)
+			{ seuil_jours: 14, retard_jours: 2.5 }, // fonctions-anglais: ancien nom (clés de la charge d'un événement : donnée stockée, hors lot)
 		]) {
 			expect(resoudreDetail(ligne({ id: 'e1', type: 'stalled', payload }), libelles).detail).toBeNull()
 		}

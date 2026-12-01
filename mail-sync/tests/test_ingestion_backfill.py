@@ -81,10 +81,10 @@ class BaseFactice:
         # `CRM-127` (§23.2) : la relève allée au bout se date ; le double l'accepte sans rien vérifier ici.
         return "2026-11-02T00:00:00+00:00"
 
-    def dossiers_a_renommer(self, _account_id):
+    def folders_to_rename(self, _account_id):
         return []
 
-    def messages_a_ranger(self, _account_id):
+    def messages_to_file(self, _account_id):
         # `CRM-059` §20.5 : la reprise d'un rangement manqué suit la relève sur un compte à
         # dossiers. Ce fichier n'exerce pas la reprise elle-même — `test_ingestion.py` le fait —,
         # une liste vide suffit à laisser `relever_compte` traverser l'appel.

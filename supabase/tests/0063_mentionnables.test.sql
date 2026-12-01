@@ -74,8 +74,8 @@ create or replace function pg_temp.card_ouverte_a_tous() returns uuid language s
 -- 1 à 6. La forme de la fonction — docs/SPEC-notifications.md §34.2
 -- ---------------------------------------------------------------------------------------------
 
-select has_function('public', 'mentionnables', array['uuid'],
-	'CRM-064 §34.2 — `public.mentionnables(uuid)` existe : sans elle, le sélecteur du composeur '
+select has_function('public', 'mentionable_people', array['uuid'],
+	'CRM-064 §34.2 — `public.mentionable_people(uuid)` existe : sans elle, le sélecteur du composeur '
 	'devrait calculer l''éligibilité lui-même, ce que `CLAUDE.md` §10 interdit');
 
 -- `SECURITY INVOKER`, ET C'EST LE POINT MÊME DE LA FONCTION. En `DEFINER`, la lecture de
@@ -84,7 +84,7 @@ select has_function('public', 'mentionnables', array['uuid'],
 select is(
 	(select p.prosecdef from pg_catalog.pg_proc p
 	   join pg_catalog.pg_namespace n on n.oid = p.pronamespace
-	  where n.nspname = 'public' and p.proname = 'mentionnables'),
+	  where n.nspname = 'public' and p.proname = 'mentionable_people'),
 	false,
 	'CRM-064 §34.2 — `security invoker`, JAMAIS `definer` : la RLS de « cards » décide seule, et '
 	'c''est ce qui fait du refus un ZÉRO LIGNE plutôt qu''une fuite');
@@ -94,7 +94,7 @@ select is(
 select is(
 	(select p.provolatile from pg_catalog.pg_proc p
 	   join pg_catalog.pg_namespace n on n.oid = p.pronamespace
-	  where n.nspname = 'public' and p.proname = 'mentionnables'),
+	  where n.nspname = 'public' and p.proname = 'mentionable_people'),
 	's'::"char",
 	'CRM-064 §34.2 — `stable` : le corps lit des tables, donc pas `immutable` ; et non `volatile`, '
 	'que PostgREST refuserait d''exposer en lecture');
@@ -102,10 +102,10 @@ select is(
 select is(
 	(select p.proconfig from pg_catalog.pg_proc p
 	   join pg_catalog.pg_namespace n on n.oid = p.pronamespace
-	  where n.nspname = 'public' and p.proname = 'mentionnables'),
+	  where n.nspname = 'public' and p.proname = 'mentionable_people'),
 	array['search_path=""'],
 	'CRM-064 §34.2 — `search_path` VIDE : tous les objets du corps sont pleinement qualifiés, comme '
-	'`public.cards_figees` et `public.inbox_arborescence`');
+	'`public.stale_cards` et `public.inbox_tree`');
 
 -- LES TROIS COLONNES, ET TROIS SEULEMENT. En ajouter une demain doit faire rougir cette suite :
 -- le module client projette ces trois-là, et une quatrième arriverait sans que rien ne la lise.
@@ -116,7 +116,7 @@ select is(
 	            generate_subscripts(p.proargnames, 1) as rang
 	       from pg_catalog.pg_proc p
 	       join pg_catalog.pg_namespace n on n.oid = p.pronamespace
-	      where n.nspname = 'public' and p.proname = 'mentionnables'
+	      where n.nspname = 'public' and p.proname = 'mentionable_people'
 	   ) noms
 	  where nom <> 'card_id'),
 	array['profile_id', 'full_name', 'avatar_url'],
@@ -133,7 +133,7 @@ create or replace function pg_temp.corps_mentionnables() returns text language s
 	select regexp_replace(pg_get_functiondef(p.oid), '--[^' || chr(10) || ']*', '', 'g')
 	  from pg_catalog.pg_proc p
 	  join pg_catalog.pg_namespace n on n.oid = p.pronamespace
-	 where n.nspname = 'public' and p.proname = 'mentionnables'
+	 where n.nspname = 'public' and p.proname = 'mentionable_people'
 $corps$;
 
 select ok(
@@ -153,12 +153,12 @@ select ok(
 -- `pg_default_acl` lui aurait laissé `execute`, et un appelant anonyme obtiendrait `200 []` là où
 -- le contrat annonce `401` : un refus par le privilège est plus strict qu'une liste vide.
 select is(
-	has_function_privilege('anon', 'public.mentionnables(uuid)', 'EXECUTE'),
+	has_function_privilege('anon', 'public.mentionable_people(uuid)', 'EXECUTE'),
 	false,
 	'CRM-064 §34.4 — `anon` N''A PAS `execute` : refusé PAR LE PRIVILÈGE, avant toute politique');
 
 select is(
-	has_function_privilege('authenticated', 'public.mentionnables(uuid)', 'EXECUTE'),
+	has_function_privilege('authenticated', 'public.mentionable_people(uuid)', 'EXECUTE'),
 	true,
 	'CRM-064 §34.4 — `authenticated` a `execute` : c''est le rôle sous lequel l''écran appelle');
 
@@ -174,7 +174,7 @@ set local request.jwt.claims to '{"sub":"5eed0000-0000-4000-8000-000000000011","
 
 select is(
 	(select array_agg(m.profile_id::text order by m.full_name)
-	   from public.mentionnables(pg_temp.card_fermee_a_la_lectrice()) m),
+	   from public.mentionable_people(pg_temp.card_fermee_a_la_lectrice()) m),
 	array[pg_temp.p_bizdev()::text],
 	'CRM-064 §34.3, §5.1 — sous l''administratrice, sur une affaire de « Grands comptes » : une '
 	'seule personne. La lectrice en est retirée par l''ÉLIGIBILITÉ (M1), l''appelante par la règle '
@@ -184,7 +184,7 @@ select is(
 -- rendrait partout la même liste passerait l'assertion 9 en écartant Farida par erreur.
 select is(
 	(select array_agg(m.profile_id::text order by m.full_name)
-	   from public.mentionnables(pg_temp.card_ouverte_a_tous()) m),
+	   from public.mentionable_people(pg_temp.card_ouverte_a_tous()) m),
 	array[pg_temp.p_bizdev()::text, pg_temp.p_viewer()::text],
 	'CRM-064 §5.1 — sur « Maintenance », la MÊME lectrice est éligible : la liste dépend de '
 	'l''affaire, jamais du seul workspace');
@@ -195,7 +195,7 @@ select is(
 set local request.jwt.claims to '{"sub":"5eed0000-0000-4000-8000-000000000013","role":"authenticated"}';
 
 select is(
-	(select count(*)::integer from public.mentionnables(pg_temp.card_fermee_a_la_lectrice())),
+	(select count(*)::integer from public.mentionable_people(pg_temp.card_fermee_a_la_lectrice())),
 	0,
 	'CRM-064 §34.2 — sous la lectrice, une affaire qui ne lui est pas ouverte rend ZÉRO LIGNE et '
 	'AUCUNE erreur : le refus se mesure comme une absence, jamais comme une exception');
@@ -209,7 +209,7 @@ reset role;
 set local request.jwt.claims to '';
 
 select is(
-	(select count(*)::integer from public.mentionnables(pg_temp.card_ouverte_a_tous())),
+	(select count(*)::integer from public.mentionable_people(pg_temp.card_ouverte_a_tous())),
 	3,
 	'CRM-064 §34.3 — sans revendication, `auth.uid()` est nul : personne n''est retiré et les TROIS '
 	'membres éligibles sont rendus. Un `coalesce` manquant rendrait zéro, en silence');

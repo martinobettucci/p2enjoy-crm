@@ -37,7 +37,7 @@ insert into public.workspaces (id, name, slug) values (pg_temp.id('W'), 'Espace 
 insert into public.profiles (id, full_name) values (pg_temp.id('ADM'), 'Administratrice 0198');
 insert into public.workspace_members (workspace_id, user_id, role) values (pg_temp.id('W'), pg_temp.id('ADM'), 'admin');
 select pg_temp.endosser(pg_temp.id('ADM'));
-insert into mesures values ('workflow', public.creer_workflow_de_depart(pg_temp.id('W'))::text);
+insert into mesures values ('workflow', public.create_starter_workflow(pg_temp.id('W'))::text);
 reset role;
 
 -- La plus petite proposition de bonne forme, au format `version: 2` (docs/SPEC-ia.md §18.2 E).

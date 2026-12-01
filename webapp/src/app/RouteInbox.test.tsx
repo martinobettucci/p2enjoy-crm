@@ -138,7 +138,7 @@ function clientFactice(lireMessages: () => readonly unknown[]) {
 				return chaine
 			}
 			if (nom === 'inbox_hidden_counts') return reponse([])
-			return nom === 'inbox_arborescence'
+			return nom === 'inbox_tree'
 				? reponse([
 						{
 							track_id: 'track-1',
@@ -147,7 +147,7 @@ function clientFactice(lireMessages: () => readonly unknown[]) {
 							channel_name: 'Grands comptes',
 							card_id: CARD,
 							card_title: 'Refonte du site vitrine',
-							nombre: lireMessages().length,
+							message_count: lireMessages().length,
 							unread_count: lireMessages().filter((m) => !lectures.has((m as { id: string }).id)).length,
 						},
 					])

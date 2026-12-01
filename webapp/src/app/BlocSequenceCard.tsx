@@ -23,7 +23,7 @@
 // LE BLOC EST TOUJOURS RENDU, ET SA COMMANDE N'EST JAMAIS ÉTEINTE — ni selon le rôle, ni selon
 // l'état de l'affaire (§5.3, §5.13, §5.21, §5.27, sans exception).
 //
-// EN PARTICULIER, L'ÉCRAN NE CALCULE PAS SI L'AFFAIRE EST FIGÉE. `public.cards_figees()` porte
+// EN PARTICULIER, L'ÉCRAN NE CALCULE PAS SI L'AFFAIRE EST FIGÉE. `public.stale_cards()` porte
 // cette définition, une seule fois, et la recopier en TypeScript créerait la seconde définition que
 // le §2.1 de `docs/SPEC-relances.md` existe pour empêcher. Le rédacteur arme, la base refuse en
 // `card_not_stalled`, et le refus est TRADUIT en disant ce qu'il faudrait pour que le geste
@@ -95,7 +95,7 @@ export type ProprietesBlocSequenceCard = {
 	readonly rattachements: RattachementsLus
 	/**
 	 * Le responsable du rattachement armé (le plus ancien), ou `null` s'il n'en a pas ou qu'il ne se lit pas. Il ne sert
-	 * qu'à la présélection de la décision 803 : la base, elle, n'en tire aucun droit (`armer_sequence_relance`, refus e).
+	 * qu'à la présélection de la décision 803 : la base, elle, n'en tire aucun droit (`arm_follow_up_sequence`, refus e).
 	 */
 	readonly idResponsable?: string | null
 	readonly client?: ClientCrm | null
@@ -176,7 +176,7 @@ export function BlocSequenceCard({
 			// LE SÉLECTEUR D'IDENTITÉ RÉEMPLOIE `lireIdentitesDisponibles` DE `CRM-058`, et n'en écrit
 			// pas un second (§13.8). Ce module porte déjà le filtre mesuré — la RLS ouvre la lecture
 			// aux administrateurs sur TOUTES les identités du workspace, y compris celles de leurs
-			// collègues —, et `armer_sequence_relance` reprend telle quelle la règle d'emprunt de
+			// collègues —, et `arm_follow_up_sequence` reprend telle quelle la règle d'emprunt de
 			// `queue_outbound_email`. Deux filtres pour une même règle divergeraient.
 			const disponibles = await lireIdentitesDisponibles(client, idUtilisateur, idWorkspace)
 			if (!vivant) return
@@ -240,7 +240,7 @@ export function BlocSequenceCard({
 	}, [client, enCours, idCard, inscription])
 
 	// SANS SESSION, LE BLOC NE SE MONTE PAS. Armer une relance est un geste qui suppose un acteur :
-	// l'inscription porte `armed_by`, et `armer_sequence_relance` refuse en `not_authenticated`
+	// l'inscription porte `armed_by`, et `arm_follow_up_sequence` refuse en `not_authenticated`
 	// (§12.4 refus a). Offrir le geste à qui n'a aucune identité proposerait une action dont le
 	// produit sait déjà qu'elle sera refusée.
 	//

@@ -3,7 +3,7 @@
 // @verifies docs/SPEC-rattachements.md §3.1, §5 ; docs/JOURNAL.md décisions 661, 705
 // @verifies CRM-111 (docs/BACKLOG.md) — tranche T2.4.1 : `premierRattachement`, le même choix sur des rattachements portant
 //           d'autres colonnes (le channel d'une affaire situe son chemin)
-// @verifies CRM-111 (docs/BACKLOG.md) — tranche T4.1 : `premierDansLOrdreDesTracks`, l'ordre de `recherche_globale`
+// @verifies CRM-111 (docs/BACKLOG.md) — tranche T4.1 : `premierDansLOrdreDesTracks`, l'ordre de `global_search`
 //           (docs/SPEC-rattachements.md §9, décision 814)
 
 import { describe, expect, it } from 'vitest'

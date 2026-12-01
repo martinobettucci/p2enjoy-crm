@@ -903,7 +903,7 @@ describe('« Nouvelle affaire » sur le board (CRM-095, docs/DESIGN_SYSTEM.md §
 		expect((await screen.findByTestId('refus-nouvelle-affaire')).textContent).toContain(
 			fr['affaire.creation.refus.ferme'],
 		)
-		expect(appels).toEqual([{ nom: 'creer_affaire', arguments: { p_channel: 'ch-1', p_titre: 'Refonte' } }])
+		expect(appels).toEqual([{ nom: 'create_card', arguments: { p_channel: 'ch-1', p_title: 'Refonte' } }])
 	})
 })
 

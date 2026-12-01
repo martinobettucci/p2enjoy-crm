@@ -73,7 +73,7 @@ test('le tableau : sa barre, la création d’une affaire', async ({ page, reque
 		await illustrer(page, { chapitre: CHAPITRE, section: S.board, nom: 'formulaire-nouvelle-affaire', cibles: [formulaire] })
 		await page.getByTestId('champ-titre-affaire').fill(titre)
 		const creation = retenir()
-		await page.route('**/rest/v1/rpc/creer_affaire', async (route) => {
+		await page.route('**/rest/v1/rpc/create_card', async (route) => {
 			await creation.attendre
 			await route.continue()
 		})

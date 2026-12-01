@@ -162,7 +162,7 @@ fi
 
 titre "2. Ce qui est RÉELLEMENT en base"
 
-for fonction in messages_a_ranger marquer_message_range; do
+for fonction in messages_to_file mark_message_filed; do
 	if [ "$(psql_db -c "select count(*) from pg_proc where pronamespace='public'::regnamespace
 		and proname='$fonction'")" = 1 ]; then
 		ok "public.$fonction est livrée"

@@ -1,6 +1,6 @@
 // @verifies CRM-108 (docs/BACKLOG.md) — tranche T3 : ce que le bloc « Recettes » et l'onglet « À saisir » lisent et écrivent
 // @verifies docs/SPEC-recettes.md §2.3 (le réel n'est jamais envoyé, nul n'est pas zéro dans le pied), §3 (refus classés
-//           par code), §5 (`rentabilite_affaires` : période et affaire passées seulement si données ; refus 42501 →
+//           par code), §5 (`card_profitability` : période et affaire passées seulement si données ; refus 42501 →
 //           `forbidden`), §6.1, §6.4 (lignes non soldées hors corbeille ; recette réelle relue après l'ajout)
 // @verifies CRM-111 T2.4.1 (docs/BACKLOG.md) — les noms de la rentabilité se lisent sur les rattachements (docs/SPEC-rattachements.md §5)
 // @verifies CRM-111 (docs/BACKLOG.md) — tranche T5.1 : le montant comparé est celui de chaque rattachement, par channel
@@ -131,7 +131,7 @@ describe('la lecture de la rentabilité', () => {
 	it('n’envoie la période et l’affaire que si elles sont données', async () => {
 		const { client, rpcs } = espion([], OK([]))
 		await lireRentabilite(client, { du: null, au: '2026-03-31' }, 'c1')
-		expect(rpcs[0]).toEqual({ nom: 'rentabilite_affaires', args: { p_fin: '2026-03-31', p_card: 'c1' } })
+		expect(rpcs[0]).toEqual({ nom: 'card_profitability', args: { p_to: '2026-03-31', p_card: 'c1' } })
 	})
 
 	it('rend le refus 42501 en `forbidden` : l’écran le lit comme « réservé aux administrateurs »', async () => {

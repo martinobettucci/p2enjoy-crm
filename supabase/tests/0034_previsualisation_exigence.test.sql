@@ -10,7 +10,7 @@
 --
 -- CE QUE CETTE SUITE MESURE, ET CE QU'ELLE NE MESURE PAS.
 --
--- `previsualiser_exigence` n'est pas une garde : elle ne refuse rien et n'écrit rien. La seule
+-- `preview_requirement` n'est pas une garde : elle ne refuse rien et n'écrit rien. La seule
 -- propriété qui compte vraiment est donc sa PARENTÉ avec `move_card` — une affaire annoncée
 -- « bloquée à l'entrée » doit réellement se voir refuser son déplacement une fois la règle posée.
 -- L'assertion 8 le prouve en posant la règle, en appelant `move_card` et en constatant
@@ -53,25 +53,25 @@ select is(
 	(select p.provolatile::text || case when p.prosecdef then 'D' else 'I' end
 	   from pg_proc p
 	   join pg_namespace n on n.oid = p.pronamespace
-	  where n.nspname = 'public' and p.proname = 'previsualiser_exigence'),
+	  where n.nspname = 'public' and p.proname = 'preview_requirement'),
 	'sI',
-	'1 — `previsualiser_exigence` est `stable` et `security invoker`');
+	'1 — `preview_requirement` est `stable` et `security invoker`');
 
 -- 2. Exécutable par `authenticated`, jamais par `anon`.
 select ok(
-	has_function_privilege('authenticated', 'public.previsualiser_exigence(uuid,uuid,uuid)', 'execute')
-	and not has_function_privilege('anon', 'public.previsualiser_exigence(uuid,uuid,uuid)', 'execute'),
+	has_function_privilege('authenticated', 'public.preview_requirement(uuid,uuid,uuid)', 'execute')
+	and not has_function_privilege('anon', 'public.preview_requirement(uuid,uuid,uuid)', 'execute'),
 	'2 — `authenticated` peut l''appeler, `anon` non');
 
 -- 3 et 4. Les deux refus de cible. Aucune cible et deux cibles lèvent le même `previsualisation_cible`.
 select throws_ok(
-	$$select * from public.previsualiser_exigence('5eed0000-0000-4000-8000-000000000083')$$,
+	$$select * from public.preview_requirement('5eed0000-0000-4000-8000-000000000083')$$,
 	'P0001',
 	'previsualisation_cible',
 	'3 — sans cible, la prévisualisation est refusée');
 
 select throws_ok(
-	$$select * from public.previsualiser_exigence(
+	$$select * from public.preview_requirement(
 		'5eed0000-0000-4000-8000-000000000083',
 		'5eed0000-0000-4000-8000-000000000067',
 		'5eed0000-0000-4000-8000-000000000077')$$,
@@ -93,13 +93,13 @@ select pg_temp.endosser('5eed0000-0000-4000-8000-000000000011'::uuid);
 --
 --    RÉVISÉ PAR `CRM-046` TRANCHE 2, ET L'INVERSION EST PRÉSERVÉE À DESSEIN. Les vingt-six cards
 --    de volume de `docs/SPEC-seed.md` §9.11 portent les comptes à 11/0 sur `Prospection` et 0/8
---    sur `Signature`. Le fait que ces assertions démontrent — `sur_place` nul là où `a_l_entree`
+--    sur `Signature`. Le fait que ces assertions démontrent — `in_step` nul là où `entering`
 --    ne l'est pas, et l'exact inverse une étape plus tôt — est INTACT, et il l'est parce que le
 --    seed s'interdit de poser du volume sur `Signature` précisément pour cela (§9.11.3). Les
 --    nombres suivent la donnée ; la propriété, elle, ne se négocie pas.
 select is(
-	(select array[sur_place, a_l_entree]
-	   from public.previsualiser_exigence(
+	(select array[in_step, entering]
+	   from public.preview_requirement(
 	        '5eed0000-0000-4000-8000-000000000083',
 	        '5eed0000-0000-4000-8000-000000000061')),
 	-- RÉVISÉ PAR `CRM-111` T8 (décision 51) : l'infogérance du §36 dort en `Prospection` de « Grands comptes », et la
@@ -109,11 +109,11 @@ select is(
 	'5 — `date-signature-prevue` × `Prospection` : 15 sur place, 0 à l''entrée');
 
 -- 6. Ce n'est pas la fonction qui a changé, c'est la donnée qu'elle compte : l'assertion continue
---    d'affirmer ce qu'elle affirmait — les deux nombres NE SONT PAS le même, `sur_place` restant à 0
---    quand `a_l_entree` ne l'est pas. C'est cette inversion, et non la valeur, qui justifie l'écran.
+--    d'affirmer ce qu'elle affirmait — les deux nombres NE SONT PAS le même, `in_step` restant à 0
+--    quand `entering` ne l'est pas. C'est cette inversion, et non la valeur, qui justifie l'écran.
 select is(
-	(select array[sur_place, a_l_entree]
-	   from public.previsualiser_exigence(
+	(select array[in_step, entering]
+	   from public.preview_requirement(
 	        '5eed0000-0000-4000-8000-000000000083',
 	        '5eed0000-0000-4000-8000-000000000064')),
 	-- RÉVISÉ PAR `CRM-130` T4 (décision 51) : les trois affaires de « Couloirs » en `Négociation`, qui peuvent entrer en `Signature` : 12.
@@ -128,13 +128,13 @@ select is(
 --    rien tant que cette contrainte tient — ce que cette assertion dit, plutôt que de prétendre
 --    observer un dédoublonnage que le modèle rend impossible.
 select is(
-	(select a_l_entree
-	   from public.previsualiser_exigence(
+	(select entering
+	   from public.preview_requirement(
 	        '5eed0000-0000-4000-8000-000000000083',
 	        '5eed0000-0000-4000-8000-000000000067')),
-	(select sum(p.a_l_entree)::bigint
+	(select sum(p.entering)::bigint
 	   from public.workflow_transitions t
-	   cross join lateral public.previsualiser_exigence(
+	   cross join lateral public.preview_requirement(
 	        '5eed0000-0000-4000-8000-000000000083', null, t.id) p
 	  where t.to_step_id = '5eed0000-0000-4000-8000-000000000067'),
 	'7 — le compte d''une étape est l''union de ses arêtes : 29 pour `Perdu`, comme la somme de ses cinq chemins');
@@ -161,8 +161,8 @@ select throws_ok(
 
 -- 9. Un champ ARCHIVÉ rend `0, 0` : la sixième garde le filtre, donc l'exigence serait sans effet.
 select is(
-	(select array[sur_place, a_l_entree]
-	   from public.previsualiser_exigence(
+	(select array[in_step, entering]
+	   from public.preview_requirement(
 	        '5eed0000-0000-4000-8000-000000000087',
 	        '5eed0000-0000-4000-8000-000000000067')),
 	array[0::bigint, 0::bigint],
@@ -171,8 +171,8 @@ select is(
 -- 10. Une cible INCONNUE ne lève pas, et rend `0, 0`. C'est une course ordinaire entre la lecture
 --     de l'écran et l'appel ; l'écriture qui suit la signalera par son `23503`.
 select is(
-	(select array[sur_place, a_l_entree]
-	   from public.previsualiser_exigence(
+	(select array[in_step, entering]
+	   from public.preview_requirement(
 	        '5eed0000-0000-4000-8000-000000000083',
 	        '00000000-0000-4000-8000-0000000000ff')),
 	array[0::bigint, 0::bigint],

@@ -4,7 +4,7 @@
 # @spec CRM-067 (docs/BACKLOG.md) — tranche T4 : `crm_card_activity_add`, `crm_card_activity_update` (docs/SPEC-activites.md
 #       §6, décision 653 ; aucun retrait, décision 648)
 # @spec docs/SPEC-mcp.md §9.2 ter (la liste, les ancres, les identifiants jugés dans l'affaire), §9.1 (aucun chemin
-#       parallèle : `creer_affaire`, `move_card`, `move_card_to_channel`, `snooze_card`, `wake_card` et les tables de la
+#       parallèle : `create_card`, `move_card`, `move_card_to_channel`, `snooze_card`, `wake_card` et les tables de la
 #       webapp ; `destructiveHint` sur le déplacement et la corbeille), §9.3 (refus nommés traduits, zéro ligne = refus)
 # @spec CRM-111 (docs/BACKLOG.md) — tranche T2.3 : les gestes désignent le rattachement, résolu depuis `card_id`
 #       (docs/SPEC-rattachements.md §5, §11) ; T2.3.6 : les réponses s'écrivent sur son bloc (§3.3) ; T2.4.2 : le
@@ -292,7 +292,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
         title: Annotated[str, Field(description="Title of the affaire", min_length=1, max_length=200)],
     ) -> dict[str, Any]:
         appel = appel_courant()
-        reponse = await crm.rpc(appel.jeton, "creer_affaire", {"p_channel": channel_id, "p_titre": title})
+        reponse = await crm.rpc(appel.jeton, "create_card", {"p_channel": channel_id, "p_title": title})
         if not reponse.reussie or not isinstance(reponse.corps, str):
             raise refus(reponse, "channel", channel_id)
         return {"card": await resume(appel.jeton, reponse.corps)}

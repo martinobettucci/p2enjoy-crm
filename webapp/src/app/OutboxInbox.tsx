@@ -7,7 +7,7 @@
 //       §28.3 à §28.7 ; décisions 898, 906 et 910)
 //
 // AUCUN DROIT N'EST APPLIQUÉ ICI. La liste est ce que la RLS de `mail_outbox` laisse passer ; la commande s'éteint avec son
-// motif quand la base rend `outbox_gestes_permis` faux sur la ligne, et reste offerte quand elle ne l'a pas rendu. Les
+// motif quand la base rend `is_manageable` faux sur la ligne, et reste offerte quand elle ne l'a pas rendu. Les
 // deux gestes sont des fonctions de la base, qui refusent de toute façon, et leur refus est traduit dans le bloc.
 
 import { useCallback, useEffect, useId, useRef, useState } from 'react'

@@ -18,7 +18,7 @@
 // une seule déclaration, atteignable des deux côtés.
 
 /**
- * La borne d'affichage de la palette — `p_limite` (§14.2).
+ * La borne d'affichage de la palette — `p_limit` (§14.2).
  *
  * CE N'EST PAS LA BORNE DU CONTRAT. Celle-ci vaut **cinquante** et vit au serveur (§6.6), seule
  * place où une borne tienne : un client peut demander ce qu'il veut. Vingt est ce qu'une liste

@@ -8,11 +8,11 @@
 //       DÉCIDÉES, et l'INCONNU quand il n'y en a aucune), §7.2 (prévisionnel par devise),
 //       §7.3 (ce que l'écran doit dire et qu'un total ne dit pas), §11.2 (aucune conversion de
 //       devises)
-// @spec docs/SCHEMA.md §9 bis.11 (contrat de `public.entonnoir_conversion`)
+// @spec docs/SCHEMA.md §9 bis.11 (contrat de `public.conversion_funnel`)
 // @spec docs/SPEC-webapp.md §6.4 (contrat asynchrone)
 //
 // CE MODULE NE RECALCULE JAMAIS LA RÈGLE. La probabilité effective, les deux exclusions et le
-// montant pondéré vivent dans `public.entonnoir_conversion()` (`docs/SPEC-analytique.md` §3 à §5),
+// montant pondéré vivent dans `public.conversion_funnel()` (`docs/SPEC-analytique.md` §3 à §5),
 // et pour la raison écrite au §5.2 : un écran qui les recalculerait devrait télécharger tout le
 // portefeuille pour en écarter la quasi-totalité, ce que `CLAUDE.md` §21 interdit. Ce module
 // **replie** ce que la base a déjà agrégé, et il en dérive deux rapports de nombres.
@@ -30,7 +30,7 @@ import { classerErreur, enErreur, pret, type EtatAsync } from './async'
 import type { ClientCrm } from './supabase'
 
 /**
- * Une ligne telle que `public.entonnoir_conversion()` la rend — les quatorze colonnes du §5.1.
+ * Une ligne telle que `public.conversion_funnel()` la rend — les quatorze colonnes du §5.1.
  *
  * `node_label` est celui du CATALOGUE et jamais le `label_override` de l'étape : l'entonnoir compare
  * des affaires à travers les workflows, et le libellé d'étape ferait porter deux noms à une même
@@ -46,11 +46,11 @@ export type LigneEntonnoirLue = {
 	readonly node_kind: string
 	readonly node_position: number
 	readonly currency: string
-	readonly affaires: number
-	readonly affaires_sans_montant: number
-	readonly affaires_sans_probabilite: number
-	readonly montant: number
-	readonly montant_pondere: number
+	readonly cards_count: number
+	readonly cards_without_amount: number
+	readonly cards_without_probability: number
+	readonly amount: number
+	readonly weighted_amount: number
 }
 
 /** Les trois genres du catalogue — `workflow_nodes_catalog.kind`, contraint en base. */
@@ -168,12 +168,12 @@ export function replier(lignes: readonly LigneEntonnoirLue[]): readonly NoeudEnt
 			genre: genreDe(ligne.node_kind),
 			position: ligne.node_position,
 			devise: ligne.currency,
-			affaires: (courant?.affaires ?? 0) + ligne.affaires,
-			affairesSansMontant: (courant?.affairesSansMontant ?? 0) + ligne.affaires_sans_montant,
+			affaires: (courant?.affaires ?? 0) + ligne.cards_count,
+			affairesSansMontant: (courant?.affairesSansMontant ?? 0) + ligne.cards_without_amount,
 			affairesSansProbabilite:
-				(courant?.affairesSansProbabilite ?? 0) + ligne.affaires_sans_probabilite,
-			montant: auCentime((courant?.montant ?? 0) + ligne.montant),
-			montantPondere: auCentime((courant?.montantPondere ?? 0) + ligne.montant_pondere),
+				(courant?.affairesSansProbabilite ?? 0) + ligne.cards_without_probability,
+			montant: auCentime((courant?.montant ?? 0) + ligne.amount),
+			montantPondere: auCentime((courant?.montantPondere ?? 0) + ligne.weighted_amount),
 		})
 	}
 	return [...cumul.values()].sort(
@@ -233,7 +233,7 @@ export function previsionnel(lignes: readonly LigneEntonnoirLue[]): readonly Pre
 	const total = new Map<string, number>()
 	for (const ligne of lignes) {
 		if (genreDe(ligne.node_kind) !== 'open') continue
-		total.set(ligne.currency, (total.get(ligne.currency) ?? 0) + ligne.montant_pondere)
+		total.set(ligne.currency, (total.get(ligne.currency) ?? 0) + ligne.weighted_amount)
 	}
 	return [...total.entries()]
 		.map(([devise, montant]) => ({ devise, montant: auCentime(montant) }))
@@ -259,8 +259,8 @@ export function tauxConversion(lignes: readonly LigneEntonnoirLue[]): TauxConver
 	let perdues = 0
 	for (const ligne of lignes) {
 		const genre = genreDe(ligne.node_kind)
-		if (genre === 'won') gagnees += ligne.affaires
-		if (genre === 'lost') perdues += ligne.affaires
+		if (genre === 'won') gagnees += ligne.cards_count
+		if (genre === 'lost') perdues += ligne.cards_count
 	}
 	const decidees = gagnees + perdues
 	return { gagnees, perdues, decidees, taux: decidees === 0 ? null : gagnees / decidees }
@@ -278,8 +278,8 @@ export function absences(lignes: readonly LigneEntonnoirLue[]): {
 	readonly sansProbabilite: number
 } {
 	return {
-		sansMontant: lignes.reduce((somme, ligne) => somme + ligne.affaires_sans_montant, 0),
-		sansProbabilite: lignes.reduce((somme, ligne) => somme + ligne.affaires_sans_probabilite, 0),
+		sansMontant: lignes.reduce((somme, ligne) => somme + ligne.cards_without_amount, 0),
+		sansProbabilite: lignes.reduce((somme, ligne) => somme + ligne.cards_without_probability, 0),
 	}
 }
 
@@ -393,7 +393,7 @@ export async function lireEntonnoir(
 	client: ClientCrm,
 ): Promise<EtatAsync<readonly LigneEntonnoirLue[]>> {
 	try {
-		const reponse = await client.rpc('entonnoir_conversion')
+		const reponse = await client.rpc('conversion_funnel')
 		if (reponse.error !== null) {
 			return enErreur(classerErreur(reponse.status, reponse.error.message))
 		}

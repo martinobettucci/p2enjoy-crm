@@ -80,7 +80,7 @@ def chemin_archive(card_id: str, outbox_id: str, sha256: str) -> str:
 
     LA FORME EST IMPOSÉE PAR LA BASE : `mail_attachments_chemin_sans_nom` exige deux UUID puis une empreinte (§15.5).
     MESURÉ : un premier chemin `outbound/<envoi>/…` a été refusé par cette contrainte à l'archive, après la remise — d'où
-    l'affaire et l'envoi, deux identifiants que `reserver_envois` rend déjà.
+    l'affaire et l'envoi, deux identifiants que `claim_outbound_emails` rend déjà.
     """
 
     return f"{card_id}/{outbox_id}/{sha256}"
@@ -175,10 +175,10 @@ def vider_la_file(
     dire: Journal = journal if journal is not None else (lambda _evenement, _details: None)
     # LES ORPHELINS D'ABORD : une ligne `sending` abandonnée par un worker mort ne se reprend
     # jamais toute seule, et la réserver après coup la ferait passer dans la même passe.
-    orphelins = client.reprendre_envois_orphelins()
+    orphelins = client.resume_orphaned_outbound_emails()
     if orphelins:
         dire("envois_orphelins_repris", {"count": orphelins})
-    lignes = client.reserver_envois(limite)
+    lignes = client.claim_outbound_emails(limite)
     resultat = ResultatEnvoi(reserves=len(lignes))
     envoyes = 0
     echoues = 0
@@ -188,7 +188,7 @@ def vider_la_file(
         outbox_id = ligne["outbox_id"]
         identifiants = client.read_outbound_credentials(ligne["identity_id"])
         if identifiants is None or identifiants.password is None:
-            client.marquer_envoi_echoue(outbox_id, "credentials_missing")
+            client.mark_outbound_email_failed(outbox_id, "credentials_missing")
             echoues += 1
             dire("envoi_refuse", {"outbox_id": outbox_id, "code": "credentials_missing"})
             continue
@@ -198,7 +198,7 @@ def vider_la_file(
                 client, ligne, clamav_hote=clamav_hote, clamav_port=clamav_port, delai=delai
             )
         except PieceRefusee as refus:
-            client.marquer_envoi_echoue(outbox_id, refus.code)
+            client.mark_outbound_email_failed(outbox_id, refus.code)
             echoues += 1
             dire("envoi_refuse", {"outbox_id": outbox_id, "code": refus.code})
             continue
@@ -208,10 +208,10 @@ def vider_la_file(
             # reste celui de la sonde SMTP (§13.7), et l'exploitant lit pourtant la vraie cause.
             decision = decider("timeout", int(ligne.get("attempts") or 0) + 1)
             if decision.rejouer:
-                client.reprogrammer_envoi(outbox_id, "storage_unavailable", decision.delai_secondes)
+                client.reschedule_outbound_email(outbox_id, "storage_unavailable", decision.delai_secondes)
                 reprogrammes += 1
             else:
-                client.marquer_envoi_echoue(outbox_id, "storage_unavailable")
+                client.mark_outbound_email_failed(outbox_id, "storage_unavailable")
                 echoues += 1
             dire("envoi_stockage_injoignable", {"outbox_id": outbox_id})
             continue
@@ -256,21 +256,21 @@ def vider_la_file(
             # elle s'éprouve sans serveur ; ici, on l'applique.
             decision = decider(code, int(ligne.get("attempts") or 0) + 1)
             if decision.rejouer:
-                client.reprogrammer_envoi(outbox_id, decision.code, decision.delai_secondes)
+                client.reschedule_outbound_email(outbox_id, decision.code, decision.delai_secondes)
                 reprogrammes += 1
                 dire(
                     "envoi_reprogramme",
                     {"outbox_id": outbox_id, "code": code, "delai": decision.delai_secondes},
                 )
                 continue
-            client.marquer_envoi_echoue(outbox_id, code)
+            client.mark_outbound_email_failed(outbox_id, code)
             echoues += 1
             # LE CODE, JAMAIS LE TEXTE : un message d'erreur brut expose la version du serveur,
             # son hôte, parfois l'adresse (§13.7 et §8).
             dire("envoi_echoue", {"outbox_id": outbox_id, "code": code})
             continue
 
-        client.marquer_envoi_reussi(outbox_id, identifiant, list(chaine_references(envoi)), archive)
+        client.mark_outbound_email_sent(outbox_id, identifiant, list(chaine_references(envoi)), archive)
         envoyes += 1
         # NI CORPS, NI DESTINATAIRE DANS LE JOURNAL (§8) : l'identifiant interne et le
         # `Message-ID` suffisent à retrouver un envoi.
@@ -319,7 +319,7 @@ def executer_passe(settings: Any, logger: logging.Logger, limite: int = LOT) -> 
     # LES DÉPÔTS ABANDONNÉS — `CRM-058` tranche 2 §19 bis.2 point 8 —, effacés à chaque passe par l'API de stockage. Une
     # purge qui échoue n'empêche pas l'envoi d'avoir eu lieu : elle est journalisée et se refera à la passe suivante.
     try:
-        abandonnes = client.depots_envoi_abandonnes()
+        abandonnes = client.abandoned_outbound_uploads()
         client.effacer_objets_envoi(abandonnes)
         if abandonnes:
             log_event(logger, logging.INFO, "outbound_attachments_purged", count=len(abandonnes))

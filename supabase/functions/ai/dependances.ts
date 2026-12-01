@@ -156,7 +156,7 @@ export function creerDependances(
 		},
 
 		async lireOccupation(jeton, workflowId) {
-			const reponse = await requete(rest('rpc/occupation_du_workflow'), {
+			const reponse = await requete(rest('rpc/workflow_occupancy'), {
 				method: 'POST',
 				headers: commeAppelant(jeton),
 				body: JSON.stringify({ p_workflow: workflowId }),

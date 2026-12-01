@@ -467,9 +467,9 @@ function ContenuCard({
 				    Le bloc vit ENTRE les coûts et le bloc de corbeille, pour la raison qui a déjà placé
 				    les contacts et les coûts là : la colonne DROITE raconte et n'accueille aucun geste,
 				    et le retrait reste EN BAS. Armer une cadence est un geste SUR l'affaire, non un
-				    réglage — `armer_sequence_relance` prend le RATTACHEMENT de l'affaire (`CRM-111` T2.3.5)
+				    réglage — `arm_follow_up_sequence` prend le RATTACHEMENT de l'affaire (`CRM-111` T2.3.5)
 				    et exige qu'il soit figé (§13.1 question 3).
-				    L'ÉCRAN NE CALCULE PAS SI L'AFFAIRE EST FIGÉE : `public.cards_figees()` porte cette
+				    L'ÉCRAN NE CALCULE PAS SI L'AFFAIRE EST FIGÉE : `public.stale_cards()` porte cette
 				    définition une seule fois, et le refus `card_not_stalled` est TRADUIT. */}
 				<BlocSequenceCard
 					idCard={etat.donnees.card.id}

@@ -4,7 +4,7 @@
 --           seule AVEC SON MOTIF, jamais masquée ; l'onglet liste les budgets clôturés),
 --           §4.8.1 (le droit d'écriture est rendu par la base, jamais calculé par l'interface),
 --           §3.1 (double condition de lecture), §3.2 (écriture)
--- @verifies docs/SCHEMA.md §9 bis.8 (`public.reel_saisissable`), §9 bis.7 (politiques)
+-- @verifies docs/SCHEMA.md §9 bis.8 (`public.is_actual_writable`), §9 bis.7 (politiques)
 -- @verifies docs/SPEC-permissions-rls.md §2.1 (un viewer n'écrit rien), §3.7 (`app.can_write_card`)
 -- @verifies docs/PROD_MIGRATIONS.md §3 (migration 52 : `prosecdef` doit être FAUX)
 -- @verifies CLAUDE.md §10 (toute règle d'accès se prouve hors interface)
@@ -19,7 +19,7 @@
 -- la réclame en pgTAP « avec sa contre-épreuve » : elle y est, et la dupliquer ici ferait deux
 -- sources pour une même règle, qui divergeraient au premier ajustement.
 --
--- Ce qu'elle prouve, et que rien d'autre ne prouve, c'est `public.reel_saisissable` — la colonne
+-- Ce qu'elle prouve, et que rien d'autre ne prouve, c'est `public.is_actual_writable` — la colonne
 -- calculée de la migration 52, sur laquelle repose la SEULE règle d'interface du produit qui
 -- connaisse un droit d'écriture avant de rendre son contrôle (§4.8).
 --
@@ -170,14 +170,14 @@ update public.budgets set closed_at = '2026-06-30T17:00:00Z'
 -- 1. La forme de la fonction dans le catalogue — docs/PROD_MIGRATIONS.md §3, migration 52
 -- ---------------------------------------------------------------------------------------------
 
-select has_function('public', 'reel_saisissable', array['card_costs'],
-	'CRM-086 : la colonne calculée « public.reel_saisissable(card_costs) » existe — sans elle, '
+select has_function('public', 'is_actual_writable', array['card_costs'],
+	'CRM-086 : la colonne calculée « public.is_actual_writable(card_costs) » existe — sans elle, '
 	'l''onglet « À saisir » ne saurait pas quelles lignes rendre en lecture seule');
 
 select is(
 	(select p.prosecdef from pg_proc p
 	   join pg_namespace n on n.oid = p.pronamespace
-	  where n.nspname = 'public' and p.proname = 'reel_saisissable'),
+	  where n.nspname = 'public' and p.proname = 'is_actual_writable'),
 	false,
 	'CRM-086 : elle est SECURITY INVOKER, et c''est la vérification la plus importante de cette '
 	'suite — en DEFINER, elle répondrait pour le propriétaire de la fonction et rendrait « vrai » '
@@ -186,18 +186,18 @@ select is(
 select is(
 	(select p.provolatile from pg_proc p
 	   join pg_namespace n on n.oid = p.pronamespace
-	  where n.nspname = 'public' and p.proname = 'reel_saisissable'),
+	  where n.nspname = 'public' and p.proname = 'is_actual_writable'),
 	's'::"char",
 	'CRM-086 : elle est STABLE — elle lit la base et ne peut donc pas être IMMUTABLE, mais elle ne '
 	'l''écrit pas et PostgREST doit pouvoir l''appeler dans un « select »');
 
 select ok(
-	has_function_privilege('authenticated', 'public.reel_saisissable(public.card_costs)', 'execute'),
+	has_function_privilege('authenticated', 'public.is_actual_writable(public.card_costs)', 'execute'),
 	'CRM-086 : « authenticated » l''exécute — sans quoi toute lecture de l''onglet échouerait sur '
 	'un défaut de privilège');
 
 select ok(
-	has_function_privilege('anon', 'public.reel_saisissable(public.card_costs)', 'execute'),
+	has_function_privilege('anon', 'public.is_actual_writable(public.card_costs)', 'execute'),
 	'CRM-086 : « anon » l''exécute aussi, pour la raison exacte qui lui fait recevoir celui '
 	'd''app.can_write_card — un appelant anonyme doit recevoir ZÉRO LIGNE et non une erreur de '
 	'privilège (docs/SPEC-permissions-rls.md §7)');
@@ -209,7 +209,7 @@ select ok(
 select pg_temp.endosser('5eed0000-0000-4000-8000-000000000012');
 
 select is(
-	(select public.reel_saisissable(c) from public.card_costs c
+	(select public.is_actual_writable(c) from public.card_costs c
 	  where c.id = 'c0050000-0000-4000-8000-0000000000f1'),
 	true,
 	'CRM-086 : Driss ÉCRIT les cards de « Studio web », donc la colonne calculée rend VRAI sur '
@@ -219,7 +219,7 @@ select pg_temp.redevenir_proprietaire();
 select pg_temp.endosser('5eed0000-0000-4000-8000-000000000013');
 
 select is(
-	(select public.reel_saisissable(c) from public.card_costs c
+	(select public.is_actual_writable(c) from public.card_costs c
 	  where c.id = 'c0050000-0000-4000-8000-0000000000f1'),
 	false,
 	'CRM-086 : Farida LIT la même ligne et ne l''écrit pas, donc la colonne calculée rend FAUX — '

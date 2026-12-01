@@ -62,7 +62,7 @@ function base(options: { refus?: Reponse; lecture?: Reponse; refusAttente?: Repo
 	const client = {
 		rpc(fonction: string, args: { p_email: string; p_role: string }) {
 			// La matrice des droits fins (T4) a sa preuve propre (`DroitsFins.test.tsx`) : ici, une matrice vide.
-			if (fonction === 'acces_effectif_membre') return Promise.resolve({ data: [], error: null, status: 200 })
+			if (fonction === 'effective_member_access') return Promise.resolve({ data: [], error: null, status: 200 })
 			ecrituresAttentes.push({ operation: fonction, charge: args })
 			if (options.refusAttente !== undefined) return Promise.resolve(options.refusAttente)
 			const email = args.p_email.trim().toLowerCase()

@@ -14,14 +14,14 @@
 // dans les deux cas. C'est le défaut exact que la migration 53 portait, et que seule la mesure par
 // l'API avait trouvé (`docs/JOURNAL.md`, décision 504).
 //
-// CE FICHIER N'ÉCRIT RIEN, et c'est une propriété de ce qu'il éprouve : `rendre_modele_email` est
+// CE FICHIER N'ÉCRIT RIEN, et c'est une propriété de ce qu'il éprouve : `render_email_template` est
 // `STABLE`. Il n'a donc aucun nettoyage à faire, et l'assertion finale constate le seed intact
 // plutôt que de le supposer.
 
 import { expect, test } from '@playwright/test'
 import { enTetesAnonymes, enTetesAuthentifies, jetonDe } from './jetons'
 
-const RENDU = '/rest/v1/rpc/rendre_modele_email'
+const RENDU = '/rest/v1/rpc/render_email_template'
 const MODELES = '/rest/v1/mail_templates'
 
 /** Identifiants du seed — `docs/SPEC-seed.md` §2.3, §9.2, §14.1. */
@@ -49,7 +49,7 @@ const MODELES_DU_SEED = 3
 type Rendu = {
 	subject: string
 	body_text: string
-	variables_nulles: string[]
+	null_variables: string[]
 }
 
 /**
@@ -182,12 +182,12 @@ test.describe('le rendu d’un modèle, par la vraie route (docs/SPEC-modeles-em
 		const rendu = premiere((await reponse.json()) as Rendu[], 'affaire sans montant')
 
 		// LE TEXTE PART TEL QUEL, ET C'EST PRÉCISÉMENT L'ARGUMENT DU §8.4. « ( EUR) » — parenthèse,
-		// espace, devise — est ce qu'un destinataire lirait si `variables_nulles` n'existait pas.
+		// espace, devise — est ce qu'un destinataire lirait si `null_variables` n'existait pas.
 		// L'assertion le CONSTATE plutôt que de le taire : c'est ce qui rend la décision lisible
 		// pour la session qui reprendra.
 		expect(rendu.body_text).toContain('( EUR)')
 		expect(rendu.body_text).not.toContain('—')
-		expect(rendu.variables_nulles).toContain('card.amount')
+		expect(rendu.null_variables).toContain('card.amount')
 	})
 
 	test('9 — sans `p_contact_id`, les trois variables de contact sont des trous NOMMÉS', async ({
@@ -201,7 +201,7 @@ test.describe('le rendu d’un modèle, par la vraie route (docs/SPEC-modeles-em
 		})
 		expect(reponse.status()).toBe(200)
 		const rendu = premiere((await reponse.json()) as Rendu[], 'sans contact')
-		expect(rendu.variables_nulles).toContain('contact.full_name')
+		expect(rendu.null_variables).toContain('contact.full_name')
 		expect(rendu.body_text).toContain('Bonjour ,')
 	})
 
@@ -221,7 +221,7 @@ test.describe('le rendu d’un modèle, par la vraie route (docs/SPEC-modeles-em
 		})
 		expect(reponse.status()).toBe(200)
 		const rendu = premiere((await reponse.json()) as Rendu[], 'sans identité')
-		expect(rendu.variables_nulles).toContain('identity.from_name')
+		expect(rendu.null_variables).toContain('identity.from_name')
 	})
 
 	// -------------------------------------------------------------------------------------------
@@ -267,13 +267,13 @@ test.describe('le rendu d’un modèle, par la vraie route (docs/SPEC-modeles-em
 		})
 		expect(reponse.status()).toBe(200)
 		const rendu = premiere((await reponse.json()) as Rendu[], 'affaire complète')
-		expect(rendu.variables_nulles).not.toContain('card.title')
-		expect(rendu.variables_nulles).not.toContain('card.amount')
-		expect(rendu.variables_nulles).not.toContain('contact.full_name')
+		expect(rendu.null_variables).not.toContain('card.title')
+		expect(rendu.null_variables).not.toContain('card.amount')
+		expect(rendu.null_variables).not.toContain('contact.full_name')
 		// L'INVENTAIRE EST TRIÉ (§8.4) — l'assertion le constate sur la réponse RÉELLE, ce que la
 		// suite pgTAP fait déjà en base : un tri qui se perdrait à la sérialisation ferait afficher
 		// à l'écran de 2b une liste dont l'ordre changerait d'un appel à l'autre.
-		expect(rendu.variables_nulles).toEqual([...rendu.variables_nulles].sort())
+		expect(rendu.null_variables).toEqual([...rendu.null_variables].sort())
 	})
 
 	// -------------------------------------------------------------------------------------------
@@ -305,7 +305,7 @@ test.describe('le rendu d’un modèle, par la vraie route (docs/SPEC-modeles-em
 		expect(reponse.status()).toBe(200)
 		const rendu = premiere((await reponse.json()) as Rendu[], 'contact non rattaché')
 		expect(rendu.body_text).toContain('Bonjour Léo Marchand,')
-		expect(rendu.variables_nulles).not.toContain('contact.full_name')
+		expect(rendu.null_variables).not.toContain('contact.full_name')
 	})
 
 	test('14 — les DEUX identités du seed ont un `from_name` nul, et le trou est nommé', async ({
@@ -337,8 +337,8 @@ test.describe('le rendu d’un modèle, par la vraie route (docs/SPEC-modeles-em
 		// L'IDENTITÉ EST FOURNIE, ET LE TROU RESTE : ce n'est pas l'absence d'argument qui le crée,
 		// c'est la valeur nulle en base. Les deux causes rendent la même chose (§8.4), et c'est
 		// exactement ce que cette assertion distingue de la ligne 10.
-		expect(rendu.variables_nulles).toContain('identity.from_name')
-		expect(rendu.variables_nulles).not.toContain('identity.from_address')
+		expect(rendu.null_variables).toContain('identity.from_name')
+		expect(rendu.null_variables).not.toContain('identity.from_address')
 	})
 
 	// -------------------------------------------------------------------------------------------

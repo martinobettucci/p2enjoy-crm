@@ -130,7 +130,7 @@ export function BlocCommentairesOrganisation({
 		return () => {
 			vivant = false
 		}
-		// `mentionnables` est hors des dépendances : l'effet l'écrit (même règle que le fil d'une affaire).
+		// `mentionable_people` est hors des dépendances : l'effet l'écrit (même règle que le fil d'une affaire).
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [client, idWorkspace, idUtilisateur, selecteurOuvert, tentativeListe])
 

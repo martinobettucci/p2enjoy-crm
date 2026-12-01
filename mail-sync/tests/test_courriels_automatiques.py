@@ -98,7 +98,7 @@ class BaseFactice:
         assert workspace_id == "ws-1"
         return frozenset({SERVICE})
 
-    def dossiers_a_renommer(self, _account_id):
+    def folders_to_rename(self, _account_id):
         return []
 
     def lire_progression(self, _account_id):
@@ -121,7 +121,7 @@ class BaseFactice:
     def enregistrer_occurrence(self, **_champs):
         return True
 
-    def messages_a_ranger(self, _account_id):
+    def messages_to_file(self, _account_id):
         return []
 
 

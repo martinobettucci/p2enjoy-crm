@@ -45,7 +45,7 @@ const ADMIN = 'admin@p2enjoy.test'
 const RESPONSABLE = 'bizdev@p2enjoy.test'
 
 /**
- * « Refonte intranet Ville de Lyon » — une affaire FIGÉE au sens de `public.cards_figees()`.
+ * « Refonte intranet Ville de Lyon » — une affaire FIGÉE au sens de `public.stale_cards()`.
  *
  * MESURÉ le 2026-08-26 : elle porte 40 jours dans son étape pour un seuil de 5. C'est celle que la
  * sous-tranche 4b a employée pour ses preuves d'API, et l'employer ici garde une seule affaire de
@@ -58,7 +58,7 @@ const AFFAIRE_FIGEE = {
 }
 
 /**
- * « Refonte du site vitrine » — une affaire que `public.cards_figees()` NE REND PAS.
+ * « Refonte du site vitrine » — une affaire que `public.stale_cards()` NE REND PAS.
  *
  * C'est le témoin du refus `card_not_stalled`, et il est nécessaire : sans lui, le refus serait
  * vert sur n'importe quelle affaire, y compris pour une raison qui n'est pas la sienne.
@@ -78,7 +78,7 @@ async function connecter(page: Page, email = ADMIN): Promise<void> {
  * Referme toute inscription de l'affaire par le CHEMIN DU PRODUIT, puis RETIRE le résidu.
  *
  * DEUX GESTES, ET ILS NE FONT PAS DOUBLE EMPLOI. La fermeture passe par
- * `interrompre_sequence_relance` avec le jeton de l'administratrice : c'est le chemin qu'un
+ * `stop_follow_up_sequence` avec le jeton de l'administratrice : c'est le chemin qu'un
  * utilisateur emprunte, et l'exercer ici prouve au passage que la RPC consent à ce profil. Le
  * retrait, lui, passe par la clé de SERVICE et n'est le chemin de personne — le §12.10 n'expose
  * aucun `delete` à personne, une inscription étant une TRACE.
@@ -94,7 +94,7 @@ async function refermerToutArmement(page: Page): Promise<void> {
 		{ headers: enTetesAuthentifies(jeton) },
 	)
 	for (const ligne of (await actives.json()) as { id: string }[]) {
-		await page.request.post(`${URL_API}/rest/v1/rpc/interrompre_sequence_relance`, {
+		await page.request.post(`${URL_API}/rest/v1/rpc/stop_follow_up_sequence`, {
 			headers: { ...enTetesAuthentifies(jeton), 'Content-Type': 'application/json' },
 			data: { p_enrollment_id: ligne.id },
 		})
@@ -383,7 +383,7 @@ test.describe('armer une relance depuis l’affaire (docs/SPEC-modeles-emails.md
 			(ligne) => ligne.name === SEQUENCE_SEED,
 		)
 		expect(cadence, 'la séquence du seed').toBeDefined()
-		await page.request.post(`${URL_API}/rest/v1/rpc/armer_sequence_relance`, {
+		await page.request.post(`${URL_API}/rest/v1/rpc/arm_follow_up_sequence`, {
 			headers: { ...enTetesAuthentifies(jeton), 'Content-Type': 'application/json' },
 			// `CRM-111` T2.3.5 : l'armement désigne le rattachement de l'affaire.
 			data: await corpsParRattachement(

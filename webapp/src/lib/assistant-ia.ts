@@ -130,14 +130,14 @@ export async function lireSuggestionsDuWorkflow(
 export type WorkflowVivant = { readonly composition: PropositionIa; readonly occupation: Readonly<Record<string, number>> }
 
 /**
- * La composition vivante et l'occupation (`workflow_proposal`, `occupation_du_workflow`, SECURITY INVOKER).
+ * La composition vivante et l'occupation (`workflow_proposal`, `workflow_occupancy`, SECURITY INVOKER).
  * `null` : le workflow n'est pas lisible.
  */
 export async function lireWorkflowVivant(client: ClientCrm, idWorkflow: string): Promise<EtatAsync<WorkflowVivant | null>> {
 	try {
 		const [composition, occupation] = await Promise.all([
 			client.rpc('workflow_proposal', { p_workflow: idWorkflow }),
-			client.rpc('occupation_du_workflow', { p_workflow: idWorkflow }),
+			client.rpc('workflow_occupancy', { p_workflow: idWorkflow }),
 		])
 		if (composition.error !== null) return enErreur(classerErreur(composition.status, composition.error.message))
 		if (occupation.error !== null) return enErreur(classerErreur(occupation.status, occupation.error.message))

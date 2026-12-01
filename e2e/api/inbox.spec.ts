@@ -103,10 +103,10 @@ test.describe('inbox globale — qui voit quoi, hors interface', () => {
 
 test.describe('inbox globale — l’arborescence', () => {
 	test('les compteurs sont ceux de l’APPELANT, non ceux de la base', async ({ request }) => {
-		type Ligne = { card_id: string | null; nombre: number }
+		type Ligne = { card_id: string | null; message_count: number }
 
 		const lire = async (entetes: Record<string, string>): Promise<Ligne[]> => {
-			const reponse = await request.post(`${URL_API}/rest/v1/rpc/inbox_arborescence`, {
+			const reponse = await request.post(`${URL_API}/rest/v1/rpc/inbox_tree`, {
 				headers: { ...entetes, 'Content-Type': 'application/json' },
 				data: { p_workspace_id: WORKSPACE },
 			})
@@ -117,7 +117,7 @@ test.describe('inbox globale — l’arborescence', () => {
 		const admin = await lire(enTetesAuthentifies(await jetonDe('admin@p2enjoy.test')))
 		const membre = await lire(enTetesAuthentifies(await jetonDe('bizdev@p2enjoy.test')))
 
-		const nonClasses = (lignes: Ligne[]) => lignes.find((ligne) => ligne.card_id === null)?.nombre ?? -1
+		const nonClasses = (lignes: Ligne[]) => lignes.find((ligne) => ligne.card_id === null)?.message_count ?? -1
 		// La ligne des non classés existe TOUJOURS, même à zéro : c'est l'entrée du travail de tri.
 		expect(nonClasses(admin)).toBeGreaterThanOrEqual(1)
 		// RÉVISÉ par `CRM-156` T5 (décision 51) : le seul non classé de Driss est celui qu'on lui a transféré (seed §49).
@@ -127,7 +127,7 @@ test.describe('inbox globale — l’arborescence', () => {
 	})
 
 	test('un anonyme ne peut pas exécuter l’arborescence', async ({ request }) => {
-		const reponse = await request.post(`${URL_API}/rest/v1/rpc/inbox_arborescence`, {
+		const reponse = await request.post(`${URL_API}/rest/v1/rpc/inbox_tree`, {
 			headers: { ...enTetesAnonymes(), 'Content-Type': 'application/json' },
 			data: { p_workspace_id: WORKSPACE },
 		})

@@ -12,10 +12,10 @@
 
 LES DEUX PARTIES DE LA COURSE. Les annulations passent par `cancel_outbound_email` sous le jeton de Driss, l'auteur des
 envois — le jeton frappé par le code même du connecteur (`jeton_interne.frapper`), qui appelle PostgREST directement.
-Les passes jouent `reserver_envois` sous la clé de service, comme `mail-sync`. Toutes partent ensemble (`asyncio.gather`),
+Les passes jouent `claim_outbound_emails` sous la clé de service, comme `mail-sync`. Toutes partent ensemble (`asyncio.gather`),
 dans un ordre mélangé, et PostgREST les sert sur plusieurs connexions : la base les arbitre réellement.
 
-LE WORKER LOCAL joue lui aussi `reserver_envois`, chaque minute : il est alors une passe de plus, et l'invariant le couvre
+LE WORKER LOCAL joue lui aussi `claim_outbound_emails`, chaque minute : il est alors une passe de plus, et l'invariant le couvre
 — un envoi qu'il prend n'est jamais dit annulé. Les envois de la preuve naissent dus et les plus anciens (`created_at`
 en 2000), pour que les passes les choisissent avant toute autre ligne. Si une passe prend malgré tout une ligne qui n'est
 pas de la preuve (toutes les siennes étant verrouillées à cet instant), elle la REND à la file aussitôt
@@ -85,7 +85,7 @@ async def _manche(http: httpx2.AsyncClient, entetes_driss: dict[str, str], ident
             f"{API}/rest/v1/rpc/cancel_outbound_email", headers=entetes_driss, json={"p_outbox_id": envoi})
 
     async def passe() -> None:
-        reponse = await http.post(f"{API}/rest/v1/rpc/reserver_envois", headers=service, json={"p_limite": 2})
+        reponse = await http.post(f"{API}/rest/v1/rpc/claim_outbound_emails", headers=service, json={"p_limit": 2})
         assert reponse.status_code == 200, reponse.text
         for ligne in reponse.json():
             if ligne["outbox_id"] in a_nous:

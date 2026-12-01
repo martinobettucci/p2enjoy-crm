@@ -6,7 +6,7 @@
 --            §4 (les deux exclusions, et l'inclusion du sommeil), §5.1 (signature, grain, libellé du
 --            catalogue, arrondi), §5.3 (`security invoker` obligatoire), §5.4 (`anon` révoqué
 --            nommément), §5.5 (ce que la fonction ne fait pas), §6 (contrat d'API, lignes b à n)
--- @verifies docs/SCHEMA.md §9 bis.11 (contrat de `public.entonnoir_conversion`)
+-- @verifies docs/SCHEMA.md §9 bis.11 (contrat de `public.conversion_funnel`)
 -- @verifies docs/SPEC-permissions-rls.md §2.2 (le plus spécifique gagne), §3.3 bis (un channel
 --            rouvert sous un track fermé), §7 (le refus est zéro ligne)
 -- @verifies docs/SPEC-costs.md §2.3 (« nul n'est pas zéro »), §4.5 (un cumul se calcule APRÈS la RLS)
@@ -116,23 +116,23 @@ create or replace function pg_temp.reprise_marchand() returns uuid language sql 
 -- docs/SPEC-analytique.md §5.1 et §5.3, docs/SCHEMA.md §9 bis.11.
 
 select has_function(
-	'public', 'entonnoir_conversion', '{}'::text[],
-	'CRM-066 : `public.entonnoir_conversion()` existe');
+	'public', 'conversion_funnel', '{}'::text[],
+	'CRM-066 : `public.conversion_funnel()` existe');
 
 select is(
-	(select prosecdef from pg_proc where oid = 'public.entonnoir_conversion()'::regprocedure),
+	(select prosecdef from pg_proc where oid = 'public.conversion_funnel()'::regprocedure),
 	false,
 	'CRM-066 : elle est `security INVOKER` — en `definer` elle rendrait à chacun le portefeuille de '
 	'tout le monde, et un prévisionnel incluant une affaire interdite la divulguerait par '
 	'soustraction');
 
 select is(
-	(select provolatile from pg_proc where oid = 'public.entonnoir_conversion()'::regprocedure),
+	(select provolatile from pg_proc where oid = 'public.conversion_funnel()'::regprocedure),
 	's'::"char",
 	'CRM-066 : elle est `stable` — PostgREST n''expose en `GET` que les fonctions non volatiles');
 
 select ok(
-	(select proconfig from pg_proc where oid = 'public.entonnoir_conversion()'::regprocedure)
+	(select proconfig from pg_proc where oid = 'public.conversion_funnel()'::regprocedure)
 		@> array['search_path=""'],
 	'CRM-066 : son `search_path` est VIDE — tous les objets du corps sont pleinement qualifiés');
 
@@ -142,16 +142,16 @@ select ok(
 -- docs/SPEC-analytique.md §5.4. Point de sûreté payé par la migration 53.
 
 select ok(
-	not has_function_privilege('anon', 'public.entonnoir_conversion()', 'EXECUTE'),
+	not has_function_privilege('anon', 'public.conversion_funnel()', 'EXECUTE'),
 	'CRM-066 : `anon` NE l''exécute PAS — il est refusé par le PRIVILÈGE, `401` / `42501`, et non '
 	'par un tableau vide. `revoke ... from public` seul ne lui retirerait rien');
 
 select ok(
-	has_function_privilege('authenticated', 'public.entonnoir_conversion()', 'EXECUTE'),
+	has_function_privilege('authenticated', 'public.conversion_funnel()', 'EXECUTE'),
 	'CRM-066 : `authenticated` l''exécute');
 
 select ok(
-	has_function_privilege('service_role', 'public.entonnoir_conversion()', 'EXECUTE'),
+	has_function_privilege('service_role', 'public.conversion_funnel()', 'EXECUTE'),
 	'CRM-066 : `service_role` l''exécute — la contre-épreuve du §6 ligne h en dépend');
 
 -- =============================================================================================
@@ -167,7 +167,7 @@ select pg_temp.endosser(pg_temp.camille());
 -- l'administratrice et le business developer, 40 pour la lectrice, qui ne lit pas ceux de « Grands comptes ». RÉVISÉE PAR `CRM-130` T4 (décision 51) : +10, les affaires du channel « Couloirs » (`docs/SPEC-seed.md` §59), que tous lisent — 56 et 50.
 select is(
 	-- Révisé le 2026-11-21 (`CRM-161` T2.b, décision 51) : l'ESPACE DU SEED — « Studio Lumen » (§55) a son affaire.
-	(select sum(e.affaires)::integer from public.entonnoir_conversion() e where e.workspace_id = '5eed0000-0000-4000-8000-000000000001'),
+	(select sum(e.cards_count)::integer from public.conversion_funnel() e where e.workspace_id = '5eed0000-0000-4000-8000-000000000001'),
 	56,
 	'CRM-066 : Camille, administratrice, totalise 56 affaires actives — un droit fin `none` sur '
 	'`conseil-ia` ne restreint JAMAIS un administrateur de workspace');
@@ -177,7 +177,7 @@ select pg_temp.endosser(pg_temp.driss());
 
 select is(
 	-- Révisé le 2026-11-21 (`CRM-161` T2.b, décision 51) : l'ESPACE DU SEED — « Studio Lumen » (§55) a son affaire.
-	(select sum(e.affaires)::integer from public.entonnoir_conversion() e where e.workspace_id = '5eed0000-0000-4000-8000-000000000001'),
+	(select sum(e.cards_count)::integer from public.conversion_funnel() e where e.workspace_id = '5eed0000-0000-4000-8000-000000000001'),
 	56,
 	'CRM-066 : Driss, business developer, totalise lui aussi 56 affaires');
 
@@ -186,20 +186,20 @@ select pg_temp.endosser(pg_temp.farida());
 
 select is(
 	-- Révisé le 2026-11-21 (`CRM-161` T2.b, décision 51) : l'ESPACE DU SEED — « Studio Lumen » (§55) a son affaire.
-	(select sum(e.affaires)::integer from public.entonnoir_conversion() e where e.workspace_id = '5eed0000-0000-4000-8000-000000000001'),
+	(select sum(e.cards_count)::integer from public.conversion_funnel() e where e.workspace_id = '5eed0000-0000-4000-8000-000000000001'),
 	50,
 	'CRM-066 : Farida, lectrice, totalise 50 affaires — SIX de moins. C''EST LA PREUVE que '
 	'l''agrégat s''exécute sous l''identité de l''appelant : en `definer` elle en verrait 56');
 
 select is(
-	(select count(*)::integer from public.entonnoir_conversion() e
+	(select count(*)::integer from public.conversion_funnel() e
 	  where e.channel_id = pg_temp.ch_grands_comptes()),
 	0,
 	'CRM-066 : et les six manquantes sont celles de `grands-comptes`, dont AUCUNE ligne ne lui '
 	'est rendue — son track lui est fermé');
 
 select is(
-	(select e.affaires from public.entonnoir_conversion() e
+	(select e.cards_count from public.conversion_funnel() e
 	  where e.channel_id = pg_temp.ch_prospection() and e.node_key = 'prospection'),
 	1,
 	'CRM-066 : le channel qui lui est ROUVERT sous ce même track lui rend bien sa ligne — « le plus '
@@ -214,7 +214,7 @@ select pg_temp.endosser(pg_temp.camille());
 -- docs/SPEC-analytique.md §4.
 
 select is(
-	(select e.affaires from public.entonnoir_conversion() e
+	(select e.cards_count from public.conversion_funnel() e
 	  where e.channel_id = pg_temp.ch_grands_comptes() and e.node_key = 'prospection'),
 	2,
 	-- RÉVISÉ PAR `CRM-111` T8 (décision 51) : le rattachement endormi de l'infogérance (§36) y est aussi ; le sommeil
@@ -223,25 +223,25 @@ select is(
 	'porte trois au nœud `prospection`, dont une supprimée');
 
 select is(
-	(select e.affaires from public.entonnoir_conversion() e
+	(select e.cards_count from public.conversion_funnel() e
 	  where e.channel_id = pg_temp.ch_grands_comptes() and e.node_key = 'livre'),
 	1,
 	'CRM-066 : la card ARCHIVÉE (« Contrat cadre 2025 ») n''est pas comptée — `grands-comptes` en '
 	'porte deux au nœud `livre`, dont une rangée');
 
 select is(
-	(select e.affaires from public.entonnoir_conversion() e
+	(select e.cards_count from public.conversion_funnel() e
 	  where e.channel_id = pg_temp.ch_prospection() and e.node_key = 'prospection'),
 	1,
 	'CRM-066 : l''affaire EN SOMMEIL (« Cadrage data ») EST comptée — divergence VOULUE avec '
-	'`cards_figees`, qui l''exclut : le sommeil dit « ne me réveille pas », jamais « cette affaire '
+	'`stale_cards`, qui l''exclut : le sommeil dit « ne me réveille pas », jamais « cette affaire '
 	'n''est plus au portefeuille »');
 
 select is(
-	(select count(*)::integer from public.cards_figees() f
+	(select count(*)::integer from public.stale_cards() f
 	  where f.card_id = pg_temp.cadrage_data()),
 	0,
-	'CRM-066 : contre-épreuve de la divergence — `cards_figees` ne rend PAS cette même affaire. '
+	'CRM-066 : contre-épreuve de la divergence — `stale_cards` ne rend PAS cette même affaire. '
 	'Sans elle, l''assertion précédente serait vraie même si les deux règles étaient identiques');
 
 -- =============================================================================================
@@ -250,7 +250,7 @@ select is(
 -- docs/SPEC-analytique.md §3, docs/SPEC-costs.md §2.3.
 
 select is(
-	(select array[e.affaires, e.affaires_sans_montant] from public.entonnoir_conversion() e
+	(select array[e.cards_count, e.cards_without_amount] from public.conversion_funnel() e
 	  where e.channel_id = pg_temp.ch_inter_entreprises() and e.node_key = 'prospection'),
 	array[1, 1],
 	'CRM-066 : l''affaire SANS MONTANT est comptée dans `affaires` ET comptée à part — sans quoi un '
@@ -258,19 +258,19 @@ select is(
 	'renseigné');
 
 select is(
-	(select array[e.montant, e.montant_pondere] from public.entonnoir_conversion() e
+	(select array[e.amount, e.weighted_amount] from public.conversion_funnel() e
 	  where e.channel_id = pg_temp.ch_inter_entreprises() and e.node_key = 'prospection'),
 	array[0.00::numeric, 0.00::numeric],
 	'CRM-066 : et elle ne contribue à AUCUN total, bien que sa probabilité soit connue (10 %) — le '
 	'pondéré n''existe que si le montant ET la probabilité existent');
 
 select is(
-	(select array[e.affaires_sans_probabilite, e.montant_pondere::integer]
-	   from public.entonnoir_conversion() e
+	(select array[e.cards_without_probability, e.weighted_amount::integer]
+	   from public.conversion_funnel() e
 	  where e.channel_id = pg_temp.ch_inter_entreprises() and e.node_key = 'perdu'),
 	array[0, 0],
 	'CRM-066 : une probabilité qui VAUT zéro n''est pas une probabilité ABSENTE — le nœud `perdu` '
-	'rend un pondéré nul avec `affaires_sans_probabilite` à ZÉRO. Les deux cas se ressemblent dans '
+	'rend un pondéré nul avec `cards_without_probability` à ZÉRO. Les deux cas se ressemblent dans '
 	'le résultat et diffèrent dans la donnée');
 
 -- =============================================================================================
@@ -279,7 +279,7 @@ select is(
 -- docs/SPEC-analytique.md §3. « Cadrage data » vaut 38 000,00 EUR et est SEULE sur sa ligne.
 
 select is(
-	(select e.montant_pondere from public.entonnoir_conversion() e
+	(select e.weighted_amount from public.conversion_funnel() e
 	  where e.channel_id = pg_temp.ch_prospection() and e.node_key = 'prospection'),
 	3800.00::numeric,
 	'CRM-066 : NIVEAU 3, le catalogue seul — 38 000,00 × 10 %. L''éprouver seul laisserait passer '
@@ -292,7 +292,7 @@ update public.workflow_steps set probability_override = 25 where id = pg_temp.et
 select pg_temp.endosser(pg_temp.camille());
 
 select is(
-	(select e.montant_pondere from public.entonnoir_conversion() e
+	(select e.weighted_amount from public.conversion_funnel() e
 	  where e.channel_id = pg_temp.ch_prospection() and e.node_key = 'prospection'),
 	9500.00::numeric,
 	'CRM-066 : NIVEAU 2, l''ÉTAPE l''emporte sur le catalogue — 38 000,00 × 25 %');
@@ -304,7 +304,7 @@ update public.card_placements set probability_override = 75 where card_id = pg_t
 select pg_temp.endosser(pg_temp.camille());
 
 select is(
-	(select e.montant_pondere from public.entonnoir_conversion() e
+	(select e.weighted_amount from public.conversion_funnel() e
 	  where e.channel_id = pg_temp.ch_prospection() and e.node_key = 'prospection'),
 	28500.00::numeric,
 	'CRM-066 : NIVEAU 1, l''AFFAIRE l''emporte sur l''étape — 38 000,00 × 75 %. Le plus spécifique '
@@ -321,8 +321,8 @@ update public.workflow_nodes_catalog set default_probability = null
 select pg_temp.endosser(pg_temp.camille());
 
 select is(
-	(select array[e.affaires_sans_probabilite, e.montant::integer, e.montant_pondere::integer]
-	   from public.entonnoir_conversion() e
+	(select array[e.cards_without_probability, e.amount::integer, e.weighted_amount::integer]
+	   from public.conversion_funnel() e
 	  where e.channel_id = pg_temp.ch_prospection() and e.node_key = 'prospection'),
 	array[1, 38000, 0],
 	'CRM-066 : les TROIS niveaux nuls — l''affaire est comptée SANS PROBABILITÉ, son montant reste '
@@ -351,14 +351,14 @@ select is(
 	'd''une résolution qui s''arrête au mauvais niveau');
 
 select is(
-	(select e.montant_pondere from public.entonnoir_conversion() e
+	(select e.weighted_amount from public.conversion_funnel() e
 	  where e.channel_id = pg_temp.ch_dossiers_2023() and e.node_key = 'negociation'),
 	6600.00::numeric,
 	'CRM-066 : l''AFFAIRE l''emporte sur son étape et sur le catalogue, sur la donnée seedée — '
 	'22 000,00 × 30 %. Une résolution écrite à l''envers rendrait 11 000,00, un `greatest` 14 300,00');
 
 select is(
-	(select e.montant_pondere from public.entonnoir_conversion() e
+	(select e.weighted_amount from public.conversion_funnel() e
 	  where e.channel_id = pg_temp.ch_refonte() and e.node_key = 'negociation'),
 	46800.00::numeric,
 	'CRM-066 : à la MÊME étape, une affaire SANS surcharge propre prend celle de l''étape — '
@@ -366,7 +366,7 @@ select is(
 	'toutes les affaires du nœud');
 
 select is(
-	(select sum(e.montant_pondere) from public.entonnoir_conversion() e
+	(select sum(e.weighted_amount) from public.conversion_funnel() e
 	  where e.node_key = 'negociation' and e.workspace_id = '5eed0000-0000-4000-8000-000000000001'),
 	-- RÉVISÉ PAR `CRM-111` T8 : + 31 200, la vente de la billetterie (48 000 × 65 %, docs/SPEC-seed.md §36).
 	261952.50::numeric,
@@ -381,7 +381,7 @@ select is(
 -- nœud `realisation` en « Réalisation en cours » au niveau de l'étape.
 
 select is(
-	(select count(distinct e.node_label)::integer from public.entonnoir_conversion() e
+	(select count(distinct e.node_label)::integer from public.conversion_funnel() e
 	  where e.node_key = 'realisation' and e.node_label = 'Réalisation'),
 	1,
 	'CRM-066 : `node_label` est celui du CATALOGUE — les deux workflows du seed renomment pourtant '
@@ -394,14 +394,14 @@ select is(
 -- docs/SPEC-analytique.md §5.1 et §5.2.
 
 select is(
-	(select array_agg(e.currency order by e.currency) from public.entonnoir_conversion() e
+	(select array_agg(e.currency order by e.currency) from public.conversion_funnel() e
 	  where e.channel_id = pg_temp.ch_maintenance() and e.node_key = 'relance'),
 	array['CHF', 'EUR'],
 	'CRM-066 : deux devises au même nœud du même channel rendent DEUX lignes — les additionner '
 	'exigerait un taux de change que personne n''a arbitré');
 
 select is(
-	(select count(*)::integer from public.entonnoir_conversion() e where e.affaires = 0),
+	(select count(*)::integer from public.conversion_funnel() e where e.cards_count = 0),
 	0,
 	'CRM-066 : aucune ligne vide n''est émise — un nœud sans affaire se tait, et l''écran compose la '
 	'liste complète depuis `workflow_nodes_catalog`');

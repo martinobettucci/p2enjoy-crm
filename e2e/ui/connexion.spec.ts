@@ -381,7 +381,7 @@ test.describe('La règle du domaine sur `admin` (§6.1 bis, décision 597)', () 
 			await page.goto(FICHE)
 			const carte = page.getByTestId('commentaire').filter({ hasText: 'Démo faite le 3 août' })
 			await expect(carte).toBeVisible()
-			// L'OFFRE VIENT DE `mon_role_espace` : lue dans `workspace_members`, où elle n'a aucune ligne,
+			// L'OFFRE VIENT DE `my_workspace_role` : lue dans `workspace_members`, où elle n'a aucune ligne,
 			// l'écran ne lui aurait rien offert alors que la base le lui accorde.
 			await expect(carte.getByTestId('actions-moderation')).toHaveCount(1)
 			// LE FIL DOIT ÊTRE COMPLET AVANT LE SURVOL. Les commentaires paraissent avant les événements, qui

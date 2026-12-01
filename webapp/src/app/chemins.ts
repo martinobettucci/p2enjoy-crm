@@ -311,7 +311,7 @@ export const cheminTableauObjectifs = (idTableau: string) => `/objectifs/${idTab
  * paramètre d'adresse. La couverture exacte `ROUTES` ⇄ `ENTREES_TRANSVERSES` que `routes.test.tsx`
  * tient reste donc vraie, avec une entrée de plus **des deux côtés**.
  *
- * AUCUNE PORTÉE DANS LA CHAÎNE DE REQUÊTE, contrairement à `/ma-journee` : `public.cards_figees()`
+ * AUCUNE PORTÉE DANS LA CHAÎNE DE REQUÊTE, contrairement à `/ma-journee` : `public.stale_cards()`
  * ne prend aucun argument et rend « ce que l'appelant peut lire », sans autre dimension (§10.6). Un
  * filtre d'écran ferait de la webapp le juge d'un rangement que la base ne connaît pas.
  */

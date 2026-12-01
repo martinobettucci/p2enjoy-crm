@@ -40,8 +40,8 @@
 //   * `admin` et `bizdev` lisent TROIS lignes en attente — « Publicité » (100, « Publicité 2026 »,
 //     Studio web), « Prospection terrain » (800, « Prospection sortante », Conseil & IA) et
 //     « Impression plaquettes » (1200, « Salon du web 2025 » CLÔTURÉ, Studio web) —, et
-//     `reel_saisissable` vaut `true` sur les trois ;
-//   * `viewer` en lit DEUX — « Publicité » et « Impression plaquettes » —, et `reel_saisissable`
+//     `is_actual_writable` vaut `true` sur les trois ;
+//   * `viewer` en lit DEUX — « Publicité » et « Impression plaquettes » —, et `is_actual_writable`
 //     vaut `false` sur les deux : « Prospection terrain » vit sur un track qu'elle ne lit pas, et
 //     la double condition du §3.1 l'écarte. C'est le cas qui rend l'état « aucune ligne écrivable,
 //     mais des lignes lisibles » du §4.8 réellement observable ;

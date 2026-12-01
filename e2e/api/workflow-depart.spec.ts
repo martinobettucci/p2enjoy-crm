@@ -56,7 +56,7 @@ async function monter(requete: APIRequestContext): Promise<void> {
 }
 
 const creer = (requete: APIRequestContext, jeton: string | null) =>
-	requete.post(rest('rpc/creer_workflow_de_depart'), {
+	requete.post(rest('rpc/create_starter_workflow'), {
 		headers: jeton === null ? enTetesAnonymes() : enTetesAuthentifies(jeton),
 		data: { p_workspace: ESPACE.workspace },
 	})

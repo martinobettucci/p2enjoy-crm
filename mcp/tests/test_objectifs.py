@@ -66,9 +66,9 @@ class CrmObjectifs(CrmSimule):
         if nom == "goal_boards":
             lignes = [
                 {"id": TABLEAU, "workspace_id": ESPACE_A, "name": "Plan 2026", "description": None, "position": 1,
-                 "archived_at": None, "ecriture_permise": False},
+                 "archived_at": None, "is_writable": False},
                 {"id": "archive", "workspace_id": ESPACE_A, "name": "Plan 2025", "description": None, "position": 2,
-                 "archived_at": "2026-01-01", "ecriture_permise": True},
+                 "archived_at": "2026-01-01", "is_writable": True},
                 {"id": TABLEAU_B, "workspace_id": ESPACE_B, "name": "Ailleurs", "position": 1, "archived_at": None},
             ]
             lignes = [l for l in lignes if l["workspace_id"] in lisibles]
@@ -149,7 +149,7 @@ async def test_la_liste_tait_les_archives_sauf_demande(monde: Monde) -> None:
 
 async def test_le_canevas_en_texte_tait_le_bloc_invisible_et_ses_fleches(monde: Monde) -> None:
     fiche = await monde.appel("crm_goal_board_get", {"board_id": TABLEAU})
-    # `can_write` est la capacité que la base calcule (`ecriture_permise`), jamais une supposition.
+    # `can_write` est la capacité que la base calcule (`is_writable`), jamais une supposition.
     assert fiche["can_write"] is False
     assert [(b["title"], b["fill_percent"], b["channel"]) for b in fiche["blocks"]] == [
         ("CA", 40, None), ("Leads", 70, {"id": CHANNEL, "name": "Prospection"})

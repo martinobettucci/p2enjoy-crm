@@ -48,7 +48,7 @@ export function natureDe(issue: IssueMention | undefined): NatureRefusMention {
  * sélection à la souris destructrice, hauteur illisible sous le palier `md` —, et le §8 exige mieux.
  * Un `fieldset` de cases à cocher n'ajoute aucune dépendance et porte le clavier de la plateforme.
  *
- * IL NE PORTE AUCUNE RÈGLE D'ACCÈS (`CLAUDE.md` §10). La liste vient de `public.mentionnables`, qui
+ * IL NE PORTE AUCUNE RÈGLE D'ACCÈS (`CLAUDE.md` §10). La liste vient de `public.mentionable_people`, qui
  * appelle `app.can_read_card_pour` : le composant n'écarte personne, il rend ce que la base donne.
  */
 export function SelecteurMentions({

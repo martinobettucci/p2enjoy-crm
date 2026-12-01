@@ -7,7 +7,7 @@
 //
 // CE MODULE N'OUVRE AUCUNE RÈGLE. La lecture passe par la politique `mail_outbox_lecture` (`app.can_read_card`) : chacun voit
 // les envois des affaires qu'il lit, et un récapitulatif quotidien, sans affaire, n'est rendu à personne. Le droit d'annuler
-// ou de réessayer est la colonne calculée `outbox_gestes_permis`, rendue par la base sur la ligne (§5.59) : l'écran ne lit
+// ou de réessayer est la colonne calculée `is_manageable`, rendue par la base sur la ligne (§5.59) : l'écran ne lit
 // aucun rôle. Les deux gestes sont des fonctions de la base, qui refusent de toute façon.
 
 import { classerErreur, enErreur, pret, type EtatAsync } from './async'
@@ -55,7 +55,7 @@ export type EnvoiOutbox = {
 	readonly expediteur: string | null
 	readonly auteur: string | null
 	/**
-	 * La capacité d'annuler ou de réessayer, rendue par la base (`outbox_gestes_permis`) : `null` quand elle n'a pas pu
+	 * La capacité d'annuler ou de réessayer, rendue par la base (`is_manageable`) : `null` quand elle n'a pas pu
 	 * être lue — la commande reste alors offerte, et la base tranche (§5.59).
 	 */
 	readonly gestesPermis: boolean | null
@@ -76,14 +76,14 @@ type LigneEnvoi = {
 	readonly sent_at: string | null
 	readonly updated_at: string
 	readonly from_address: string | null
-	readonly outbox_gestes_permis?: boolean | null
+	readonly is_manageable?: boolean | null
 	readonly cards: { readonly title: string | null } | null
 	readonly auteur: { readonly full_name: string | null } | null
 }
 
 const COLONNES =
 	'id,card_id,to_addrs,cc_addrs,bcc_addrs,subject,body_text,status,attempts,next_attempt_at,last_error,sent_at,' +
-	'updated_at,from_address,outbox_gestes_permis,cards(title),auteur:profiles!mail_outbox_created_by_fkey(full_name)'
+	'updated_at,from_address,is_manageable,cards(title),auteur:profiles!mail_outbox_created_by_fkey(full_name)'
 
 const STATUTS_CONNUS = ['queued', 'sending', 'sent', 'failed', 'cancelled'] as const
 
@@ -109,7 +109,7 @@ export function envoiDepuisLigne(ligne: LigneEnvoi): EnvoiOutbox {
 		expediteur: ligne.from_address,
 		auteur: ligne.auteur?.full_name ?? null,
 		// Une valeur absente ou non booléenne n'est PAS un refus : la commande reste offerte (§5.59).
-		gestesPermis: typeof ligne.outbox_gestes_permis === 'boolean' ? ligne.outbox_gestes_permis : null,
+		gestesPermis: typeof ligne.is_manageable === 'boolean' ? ligne.is_manageable : null,
 	}
 }
 

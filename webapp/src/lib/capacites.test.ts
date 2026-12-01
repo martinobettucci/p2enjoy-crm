@@ -92,13 +92,13 @@ describe('ce que la capacité fait d’une commande', () => {
 
 describe('les deux capacités de l’espace', () => {
 	it('se lisent sur la ligne de l’espace, par ses deux colonnes calculées', async () => {
-		const { client, appels } = espion({ data: [{ administration_permise: false, edition_permise: true }], error: null, status: 200 })
+		const { client, appels } = espion({ data: [{ is_administrable: false, is_editable: true }], error: null, status: 200 })
 		expect(await lireCapacitesEspace(client, 'w1')).toEqual(pret({ administration: 'refusee', edition: 'permise' }))
-		expect(appels[0]).toEqual({ table: 'workspaces', colonnes: 'administration_permise, edition_permise', filtres: [['id', 'w1']] })
+		expect(appels[0]).toEqual({ table: 'workspaces', colonnes: 'is_administrable, is_editable', filtres: [['id', 'w1']] })
 	})
 
 	it('une colonne absente de la réponse est inconnue, et n’éteint rien', async () => {
-		const { client } = espion({ data: [{ edition_permise: false }], error: null, status: 200 })
+		const { client } = espion({ data: [{ is_editable: false }], error: null, status: 200 })
 		expect(await lireCapacitesEspace(client, 'w1')).toEqual(pret({ administration: 'inconnue', edition: 'refusee' }))
 	})
 
@@ -122,15 +122,15 @@ describe('les deux capacités de l’espace', () => {
 
 describe('la capacité d’écrire sur une affaire ou un channel (§2.1)', () => {
 	it('se lit par la colonne calculée de SA ligne', async () => {
-		const { client, appels } = espion({ data: [{ ecriture_permise: false }], error: null, status: 200 })
+		const { client, appels } = espion({ data: [{ is_writable: false }], error: null, status: 200 })
 		expect(await lireEcriturePermise(client, 'cards', 'c1')).toEqual(pret(false))
-		expect(appels[0]).toEqual({ table: 'cards', colonnes: 'ecriture_permise', filtres: [['id', 'c1']] })
+		expect(appels[0]).toEqual({ table: 'cards', colonnes: 'is_writable', filtres: [['id', 'c1']] })
 	})
 
 	it('une ligne absente, ou une valeur qui n’est pas un booléen, est inconnue', async () => {
 		expect(await lireEcriturePermise(espion({ data: [], error: null, status: 200 }).client, 'channels', 'x')).toEqual(pret(null))
 		expect(
-			await lireEcriturePermise(espion({ data: [{ ecriture_permise: 'oui' }], error: null, status: 200 }).client, 'channels', 'x'),
+			await lireEcriturePermise(espion({ data: [{ is_writable: 'oui' }], error: null, status: 200 }).client, 'channels', 'x'),
 		).toEqual(pret(null))
 		expect(capaciteDeLEtat(pret(null))).toBe('inconnue')
 	})
@@ -145,15 +145,15 @@ describe('la capacité d’écrire sur plusieurs affaires, en une lecture (§5, 
 	it('se lit par la colonne calculée des lignes demandées, en un seul appel', async () => {
 		const { client, appels } = espion({
 			data: [
-				{ id: 'c1', ecriture_permise: true },
-				{ id: 'c2', ecriture_permise: false },
-				{ id: 'c3', ecriture_permise: null },
+				{ id: 'c1', is_writable: true },
+				{ id: 'c2', is_writable: false },
+				{ id: 'c3', is_writable: null },
 			],
 			error: null,
 			status: 200,
 		})
 		const etat = await lireEcrituresPermises(client, 'cards', ['c1', 'c2', 'c3', 'c4'])
-		expect(appels).toEqual([{ table: 'cards', colonnes: 'id, ecriture_permise', filtres: [['id', ['c1', 'c2', 'c3', 'c4']]] }])
+		expect(appels).toEqual([{ table: 'cards', colonnes: 'id, is_writable', filtres: [['id', ['c1', 'c2', 'c3', 'c4']]] }])
 		expect(capaciteDansLEtat(etat, 'c1')).toBe('permise')
 		expect(capaciteDansLEtat(etat, 'c2')).toBe('refusee')
 		expect(capaciteDansLEtat(etat, 'c3'), 'une valeur qui n’est pas un booléen est inconnue').toBe('inconnue')
@@ -201,7 +201,7 @@ function clientEnAttente() {
 			chaine.eq = () => chaine
 			chaine.then = (ok: (r: unknown) => unknown) =>
 				new Promise<boolean>((resoudre) => enAttente.push(resoudre)).then((valeur) =>
-					ok({ data: [{ ecriture_permise: valeur, administration_permise: valeur, edition_permise: valeur }], error: null, status: 200 }),
+					ok({ data: [{ is_writable: valeur, is_administrable: valeur, is_editable: valeur }], error: null, status: 200 }),
 				)
 			return chaine
 		},

@@ -1,6 +1,6 @@
 -- @verifies CRM-112 (docs/BACKLOG.md) — tranche T8 : le seed porte trois modèles (docs/SPEC-seed.md §38)
 -- @verifies CRM-063 (docs/BACKLOG.md) — modèles d'emails, tranche 2, sous-tranche 2a : LE RENDU
--- @verifies docs/SPEC-modeles-emails.md §8.3 (contrat de `public.rendre_modele_email`), §8.4 (ce
+-- @verifies docs/SPEC-modeles-emails.md §8.3 (contrat de `public.render_email_template`), §8.4 (ce
 --           qu'un trou dont la source est nulle rend, et son inventaire), §8.5 (les sources ne se
 --           devinent pas), §8.6 (formatage des deux valeurs non textuelles), §8.7 (privilèges)
 -- @verifies docs/SPEC-modeles-emails.md §2.4 (la liste fermée des douze variables et leur source)
@@ -57,19 +57,19 @@ $$;
 create or replace function pg_temp.objet(
 	modele uuid, affaire uuid, personne uuid default null, expediteur uuid default null)
 returns text language sql stable as $$
-	select r.subject from public.rendre_modele_email(modele, affaire, personne, expediteur) r;
+	select r.subject from public.render_email_template(modele, affaire, personne, expediteur) r;
 $$;
 
 create or replace function pg_temp.corps(
 	modele uuid, affaire uuid, personne uuid default null, expediteur uuid default null)
 returns text language sql stable as $$
-	select r.body_text from public.rendre_modele_email(modele, affaire, personne, expediteur) r;
+	select r.body_text from public.render_email_template(modele, affaire, personne, expediteur) r;
 $$;
 
 create or replace function pg_temp.nuls(
 	modele uuid, affaire uuid, personne uuid default null, expediteur uuid default null)
 returns text[] language sql stable as $$
-	select r.variables_nulles from public.rendre_modele_email(modele, affaire, personne, expediteur) r;
+	select r.null_variables from public.render_email_template(modele, affaire, personne, expediteur) r;
 $$;
 
 -- ---------------------------------------------------------------------------------------------
@@ -111,9 +111,9 @@ values
 -- refus de la section 5 seraient verts sans rien prouver. La forme se vérifie donc AVANT le
 -- comportement, comme la suite 0053 vérifie la RLS avant les politiques.
 
-select has_function('public', 'rendre_modele_email',
+select has_function('public', 'render_email_template',
 	array['uuid', 'uuid', 'uuid', 'uuid', 'uuid'],
-	'CRM-063 §8.3, CRM-111 T6.2 §15.2 — public.rendre_modele_email(uuid, uuid, uuid, uuid, uuid) existe');
+	'CRM-063 §8.3, CRM-111 T6.2 §15.2 — public.render_email_template(uuid, uuid, uuid, uuid, uuid) existe');
 
 select has_function('app', 'mail_template_substituer', array['text', 'jsonb'],
 	'CRM-063 §8.4 — app.mail_template_substituer(text, jsonb) existe');
@@ -121,14 +121,14 @@ select has_function('app', 'mail_template_substituer', array['text', 'jsonb'],
 select is(
 	(select provolatile::text from pg_proc p
 	   join pg_namespace n on n.oid = p.pronamespace
-	  where n.nspname = 'public' and p.proname = 'rendre_modele_email'),
+	  where n.nspname = 'public' and p.proname = 'render_email_template'),
 	's',
 	'CRM-063 §8.3 — le rendu est STABLE : il ne fait que lire');
 
 select is(
 	(select prosecdef from pg_proc p
 	   join pg_namespace n on n.oid = p.pronamespace
-	  where n.nspname = 'public' and p.proname = 'rendre_modele_email'),
+	  where n.nspname = 'public' and p.proname = 'render_email_template'),
 	false,
 	'CRM-063 §8.3 — SECURITY INVOKER : c''est la RLS qui décide, aucun prédicat recopié');
 
@@ -144,17 +144,17 @@ select is(
 -- aussi importante que les positives — c'est elle qui fige le `401` du contrat d'API.
 select ok(
 	has_function_privilege('authenticated',
-		'public.rendre_modele_email(uuid, uuid, uuid, uuid, uuid)', 'execute'),
+		'public.render_email_template(uuid, uuid, uuid, uuid, uuid)', 'execute'),
 	'CRM-063 §8.7 — authenticated exécute le rendu');
 
 select ok(
 	has_function_privilege('service_role',
-		'public.rendre_modele_email(uuid, uuid, uuid, uuid, uuid)', 'execute'),
+		'public.render_email_template(uuid, uuid, uuid, uuid, uuid)', 'execute'),
 	'CRM-063 §8.7 — service_role exécute le rendu');
 
 select ok(
 	not has_function_privilege('anon',
-		'public.rendre_modele_email(uuid, uuid, uuid, uuid, uuid)', 'execute'),
+		'public.render_email_template(uuid, uuid, uuid, uuid, uuid)', 'execute'),
 	'CRM-063 §8.7 — anon N''EXÉCUTE PAS le rendu : son refus est un 401 de privilège');
 
 -- =============================================================================================
@@ -487,7 +487,7 @@ select is(
 	pg_temp.corps('c0000000-0000-4000-8000-0000000000a1', '5eed0000-0000-4000-8000-0000000000c2',
 	              '5eed0000-0000-4000-8000-000000000091'),
 	(select r.body_text
-	   from public.rendre_modele_email('c0000000-0000-4000-8000-0000000000a1',
+	   from public.render_email_template('c0000000-0000-4000-8000-0000000000a1',
 	                                   '5eed0000-0000-4000-8000-0000000000c2',
 	                                   '5eed0000-0000-4000-8000-000000000091') r),
 	'CRM-063 §8.3 — le rendu ne dépend pas du rôle de l''appelant');
@@ -495,13 +495,13 @@ select is(
 select pg_temp.endosser('5eed0000-0000-4000-8000-000000000013');
 
 select is(
-	(select count(*)::int from public.rendre_modele_email(
+	(select count(*)::int from public.render_email_template(
 		'c0000000-0000-4000-8000-0000000000a1', '5eed0000-0000-4000-8000-0000000000c2')),
 	0,
 	'CRM-063 §8.3 — Farida (viewer) ne lit pas Grands comptes : ZÉRO LIGNE, jamais une erreur');
 
 select is(
-	(select count(*)::int from public.rendre_modele_email(
+	(select count(*)::int from public.render_email_template(
 		'c0000000-0000-4000-8000-0000000000a1', '5eed0000-0000-4000-8000-0000000000c4')),
 	1,
 	'CRM-063 §8.3 — Farida rend l''affaire du track qui lui est ouvert : le refus est FIN');
@@ -510,13 +510,13 @@ select is(
 -- de ne rien révéler (`docs/SPEC-permissions-rls.md` §7). Les deux assertions se lisent ENSEMBLE
 -- avec celle du dessus : c'est leur égalité qui porte la preuve.
 select is(
-	(select count(*)::int from public.rendre_modele_email(
+	(select count(*)::int from public.render_email_template(
 		'c0000000-0000-4000-8000-0000000000a1', '00000000-0000-4000-8000-000000000000')),
 	0,
 	'CRM-063 §8.3 — une affaire INCONNUE rend zéro ligne, comme une affaire masquée');
 
 select is(
-	(select count(*)::int from public.rendre_modele_email(
+	(select count(*)::int from public.render_email_template(
 		'00000000-0000-4000-8000-000000000000', '5eed0000-0000-4000-8000-0000000000c4')),
 	0,
 	'CRM-063 §8.3 — un modèle INCONNU rend zéro ligne, comme un modèle masqué');

@@ -6,7 +6,7 @@
 --           révolus), §3.2 (`stable`, `search_path` vide, JAMAIS `security definer`),
 --           §3.3 (l'ACL rôle par rôle, et `anon` révoqué NOMMÉMENT), §3.4 (l'ordre),
 --           §5 (conformité du seed)
--- @verifies docs/SCHEMA.md §9 bis.9 (`public.cards_figees`)
+-- @verifies docs/SCHEMA.md §9 bis.9 (`public.stale_cards`)
 -- @verifies docs/SPEC-permissions-rls.md §3.7 (`app.can_read_card`), §7 (le refus est zéro ligne)
 -- @verifies docs/SPEC-seed.md §9.12.6 (l'unique card du seed au-delà de son seuil)
 -- @verifies docs/PROD_MIGRATIONS.md §3 (migration 53 : `prosecdef` doit être FAUX, `anon` sans
@@ -20,7 +20,7 @@
 -- Elle ne reprouve PAS le contrat d'ancienneté du seed — « exactement une card active au-delà de
 -- son seuil, et c'est `…00c3` ». `docs/SPEC-seed.md` §9.12.6 le porte, et `scripts/verify-board.sh`
 -- le mesure avec sa contre-épreuve depuis `CRM-046` tranche 3. Ce qu'elle mesure ici, c'est que
--- `public.cards_figees()` **rend ce même fait**, ce que rien d'autre ne vérifie.
+-- `public.stale_cards()` **rend ce même fait**, ce que rien d'autre ne vérifie.
 --
 -- Ce qu'elle prouve, et que rien d'autre ne prouve :
 --
@@ -85,7 +85,7 @@ $$;
 -- cette mesure, et c'est aussi ce que l'assertion 3 fige.
 create or replace function pg_temp.figees_pour(carte uuid)
 returns bigint language sql stable as $$
-	select count(*) from public.cards_figees() f where f.card_id = carte;
+	select count(*) from public.stale_cards() f where f.card_id = carte;
 $$;
 
 -- ---------------------------------------------------------------------------------------------
@@ -93,35 +93,35 @@ $$;
 -- ---------------------------------------------------------------------------------------------
 -- docs/SPEC-relances.md §3.2 et §3.3, docs/PROD_MIGRATIONS.md §3 (migration 53).
 
-select has_function('public', 'cards_figees', array[]::text[],
-	'public.cards_figees() existe, sans argument');
+select has_function('public', 'stale_cards', array[]::text[],
+	'public.stale_cards() existe, sans argument');
 
 select is(
 	(select p.prosecdef from pg_proc p
 	   join pg_namespace n on n.oid = p.pronamespace
-	  where n.nspname = 'public' and p.proname = 'cards_figees'),
+	  where n.nspname = 'public' and p.proname = 'stale_cards'),
 	false,
-	'public.cards_figees() est SECURITY INVOKER — en DEFINER elle rendrait à chacun les affaires '
+	'public.stale_cards() est SECURITY INVOKER — en DEFINER elle rendrait à chacun les affaires '
 	'figées de tout le monde, droits fins compris');
 
 select is(
 	(select p.provolatile::text from pg_proc p
 	   join pg_namespace n on n.oid = p.pronamespace
-	  where n.nspname = 'public' and p.proname = 'cards_figees'),
+	  where n.nspname = 'public' and p.proname = 'stale_cards'),
 	's',
-	'public.cards_figees() est STABLE : elle lit now(), et PostgREST n''expose en GET que les '
+	'public.stale_cards() est STABLE : elle lit now(), et PostgREST n''expose en GET que les '
 	'fonctions non volatiles');
 
 select is(
 	(select p.proconfig from pg_proc p
 	   join pg_namespace n on n.oid = p.pronamespace
-	  where n.nspname = 'public' and p.proname = 'cards_figees'),
+	  where n.nspname = 'public' and p.proname = 'stale_cards'),
 	array['search_path=""'],
-	'public.cards_figees() fixe son search_path à la chaîne vide');
+	'public.stale_cards() fixe son search_path à la chaîne vide');
 
 select results_eq(
 	$$ select r.rolname::text,
-	          has_function_privilege(r.rolname, 'public.cards_figees()', 'execute')
+	          has_function_privilege(r.rolname, 'public.stale_cards()', 'execute')
 	     from (values ('anon'), ('authenticated'), ('service_role')) as r(rolname)
 	    order by 1 $$,
 	$$ values ('anon', false), ('authenticated', true), ('service_role', true) $$,
@@ -144,16 +144,16 @@ select pg_temp.endosser('5eed0000-0000-4000-8000-000000000011');
 -- comptent quatre, et la suivante assère l'ORDRE ENTIER, qui est ce que l'écran rend.
 
 select is(
-	(select count(*) from public.cards_figees()),
+	(select count(*) from public.stale_cards()),
 	4::bigint,
 	'seed : l''administratrice voit EXACTEMENT quatre affaires figées (§10.2.1)');
 
 -- L'ORDRE EST ASSÉRÉ ENTIER, ET PAS SEULEMENT SON CONTENU. Les quatre retards sont deux à deux
--- distincts (§10.2.1 point 1), donc l'ordre `retard_jours desc` du §3.4 est TOTAL sur ce jeu : la
+-- distincts (§10.2.1 point 1), donc l'ordre `days_overdue desc` du §3.4 est TOTAL sur ce jeu : la
 -- suite est reproductible, et une assertion peut porter dessus. `…0c3` y est en troisième position
 -- et son retard vaut toujours 16 — la tranche 3a AJOUTE, elle ne déplace pas.
 select results_eq(
-	$$ select f.card_id, f.retard_jours from public.cards_figees() f $$,
+	$$ select f.card_id, f.days_overdue from public.stale_cards() f $$,
 	$$ values ('5eed0000-0000-4000-8000-0000000000c4'::uuid, 35),
 	          ('5eed0000-0000-4000-8000-00000000d007'::uuid, 18),
 	          ('5eed0000-0000-4000-8000-0000000000c3'::uuid, 16),
@@ -165,24 +165,24 @@ select results_eq(
 -- quatre vivaient dans un seul dossier — ni rien à distinguer si chaque track n'en portait qu'un.
 select results_eq(
 	$$ select count(distinct f.channel_id), count(distinct ch.track_id)
-	     from public.cards_figees() f
+	     from public.stale_cards() f
 	     join public.channels ch on ch.id = f.channel_id $$,
 	$$ values (4::bigint, 3::bigint) $$,
 	'seed : quatre dossiers pour trois tracks — un track en porte deux, seul cas qui prouve que '
 	'le regroupement porte sur le channel');
 
 select results_eq(
-	$$ select f.seuil_jours, f.jours_dans_etape >= 30, f.retard_jours = f.jours_dans_etape - f.seuil_jours
-	     from public.cards_figees() f
+	$$ select f.threshold_days, f.days_in_step >= 30, f.days_overdue = f.days_in_step - f.threshold_days
+	     from public.stale_cards() f
 	    where f.card_id = '5eed0000-0000-4000-8000-0000000000c3' $$,
 	$$ values (14, true, true) $$,
-	'seed : seuil de 14 jours hérité du nœud, au moins 30 jours dans l''étape, et retard_jours '
+	'seed : seuil de 14 jours hérité du nœud, au moins 30 jours dans l''étape, et days_overdue '
 	'cohérent avec les deux autres colonnes');
 
 select pg_temp.endosser('5eed0000-0000-4000-8000-000000000012');
 
 select is(
-	(select count(*) from public.cards_figees()),
+	(select count(*) from public.stale_cards()),
 	4::bigint,
 	'seed : le business developer voit les mêmes quatre affaires figées — les tracks lui sont '
 	'ouverts');
@@ -198,13 +198,13 @@ select pg_temp.endosser('5eed0000-0000-4000-8000-000000000013');
 -- aussi vert. Elle en obtient désormais TROIS sur quatre, et l'assertion nomme celle qui manque :
 -- le refus se mesure comme un trou dans une liste peuplée, forme bien plus stricte.
 select is(
-	(select count(*) from public.cards_figees()),
+	(select count(*) from public.stale_cards()),
 	3::bigint,
 	'seed : la lectrice voit TROIS des quatre affaires figées — le refus est une ligne manquante '
 	'dans une liste peuplée, jamais une erreur');
 
 select is(
-	(select count(*) from public.cards_figees() f
+	(select count(*) from public.stale_cards() f
 	  where f.card_id = '5eed0000-0000-4000-8000-0000000000c3'),
 	0::bigint,
 	'seed : et celle qui manque à la lectrice est « Audit sécurité applicative », dont le track '
@@ -267,7 +267,7 @@ select is(pg_temp.figees_pour('5eed0000-0000-4000-8000-0000000000cd'), 0::bigint
 	'n''est pas remplacé par un défaut inventé');
 
 select results_eq(
-	$$ select f.seuil_jours from public.cards_figees() f
+	$$ select f.threshold_days from public.stale_cards() f
 	    where f.card_id = '5eed0000-0000-4000-8000-0000000000cf' $$,
 	$$ values (5) $$,
 	'seuil effectif : la surcharge de l''étape « Négociation » (5 j) l''emporte sur celle du nœud '
@@ -276,7 +276,7 @@ select results_eq(
 select pg_temp.redevenir_proprietaire();
 
 -- ---------------------------------------------------------------------------------------------
--- 17 à 19. Les deux côtés de la borne, et le signe de `retard_jours`.
+-- 17 à 19. Les deux côtés de la borne, et le signe de `days_overdue`.
 -- ---------------------------------------------------------------------------------------------
 -- docs/SPEC-relances.md §2.5. « Contrat TMA 2026 — Mairie de Vaulx » est à « Relance », seuil 7.
 
@@ -299,9 +299,9 @@ select is(pg_temp.figees_pour('5eed0000-0000-4000-8000-00000000d007'), 0::bigint
 	'plus figée');
 
 select is(
-	(select bool_and(f.retard_jours >= 0) from public.cards_figees() f),
+	(select bool_and(f.days_overdue >= 0) from public.stale_cards() f),
 	true,
-	'retard_jours est toujours positif ou nul : la ligne n''existe que si la borne est atteinte');
+	'days_overdue est toujours positif ou nul : la ligne n''existe que si la borne est atteinte');
 
 select pg_temp.redevenir_proprietaire();
 
@@ -333,7 +333,7 @@ update public.workflow_nodes_catalog
 -- ---------------------------------------------------------------------------------------------
 -- 21 à 24. L'ordre, mesuré sur une suite construite pour qu'il ait quelque chose à trancher.
 -- ---------------------------------------------------------------------------------------------
--- docs/SPEC-relances.md §3.4 : `retard_jours desc, title asc`.
+-- docs/SPEC-relances.md §3.4 : `days_overdue desc, title asc`.
 --
 -- TOUTES LES CARDS ACTIVES SONT D'ABORD RAMENÉES À `now()`, puis trois seulement sont vieillies.
 -- Sans cette remise à plat, la suite rendue dépendrait des dégradations précédentes et l'assertion
@@ -353,18 +353,18 @@ update public.card_placements set entered_step_at = now() - interval '34 days' w
 select pg_temp.endosser('5eed0000-0000-4000-8000-000000000011');
 
 select is(
-	(select count(*) from public.cards_figees()),
+	(select count(*) from public.stale_cards()),
 	3::bigint,
 	'ordre : la suite construite rend exactement les trois cards vieillies, et aucune autre');
 
 select results_eq(
-	$$ select f.title, f.retard_jours from public.cards_figees() f $$,
+	$$ select f.title, f.days_overdue from public.stale_cards() f $$,
 	$$ values ('zzz-figee-c', 20), ('zzz-figee-a', 10), ('zzz-figee-b', 10) $$,
 	'ordre : retard décroissant D''ABORD, puis titre croissant — « c » passe devant malgré son '
 	'titre, et « a » devant « b » à retard égal');
 
 select is(
-	(select f.title from public.cards_figees() f limit 1),
+	(select f.title from public.stale_cards() f limit 1),
 	'zzz-figee-c',
 	'ordre : la première ligne est la plus en retard — c''est ce que l''écran de la tranche 3 '
 	'classera, et ce que l''utilisateur lit');
@@ -372,8 +372,8 @@ select is(
 -- Deux appels successifs rendent la MÊME suite : c'est ce que le titre départageur garantit, et
 -- sans lui deux lignes de même retard pourraient permuter d'un appel à l'autre.
 select results_eq(
-	$$ select f.title from public.cards_figees() f $$,
-	$$ select f.title from public.cards_figees() f $$,
+	$$ select f.title from public.stale_cards() f $$,
+	$$ select f.title from public.stale_cards() f $$,
 	'ordre : deux appels successifs rendent la même suite — l''ordre est TOTAL');
 
 select pg_temp.redevenir_proprietaire();

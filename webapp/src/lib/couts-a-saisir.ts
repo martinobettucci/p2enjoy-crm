@@ -6,7 +6,7 @@
 //       §4.8.2 (la portée du badge), §2.3 (« nul n'est pas zéro », frontière de la clôture),
 //       §3.1 (double condition de lecture), §3.2 (écriture)
 // @spec docs/SCHEMA.md §9 bis.6 (card_costs), §9 bis.7 (politiques),
-//       §9 bis.8 (`public.reel_saisissable`)
+//       §9 bis.8 (`public.is_actual_writable`)
 // @spec docs/DESIGN_SYSTEM.md §5.31 (table de saisie en série des coûts réels, et les TROIS états
 //       de sa colonne « Ancienneté » depuis le 2026-08-29)
 // @spec docs/SPEC-costs.md §2.1 bis (le seuil d'ancienneté est une donnée du budget, arbitrage
@@ -18,7 +18,7 @@
 // CE MODULE NE JUGE AUCUN DROIT, IL EN LIT UN. Le §4.8 exige qu'« une ligne lisible mais non
 // écrivable soit rendue en lecture seule, avec le motif, jamais masquée » — c'est le seul endroit du
 // produit où l'interface doit connaître un droit d'écriture AVANT de rendre son contrôle. Le droit
-// n'est pas pour autant recalculé ici : la colonne calculée `reel_saisissable` de la migration 52 le
+// n'est pas pour autant recalculé ici : la colonne calculée `is_actual_writable` de la migration 52 le
 // fait rendre par la base, sous l'identité de l'appelant, dans la MÊME requête (§4.8.1). Déduire ce
 // droit d'un rôle de workspace serait faux — les droits fins ouvrent l'écriture par channel — et le
 // calculer dans l'écran serait la règle d'autorisation d'interface que `CLAUDE.md` §10 interdit.
@@ -98,7 +98,7 @@ export type AffaireDeLaLigne = {
 /**
  * Une ligne en attente de son réel, telle que le tableau du §4.8 la rend.
  *
- * `reel_saisissable` EST UNE COLONNE DE LA RÉPONSE, pas un champ calculé ici. C'est la colonne
+ * `is_actual_writable` EST UNE COLONNE DE LA RÉPONSE, pas un champ calculé ici. C'est la colonne
  * calculée de la migration 52 (`docs/SCHEMA.md` §9 bis.8), évaluée par la base sous l'identité de
  * l'appelant. Elle est déclarée `boolean` et non `boolean | null` parce que son corps rend
  * `app.can_write_card`, dont le `coalesce(…, false)` interdit le nul (migration 13) ; mais la
@@ -113,7 +113,7 @@ export type LigneASaisir = Pick<
 	Database['public']['Tables']['card_costs']['Row'],
 	'id' | 'label' | 'estimated_cost' | 'created_at' | 'actual_cost'
 > & {
-	readonly reel_saisissable: boolean | null
+	readonly is_actual_writable: boolean | null
 	readonly budgets: BudgetDeLaLigne | null
 	readonly budget_occurrences: OccurrenceDeLaLigne | null
 	readonly cards: AffaireDeLaLigne | null
@@ -140,7 +140,7 @@ export type LigneASaisir = Pick<
  * (mesuré par `card-costs.ts`) : la clé retenue est `card_placements_channel_fk`, celle du channel seul.
  */
 export const COLONNES_LIGNE_A_SAISIR =
-	'id, label, estimated_cost, created_at, actual_cost, reel_saisissable, budgets!inner(id, name, currency, is_recurrent, closed_at, stale_after_days), budget_occurrences(id, label, closed_at), cards!inner(id, title, workspace_id, card_placements!card_placements_card_fk(id, created_at, archived_at, channels!card_placements_channel_fk(slug, tracks(id, slug, name)))))'
+	'id, label, estimated_cost, created_at, actual_cost, is_actual_writable, budgets!inner(id, name, currency, is_recurrent, closed_at, stale_after_days), budget_occurrences(id, label, closed_at), cards!inner(id, title, workspace_id, card_placements!card_placements_card_fk(id, created_at, archived_at, channels!card_placements_channel_fk(slug, tracks(id, slug, name)))))'
 
 /** Une ligne telle que `COLONNES_LIGNE_A_SAISIR` la rend, avant `situerLigne`. */
 type LigneASaisirLue = Omit<LigneASaisir, 'cards'> & { readonly cards: AffaireParRattachements<AffaireDeLaLigne> | null }
@@ -229,7 +229,7 @@ export async function lireLignesASaisir(
  * ce qui est le bon repli — tandis qu'une écriture `!== false` l'aurait rendu SAISISSABLE. Le repli
  * d'un droit se fait toujours vers le refus.
  */
-export const estSaisissable = (ligne: LigneASaisir): boolean => ligne.reel_saisissable === true
+export const estSaisissable = (ligne: LigneASaisir): boolean => ligne.is_actual_writable === true
 
 /**
  * La ligne porte-t-elle la pilule « clôturé » du §4.8 ?

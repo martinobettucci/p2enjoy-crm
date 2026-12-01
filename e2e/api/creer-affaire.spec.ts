@@ -21,7 +21,7 @@ const TITRE = 'Sonde 095 — affaire créée par l’API'
 const rest = (chemin: string) => `${URL_API}/rest/v1/${chemin}`
 
 const creer = (requete: APIRequestContext, enTetes: Record<string, string>, idChannel: string, titre = TITRE) =>
-	requete.post(rest('rpc/creer_affaire'), { headers: enTetes, data: { p_channel: idChannel, p_titre: titre } })
+	requete.post(rest('rpc/create_card'), { headers: enTetes, data: { p_channel: idChannel, p_title: titre } })
 
 /** Un channel vivant, lu AVEC le jeton donné : ce que cet appelant peut voir, jamais un identifiant figé. */
 /**
@@ -32,7 +32,7 @@ const creer = (requete: APIRequestContext, enTetes: Record<string, string>, idCh
 async function channelLisible(requete: APIRequestContext, jeton: string, ecriture: boolean): Promise<string> {
 	const reponse = await requete.get(
 		rest(
-			`channels?select=id&archived_at=is.null&deleted_at=is.null&ecriture_permise=is.${ecriture}&order=position,id&limit=1`,
+			`channels?select=id&archived_at=is.null&deleted_at=is.null&is_writable=is.${ecriture}&order=position,id&limit=1`,
 		),
 		{ headers: enTetesAuthentifies(jeton) },
 	)

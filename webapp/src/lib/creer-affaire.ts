@@ -4,7 +4,7 @@
 //       ouvre la fiche, refus traduits) ; docs/JOURNAL.md décision 609
 // @spec docs/SPEC-webapp.md §6.4 (contrat asynchrone : une panne n'est jamais un succès)
 //
-// Ce module ne rend rien : il appelle `public.creer_affaire` et CLASSE sa réponse. La classification
+// Ce module ne rend rien : il appelle `public.create_card` et CLASSE sa réponse. La classification
 // vit ici, à un seul endroit, parce que le board et la vue liste portent le même geste, et parce qu'elle
 // se prouve sans navigateur.
 //
@@ -55,9 +55,9 @@ export async function creerAffaire(
 ): Promise<IssueCreationAffaire> {
 	if (client === null) return { ok: false, refus: 'panne' }
 	try {
-		const reponse = await client.rpc('creer_affaire', {
+		const reponse = await client.rpc('create_card', {
 			p_channel: idChannel,
-			p_titre: titre,
+			p_title: titre,
 			...(idModele === null ? {} : { p_template: idModele }),
 		})
 		if (reponse.error === null) {

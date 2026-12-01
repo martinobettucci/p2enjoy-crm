@@ -35,7 +35,7 @@ import { expect, test, type APIRequestContext } from '@playwright/test'
 import { enTetesAnonymes, enTetesAuthentifies, jetonDe } from './jetons'
 
 const PALIERS = '/rest/v1/mail_sequence_steps'
-const RPC_REORDONNER = '/rest/v1/rpc/reordonner_paliers_sequence'
+const RPC_REORDONNER = '/rest/v1/rpc/reorder_sequence_steps'
 
 /** « Relance en trois temps », la séquence de démonstration — `docs/SPEC-modeles-emails.md` §11.9. */
 const SEQUENCE_SEED = '5e900000-0000-4000-8000-000000000001'
@@ -85,7 +85,7 @@ async function ordreReel(requete: APIRequestContext, jeton: string): Promise<str
 async function reposerOrdreDuSeed(requete: APIRequestContext): Promise<void> {
 	await requete.post(RPC_REORDONNER, {
 		headers: enTetesAuthentifies(jetonBizdev),
-		data: { p_sequence_id: SEQUENCE_SEED, p_paliers: ORDRE_DU_SEED },
+		data: { p_sequence_id: SEQUENCE_SEED, p_steps: ORDRE_DU_SEED },
 	})
 }
 
@@ -96,7 +96,7 @@ test.afterAll(async ({ request }) => {
 	await reposerOrdreDuSeed(request)
 })
 
-test.describe('CRM-063 4c — le contrat de `public.reordonner_paliers_sequence` (§13.10)', () => {
+test.describe('CRM-063 4c — le contrat de `public.reorder_sequence_steps` (§13.10)', () => {
 	test('ligne 0 — CONTRE-ÉPREUVE : la route ne sait pas échanger deux positions (§11.6 bis)', async ({
 		request,
 	}) => {
@@ -122,7 +122,7 @@ test.describe('CRM-063 4c — le contrat de `public.reordonner_paliers_sequence`
 	}) => {
 		const reponse = await request.post(RPC_REORDONNER, {
 			headers: { ...enTetesAnonymes(), 'Content-Type': 'application/json' },
-			data: { p_sequence_id: SEQUENCE_SEED, p_paliers: ORDRE_DU_SEED },
+			data: { p_sequence_id: SEQUENCE_SEED, p_steps: ORDRE_DU_SEED },
 		})
 		// `401` ET NON `403` : l'appelant n'est pas AUTHENTIFIÉ. C'est la distinction que le §12.11
 		// ligne 12 a mesurée, et elle vaut ici sans changement.
@@ -139,7 +139,7 @@ test.describe('CRM-063 4c — le contrat de `public.reordonner_paliers_sequence`
 		const inverse = [PALIER_3, PALIER_2, PALIER_1]
 		const aller = await request.post(RPC_REORDONNER, {
 			headers: { ...enTetesAuthentifies(jetonBizdev), 'Content-Type': 'application/json' },
-			data: { p_sequence_id: SEQUENCE_SEED, p_paliers: inverse },
+			data: { p_sequence_id: SEQUENCE_SEED, p_steps: inverse },
 		})
 		expect(aller.status(), 'réordonnancement complet').toBe(200)
 		// LE COMPTE DE RETOUR N'EST PAS LA PREUVE, IL EN EST LA MOITIÉ : une fonction qui rendrait
@@ -151,7 +151,7 @@ test.describe('CRM-063 4c — le contrat de `public.reordonner_paliers_sequence`
 
 		const retour = await request.post(RPC_REORDONNER, {
 			headers: { ...enTetesAuthentifies(jetonBizdev), 'Content-Type': 'application/json' },
-			data: { p_sequence_id: SEQUENCE_SEED, p_paliers: ORDRE_DU_SEED },
+			data: { p_sequence_id: SEQUENCE_SEED, p_steps: ORDRE_DU_SEED },
 		})
 		expect(retour.status(), 'retour à l’ordre du seed').toBe(200)
 		expect(await retour.json()).toBe(3)
@@ -165,7 +165,7 @@ test.describe('CRM-063 4c — le contrat de `public.reordonner_paliers_sequence`
 	}) => {
 		const reponse = await request.post(RPC_REORDONNER, {
 			headers: { ...enTetesAuthentifies(jetonViewer), 'Content-Type': 'application/json' },
-			data: { p_sequence_id: SEQUENCE_SEED, p_paliers: [PALIER_3, PALIER_2, PALIER_1] },
+			data: { p_sequence_id: SEQUENCE_SEED, p_steps: [PALIER_3, PALIER_2, PALIER_1] },
 		})
 		// UN SUCCÈS HTTP PORTANT UN REFUS MÉTIER. C'est la conséquence directe du `security
 		// invoker` (§13.1 question 2) : la politique de la migration 59 ne consent pas, et l'écriture
@@ -182,7 +182,7 @@ test.describe('CRM-063 4c — le contrat de `public.reordonner_paliers_sequence`
 	}) => {
 		const reponse = await request.post(RPC_REORDONNER, {
 			headers: { ...enTetesAuthentifies(jetonAdmin), 'Content-Type': 'application/json' },
-			data: { p_sequence_id: SEQUENCE_SEED, p_paliers: [] },
+			data: { p_sequence_id: SEQUENCE_SEED, p_steps: [] },
 		})
 		expect(reponse.status(), 'tableau vide').toBe(400)
 		const corps = (await reponse.json()) as { code: string; message: string }
@@ -200,7 +200,7 @@ test.describe('CRM-063 4c — le contrat de `public.reordonner_paliers_sequence`
 	}) => {
 		const reponse = await request.post(RPC_REORDONNER, {
 			headers: { ...enTetesAuthentifies(jetonAdmin), 'Content-Type': 'application/json' },
-			data: { p_sequence_id: SEQUENCE_SEED, p_paliers: [PALIER_1, PALIER_1, PALIER_3] },
+			data: { p_sequence_id: SEQUENCE_SEED, p_steps: [PALIER_1, PALIER_1, PALIER_3] },
 		})
 		expect(reponse.status(), 'tableau portant deux fois le même palier').toBe(400)
 		const corps = (await reponse.json()) as { code: string; message: string }
@@ -213,7 +213,7 @@ test.describe('CRM-063 4c — le contrat de `public.reordonner_paliers_sequence`
 	test('ligne 7 — un ordre PARTIEL est refusé', async ({ request }) => {
 		const reponse = await request.post(RPC_REORDONNER, {
 			headers: { ...enTetesAuthentifies(jetonAdmin), 'Content-Type': 'application/json' },
-			data: { p_sequence_id: SEQUENCE_SEED, p_paliers: [PALIER_1, PALIER_2] },
+			data: { p_sequence_id: SEQUENCE_SEED, p_steps: [PALIER_1, PALIER_2] },
 		})
 		expect(reponse.status(), 'ordre ne nommant que deux paliers sur trois').toBe(400)
 		const corps = (await reponse.json()) as { code: string; message: string }
@@ -233,7 +233,7 @@ test.describe('CRM-063 4c — le contrat de `public.reordonner_paliers_sequence`
 			headers: { ...enTetesAuthentifies(jetonAdmin), 'Content-Type': 'application/json' },
 			data: {
 				p_sequence_id: SEQUENCE_SEED,
-				p_paliers: [PALIER_1, PALIER_2, '5e900000-0000-4000-8000-0000000000af'],
+				p_steps: [PALIER_1, PALIER_2, '5e900000-0000-4000-8000-0000000000af'],
 			},
 		})
 		expect(reponse.status(), 'ordre portant un palier inconnu').toBe(400)
@@ -249,7 +249,7 @@ test.describe('CRM-063 4c — le contrat de `public.reordonner_paliers_sequence`
 	}) => {
 		const reponse = await request.post(RPC_REORDONNER, {
 			headers: { ...enTetesAuthentifies(jetonAdmin), 'Content-Type': 'application/json' },
-			data: { p_sequence_id: SEQUENCE_INCONNUE, p_paliers: [PALIER_1] },
+			data: { p_sequence_id: SEQUENCE_INCONNUE, p_steps: [PALIER_1] },
 		})
 		expect(reponse.status(), 'séquence inconnue').toBe(400)
 		const corps = (await reponse.json()) as { code: string; message: string }

@@ -79,7 +79,7 @@ select ok(not has_function_privilege('anon', 'public.mark_messages_read(uuid[])'
 	'8 — l''anonyme ne peut pas marquer lu');
 select ok(not has_function_privilege('anon', 'public.mark_message_unread(uuid)', 'execute'),
 	'9 — l''anonyme ne peut pas marquer non lu');
-select is((select prosecdef from pg_proc where oid = 'public.inbox_arborescence'::regproc), false,
+select is((select prosecdef from pg_proc where oid = 'public.inbox_tree'::regproc), false,
 	'10 — l''arborescence reste `SECURITY INVOKER` : ses compteurs suivent l''appelant');
 
 -- =============================================================================================
@@ -115,9 +115,9 @@ select pg_temp.endosser('5eed0000-0000-4000-8000-000000000011');  -- Camille, ad
 -- Révisé le 2026-11-21 (`CRM-161` T2.b, décision 51) : les messages de l'ESPACE DU SEED — « Studio Lumen » (§55) a les siens.
 select is((select count(*) from public.mail_messages m where m.workspace_id = '5eed0000-0000-4000-8000-000000000001' and not public.is_read(m)), 13::bigint,
 	'11 — au départ, les treize messages reçus sont non lus pour Camille : aucune lecture fabriquée');
-select is((select unread_count from public.inbox_arborescence('5eed0000-0000-4000-8000-000000000001') where card_id is null), 5::bigint,
+select is((select unread_count from public.inbox_tree('5eed0000-0000-4000-8000-000000000001') where card_id is null), 5::bigint,
 	'12 — « Non classés » : cinq non lus pour Camille, les deux fils Spam masqués');
-select is((select nombre from public.inbox_arborescence('5eed0000-0000-4000-8000-000000000001') where card_id is null), 5::bigint,
+select is((select message_count from public.inbox_tree('5eed0000-0000-4000-8000-000000000001') where card_id is null), 5::bigint,
 	'13 — et le TOTAL suit : cinq (décision 716)');
 
 select is(public.mark_messages_read(array[(select valeur from pg_temp_ref where nom = 'classe'),
@@ -130,9 +130,9 @@ select is((select count(*) from public.mail_message_reads), 2::bigint,
 select ok((select public.is_read(m) from public.mail_messages m
             where m.id = (select valeur from pg_temp_ref where nom = 'classe')),
 	'17 — `is_read` rend vrai pour un message lu');
-select is((select sum(unread_count) from public.inbox_arborescence('5eed0000-0000-4000-8000-000000000001') where card_id = '5eed0000-0000-4000-8000-0000000000c1'), 0::numeric,
+select is((select sum(unread_count) from public.inbox_tree('5eed0000-0000-4000-8000-000000000001') where card_id = '5eed0000-0000-4000-8000-0000000000c1'), 0::numeric,
 	'18 — le dossier de l''affaire n''a plus de non lu pour Camille');
-select is((select sum(nombre) from public.inbox_arborescence('5eed0000-0000-4000-8000-000000000001') where card_id = '5eed0000-0000-4000-8000-0000000000c1'), 2::numeric,
+select is((select sum(message_count) from public.inbox_tree('5eed0000-0000-4000-8000-000000000001') where card_id = '5eed0000-0000-4000-8000-0000000000c1'), 2::numeric,
 	'19 — son total reste à deux');
 
 select throws_ok(
@@ -180,7 +180,7 @@ select pg_temp.endosser('5eed0000-0000-4000-8000-000000000011');
 
 select is(public.mark_message_unread((select valeur from pg_temp_ref where nom = 'reponse')), true,
 	'28 — Camille remet la réponse non lue');
-select is((select sum(unread_count) from public.inbox_arborescence('5eed0000-0000-4000-8000-000000000001') where card_id = '5eed0000-0000-4000-8000-0000000000c1'), 1::numeric,
+select is((select sum(unread_count) from public.inbox_tree('5eed0000-0000-4000-8000-000000000001') where card_id = '5eed0000-0000-4000-8000-0000000000c1'), 1::numeric,
 	'29 — le dossier de l''affaire porte de nouveau un non lu');
 select is(public.mark_message_unread((select valeur from pg_temp_ref where nom = 'reponse')), false,
 	'30 — la remettre non lue une seconde fois ne retire rien');

@@ -9,7 +9,7 @@
 //           `created_at` ; la saisie n'envoie qu'`actual_cost` ; les trois issues),
 //           §4.8.2 (la portée du badge), §2.3 (« nul n'est pas zéro »), §3.1 (double condition de
 //           lecture), §3.2 (écriture)
-// @verifies docs/SCHEMA.md §9 bis.8 (`public.reel_saisissable`, colonne calculée)
+// @verifies docs/SCHEMA.md §9 bis.8 (`public.is_actual_writable`, colonne calculée)
 // @verifies docs/DESIGN_SYSTEM.md §5.31 (table de saisie en série des coûts réels)
 // @verifies CRM-111 T2.4.1 (docs/BACKLOG.md) — l'affaire d'une ligne est située par son plus ancien rattachement (docs/SPEC-rattachements.md §5)
 //
@@ -21,7 +21,7 @@
 // d'ailleurs la plus fragile des quatre : rien ne signalerait qu'un `closed_at is null` a été ajouté
 // par mimétisme avec `lireHistogrammeTrack`, et l'onglet perdrait sa raison d'être en silence.
 //
-// LE SECOND TEST LE PLUS IMPORTANT EST CELUI DU REPLI DU DROIT. `reel_saisissable` est une colonne
+// LE SECOND TEST LE PLUS IMPORTANT EST CELUI DU REPLI DU DROIT. `is_actual_writable` est une colonne
 // de la RÉPONSE, pas un champ calculé ici : une réponse amputée, un cache de schéma PostgREST périmé
 // ou une jointure malformée la rendent absente, et le repli doit alors être le REFUS. Un module qui
 // replierait vers « saisissable » afficherait des champs dont chaque envoi serait refusé.
@@ -121,7 +121,7 @@ const ligne = (reste: Partial<LigneASaisir> = {}): LigneASaisir => ({
 	estimated_cost: 100,
 	created_at: '2026-08-01T10:00:00Z',
 	actual_cost: null,
-	reel_saisissable: true,
+	is_actual_writable: true,
 	budgets: {
 		id: 'b1',
 		name: 'Publicité 2026',
@@ -181,7 +181,7 @@ describe('lireLignesASaisir — la requête émise', () => {
 		expect(appels[0]?.colonnes).toBe(COLONNES_LIGNE_A_SAISIR)
 		// Sans cette colonne, le §4.8 serait inapplicable : l'écran ne saurait pas quelles lignes
 		// rendre en lecture seule AVANT de rendre le champ (§4.8.1).
-		expect(COLONNES_LIGNE_A_SAISIR).toContain('reel_saisissable')
+		expect(COLONNES_LIGNE_A_SAISIR).toContain('is_actual_writable')
 		// `CRM-161` T3.b.2 : l'espace de l'affaire, que l'onglet de tous les espaces nomme (§16.3).
 		expect(COLONNES_LIGNE_A_SAISIR).toContain('cards!inner(id, title, workspace_id,')
 		// `budgets!inner` : PostgREST n'applique un filtre sur une ressource embarquée que si la
@@ -275,9 +275,9 @@ describe('lireLignesASaisir — ce qu’elle rend', () => {
 
 describe('estSaisissable — le repli d’un droit se fait vers le refus', () => {
 	it('rend vrai sur `true`, et faux sur tout le reste', () => {
-		expect(estSaisissable(ligne({ reel_saisissable: true }))).toBe(true)
-		expect(estSaisissable(ligne({ reel_saisissable: false }))).toBe(false)
-		expect(estSaisissable(ligne({ reel_saisissable: null }))).toBe(false)
+		expect(estSaisissable(ligne({ is_actual_writable: true }))).toBe(true)
+		expect(estSaisissable(ligne({ is_actual_writable: false }))).toBe(false)
+		expect(estSaisissable(ligne({ is_actual_writable: null }))).toBe(false)
 	})
 
 	it('rend FAUX lorsque la colonne calculée est absente de la réponse', () => {
@@ -285,7 +285,7 @@ describe('estSaisissable — le repli d’un droit se fait vers le refus', () =>
 		// absente, pas nulle. Une écriture `!== false` l'aurait alors rendue SAISISSABLE, et l'onglet
 		// aurait offert des champs dont chaque envoi serait refusé.
 		const sansColonne = { ...ligne() } as Record<string, unknown>
-		delete sansColonne.reel_saisissable
+		delete sansColonne.is_actual_writable
 		expect(estSaisissable(sansColonne as unknown as LigneASaisir)).toBe(false)
 	})
 })
@@ -432,7 +432,7 @@ describe('compterEnAttente — le badge compte ce que le tableau liste', () => {
 	it('compte toutes les lignes rendues, saisissables ou non', () => {
 		// Les exclure ferait diverger le badge du tableau, et écrirait « 0 » à une lectrice qui a
 		// pourtant des lignes sous les yeux (§4.8, « jamais masquées »).
-		const lignes = [ligne(), ligne({ id: 'l2', reel_saisissable: false })]
+		const lignes = [ligne(), ligne({ id: 'l2', is_actual_writable: false })]
 		expect(compterEnAttente(lignes)).toBe(2)
 	})
 

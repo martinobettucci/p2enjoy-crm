@@ -74,7 +74,7 @@ export type CapacitesEspace = { readonly administration: Capacite; readonly edit
 /** Hors coquille, ou avant que l'espace ne soit connu : rien n'est su, rien n'est éteint. */
 export const CAPACITES_INCONNUES: CapacitesEspace = { administration: 'inconnue', edition: 'inconnue' }
 
-type LigneCapacites = { readonly administration_permise: unknown; readonly edition_permise: unknown }
+type LigneCapacites = { readonly is_administrable: unknown; readonly is_editable: unknown }
 
 /**
  * Lit les deux capacités de l'espace sur SA ligne. Une requête à part de `lireWorkspaces`, et c'est délibéré : une
@@ -88,7 +88,7 @@ export async function lireCapacitesEspace(
 	try {
 		const reponse = await client
 			.from('workspaces')
-			.select('administration_permise, edition_permise')
+			.select('is_administrable, is_editable')
 			.eq('id', idWorkspace)
 		if (reponse.error !== null) {
 			return enErreur(classerErreur(reponse.status, reponse.error.message))
@@ -96,7 +96,7 @@ export async function lireCapacitesEspace(
 		const [ligne] = (reponse.data ?? []) as unknown as readonly LigneCapacites[]
 		// Aucune ligne : l'espace n'est pas lisible — rien n'est su, rien n'est éteint (la page entière le dira).
 		if (ligne === undefined) return pret(CAPACITES_INCONNUES)
-		return pret({ administration: capaciteDe(ligne.administration_permise), edition: capaciteDe(ligne.edition_permise) })
+		return pret({ administration: capaciteDe(ligne.is_administrable), edition: capaciteDe(ligne.is_editable) })
 	} catch (cause) {
 		return enErreur(classerErreur(undefined, cause instanceof Error ? cause.message : String(cause)))
 	}
@@ -139,7 +139,7 @@ export function useCapacitesEspace(client: ClientCrm | null, idWorkspace: string
 	return capacitesDeLEtat(lu.cle === cle ? lu.etat : enChargement())
 }
 
-/** Les deux tables dont une ligne porte `ecriture_permise` — migration 91 (§2.1). */
+/** Les deux tables dont une ligne porte `is_writable` — migration 91 (§2.1). */
 export type TableEcrivable = 'cards' | 'channels'
 
 /**
@@ -153,12 +153,12 @@ export async function lireEcriturePermise(
 	id: string,
 ): Promise<EtatAsync<boolean | null>> {
 	try {
-		const reponse = await client.from(table).select('ecriture_permise').eq('id', id)
+		const reponse = await client.from(table).select('is_writable').eq('id', id)
 		if (reponse.error !== null) {
 			return enErreur(classerErreur(reponse.status, reponse.error.message))
 		}
-		const [ligne] = (reponse.data ?? []) as unknown as readonly { readonly ecriture_permise: unknown }[]
-		const valeur = ligne?.ecriture_permise
+		const [ligne] = (reponse.data ?? []) as unknown as readonly { readonly is_writable: unknown }[]
+		const valeur = ligne?.is_writable
 		return pret(typeof valeur === 'boolean' ? valeur : null)
 	} catch (cause) {
 		return enErreur(classerErreur(undefined, cause instanceof Error ? cause.message : String(cause)))
@@ -215,14 +215,14 @@ export async function lireEcrituresPermises(
 ): Promise<EtatAsync<Readonly<Record<string, boolean>>>> {
 	if (ids.length === 0) return pret({})
 	try {
-		const reponse = await client.from(table).select('id, ecriture_permise').in('id', [...ids])
+		const reponse = await client.from(table).select('id, is_writable').in('id', [...ids])
 		if (reponse.error !== null) {
 			return enErreur(classerErreur(reponse.status, reponse.error.message))
 		}
-		const lignes = (reponse.data ?? []) as unknown as readonly { readonly id: string; readonly ecriture_permise: unknown }[]
+		const lignes = (reponse.data ?? []) as unknown as readonly { readonly id: string; readonly is_writable: unknown }[]
 		const capacites: Record<string, boolean> = {}
 		for (const ligne of lignes) {
-			if (typeof ligne.ecriture_permise === 'boolean') capacites[ligne.id] = ligne.ecriture_permise
+			if (typeof ligne.is_writable === 'boolean') capacites[ligne.id] = ligne.is_writable
 		}
 		return pret(capacites)
 	} catch (cause) {

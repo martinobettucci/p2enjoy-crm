@@ -118,11 +118,11 @@ select ok(
 -- 3.1 Créer une affaire. L'administratrice (…011) crée dans `grands-comptes` (…032).
 select pg_temp.endosser('5eed0000-0000-4000-8000-000000000011');
 create temp table t_nouvelle on commit drop as
-	select public.creer_affaire('5eed0000-0000-4000-8000-000000000032', 'Sonde du miroir') as card_id;
+	select public.create_card('5eed0000-0000-4000-8000-000000000032', 'Sonde du miroir') as card_id;
 select pg_temp.proprietaire();
 select is(
 	(select count(*)::int from public.card_placements p join t_nouvelle n on n.card_id = p.card_id), 1,
-	'`creer_affaire` : l''affaire reçoit son rattachement dans la même transaction');
+	'`create_card` : l''affaire reçoit son rattachement dans la même transaction');
 select is(pg_temp.divergences(), 0::bigint, '…et un seul');
 
 -- 3.2 Les sept colonnes de rattachement. RÉVISÉ PAR `CRM-111` T2.3.2 : un client ne les écrit plus sur `cards`, mais le

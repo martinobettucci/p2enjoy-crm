@@ -67,7 +67,7 @@ select ok(
 select has_function('public', 'classify_message', array['uuid', 'uuid'],
 	'2 — le classement manuel existe');
 
-select has_function('public', 'classer_message_automatiquement',
+select has_function('public', 'auto_classify_message',
 	'3 — le classement automatique existe');
 
 -- ASSERTION RETOURNÉE, NON RETIRÉE (mécanisme de la décision 51) : elle attendait l'absence de
@@ -83,7 +83,7 @@ select ok(
 	'le mécanisme de la décision 51 le demande (CLAUDE.md §3.1)');
 
 select is(
-	has_function_privilege('authenticated', 'public.classer_message_automatiquement(uuid, text, text[])', 'execute'),
+	has_function_privilege('authenticated', 'public.auto_classify_message(uuid, text, text[])', 'execute'),
 	false,
 	'5 — le classement AUTOMATIQUE est un constat de la relève : le client ne l''appelle pas');
 
@@ -136,7 +136,7 @@ values ('5eed0000-0000-4000-8000-000000000001', '<auto-1@sonde.test>', 'client@e
         array[(select valeur from pg_temp_ref where nom = 'adresse')]);
 
 select is(
-	public.classer_message_automatiquement(
+	public.auto_classify_message(
 		(select id from public.mail_messages where rfc822_message_id = '<auto-1@sonde.test>')),
 	(select valeur::uuid from pg_temp_ref where nom = 'card'),
 	'12 — la règle 1 classe le message dans sa card');
@@ -168,7 +168,7 @@ values ('5eed0000-0000-4000-8000-000000000001', '<auto-2@sonde.test>', 'client@e
         array['personne@ailleurs.test']);
 
 select is(
-	public.classer_message_automatiquement(
+	public.auto_classify_message(
 		(select id from public.mail_messages where rfc822_message_id = '<auto-2@sonde.test>'),
 		'<auto-1@sonde.test>'),
 	(select valeur::uuid from pg_temp_ref where nom = 'card'),
@@ -180,7 +180,7 @@ values ('5eed0000-0000-4000-8000-000000000001', '<auto-3@sonde.test>', 'client@e
         array['personne@ailleurs.test']);
 
 select is(
-	public.classer_message_automatiquement(
+	public.auto_classify_message(
 		(select id from public.mail_messages where rfc822_message_id = '<auto-3@sonde.test>')),
 	null,
 	'17 — RÈGLE 4 : rien ne s''applique, le message reste non classé — et ce n''est pas une erreur');

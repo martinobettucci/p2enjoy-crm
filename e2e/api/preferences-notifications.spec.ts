@@ -1,6 +1,6 @@
 // @verifies CRM-156 (docs/BACKLOG.md) — tranche T5 : les lectures restreintes aux mentions d'affaire (décision 51) — le seed
 //           §49 ajoute un transfert, le §50 une mention d'organisation (docs/SPEC-seed.md §49, §50)
-// @verifies CRM-156 (docs/BACKLOG.md) — tranche T4 : `mail_transfer` s'écrit par `definir_preference_notification`
+// @verifies CRM-156 (docs/BACKLOG.md) — tranche T4 : `mail_transfer` s'écrit par `set_notification_preference`
 //           (docs/SCHEMA.md « Migration `0191` » ; docs/SPEC-notifications.md §52)
 // @verifies CRM-064 (docs/BACKLOG.md) — @mentions, notifications et préférences, TRANCHE 4
 // @verifies docs/SPEC-notifications.md §47 (les dix-sept lignes du contrat d'API), §43.1 (la
@@ -39,7 +39,7 @@ const NOTIFICATIONS = '/rest/v1/notifications'
 // transfert de mail (`mail_transfer`, pour Driss), le §50 une mention d'organisation (pour Camille, `CRM-153`) : chaque
 // lecture de la table est restreinte aux mentions d'affaire, comme la garde « 8 quinquies ter » du seed.
 const MENTIONS_AFFAIRE = 'type=eq.mention&subject_card_id=not.is.null'
-const RPC = '/rest/v1/rpc/definir_preference_notification'
+const RPC = '/rest/v1/rpc/set_notification_preference'
 
 /** Les trois profils du seed — `docs/SPEC-seed.md` §2.3. */
 const CAMILLE = '5eed0000-0000-4000-8000-000000000011'

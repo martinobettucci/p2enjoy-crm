@@ -121,7 +121,7 @@ else
 	fail "mail_outbox est ABSENTE"
 fi
 
-for fonction in queue_outbound_email reserver_envois marquer_envoi_reussi marquer_envoi_echoue; do
+for fonction in queue_outbound_email claim_outbound_emails mark_outbound_email_sent mark_outbound_email_failed; do
 	if [ "$(psql_db -c "select count(*) from pg_proc where pronamespace='public'::regnamespace
 		and proname='$fonction'")" = 1 ]; then
 		ok "$fonction est livrée"
@@ -132,9 +132,9 @@ done
 
 # LES TROIS FONCTIONS DU WORKER SONT LE FAIT DU SERVICE : les offrir au client laisserait déclarer
 # qu'un message est parti alors qu'il ne l'est pas.
-# Signatures de `CRM-058` tranche 2 (migration 106) : `marquer_envoi_reussi` prend les pièces archivées.
-for signature in "reserver_envois(integer)" "marquer_envoi_reussi(uuid, text, text[], jsonb)" \
-	"marquer_envoi_echoue(uuid, text)"; do
+# Signatures de `CRM-058` tranche 2 (migration 106) : `mark_outbound_email_sent` prend les pièces archivées.
+for signature in "claim_outbound_emails(integer)" "mark_outbound_email_sent(uuid, text, text[], jsonb)" \
+	"mark_outbound_email_failed(uuid, text)"; do
 	if [ "$(psql_db -c "select has_function_privilege('authenticated','public.$signature','execute')")" = f ]; then
 		ok "${signature%%(*} : refusée au client"
 	else

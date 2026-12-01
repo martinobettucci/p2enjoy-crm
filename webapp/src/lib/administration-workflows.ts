@@ -1700,7 +1700,7 @@ export async function retirerExigence(
 // @spec docs/SPEC-workflow-engine.md §7 bis.13.1 (les DEUX effets), §7 bis.13.2 (le compte est
 //       fait par la base), §7 bis.13.3 (contrat et refus), §7 bis.13.4 (ce que l'écran en fait)
 //
-// RIEN N'EST COMPTÉ ICI. Le module APPELLE `previsualiser_exigence` et met en forme ce qu'elle
+// RIEN N'EST COMPTÉ ICI. Le module APPELLE `preview_requirement` et met en forme ce qu'elle
 // rend. Recompter côté navigateur aurait dupliqué `app.valeur_de_champ_est_vide` — vingt-quatre
 // points de code d'espaces —, exigé une lecture non bornée des affaires et de leurs valeurs, et
 // annoncé un nombre que la RLS de l'appelant ne recouvre pas nécessairement (§7 bis.13.2).
@@ -1747,7 +1747,7 @@ export async function previsualiserExigence(
 ): Promise<ResultatPrevisualisation> {
 	if (client === null) return { statut: 'indisponible' }
 	try {
-		const reponse = await client.rpc('previsualiser_exigence', {
+		const reponse = await client.rpc('preview_requirement', {
 			p_field_id: idChamp,
 			...(cible.genre === 'etape'
 				? { p_step_id: cible.idEtape }
@@ -1760,7 +1760,7 @@ export async function previsualiserExigence(
 		if (ligne === undefined) return { statut: 'indisponible' }
 		return {
 			statut: 'mesure',
-			effets: { surPlace: Number(ligne.sur_place), aLEntree: Number(ligne.a_l_entree) },
+			effets: { surPlace: Number(ligne.in_step), aLEntree: Number(ligne.entering) },
 		}
 	} catch {
 		return { statut: 'indisponible' }

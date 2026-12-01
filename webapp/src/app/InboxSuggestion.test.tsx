@@ -99,7 +99,7 @@ function clientFactice() {
 				return chaine
 			}
 			if (nom === 'inbox_hidden_counts') return reponse([])
-			if (nom === 'inbox_arborescence') {
+			if (nom === 'inbox_tree') {
 				return reponse([
 					{
 						track_id: 'track-1',
@@ -108,7 +108,7 @@ function clientFactice() {
 						channel_name: 'Grands comptes',
 						card_id: CARD_CLASSEE,
 						card_title: 'Refonte du site vitrine',
-						nombre: messagesRendus.length,
+						message_count: messagesRendus.length,
 					},
 				])
 			}
@@ -152,8 +152,8 @@ function clientFactice() {
 			if (table === 'cards') {
 				lecturesCards += 1
 				return {
-					select: (colonnes?: string) => colonnes === 'ecriture_permise'
-						? { eq: () => reponse(ecriturePermise === undefined ? [{}] : [{ ecriture_permise: ecriturePermise }]) }
+					select: (colonnes?: string) => colonnes === 'is_writable'
+						? { eq: () => reponse(ecriturePermise === undefined ? [{}] : [{ is_writable: ecriturePermise }]) }
 						: ({
 						eq: () => ({
 							limit: () =>

@@ -4,7 +4,7 @@
 #       cas, mcp/tests/rentabilite_cas.json)
 # @spec CRM-126 (docs/BACKLOG.md) — tranche T2 : docs/SPEC-recettes.md §4.4 révisé (décision 810) — la marge se calcule
 #       dans chaque devise, le taux est vide sur une ligne qui mêle plusieurs devises
-"""La rentabilité d'une affaire, tirée des sommes de `public.rentabilite_affaires`.
+"""La rentabilité d'une affaire, tirée des sommes de `public.card_profitability`.
 
 « Nul n'est pas zéro » : une recette ou un coût réel inconnu vaut `None`, jamais 0 ; seule la marge combine ce qui est
 connu, et c'est pourquoi elle dit quand elle est partielle.

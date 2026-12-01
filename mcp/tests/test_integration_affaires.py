@@ -105,7 +105,7 @@ async def test_chaque_outil_reussit_contre_la_vraie_base_et_le_journal_le_nomme(
             assert "Léo Marchand" in activites["activities"][2]["contacts"]
 
             figees = await appeler("crm_stale_card_list", {"workspace": "p2enjoy"})
-            attendues = (await _service("POST", "/rpc/cards_figees", json={})).json()
+            attendues = (await _service("POST", "/rpc/stale_cards", json={})).json()
             assert figees["total"] == len([l for l in attendues if l["workspace_id"] == ESPACE_SEEDE])
             retards = [c["overdue_days"] for c in figees["cards"]]
             assert retards == sorted(retards, reverse=True)

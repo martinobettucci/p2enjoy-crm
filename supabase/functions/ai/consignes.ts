@@ -51,7 +51,7 @@ export type PorteeDeModification = (typeof PORTEES_DE_MODIFICATION)[number]
 
 /**
  * Le workflow qu'une suggestion fait évoluer, tel que la base le rend avec le jeton de l'appelant
- * (`workflow_proposal`, `occupation_du_workflow`, docs/SPEC-ia.md §13.2). L'occupation est un NOMBRE
+ * (`workflow_proposal`, `workflow_occupancy`, docs/SPEC-ia.md §13.2). L'occupation est un NOMBRE
  * d'affaires par clé d'étape : rien d'une affaire ne l'accompagne (§3).
  */
 export type ContexteDeModification = {

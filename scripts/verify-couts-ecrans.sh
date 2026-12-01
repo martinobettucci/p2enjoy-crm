@@ -9,7 +9,7 @@
 #           liste, sa saisie, sa lecture seule, son compteur), §4.8.1 (le droit rendu par la base,
 #           l'ancienneté sur `created_at`, ce que la saisie envoie), §4.8.2 (la portée du badge),
 #           §4.8.3 (l'arbitrage d'INC-182 : la portée du compteur écrite à l'écran)
-# @verifies docs/SCHEMA.md §9 bis.8 (`public.reel_saisissable`)
+# @verifies docs/SCHEMA.md §9 bis.8 (`public.is_actual_writable`)
 # @verifies docs/DESIGN_SYSTEM.md §1 (les couleurs sont des JETONS), §5.30 (l'histogramme),
 #           §5.31 (la table de saisie en série), §5.32 (l'écran d'un budget), §5.33 (le cumul),
 #           §7 (les quatre paliers), §8 (clavier), §10 (aucun texte en dur)
@@ -244,7 +244,7 @@ fi
 # LE REPLI D'UN DROIT SE FAIT VERS LE REFUS (§4.8.1). Un `!== false` rendrait saisissable une ligne
 # dont la colonne calculée est ABSENTE de la réponse — cache de schéma PostgREST périmé —, et
 # l'onglet offrirait des champs dont chaque envoi serait refusé.
-if grep -q 'reel_saisissable === true' "$MODULE_SAISIR"; then
+if grep -q 'is_actual_writable === true' "$MODULE_SAISIR"; then
 	ok "le droit d'écriture se replie vers le REFUS (§4.8.1)"
 else
 	fail "\`estSaisissable\` n'emploie plus \`=== true\` : le repli d'un droit ne va plus vers le refus"
@@ -342,20 +342,20 @@ done
 titre "4. La colonne calculée du §4.8.1, et le seed dans l'état que les preuves attendent"
 
 if docker exec "$DB_CONTAINER" true >/dev/null 2>&1; then
-	securite=$(psql_db -c "select prosecdef from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'reel_saisissable'")
+	securite=$(psql_db -c "select prosecdef from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'is_actual_writable'")
 	if [ "$securite" = 'f' ]; then
-		ok "\`public.reel_saisissable\` existe et n'est PAS \`security definer\` (§4.8.1)"
+		ok "\`public.is_actual_writable\` existe et n'est PAS \`security definer\` (§4.8.1)"
 	elif [ -z "$securite" ]; then
-		fail "\`public.reel_saisissable\` est ABSENTE de la base : la migration 52 n'est pas appliquée"
+		fail "\`public.is_actual_writable\` est ABSENTE de la base : la migration 52 n'est pas appliquée"
 	else
-		fail "\`public.reel_saisissable\` est \`security definer\` : elle répondrait VRAI à tout appelant"
+		fail "\`public.is_actual_writable\` est \`security definer\` : elle répondrait VRAI à tout appelant"
 	fi
 
-	volatilite=$(psql_db -c "select provolatile from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'reel_saisissable'")
+	volatilite=$(psql_db -c "select provolatile from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'is_actual_writable'")
 	if [ "$volatilite" = 's' ]; then
-		ok "\`public.reel_saisissable\` est \`stable\` — PostgREST peut l'exposer en colonne"
+		ok "\`public.is_actual_writable\` est \`stable\` — PostgREST peut l'exposer en colonne"
 	else
-		fail "\`public.reel_saisissable\` porte la volatilité « $volatilite », « s » attendue"
+		fail "\`public.is_actual_writable\` porte la volatilité « $volatilite », « s » attendue"
 	fi
 
 	# LA LIGNE QUE LA DoD RÉCLAME : « une ligne d'un budget clôturé est présente et saisissable ».
@@ -448,8 +448,8 @@ else
 	#    rendrait alors la ligne saisissable, et l'onglet offrirait des champs voués au refus
 	#    (§4.8.1).
 	degradation "le repli du droit part vers l'autorisation (§4.8.1)" \
-		"$MODULE_SAISIR" "ligne.reel_saisissable === true" \
-		"ligne.reel_saisissable !== false" \
+		"$MODULE_SAISIR" "ligne.is_actual_writable === true" \
+		"ligne.is_actual_writable !== false" \
 		'lib\/couts-a-saisir.test'
 
 	# 2. Le badge cesse de compter les lignes non écrivables : il écrirait « 0 » à une lectrice qui

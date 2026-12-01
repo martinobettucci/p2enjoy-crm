@@ -33,12 +33,12 @@ const AFFAIRE = randomUUID()
 const TITRE = 'Sonde T4 aquilonaire'
 
 type LigneTemps = { channel_id: string | null; minutes: number; amount: number | null; currency: string | null; shared: boolean }
-type LigneRecherche = { objet: string; id: string; sous_titre: string | null }
+type LigneRecherche = { kind: string; id: string; subtitle: string | null }
 
 async function chercher(request: import('@playwright/test').APIRequestContext, jeton: string, terme: string) {
-	const reponse = await request.post(rest('rpc/recherche_globale'), {
+	const reponse = await request.post(rest('rpc/global_search'), {
 		headers: enTetesAuthentifies(jeton),
-		data: { p_terme: terme, p_limite: 50 },
+		data: { p_term: terme, p_limit: 50 },
 	})
 	expect(reponse.status(), await reponse.text()).toBe(200)
 	return ((await reponse.json()) as LigneRecherche[]).filter((l) => l.id === AFFAIRE)
@@ -93,13 +93,13 @@ test.describe('CRM-111 T4.1 — la recherche et le temps à plusieurs rattacheme
 	test('l’administratrice trouve l’affaire nommée par ses deux channels, dans l’ordre des tracks', async ({ request }) => {
 		const lignes = await chercher(request, await jetonDe(ADMIN), 'aquilonaire')
 		expect(lignes).toHaveLength(1)
-		expect(lignes[0]?.sous_titre).toBe('Grands comptes, Refonte de site')
+		expect(lignes[0]?.subtitle).toBe('Grands comptes, Refonte de site')
 	})
 
 	test('la lectrice ne voit nommé que le channel qu’elle lit', async ({ request }) => {
 		const lignes = await chercher(request, await jetonDe(LECTRICE), 'aquilonaire')
 		expect(lignes).toHaveLength(1)
-		expect(lignes[0]?.sous_titre).toBe('Refonte de site')
+		expect(lignes[0]?.subtitle).toBe('Refonte de site')
 	})
 
 	test('la saisie de l’administratrice paraît sous chaque channel, marquée `shared`, avec le même temps', async ({ request }) => {
@@ -117,9 +117,9 @@ test.describe('CRM-111 T4.1 — la recherche et le temps à plusieurs rattacheme
 	})
 
 	test('la rentabilité de l’affaire compte chaque saisie une fois', async ({ request }) => {
-		const reponse = await request.post(rest('rpc/rentabilite_affaires'), {
+		const reponse = await request.post(rest('rpc/card_profitability'), {
 			headers: enTetesAuthentifies(await jetonDe(ADMIN)),
-			data: { p_debut: JOUR, p_fin: JOUR, p_card: AFFAIRE },
+			data: { p_from: JOUR, p_to: JOUR, p_card: AFFAIRE },
 		})
 		expect(reponse.status(), await reponse.text()).toBe(200)
 		// `CRM-111` T5.1 : une ligne par rattachement, les sommes de l'affaire rappelées sur chacune, `shared` vrai.

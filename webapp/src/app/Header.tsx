@@ -24,7 +24,7 @@
 //
 // LA RECHERCHE ANNONCÉE PAR docs/DESIGN_SYSTEM.md §4 EST LIVRÉE — `CRM-065` sous-tranche 2b. Ce
 // commentaire écrivait « n'est pas livrée : aucun moteur ne la porte », et le motif est tombé PAR
-// LIVRAISON : la tranche 1 a posé `public.recherche_globale`, la sous-tranche 2a le moteur d'appel.
+// LIVRAISON : la tranche 1 a posé `public.global_search`, la sous-tranche 2a le moteur d'appel.
 //
 // L'identité de session vient de l'échangeur de session depuis `CRM-092` — plus de GoTrue — et offre
 // toujours son action réelle : « Se déconnecter » ferme la session serveur (§8.5).

@@ -6,7 +6,7 @@
 --
 -- LES GESTES SONT JOUÉS SOUS LE RÔLE `authenticated` de Camille (administratrice), Driss (business developer, écrit le
 -- channel « inter-entreprises ») et Farida (lectrice, le lit sans l'écrire). L'affaire est créée par la vraie fonction
--- `creer_affaire` ; le `rollback` final rend la base intacte.
+-- `create_card` ; le `rollback` final rend la base intacte.
 
 begin;
 
@@ -109,7 +109,7 @@ select is((select count(*)::int from public.workflow_transition_required_checkli
 -- =============================================================================================
 
 select pg_temp.endosser(:camille);
-insert into pg_temp.ctx values ('carte', public.creer_affaire('5eed0000-0000-4000-8000-000000000036', 'Checklist — affaire'));
+insert into pg_temp.ctx values ('carte', public.create_card('5eed0000-0000-4000-8000-000000000036', 'Checklist — affaire'));
 insert into pg_temp.ctx
 select 'rattachement', p.id from public.card_placements p where p.card_id = (select valeur from pg_temp.ctx where cle = 'carte');
 select pg_temp.redevenir_proprietaire();

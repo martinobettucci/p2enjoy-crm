@@ -151,7 +151,7 @@ select hasnt_column('public', 'mail_sequences', 'identity_id',
 -- AUCUN SEUIL DE DÉCLENCHEMENT (§11.2) : « figée » a UNE définition en base depuis CRM-062, et une
 -- seconde vivant ici est exactement ce que docs/SPEC-relances.md §2.1 existe pour empêcher.
 select hasnt_column('public', 'mail_sequences', 'stale_after_days',
-	'CRM-063 §11.2 — aucun seuil : cards_figees() est la seule définition de « figée »');
+	'CRM-063 §11.2 — aucun seuil : stale_cards() est la seule définition de « figée »');
 
 select is(
 	(select relrowsecurity from pg_class where oid = 'public.mail_sequences'::regclass),

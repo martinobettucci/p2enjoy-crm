@@ -15,7 +15,7 @@ import { expect, test } from '@playwright/test'
 import { CLE_ANONYME, COMPTES_SEED, URL_API, enTetesAuthentifies, jetonDe } from './jetons'
 
 const [ADMIN, BIZDEV, VIEWER] = COMPTES_SEED
-const RPC = `${URL_API}/rest/v1/rpc/acces_effectif_membre`
+const RPC = `${URL_API}/rest/v1/rpc/effective_member_access`
 const ESPACE = '5eed0000-0000-4000-8000-000000000001'
 const FARIDA = '5eed0000-0000-4000-8000-000000000013'
 const CONSEIL_IA = '5eed0000-0000-4000-8000-000000000021'
@@ -23,11 +23,11 @@ const PROSPECTION = '5eed0000-0000-4000-8000-000000000031'
 const GRANDS_COMPTES = '5eed0000-0000-4000-8000-000000000032'
 
 type Ligne = {
-	objet: 'track' | 'channel'
+	kind: 'track' | 'channel'
 	id: string
-	acces_pose: string | null
-	acces_effectif: 'none' | 'read' | 'write'
-	lisible_par_un_channel: boolean | null
+	granted_access: string | null
+	effective_access: 'none' | 'read' | 'write'
+	is_readable_by_a_channel: boolean | null
 }
 
 test.describe('l’accès effectif d’un membre (docs/SPEC-membres.md §3.3)', () => {
@@ -39,9 +39,9 @@ test.describe('l’accès effectif d’un membre (docs/SPEC-membres.md §3.3)', 
 		expect(reponse.status(), await reponse.text()).toBe(200)
 		const lignes = (await reponse.json()) as Ligne[]
 		const de = (id: string) => lignes.find((ligne) => ligne.id === id)
-		expect(de(CONSEIL_IA)).toMatchObject({ objet: 'track', acces_pose: 'none', acces_effectif: 'none', lisible_par_un_channel: true })
-		expect(de(PROSPECTION)).toMatchObject({ objet: 'channel', acces_pose: 'member', acces_effectif: 'write' })
-		expect(de(GRANDS_COMPTES)).toMatchObject({ objet: 'channel', acces_pose: null, acces_effectif: 'none' })
+		expect(de(CONSEIL_IA)).toMatchObject({ kind: 'track', granted_access: 'none', effective_access: 'none', is_readable_by_a_channel: true })
+		expect(de(PROSPECTION)).toMatchObject({ kind: 'channel', granted_access: 'member', effective_access: 'write' })
+		expect(de(GRANDS_COMPTES)).toMatchObject({ kind: 'channel', granted_access: null, effective_access: 'none' })
 	})
 
 	for (const compte of [BIZDEV, VIEWER]) {
@@ -135,7 +135,7 @@ test.describe('les droits fins (docs/SPEC-membres.md §3.3)', () => {
 				data: { channel_id: GRANDS_COMPTES, user_id: FARIDA, access: 'viewer' },
 			})
 			expect(pose.status(), await pose.text()).toBe(201)
-			expect(await effectif(GRANDS_COMPTES)).toMatchObject({ acces_pose: 'viewer', acces_effectif: 'read' })
+			expect(await effectif(GRANDS_COMPTES)).toMatchObject({ granted_access: 'viewer', effective_access: 'read' })
 
 			// « Prospection » : `member` posé — le même upsert le passe en lecture.
 			const modifie = await request.post(`${CHANNEL_MEMBERS}?on_conflict=channel_id,user_id`, {
@@ -143,7 +143,7 @@ test.describe('les droits fins (docs/SPEC-membres.md §3.3)', () => {
 				data: { channel_id: PROSPECTION, user_id: FARIDA, access: 'viewer' },
 			})
 			expect(modifie.status(), await modifie.text()).toBe(200)
-			expect(await effectif(PROSPECTION)).toMatchObject({ acces_pose: 'viewer', acces_effectif: 'read' })
+			expect(await effectif(PROSPECTION)).toMatchObject({ granted_access: 'viewer', effective_access: 'read' })
 		} finally {
 			const retrait = await request.delete(`${CHANNEL_MEMBERS}?channel_id=eq.${GRANDS_COMPTES}&user_id=eq.${FARIDA}`, {
 				headers: { ...entetes, Prefer: 'return=representation' },
@@ -155,8 +155,8 @@ test.describe('les droits fins (docs/SPEC-membres.md §3.3)', () => {
 			})
 			expect(rendu.status()).toBe(200)
 		}
-		expect(await effectif(GRANDS_COMPTES)).toMatchObject({ acces_pose: null, acces_effectif: 'none' })
-		expect(await effectif(PROSPECTION)).toMatchObject({ acces_pose: 'member', acces_effectif: 'write' })
+		expect(await effectif(GRANDS_COMPTES)).toMatchObject({ granted_access: null, effective_access: 'none' })
+		expect(await effectif(PROSPECTION)).toMatchObject({ granted_access: 'member', effective_access: 'write' })
 	})
 
 	for (const compte of [BIZDEV, VIEWER]) {

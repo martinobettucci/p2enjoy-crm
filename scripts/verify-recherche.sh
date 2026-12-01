@@ -72,8 +72,8 @@ nettoyer() {
 	# fonction laissée `SECURITY DEFINER` par un harnais interrompu serait une FUITE persistante,
 	# invisible à `git diff` puisqu'elle ne vit que dans la base.
 	if [ "$migration_degradee" = true ]; then
-		docker exec -i "$DB_CONTAINER" psql -U postgres -d postgres -q -v ON_ERROR_STOP=1 \
-			<"$MIGRATION" >/dev/null 2>&1
+		python3 scripts/lib/rejeu_renomme.py "$MIGRATION" | docker exec -i "$DB_CONTAINER" psql -U postgres -d postgres -q -v ON_ERROR_STOP=1 \
+			 >/dev/null 2>&1
 		printf 'restauration de secours : la migration 0068 a été rejouée.\n' >&2
 	fi
 	rm -rf -- "$TRAVAIL"
@@ -135,8 +135,8 @@ eprouver_base() {
 		fail "dégradation « $nom » IMPOSSIBLE : $(tr -d '\n' <"$TRAVAIL/substitution.log")"
 		return 0
 	fi
-	if ! docker exec -i "$DB_CONTAINER" psql -U postgres -d postgres -q -v ON_ERROR_STOP=1 \
-		<"$copie" >"$TRAVAIL/degradation.log" 2>&1; then
+	if ! python3 scripts/lib/rejeu_renomme.py "$copie" | docker exec -i "$DB_CONTAINER" psql -U postgres -d postgres -q -v ON_ERROR_STOP=1 \
+		 >"$TRAVAIL/degradation.log" 2>&1; then
 		fail "dégradation « $nom » REFUSÉE par psql : le produit est intact, rien n'a été éprouvé"
 		return 0
 	fi
@@ -146,8 +146,8 @@ eprouver_base() {
 	else
 		ok "dégradation « $nom » : la suite pgTAP rougit, comme elle doit"
 	fi
-	docker exec -i "$DB_CONTAINER" psql -U postgres -d postgres -q -v ON_ERROR_STOP=1 \
-		<"$MIGRATION" >/dev/null 2>&1
+	python3 scripts/lib/rejeu_renomme.py "$MIGRATION" | docker exec -i "$DB_CONTAINER" psql -U postgres -d postgres -q -v ON_ERROR_STOP=1 \
+		 >/dev/null 2>&1
 	migration_degradee=false
 }
 
@@ -177,7 +177,7 @@ contient "la migration cite sa spécification" "$MIGRATION" 'docs/SPEC-recherche
 contient "la suite pgTAP cite ce qu'elle vérifie" "$SUITE_SQL" '@verifies CRM-065'
 contient "le contrat d'API cite ce qu'il vérifie" "$SUITE_API" '@verifies CRM-065'
 contient "la spécification porte le contrat de la fonction" "$SPEC" \
-	'## 6. `public.recherche_globale` — le contrat'
+	'## 6. `public.recherche_globale` — le contrat'  # fonctions-anglais: ancien nom (titre du chapitre de `docs/SPEC-recherche.md`, document historique)
 contient "la spécification porte les quinze lignes du contrat" "$SPEC" \
 	'### 6.7 Refus et cas limites — le contrat ligne à ligne'
 contient "le schéma décrit la fonction" "$SCHEMA" '### 9 bis.9 ter'
@@ -239,20 +239,20 @@ echo "4. La forme de la fonction et ses privilèges — §6.3"
 
 mesurer "security invoker — jamais definer" \
 	"select prosecdef from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-	  where n.nspname = 'public' and p.proname = 'recherche_globale';" f
+	  where n.nspname = 'public' and p.proname = 'global_search';" f
 mesurer "stable — donc joignable en GET par PostgREST" \
 	"select provolatile from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-	  where n.nspname = 'public' and p.proname = 'recherche_globale';" s
+	  where n.nspname = 'public' and p.proname = 'global_search';" s
 mesurer "search_path vide" \
 	"select array_to_string(proconfig, ',') from pg_proc p
 	   join pg_namespace n on n.oid = p.pronamespace
-	  where n.nspname = 'public' and p.proname = 'recherche_globale';" 'search_path=""'
+	  where n.nspname = 'public' and p.proname = 'global_search';" 'search_path=""'
 mesurer "anon n'a PAS execute" \
-	"select has_function_privilege('anon','public.recherche_globale(text,integer)','EXECUTE');" f
+	"select has_function_privilege('anon','public.global_search(text,integer)','EXECUTE');" f
 mesurer "authenticated a execute" \
-	"select has_function_privilege('authenticated','public.recherche_globale(text,integer)','EXECUTE');" t
+	"select has_function_privilege('authenticated','public.global_search(text,integer)','EXECUTE');" t
 mesurer "service_role a execute" \
-	"select has_function_privilege('service_role','public.recherche_globale(text,integer)','EXECUTE');" t
+	"select has_function_privilege('service_role','public.global_search(text,integer)','EXECUTE');" t
 
 # =================================================================================================
 echo "5. Ce que la tranche n'a PAS touché — §7"
@@ -284,34 +284,34 @@ sous() {
 }
 
 sous "l'administratrice trouve les deux affaires « audi » (préfixe)" 11 \
-	"select count(*) from public.recherche_globale('audi', 20);" 2
+	"select count(*) from public.global_search('audi', 20);" 2
 sous "« refonte » traverse trois familles" 11 \
-	"select count(distinct objet) from public.recherche_globale('refonte', 20);" 3
+	"select count(distinct kind) from public.global_search('refonte', 20);" 3
 sous "« elise » trouve « Élise Fabre », saisie sans accent" 11 \
-	"select count(*) from public.recherche_globale('elise', 20);" 1
+	"select count(*) from public.global_search('elise', 20);" 1
 sous "la conjonction refuse « audit zzzzz »" 11 \
-	"select count(*) from public.recherche_globale('audit zzzzz', 20);" 0
+	"select count(*) from public.global_search('audit zzzzz', 20);" 0
 sous "les mots vides seuls rendent zéro" 11 \
-	"select count(*) from public.recherche_globale('le la de', 20);" 0
+	"select count(*) from public.global_search('le la de', 20);" 0
 sous "la lectrice ne trouve PAS l'affaire fermée" 13 \
-	"select count(*) from public.recherche_globale('vitrine', 20);" 0
+	"select count(*) from public.global_search('vitrine', 20);" 0
 sous "la lectrice ne trouve PAS son commentaire" 13 \
-	"select count(*) from public.recherche_globale('gabarit', 20);" 0
+	"select count(*) from public.global_search('gabarit', 20);" 0
 sous "la lectrice ne trouve PAS le message non classé" 13 \
-	"select count(*) from public.recherche_globale('candidature', 20);" 0
+	"select count(*) from public.global_search('candidature', 20);" 0
 # LA CONTRE-ÉPREUVE DES TROIS REFUS : sans elle, ils seraient également verts sur une fonction
 # muette, un vocabulaire cassé ou un index absent.
 sous "et la lectrice trouve bien les cinq lignes qu'elle a le droit de lire" 13 \
-	"select count(*) from public.recherche_globale('astreint', 20);" 5
+	"select count(*) from public.global_search('astreint', 20);" 5
 # « vitrine » est porté par DEUX familles — l'affaire, et le message dont le corps la nomme —, et
 # c'est ce qui en fait un bon témoin : une fonction qui aurait perdu une famille rendrait encore
 # une ligne. Le compte est donc mesuré par famille, pas globalement.
 sous "le business developer lit l'affaire ET le message classé de « vitrine »" 12 \
-	"select count(*) filter (where objet = 'affaire')::text || '/' ||
-	        count(*) filter (where objet = 'message')::text
-	   from public.recherche_globale('vitrine', 20);" 1/1
+	"select count(*) filter (where kind = 'card')::text || '/' ||
+	        count(*) filter (where kind = 'message')::text
+	   from public.global_search('vitrine', 20);" 1/1
 sous "et il ne lit pas le message non classé" 12 \
-	"select count(*) from public.recherche_globale('candidature', 20);" 0
+	"select count(*) from public.global_search('candidature', 20);" 0
 
 # =================================================================================================
 echo "7. Les suites, avant toute dégradation"
@@ -344,10 +344,12 @@ set search_path = '"''"'' \
 	'security definer
 set search_path = '"''"''
 
+REVOKE_HISTORIQUE='revoke all on function public.recherche_globale(text, integer) from public, anon;'  # fonctions-anglais: ancien nom (texte historique de la migration 68, rejoué à travers rejeu_renomme.py)
+GRANT_HISTORIQUE='grant execute on function public.recherche_globale(text, integer) to anon;'  # fonctions-anglais: ancien nom (texte historique de la migration 68, rejoué à travers rejeu_renomme.py)
 # 2. LE PRIVILÈGE RENDU À L'ANONYME. `200 []` au lieu de `401`, et la porte rouverte en silence.
 eprouver_base "anon retrouve execute" \
-	'revoke all on function public.recherche_globale(text, integer) from public, anon;' \
-	'grant execute on function public.recherche_globale(text, integer) to anon;'
+	"$REVOKE_HISTORIQUE" \
+	"$GRANT_HISTORIQUE"
 
 # 3. LE VOCABULAIRE REMIS À `french`. La « simplification » que la contre-épreuve interdit.
 # L'ANCRAGE DOIT ÊTRE UNIQUE, ET AUCUNE EXPRESSION SEULE NE L'EST : le §5.2 impose que la clause
@@ -405,9 +407,9 @@ echo "9. Après restauration — la base est rendue, et c'est CONSTATÉ"
 
 mesurer "security invoker est rétabli" \
 	"select prosecdef from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-	  where n.nspname = 'public' and p.proname = 'recherche_globale';" f
+	  where n.nspname = 'public' and p.proname = 'global_search';" f
 mesurer "anon est de nouveau sans execute" \
-	"select has_function_privilege('anon','public.recherche_globale(text,integer)','EXECUTE');" f
+	"select has_function_privilege('anon','public.global_search(text,integer)','EXECUTE');" f
 mesurer "les cinq index sont de nouveau là" \
 	"select count(*) from pg_class c
 	   join pg_namespace n on n.oid = c.relnamespace

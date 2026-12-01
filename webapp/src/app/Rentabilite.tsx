@@ -10,7 +10,7 @@
 // @spec CRM-111 (docs/BACKLOG.md) — tranche T5.2 : la pilule « partagée » d'une ligne d'affaire et la mention sous le
 //       tableau ; docs/DESIGN_SYSTEM.md §5.60 (« Une affaire partagée »), §5.54 ; docs/SPEC-recettes.md §6.3
 //
-// Deux lectures sous le jeton de l'appelant : les sommes (`rentabilite_affaires`) puis les noms. La règle est dans
+// Deux lectures sous le jeton de l'appelant : les sommes (`card_profitability`) puis les noms. La règle est dans
 // `lib/rentabilite.ts`. Un changement de période ou d'état relit ; un changement de vue ne relit rien.
 
 // @spec CRM-161 (docs/BACKLOG.md) — tranche T3.b : la provenance sur la ligne de chaque track (un track n'a qu'un espace ;

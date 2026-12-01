@@ -97,15 +97,15 @@ function client(retenir: ReadonlySet<string> = new Set()) {
 			return maillon
 		},
 		rpc: (nom: string, args: Record<string, unknown>) => {
-			if (nom === 'rendre_modele_email') rendus.push(args)
+			if (nom === 'render_email_template') rendus.push(args)
 			// RÉVISÉ PAR `CRM-112` T5 (décision 51) : la palette lit le guichet de l'espace — une native, puis un champ de l'affaire.
 			const data =
-				nom === 'mail_template_variables_espace'
+				nom === 'mail_template_workspace_variables'
 					? [
 							{ name: 'contact.full_name', label: null },
 							{ name: 'card.field.siret', label: 'SIRET' },
 						]
-					: [{ subject: 'Objet', body_text: 'Corps', variables_nulles: [] }]
+					: [{ subject: 'Objet', body_text: 'Corps', null_variables: [] }]
 			return Promise.resolve({ data, error: null, status: 200 })
 		},
 	} as unknown as ClientCrm

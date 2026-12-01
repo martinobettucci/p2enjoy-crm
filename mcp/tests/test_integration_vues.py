@@ -12,7 +12,7 @@ Les vues sont celles du jeu (« Mes négociations », privée de Driss ; « Sect
 preuve n'en écrit aucune. Les cases de la matrice posées pour la preuve sont retirées.
 
 *Révisé le 2026-11-29 (`INC-378`)* : les affaires que les deux preuves lisent ne sont PLUS celles du jeu — les campagnes d'interface déplacent, endorment
-et archivent les affaires de « Refonte de site », et la preuve rougissait après elles. Chacune POSE SES AFFAIRES DE SONDE (par la vraie fonction `creer_affaire`,
+et archivent les affaires de « Refonte de site », et la preuve rougissait après elles. Chacune POSE SES AFFAIRES DE SONDE (par la vraie fonction `create_card`,
 sous le jeton de Driss frappé comme le connecteur le frappe), les compare à la base, et les retire."""
 
 from __future__ import annotations
@@ -44,7 +44,7 @@ async def _poser_sondes(combien: int) -> list[str]:
     identifiants: list[str] = []
     async with httpx2.AsyncClient(timeout=10) as http:
         for rang in range(combien):
-            reponse = await http.post(f"{API}/rest/v1/rpc/creer_affaire", json={"p_channel": REFONTE, "p_titre": f"{SONDE} {rang}"}, headers={
+            reponse = await http.post(f"{API}/rest/v1/rpc/create_card", json={"p_channel": REFONTE, "p_title": f"{SONDE} {rang}"}, headers={
                 "apikey": os.environ["SUPABASE_ANON_KEY"], "Authorization": f"Bearer {jeton}"})
             assert reponse.status_code == 200, reponse.text
             identifiants.append(reponse.json())

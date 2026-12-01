@@ -121,10 +121,10 @@ class CrmWorkflows(CrmSimule):
         return JSONResponse([{"id": l["id"]} for l in touchees])
 
     async def rpc_workflows(self, requete: Request) -> Response:
-        if requete.path_params["fonction"] != "creer_workflow_de_depart":
+        if requete.path_params["fonction"] != "create_starter_workflow":
             return await self.rpc(requete)
         corps = await requete.json()
-        self.rpcs.append(("creer_workflow_de_depart", corps))
+        self.rpcs.append(("create_starter_workflow", corps))
         if self.forcee is not None:
             statut, reponse = self.forcee
             self.forcee = None
@@ -202,7 +202,7 @@ async def test_creer_envoie_ce_que_l_ecran_envoie(monde: Monde) -> None:
     await monde.appel("crm_workflow_create", {"workspace": "atelier", "name": "Du track", "scope": "track", "track_id": TRACK_A})
     assert monde.derniere()["corps"]["track_id"] == TRACK_A
     depart = await monde.appel("crm_workflow_starter_create", {"workspace": "atelier"})
-    assert monde.simule.rpcs[-1] == ("creer_workflow_de_depart", {"p_workspace": ESPACE_A})
+    assert monde.simule.rpcs[-1] == ("create_starter_workflow", {"p_workspace": ESPACE_A})
     assert depart["workflow_id"] == "wf-depart"
 
 

@@ -65,19 +65,19 @@ select is(char_length(app.assainir_segment_dossier(repeat('é', 300))), 120,
 -- =============================================================================================
 
 select matches(
-	public.chemin_dossier_card((select c.id from public.cards c join public.card_placements p on p.card_id = c.id
+	public.card_folder_path((select c.id from public.cards c join public.card_placements p on p.card_id = c.id
 	                             where p.archived_at is null and c.deleted_at is null limit 1)),
 	-- `CRM-111` T6.1 (décisions 818 et 820) : `CRM/Affaires/<titre> (<8 derniers caractères de l'identifiant>)`.
 	'^CRM/Affaires/[^/]+ \([0-9a-f]{8}\)$',
 	'13 — le chemin d''une affaire est CRM/Affaires/<titre> (<identifiant court>), hors de l''arborescence (CRM-111 T6.1)');
 
 select is(
-	public.chemin_dossier_entite('track', (select id from public.tracks order by name limit 1)),
+	public.entity_folder_path('track', (select id from public.tracks order by name limit 1)),
 	'CRM/' || app.assainir_segment_dossier((select name from public.tracks order by name limit 1)),
 	'14 — le chemin d''un track est le préfixe de celui de ses cards');
 
 select is(
-	public.chemin_dossier_entite('inconnu', gen_random_uuid()),
+	public.entity_folder_path('inconnu', gen_random_uuid()),
 	null,
 	'15 — un type inconnu ne rend AUCUN chemin plutôt qu''un chemin approximatif');
 
@@ -101,13 +101,13 @@ select (select valeur::uuid from pg_temp_ref where nom = 'compte'),
        'CRM/Nom périmé';
 
 select is(
-	(select count(*)::int from public.dossiers_a_renommer(
+	(select count(*)::int from public.folders_to_rename(
 		(select valeur::uuid from pg_temp_ref where nom = 'compte'))),
 	1,
 	'16 — un chemin devenu faux est signalé comme divergence');
 
 select is(
-	(select profondeur from public.dossiers_a_renommer(
+	(select depth from public.folders_to_rename(
 		(select valeur::uuid from pg_temp_ref where nom = 'compte'))),
 	1,
 	'17 — et sa PROFONDEUR est donnée : renommer un track avant ses cards emporte les enfants');
@@ -121,7 +121,7 @@ select (select valeur::uuid from pg_temp_ref where nom = 'compte'),
        'CRM/Nom périmé/Channel/Card';
 
 select is(
-	public.mail_folder_map_reparenter(
+	public.mail_folder_map_reparent(
 		(select valeur::uuid from pg_temp_ref where nom = 'compte'),
 		'CRM/Nom périmé', 'CRM/Nom réel'),
 	1,

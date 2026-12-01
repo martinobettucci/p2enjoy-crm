@@ -1459,7 +1459,7 @@ function BlocSuggestion({
 				</Link>
 			</p>
 			{/* LA RÈGLE EST ÉCRITE EN TOUTES LETTRES, et ce n'est pas une mesure refaite à l'écran :
-			    la colonne n'est écrite que par `classer_message_automatiquement`, et elle ne peut pas
+			    la colonne n'est écrite que par `auto_classify_message`, et elle ne peut pas
 			    signifier autre chose (§8.8.5). AUCUNE DATE, aucun score : `suggested_at` daterait
 			    l'indice et non l'affaire, et la règle 3 ne produit aucune probabilité. */}
 			<p className="text-sm text-text-2">{t('inbox.suggestion.rule')}</p>

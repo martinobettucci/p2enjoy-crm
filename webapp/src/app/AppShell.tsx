@@ -138,7 +138,7 @@ export function AppShell({
 	// track créé sur l'arborescence. Le signal les fait relire, sans squelette.
 	useApresTracksModifies(relireTracks)
 	// L'espace courant est le premier rendu — patron de `Carnet` et `Objectifs` —, et son rôle est
-	// celui que la base applique (`mon_role_espace`). Tenus ici une fois, rendus par le contexte au
+	// celui que la base applique (`my_workspace_role`). Tenus ici une fois, rendus par le contexte au
 	// guide et à sa pastille (docs/SPEC-onboarding.md §10.2) ; ils décident d'un affichage, jamais
 	// d'un droit.
 	const { etat: etatSession } = useAuthentification()

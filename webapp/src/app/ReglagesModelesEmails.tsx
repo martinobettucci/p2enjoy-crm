@@ -9,7 +9,7 @@
 // @spec CRM-063 (docs/BACKLOG.md) — modèles d'emails, tranche 2, sous-tranche 2b : L'ÉCRAN
 // @spec docs/SPEC-modeles-emails.md §9.1 (ce que l'écran est et où il vit), §9.2 (ce qu'il lit),
 //       §9.3 (la palette des douze variables et son insertion), §9.4 (la liste), §9.5 (les trois
-//       sources de la prévisualisation), §9.6 (ce que `variables_nulles` rend), §9.7 (la
+//       sources de la prévisualisation), §9.6 (ce que `null_variables` rend), §9.7 (la
 //       confirmation de suppression), §9.8 (le dictionnaire fermé des refus)
 // @spec docs/SPEC-modeles-emails.md §13.9 (la confirmation de suppression RÉVISÉE : la migration
 //       0059 a posé le `on delete restrict` que le §9.7 annonçait absent)
@@ -27,7 +27,7 @@
 //
 // UN ÉCRAN QUI LIT ET QUI ÉCRIT, ET QUI N'OUVRE AUCUNE POLITIQUE. La lecture et l'écriture passent
 // par les routes REST de `mail_templates` sous la RLS de la migration `0055` ; la palette appelle
-// le guichet de la `0057` ; la prévisualisation appelle `public.rendre_modele_email` de la `0056`.
+// le guichet de la `0057` ; la prévisualisation appelle `public.render_email_template` de la `0056`.
 // Aucun droit n'est calculé ici : l'écran envoie, et traduit le refus.
 
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -1101,7 +1101,7 @@ function ResultatRendu({ rendu }: { readonly rendu: EtatAsync<RenduModeleEmail |
 			</p>
 		)
 	}
-	const nulles = rendu.donnees.variables_nulles
+	const nulles = rendu.donnees.null_variables
 	return (
 		<div className="flex flex-col gap-3">
 			<div className="flex flex-col gap-1 rounded-lg border border-border bg-surface p-3">

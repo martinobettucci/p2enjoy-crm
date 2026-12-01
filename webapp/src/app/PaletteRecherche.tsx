@@ -52,10 +52,10 @@ import { nomEspace, provenanceVisible } from '../lib/provenance'
 
 /** Le libellé d'une famille, par clé de traduction — jamais le discriminant brut (§10). */
 const CLE_FAMILLE: Readonly<Record<FamilleRecherche, CleTraduction>> = {
-	affaire: 'search.family.affaire',
+	card: 'search.family.affaire',
 	contact: 'search.family.contact',
-	organisation: 'search.family.organisation',
-	commentaire: 'search.family.commentaire',
+	organization: 'search.family.organisation',
+	comment: 'search.family.commentaire',
 	message: 'search.family.message',
 }
 

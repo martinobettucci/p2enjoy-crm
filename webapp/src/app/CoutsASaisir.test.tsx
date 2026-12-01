@@ -131,7 +131,7 @@ const ligneEnAttente = (
 	label,
 	estimated_cost: 100,
 	created_at: options.creee ?? '2026-08-01T00:00:00.000Z',
-	reel_saisissable: options.saisissable ?? true,
+	is_actual_writable: options.saisissable ?? true,
 	budgets: {
 		id: `b-${id}`,
 		name: 'Publicité 2026',

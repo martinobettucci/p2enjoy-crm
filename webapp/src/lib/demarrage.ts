@@ -527,7 +527,7 @@ export async function creerWorkflowDeDepart(client: ClientCrm, idWorkspace: stri
 
 async function appelerWorkflowDeDepart(client: ClientCrm, idWorkspace: string): Promise<IssueWorkflowDepart> {
 	try {
-		const reponse = await client.rpc('creer_workflow_de_depart', { p_workspace: idWorkspace })
+		const reponse = await client.rpc('create_starter_workflow', { p_workspace: idWorkspace })
 		if (reponse.error === null) return { ok: true }
 		if (reponse.error.code === '42501') return { ok: false, raison: 'reserve' }
 		if (reponse.error.code === 'P0001') {

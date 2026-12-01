@@ -56,7 +56,7 @@ fi
 
 titre "1. La règle d'emprunt et la contrainte, dans la base à jour"
 
-for fonction in 'public.queue_outbound_email' 'public.armer_sequence_relance'; do
+for fonction in 'public.queue_outbound_email' 'public.arm_follow_up_sequence'; do
 	if psql_db -c "select prosrc from pg_proc where oid = '$fonction'::regproc;" \
 		| grep -q 'owner_id is null and app.is_workspace_admin'; then
 		fail "$fonction ouvre encore l'identité de service aux administrateurs"

@@ -63,7 +63,7 @@ insert into public.workspace_members (workspace_id, user_id, role) values
 	(pg_temp.id('W2'), pg_temp.id('ETR'), 'admin');
 
 select pg_temp.endosser(pg_temp.id('ADM'));
-insert into mesures values ('workflow', public.creer_workflow_de_depart(pg_temp.id('W'))::text);
+insert into mesures values ('workflow', public.create_starter_workflow(pg_temp.id('W'))::text);
 reset role;
 
 -- =============================================================================================

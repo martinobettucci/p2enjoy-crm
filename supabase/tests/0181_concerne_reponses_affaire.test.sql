@@ -116,7 +116,7 @@ select ok(not pg_temp.concerne('<tst-160-c-reponse@exemple.test>'),
 	'7 — son écrit en corbeille ne compte pas : la réponse ne la concerne pas');
 select ok(not pg_temp.concerne('<tst-160-d-reponse@exemple.test>'),
 	'8 — un fil où Driss a écrit ne concerne pas l''administratrice, qui lit pourtant l''affaire');
-select is((select nombre from public.inbox_arborescence('5eed0000-0000-4000-8000-000000000001', true) where card_id = :'vertuo'),
+select is((select message_count from public.inbox_tree('5eed0000-0000-4000-8000-000000000001', true) where card_id = :'vertuo'),
 	(select nombre from pg_temp.attendu_vertuo),
 	'9 — le dossier de Vertuo, filtre posé : la réponse y est comptée, égal à l''oracle');
 

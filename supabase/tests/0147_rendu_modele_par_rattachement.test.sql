@@ -48,12 +48,12 @@ values (:'modele', :'w', 'Modèle d''essai de la suite 0147', '{{card.channel}}'
 -- 1. La signature
 -- =============================================================================================
 
-select has_function('public', 'rendre_modele_email', array['uuid', 'uuid', 'uuid', 'uuid', 'uuid'],
-	'`rendre_modele_email` reçoit le rattachement en cinquième paramètre');
-select hasnt_function('public', 'rendre_modele_email', array['uuid', 'uuid', 'uuid', 'uuid'],
+select has_function('public', 'render_email_template', array['uuid', 'uuid', 'uuid', 'uuid', 'uuid'],
+	'`render_email_template` reçoit le rattachement en cinquième paramètre');
+select hasnt_function('public', 'render_email_template', array['uuid', 'uuid', 'uuid', 'uuid'],
 	'la forme à quatre paramètres est supprimée, non surchargée : aucun appel ambigu');
-select ok(not has_function_privilege('anon', 'public.rendre_modele_email(uuid,uuid,uuid,uuid,uuid)', 'EXECUTE')
-          and has_function_privilege('authenticated', 'public.rendre_modele_email(uuid,uuid,uuid,uuid,uuid)', 'EXECUTE'),
+select ok(not has_function_privilege('anon', 'public.render_email_template(uuid,uuid,uuid,uuid,uuid)', 'EXECUTE')
+          and has_function_privilege('authenticated', 'public.render_email_template(uuid,uuid,uuid,uuid,uuid)', 'EXECUTE'),
 	'privilèges de la 0056 : `authenticated` exécute, `anon` jamais');
 
 -- =============================================================================================
@@ -73,23 +73,23 @@ select set_config('tests.second', (select id::text from public.card_placements
 select set_config('tests.premier', app.card_first_placement(:'c4')::text, true);
 
 select pg_temp.endosser(:'admin');
-select is((select subject from public.rendre_modele_email(:'modele', :'c4')),
+select is((select subject from public.render_email_template(:'modele', :'c4')),
           'Refonte de site',
 	'sans rattachement désigné : le plus ancien, comme la 0109');
 select is((select subject || ' | ' || body_text
-             from public.rendre_modele_email(:'modele', :'c4', null, null, current_setting('tests.second')::uuid)),
+             from public.render_email_template(:'modele', :'c4', null, null, current_setting('tests.second')::uuid)),
           'Grands comptes | Prospection / 4321.00 / Appeler le grand compte / '
           || (select title from public.cards where id = :'c4'),
 	'rattachement désigné : SON channel, SON étape, SON montant, SA prochaine action ; le titre reste celui de l''affaire');
-select is((select subject from public.rendre_modele_email(:'modele', :'c4', null, null,
+select is((select subject from public.render_email_template(:'modele', :'c4', null, null,
                                                           current_setting('tests.premier')::uuid)),
           'Refonte de site',
 	'le plus ancien, désigné, rend ce que rend l''absence de désignation');
-select is((select count(*)::int from public.rendre_modele_email(:'modele', :'c1', null, null,
+select is((select count(*)::int from public.render_email_template(:'modele', :'c1', null, null,
                                                                current_setting('tests.second')::uuid)),
           0,
 	'un rattachement d''une AUTRE affaire rend zéro ligne, jamais l''affaire sur un channel qui n''est pas le sien');
-select is((select count(*)::int from public.rendre_modele_email(:'modele', :'c4', null, null,
+select is((select count(*)::int from public.render_email_template(:'modele', :'c4', null, null,
                                                                '00000000-0000-4000-8000-000000000000')),
           0,
 	'un rattachement inconnu rend zéro ligne');
@@ -100,10 +100,10 @@ select pg_temp.proprietaire();
 -- =============================================================================================
 
 select pg_temp.endosser(:'lectrice');
-select is((select subject from public.rendre_modele_email(:'modele', :'c4')),
+select is((select subject from public.render_email_template(:'modele', :'c4')),
           'Refonte de site',
 	'la lectrice lit …0c4 par son rattachement de « Studio web »');
-select is((select count(*)::int from public.rendre_modele_email(:'modele', :'c4', null, null,
+select is((select count(*)::int from public.render_email_template(:'modele', :'c4', null, null,
                                                                current_setting('tests.second')::uuid)),
           0,
 	'… et un rattachement d''un track qui lui est fermé rend zéro ligne, comme un inconnu : rien n''est divulgué');
@@ -124,7 +124,7 @@ update public.card_placements set entered_step_at = now() - interval '90 days'
  where id = current_setting('tests.second')::uuid;
 
 select pg_temp.endosser(:'admin');
-select lives_ok(format('select public.armer_sequence_relance(%L, %L, %L)',
+select lives_ok(format('select public.arm_follow_up_sequence(%L, %L, %L)',
                        current_setting('tests.second'), :'sequence',
                        (select id from public.mail_outbound_identities where from_address = 'admin@p2enjoy.test')),
 	'la cadence est armée sur le rattachement de « Grands comptes »');

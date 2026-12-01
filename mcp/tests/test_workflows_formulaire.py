@@ -118,11 +118,11 @@ class CrmFormulaire(CrmSimule):
         return JSONResponse([dict(l) for l in touchees])
 
     async def rpc_formulaire(self, requete: Request) -> Response:
-        if requete.path_params["fonction"] != "previsualiser_exigence":
+        if requete.path_params["fonction"] != "preview_requirement":
             return await self.rpc(requete)
         corps = await requete.json()
-        self.rpcs.append(("previsualiser_exigence", corps))
-        return JSONResponse([{"sur_place": 3, "a_l_entree": 2}])
+        self.rpcs.append(("preview_requirement", corps))
+        return JSONResponse([{"in_step": 3, "entering": 2}])
 
     def application(self) -> Starlette:
         return Starlette(routes=[
@@ -188,7 +188,7 @@ async def test_le_formulaire_rend_la_grille_avec_le_defaut_et_les_exigences(mond
 
 async def test_la_previsualisation_exige_une_seule_cible(monde: Monde) -> None:
     effets = await monde.appel("crm_transition_requirement_preview", {"field_id": C1, "step_id": E2})
-    assert monde.simule.rpcs[-1] == ("previsualiser_exigence", {"p_field_id": C1, "p_step_id": E2})
+    assert monde.simule.rpcs[-1] == ("preview_requirement", {"p_field_id": C1, "p_step_id": E2})
     assert effets["affaires_already_there"] == 3 and effets["affaires_blocked_at_entry"] == 2
     with pytest.raises(ToolError, match="exactly one"):
         await monde.appel("crm_transition_requirement_preview", {"field_id": C1})

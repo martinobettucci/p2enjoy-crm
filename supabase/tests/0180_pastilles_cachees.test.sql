@@ -2,7 +2,7 @@
 --           l'espace du seed et dans un espace créé, le drapeau réservé à qui administre ; la règle de masquage par fil
 --           (une cachée activée suffit, le caché l'emporte sur une visible, archivée encore masquante, retirée à la main,
 --           message invisible, corbeille) ; la liste `inbox_messages`, la mention `inbox_hidden_counts`, les compteurs
---           `inbox_arborescence`, la portée `inbox_bulk_count`, la recherche (`app.search_query`, `recherche_globale`,
+--           `inbox_tree`, la portée `inbox_bulk_count`, la recherche (`app.search_query`, `global_search`,
 --           `search_hidden_mail_counts`)
 -- @verifies docs/SPEC-mail-subsystem.md §31.13.1 à §31.13.6 ; docs/SCHEMA.md « Migration `0193` » ;
 --           docs/JOURNAL.md décisions 957 et 958 ; CLAUDE.md §10
@@ -232,10 +232,10 @@ select results_eq(
 -- 4. Les compteurs et la portée — §31.13.3
 -- =============================================================================================
 
-select is((select nombre::int from public.inbox_arborescence('5eed0000-0000-4000-8000-000000000001', false) where card_id is null), -- ia-anglais: ancien nom (colonne `nombre` de `inbox_arborescence`, un autre domaine, lot 7)
+select is((select message_count::int from public.inbox_tree('5eed0000-0000-4000-8000-000000000001', false) where card_id is null),
 	(select count(*)::int from public.inbox_messages('5eed0000-0000-4000-8000-000000000001', p_limit => 200)),
 	'27 — « Non classés » compte ce que la liste montre sans filtre');
-select is((select count(*)::int from public.inbox_arborescence('5eed0000-0000-4000-8000-000000000001', false) where card_id is null), 1,
+select is((select count(*)::int from public.inbox_tree('5eed0000-0000-4000-8000-000000000001', false) where card_id is null), 1,
 	'28 — la ligne des non classés existe toujours');
 select results_eq(
 	$$select thread_count, message_count from public.inbox_bulk_count(
@@ -255,7 +255,7 @@ select results_eq(
 select is(app.search_query('le la de'), null::tsquery, '31 — un terme de mots vides ne fait pas de requête');
 select is(app.search_query('Audit Sécu!!'), to_tsquery('app.francais_sans_accent', 'audit:* & sécu:*'),
 	'32 — la découpe est celle de la recherche, inchangée');
-select is((select count(*)::int from public.recherche_globale('formation', 50) r where r.id = pg_temp.id('a')), 0,
+select is((select count(*)::int from public.global_search('formation', 50) r where r.id = pg_temp.id('a')), 0,
 	'33 — la recherche n''offre pas le mail masqué');
 select results_eq(
 	$$select label_id, mail_count from public.search_hidden_mail_counts('formation')$$,

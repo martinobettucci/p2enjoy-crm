@@ -4,7 +4,7 @@
 --           docs/SPEC-workflow-engine.md §5.3 ; docs/JOURNAL.md décisions 747 à 749
 --
 -- Joué sous le rôle `authenticated` de Camille (administratrice) et de Driss (business developer, écrit « inter-
--- entreprises »). L'affaire naît par `creer_affaire` ; le `rollback` final rend la base intacte.
+-- entreprises »). L'affaire naît par `create_card` ; le `rollback` final rend la base intacte.
 
 begin;
 
@@ -41,7 +41,7 @@ insert into public.workflow_step_checklist_items (id, workspace_id, workflow_id,
 insert into public.workflow_transition_required_checklist_items (transition_id, step_item_id) values
 	('5eed0000-0000-4000-8000-000000000071', 'c0680000-0000-4000-8000-0000000000b1'),
 	('5eed0000-0000-4000-8000-000000000071', 'c0680000-0000-4000-8000-0000000000b2');
-insert into pg_temp.ctx values ('carte', public.creer_affaire('5eed0000-0000-4000-8000-000000000036', 'Checklist — exigence'));
+insert into pg_temp.ctx values ('carte', public.create_card('5eed0000-0000-4000-8000-000000000036', 'Checklist — exigence'));
 insert into pg_temp.ctx
 select 'rattachement', p.id from public.card_placements p where p.card_id = (select valeur from pg_temp.ctx where cle = 'carte');
 -- Le second point est archivé APRÈS que l'affaire l'a reçu : il reste exigé.

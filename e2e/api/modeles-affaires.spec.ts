@@ -1,6 +1,6 @@
 // @verifies CRM-068 (docs/BACKLOG.md) — tranche T4a : les modèles d'affaires, hors interface, avec les vrais jetons
 // @verifies docs/SPEC-checklists.md §3.5 (écriture administrateur, lecture membre, forme tenue par la base), §3.6
-//           (`creer_affaire` applique le modèle ; `save_card_as_template`) ; CLAUDE.md §10 (refus par requête directe)
+//           (`create_card` applique le modèle ; `save_card_as_template`) ; CLAUDE.md §10 (refus par requête directe)
 //
 // Le modèle est posé par l'administratrice, l'affaire créée par le business developer ; tout est retiré à la fin, par la
 // clé de service.
@@ -77,9 +77,9 @@ test.describe('les modèles d’affaires — hors interface (docs/SPEC-checklist
 
 	test('le business developer crée une affaire depuis le modèle ; « Enregistrer comme modèle » lui est refusé', async ({ request }) => {
 		const driss = await jetonDe('bizdev@p2enjoy.test')
-		const creation = await request.post(`${URL_API}/rest/v1/rpc/creer_affaire`, {
+		const creation = await request.post(`${URL_API}/rest/v1/rpc/create_card`, {
 			headers: json(driss),
-			data: { p_channel: CHANNEL, p_titre: 'ZZ affaire depuis modèle', p_template: crees.modeles[0] },
+			data: { p_channel: CHANNEL, p_title: 'ZZ affaire depuis modèle', p_template: crees.modeles[0] },
 		})
 		expect(creation.status(), await creation.text()).toBe(200)
 		const carte = (await creation.json()) as string
@@ -118,7 +118,7 @@ test.describe('les modèles d’affaires — hors interface (docs/SPEC-checklist
 
 	test('l’anonyme n’appelle ni la création depuis un modèle, ni l’enregistrement', async ({ request }) => {
 		const appels: [string, Record<string, unknown>][] = [
-			['creer_affaire', { p_channel: CHANNEL, p_titre: 'ZZ anonyme', p_template: crees.modeles[0] ?? null }],
+			['create_card', { p_channel: CHANNEL, p_title: 'ZZ anonyme', p_template: crees.modeles[0] ?? null }],
 			['save_card_as_template', { p_placement: '00000000-0000-4000-8000-000000000000', p_name: 'ZZ anonyme' }],
 		]
 		for (const [fonction, data] of appels) {

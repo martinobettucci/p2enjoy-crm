@@ -99,9 +99,9 @@ test.describe('CRM-111 T2.3.0 — écrire un rattachement par l’API', () => {
 
 	test('archiver un rattachement écrit UN événement `archived`, qui le désigne', async ({ request }) => {
 		const h = enTetesAuthentifies(await jetonDe(ADMIN))
-		const creation = await request.post(rest('rpc/creer_affaire'), {
+		const creation = await request.post(rest('rpc/create_card'), {
 			headers: h,
-			data: { p_channel: CHANNEL_GRANDS_COMPTES, p_titre: 'Sonde T2.3.0 — archivage par l’API' },
+			data: { p_channel: CHANNEL_GRANDS_COMPTES, p_title: 'Sonde T2.3.0 — archivage par l’API' },
 		})
 		expect(creation.status(), await creation.text()).toBe(200)
 		const idCard = (await creation.json()) as string

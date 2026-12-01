@@ -11,7 +11,7 @@
 // @verifies CLAUDE.md §10 (toute règle se prouve hors interface, avec le jeton réel)
 // @verifies CRM-111 (docs/BACKLOG.md) — tranche T2.3.2 : les colonnes de rattachement s'écrivent sur le rattachement de
 //           l'affaire (docs/SPEC-rattachements.md §3.2, §5)
-// @verifies CRM-111 (docs/BACKLOG.md) — tranche T2.4.5 : un utilisateur crée par `creer_affaire`, la clé de service pose
+// @verifies CRM-111 (docs/BACKLOG.md) — tranche T2.4.5 : un utilisateur crée par `create_card`, la clé de service pose
 //           l'affaire puis son rattachement ; les colonnes de rattachement et leurs clés se lisent et se prouvent sur le
 //           rattachement (docs/SPEC-rattachements.md §3.1, §3.2, §4, §5 ; décisions 768, 770)
 //
@@ -140,13 +140,13 @@ async function lireLignes(requete: APIRequestContext, filtre: string): Promise<C
 }
 
 /**
- * Crée une affaire avec le jeton fourni, par le SEUL chemin d'un utilisateur : `creer_affaire`, dans le channel de la
+ * Crée une affaire avec le jeton fourni, par le SEUL chemin d'un utilisateur : `create_card`, dans le channel de la
  * charge, à l'étape initiale (`CRM-111` T2.4.5, décision 768). Rend la réponse brute de la fonction et l'affaire relue.
  */
 async function creer(requete: APIRequestContext, jeton: string, corps: Record<string, unknown>) {
-	const reponse = await requete.post('/rest/v1/rpc/creer_affaire', {
+	const reponse = await requete.post('/rest/v1/rpc/create_card', {
 		headers: enTetesAuthentifies(jeton),
-		data: { p_channel: corps['channel_id'], p_titre: corps['title'] },
+		data: { p_channel: corps['channel_id'], p_title: corps['title'] },
 	})
 	const id = reponse.ok() ? ((await reponse.json()) as string) : null
 	return { reponse, carte: id === null ? undefined : await relire(requete, id) }
@@ -154,7 +154,7 @@ async function creer(requete: APIRequestContext, jeton: string, corps: Record<st
 
 /**
  * Pose une affaire par la clé de service, l'affaire puis son rattachement (décisions 746 et 770) : le chemin des
- * fixtures qui choisissent ce que `creer_affaire` ne choisit pas — l'étape, le rang, l'adresse, la probabilité.
+ * fixtures qui choisissent ce que `create_card` ne choisit pas — l'étape, le rang, l'adresse, la probabilité.
  */
 async function poser(requete: APIRequestContext, corps: Record<string, unknown>) {
 	const reponse = await posterAffaire(requete, CARDS, {
@@ -230,7 +230,7 @@ test.describe('C1 — création : lignes a à d du §8.1', () => {
 	test('c — une adresse fournie par le client est ignorée et remplacée', async ({ request }) => {
 		// « Généré » signifie que la valeur ne vient pas de l'appelant : l'accepter laisserait
 		// choisir une adresse devinable (docs/SPEC-cards.md §3.4).
-		// `CRM-111` T2.4.5 : `creer_affaire` ne prend pas d'adresse ; c'est la clé de service, qui écrit la colonne, qui la
+		// `CRM-111` T2.4.5 : `create_card` ne prend pas d'adresse ; c'est la clé de service, qui écrit la colonne, qui la
 		// propose ici — et le déclencheur la remplace quand même : il ne juge pas l'appelant.
 		const { reponse, carte } = await poser(
 			request,
@@ -267,7 +267,7 @@ test.describe('C1 — création : lignes a à d du §8.1', () => {
 })
 
 // `CRM-111` T2.4.5 : les trois clés composites sont celles du RATTACHEMENT, et la contrainte de probabilité aussi ; les
-// lignes sont posées par la clé de service, qui écrit ce que `creer_affaire` ne laisse pas choisir. Le refus est celui de
+// lignes sont posées par la clé de service, qui écrit ce que `create_card` ne laisse pas choisir. Le refus est celui de
 // la base, inchangé.
 test.describe('C2 — cohérence structurelle : lignes e à g du §8.1', () => {
 	test('e — une étape d’un autre workflow est refusée en 409 / 23503', async ({ request }) => {
@@ -337,7 +337,7 @@ test.describe('C3 — contraintes de valeur : lignes h à j du §8.1', () => {
 	})
 })
 
-// `CRM-111` T2.4.5 : un utilisateur crée par `creer_affaire` (décision 768) ; la fonction rend l'identifiant (`200`), et
+// `CRM-111` T2.4.5 : un utilisateur crée par `create_card` (décision 768) ; la fonction rend l'identifiant (`200`), et
 // refuse en `403` / `42501` qui n'écrit pas le channel — le refus que donnait la politique d'insertion.
 test.describe('C4 — autorisations d’écriture : lignes k à n du §8.1', () => {
 	test('k — le `business_developer` crée une card là où rien ne le restreint', async ({ request }) => {
@@ -371,7 +371,7 @@ test.describe('C4 — autorisations d’écriture : lignes k à n du §8.1', () 
 		)
 		const [etape] = (await etapes.json()) as { id: string; workflow_id: string }[]
 
-		// `creer_affaire` prend l'étape initiale du workflow du channel ; l'étape lue ci-dessus n'est plus choisie.
+		// `create_card` prend l'étape initiale du workflow du channel ; l'étape lue ci-dessus n'est plus choisie.
 		void etape
 		const { reponse } = await creer(request, jetonViewer, {
 			channel_id: CH_PROSPECTION,

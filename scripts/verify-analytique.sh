@@ -121,14 +121,14 @@ suite_unitaire_verte() {
 }
 
 # DÉGRADER SANS REJOUER LA 73 — `CRM-111` T1 ter.3, INC-304 (docs/SPEC-test-harness.md §3.7). Ce harnais dégradait une
-# copie de la 73 et restaurait en la rejouant ; or la 109 a réécrit `public.entonnoir_conversion` pour lire le
+# copie de la 73 et restaurait en la rejouant ; or la 109 a réécrit `public.conversion_funnel` pour lire le
 # rattachement, et la 73 lit des colonnes que la 134 retire de `cards`. MESURÉ le 2026-11-01 : la copie dégradée ne
 # s'appliquait plus, et comme son code de retour n'était pas lu, la suite restait verte et le harnais accusait à tort sa
 # propre preuve d'être complaisante. La fonction se dégrade désormais depuis sa définition EN BASE, le fragment exigé
 # une fois exactement, l'application vérifiée, et se restaure par `degradations_restaurer`.
 # shellcheck source=scripts/lib/degradation.sh
 source scripts/lib/degradation.sh
-FONCTION_ENTONNOIR='public.entonnoir_conversion()'
+FONCTION_ENTONNOIR='public.conversion_funnel()'
 
 degrader_sql() {
 	local avant=$1 apres=$2 nom=$3
@@ -234,16 +234,16 @@ echo "2. Forme de la fonction dans le catalogue, et son ACL — mesurées, pas r
 
 forme=$(psql_db -F '|' -c "select p.prosecdef, p.provolatile, coalesce(array_to_string(p.proconfig, ','), '')
 	from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-	where n.nspname = 'public' and p.proname = 'entonnoir_conversion';")
+	where n.nspname = 'public' and p.proname = 'conversion_funnel';")
 if [ "$forme" = 'f|s|search_path=""' ]; then
-	ok "public.entonnoir_conversion() : SECURITY INVOKER, STABLE, search_path vide"
+	ok "public.conversion_funnel() : SECURITY INVOKER, STABLE, search_path vide"
 else
 	fail "forme inattendue : '$forme' au lieu de 'f|s|search_path=\"\"'"
 fi
 
-acl=$(psql_db -F '|' -c "select has_function_privilege('anon', 'public.entonnoir_conversion()', 'execute'),
-	has_function_privilege('authenticated', 'public.entonnoir_conversion()', 'execute'),
-	has_function_privilege('service_role', 'public.entonnoir_conversion()', 'execute');")
+acl=$(psql_db -F '|' -c "select has_function_privilege('anon', 'public.conversion_funnel()', 'execute'),
+	has_function_privilege('authenticated', 'public.conversion_funnel()', 'execute'),
+	has_function_privilege('service_role', 'public.conversion_funnel()', 'execute');")
 if [ "$acl" = 'f|t|t' ]; then
 	ok "ACL : anon REFUSÉ nommément, authenticated et service_role autorisés"
 else
@@ -264,12 +264,12 @@ code_module=$(grep -v '^\s*\(//\|\*\|/\*\)' "$MODULE_TS" || true)
 # **RÉVISÉ PAR LA TRANCHE 3 c, JAMAIS AFFAIBLI NI CONTOURNÉ** (`CLAUDE.md` §18, décision 51).
 #
 # Ce contrôle refusait les quatre colonnes dans TOUT le module, et il avait raison tant que le module
-# ne lisait qu'`entonnoir_conversion()`. La tranche 3 c lui ajoute une lecture d'une AUTRE table —
+# ne lisait qu'`conversion_funnel()`. La tranche 3 c lui ajoute une lecture d'une AUTRE table —
 # `workflow_nodes_catalog`, pour NOMMER les nœuds vides (`docs/SPEC-analytique.md` §8 bis.5) —, et
 # cette lecture doit écarter les nœuds ARCHIVÉS : un nœud retiré du catalogue n'est plus une étape du
 # chemin, et le nommer « sans affaire » inviterait à y en mettre une.
 #
-# CETTE RÈGLE N'EST PAS UNE RECOPIE : `entonnoir_conversion()` rend des lignes d'ENTONNOIR, jamais le
+# CETTE RÈGLE N'EST PAS UNE RECOPIE : `conversion_funnel()` rend des lignes d'ENTONNOIR, jamais le
 # catalogue, et elle ne porte donc aucun filtre sur les nœuds archivés. Il n'existe aucune seconde
 # définition à faire diverger — le mode de défaillance que ce contrôle protège n'est pas en jeu.
 #
@@ -408,7 +408,7 @@ echo "7. Le produit est RESTAURÉ, et le harnais le constate en sortant"
 
 forme=$(psql_db -F '|' -c "select p.prosecdef, p.provolatile from pg_proc p
 	join pg_namespace n on n.oid = p.pronamespace
-	where n.nspname = 'public' and p.proname = 'entonnoir_conversion';")
+	where n.nspname = 'public' and p.proname = 'conversion_funnel';")
 if [ "$forme" = 'f|s' ]; then
 	ok "la fonction est restaurée : SECURITY INVOKER, STABLE"
 else

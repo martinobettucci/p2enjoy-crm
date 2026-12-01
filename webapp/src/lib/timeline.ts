@@ -83,7 +83,7 @@ export const TYPES_EVENEMENT = [
 	'restored',
 	'field_changed',
 	'mail_received',
-	// `CRM-058` §19.5 — le courrier ENVOYÉ, écrit par `public.marquer_envoi_reussi` depuis la
+	// `CRM-058` §19.5 — le courrier ENVOYÉ, écrit par `public.mark_outbound_email_sent` depuis la
 	// migration `0030`. Il manquait ici depuis, et la base en portait NEUF que le fil rendait
 	// « Événement » : INC-220, trouvée le 2026-08-25 parce que l'assertion de couverture de
 	// `CRM-060` tranche 5 a exigé de compter les types un à un. Même défaut qu'INC-207, même
@@ -470,7 +470,7 @@ export function resoudreDetail(ligne: LigneEvenement, libelles: LibellesFil): De
  * COMPOSÉ PAR UNE CLÉ DE TRADUCTION, JAMAIS PAR CONCATÉNATION (`CLAUDE.md` §23,
  * docs/DESIGN_SYSTEM.md §10). L'accord se pose — « 1 jour » et « 16 jours » ne prennent pas la
  * même forme —, et la borne du §2.5 étant LARGE, un retard de **zéro** est légitime : une affaire
- * atteinte exactement sur son seuil porte `retard_jours = 0` et se lit « atteint son seuil de 14
+ * atteinte exactement sur son seuil porte `retard_jours = 0` (clé de la charge ; fonctions-anglais: ancien nom) et se lit « atteint son seuil de 14
  * jours », phrase distincte plutôt que le « 0 jours de retard » qui se lirait comme une erreur.
  *
  * UN `payload` AMPUTÉ NE REND AUCUN DÉTAIL, et surtout pas un `undefined` : la ligne retombe alors

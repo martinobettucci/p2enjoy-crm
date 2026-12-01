@@ -21,7 +21,7 @@
 // @spec docs/SPEC-webapp.md §5.2 (routes), §6.4 (contrat asynchrone)
 //
 // CET ÉCRAN NE CALCULE RIEN LUI-MÊME, comme les trois écrans de coûts. La règle — probabilité
-// effective, exclusions, montant pondéré — vit dans `public.entonnoir_conversion()` ; le repli, les
+// effective, exclusions, montant pondéré — vit dans `public.conversion_funnel()` ; le repli, les
 // deux grandeurs dérivées, le groupement par devise et les deux compteurs d'absence vivent dans
 // `webapp/src/lib/analytique.ts`, avec leur suite unitaire. Ce fichier appelle la lecture, traite
 // les états et rend.
@@ -178,7 +178,7 @@ export function Pilotage({ client = clientCrm }: ProprietesPilotage = {}) {
 	const reprendre = useCallback(() => setTentative((precedente) => precedente + 1), [])
 
 	// L'ESPACE DE TRAVAIL VIENT DE L'ENTONNOIR LUI-MÊME, ET NON D'UNE LECTURE SÉPARÉE (§8 bis.4).
-	// `entonnoir_conversion()` rend `workspace_id` sur chaque ligne : la portée offerte est donc
+	// `conversion_funnel()` rend `workspace_id` sur chaque ligne : la portée offerte est donc
 	// celle de ce qui est RÉELLEMENT mesuré, structurellement, plutôt que celle qu'une lecture
 	// séparée de `workspaces` aurait nommée — deux sources pour un même fait finissent par
 	// diverger, et c'est le mode de défaillance qu'INC-138 et la décision 560 ont déjà coûté.

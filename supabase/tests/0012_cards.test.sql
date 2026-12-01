@@ -289,7 +289,7 @@ update public.cards set description = 'Client historique du studio'
 
 -- ASSERTION RÉVISÉE LE 2026-08-27, JAMAIS RETIRÉE (mécanisme de la décision 51), et le motif est
 -- l'arbitrage de la décision 532 §2 fermant INC-230 : la colonne n'est plus définie en `french`
--- mais en `app.francais_sans_accent`, le MÊME vocabulaire que `public.recherche_globale`. La
+-- mais en `app.francais_sans_accent`, le MÊME vocabulaire que `public.global_search`. La
 -- configuration de la requête suit celle de la colonne — désaccordées, elles ne produiraient
 -- aucune erreur, seulement des recherches qui ne trouvent rien, en silence.
 select is(
@@ -387,9 +387,9 @@ select isnt(
 	'et il voit celles des channels que rien ne lui ferme : la politique cloisonne, elle ne ferme '
 	'pas tout');
 
--- RÉVISÉE PAR `CRM-111` T2.4.5 : une affaire naît avec son rattachement, par `creer_affaire` (décision 768).
+-- RÉVISÉE PAR `CRM-111` T2.4.5 : une affaire naît avec son rattachement, par `create_card` (décision 768).
 select throws_ok($$
-	select public.creer_affaire((select c.id from public.channels c where c.slug = 'refonte'), 'Par un viewer') $$,
+	select public.create_card((select c.id from public.channels c where c.slug = 'refonte'), 'Par un viewer') $$,
 	'42501', null,
 	'un `viewer` de workspace ne PEUT PAS créer de card, même là où il lit : la création exige le '
 	'droit d''ÉCRITURE sur le channel');

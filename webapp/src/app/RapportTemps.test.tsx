@@ -325,7 +325,7 @@ describe('le choix de la personne du rapport, à plusieurs espaces (`CRM-161` T3
 	function monter(roles: Record<string, string>) {
 		const client = {
 			rpc: (nom: string, args: { ws?: string }) =>
-				Promise.resolve({ data: nom === 'mon_role_espace' ? (roles[args.ws ?? ''] ?? null) : [], error: null, status: 200 }),
+				Promise.resolve({ data: nom === 'my_workspace_role' ? (roles[args.ws ?? ''] ?? null) : [], error: null, status: 200 }),
 			from: () => {
 				let espace = ''
 				const c: Record<string, unknown> = {

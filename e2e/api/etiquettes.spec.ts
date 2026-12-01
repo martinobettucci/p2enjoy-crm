@@ -56,9 +56,9 @@ test.describe('les étiquettes — hors interface (docs/SPEC-etiquettes-digest.m
 
 	test('la pose : le business developer étiquette son affaire, la lectrice est refusée, une archivée aussi', async ({ request }) => {
 		const driss = await jetonDe('bizdev@p2enjoy.test')
-		const creation = await request.post(`${URL_API}/rest/v1/rpc/creer_affaire`, {
+		const creation = await request.post(`${URL_API}/rest/v1/rpc/create_card`, {
 			headers: json(driss),
-			data: { p_channel: CHANNEL, p_titre: 'ZZ affaire étiquetée API' },
+			data: { p_channel: CHANNEL, p_title: 'ZZ affaire étiquetée API' },
 		})
 		expect(creation.status(), await creation.text()).toBe(200)
 		const carte = (await creation.json()) as string

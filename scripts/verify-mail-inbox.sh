@@ -141,16 +141,16 @@ for fonction in boite_du_message_lisible peut_voir_message piece_jointe_telechar
 done
 
 if [ "$(psql_db -c "select count(*) from pg_proc where pronamespace='public'::regnamespace
-	and proname='inbox_arborescence'")" = 1 ]; then
-	ok "public.inbox_arborescence est livrée"
+	and proname='inbox_tree'")" = 1 ]; then
+	ok "public.inbox_tree est livrée"
 else
-	fail "public.inbox_arborescence est ABSENTE"
+	fail "public.inbox_tree est ABSENTE"
 fi
 
 # `SECURITY INVOKER` : les compteurs suivent la RLS de l'appelant. Une fonction `DEFINER` aurait
 # annoncé du courrier introuvable à qui n'y a pas droit.
 if [ "$(psql_db -c "select prosecdef from pg_proc p join pg_namespace n on n.oid=p.pronamespace
-	where n.nspname='public' and p.proname='inbox_arborescence'")" = f ]; then
+	where n.nspname='public' and p.proname='inbox_tree'")" = f ]; then
 	ok "l'arborescence s'exécute avec les droits de l'APPELANT"
 else
 	fail "l'arborescence s'exécute avec les droits du définisseur : elle annoncerait du courrier

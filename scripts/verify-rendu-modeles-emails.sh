@@ -74,7 +74,7 @@ TRAVAIL=$(mktemp -d)
 # `degradations_restaurer` réapplique les définitions d'origine.
 # shellcheck source=scripts/lib/degradation.sh
 source scripts/lib/degradation.sh
-RENDU='public.rendre_modele_email(uuid,uuid,uuid,uuid,uuid)'
+RENDU='public.render_email_template(uuid,uuid,uuid,uuid,uuid)'
 SUBSTITUER='app.mail_template_substituer(text,jsonb)'
 privilege_anon_du=false
 
@@ -133,7 +133,7 @@ eprouver_degradation() {
 # ces contrôles mesurent, la suite pgTAP et le contrat d'API s'en chargent avec les profils réels.
 rendu() {
 	local colonne=$1 modele=$2 affaire=$3 personne=${4:-null} expediteur=${5:-null}
-	psql_db -c "select $colonne from public.rendre_modele_email(
+	psql_db -c "select $colonne from public.render_email_template(
 		'$modele'::uuid, '$affaire'::uuid,
 		$([ "$personne" = null ] && echo null || echo "'$personne'::uuid"),
 		$([ "$expediteur" = null ] && echo null || echo "'$expediteur'::uuid"));"
@@ -161,7 +161,7 @@ instantane() {
 		md5(pg_get_functiondef('$SUBSTITUER'::regprocedure)) || ' ' ||
 		coalesce((select proacl::text from pg_proc where oid = '$RENDU'::regprocedure), '-') || ' ' ||
 		(select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-		  where n.nspname = 'public' and p.proname = 'rendre_modele_email');"
+		  where n.nspname = 'public' and p.proname = 'render_email_template');"
 }
 INSTANTANE_OUVERTURE=$(instantane)
 # Le nombre de modèles du seed est MESURÉ à l'ouverture, non écrit en dur : le seed en porte désormais trois (`docs/SPEC-seed.md`
@@ -210,10 +210,10 @@ echo "2. Forme des deux fonctions, mesurée dans le CATALOGUE et non relue dans 
 # juste et la base fausse.
 
 if [ "$(psql_db -c "select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-	where n.nspname = 'public' and p.proname = 'rendre_modele_email';")" = 1 ]; then
-	ok "public.rendre_modele_email existe dans la base"
+	where n.nspname = 'public' and p.proname = 'render_email_template';")" = 1 ]; then
+	ok "public.render_email_template existe dans la base"
 else
-	fail "public.rendre_modele_email ABSENTE — la migration 56 n'a pas été appliquée"
+	fail "public.render_email_template ABSENTE — la migration 56 n'a pas été appliquée"
 fi
 
 if [ "$(psql_db -c "select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
@@ -227,14 +227,14 @@ fi
 # `security definer` par accident lirait TOUT pour tout le monde, et les refus mesurés par la suite
 # pgTAP et par le contrat d'API seraient verts sans rien prouver.
 if [ "$(psql_db -c "select prosecdef from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-	where n.nspname = 'public' and p.proname = 'rendre_modele_email';")" = f ]; then
+	where n.nspname = 'public' and p.proname = 'render_email_template';")" = f ]; then
 	ok "le rendu est SECURITY INVOKER : c'est la RLS qui décide"
 else
 	fail "le rendu est SECURITY DEFINER — il lirait TOUT, pour tout le monde"
 fi
 
 if [ "$(psql_db -c "select provolatile from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-	where n.nspname = 'public' and p.proname = 'rendre_modele_email';")" = s ]; then
+	where n.nspname = 'public' and p.proname = 'render_email_template';")" = s ]; then
 	ok "le rendu est STABLE : il ne fait que lire"
 else
 	fail "le rendu n'est pas STABLE — il pourrait écrire"
@@ -283,7 +283,7 @@ else
 	fail "le trou nul n'est pas rendu comme le §8.4 l'exige : $corps_troue"
 fi
 
-nuls=$(rendu 'variables_nulles::text' "$MODELE_RELANCE" "$AFFAIRE_SANS_MONTANT" "$CONTACT_LEO")
+nuls=$(rendu 'null_variables::text' "$MODELE_RELANCE" "$AFFAIRE_SANS_MONTANT" "$CONTACT_LEO")
 if printf '%s' "$nuls" | grep -q 'card.amount'; then
 	ok "et le trou est NOMMÉ : c'est ce qui rend la chaîne vide acceptable"
 else
@@ -292,7 +292,7 @@ fi
 
 # LES SOURCES NE SE DEVINENT PAS (§8.5). L'affaire visée PORTE un contact rattaché ; ne pas le
 # passer doit faire des trous, et non le choisir à notre place.
-sans_contact=$(rendu 'variables_nulles::text' "$MODELE_RELANCE" "$AFFAIRE_COMPLETE")
+sans_contact=$(rendu 'null_variables::text' "$MODELE_RELANCE" "$AFFAIRE_COMPLETE")
 if printf '%s' "$sans_contact" | grep -q 'contact.full_name'; then
 	ok "sans p_contact_id, le rendu ne DEVINE pas le destinataire (§8.5)"
 else
@@ -308,7 +308,7 @@ fi
 
 # RÉVISÉ LE 2026-11-25 (INC-216, décision 996, décision 51). Ce contrôle simulait le rendu par sa PROPRE mise en forme en UTC — il ne
 # voyait donc jamais le vrai rendu, et il ne pouvait pas rougir quand le produit a gagné un fuseau. Il lit désormais la sortie RÉELLE de
-# `rendre_modele_email` pour l'affaire seedée, et la compare à l'instant de la colonne relu au fuseau de l'ESPACE de l'affaire — celui
+# `render_email_template` pour l'affaire seedée, et la compare à l'instant de la colonne relu au fuseau de l'ESPACE de l'affaire — celui
 # de la colonne `workspaces.timezone`, lue indépendamment. Ce que le §8.6 tient est le FORMAT JJ/MM/AAAA HH:MM, et le fuseau.
 # Le modèle de l'épreuve est POSÉ puis RETIRÉ dans une transaction annulée : le seed est rendu intact. Le modèle du seed n'emploie pas
 # `{{card.next_action_at}}`, et c'est cette variable qui est éprouvée.
@@ -318,7 +318,7 @@ horodatage=$(psql_db -c "begin;
 	       '5eed0000-0000-4000-8000-000000000011'
 	  from public.cards c where c.id = '$AFFAIRE_COMPLETE';
 	select substring(r.body_text from 'ECHEANCE=<([^>]*)>')
-	  from public.rendre_modele_email('7e11a7e0-0000-4000-8000-0000000000e9', '$AFFAIRE_COMPLETE') r;
+	  from public.render_email_template('7e11a7e0-0000-4000-8000-0000000000e9', '$AFFAIRE_COMPLETE') r;
 	rollback;" | grep -oE '[0-9]{2}/[0-9]{2}/[0-9]{4} [0-9]{2}:[0-9]{2}' | head -1)
 attendu_horodatage=$(psql_db -c "select to_char(cp.next_action_at at time zone w.timezone, 'DD/MM/YYYY HH24:MI')
 	from public.card_placements cp join public.cards c on c.id = cp.card_id join public.workspaces w on w.id = c.workspace_id
@@ -332,7 +332,7 @@ fi
 
 # UN OBJET NON LISIBLE ET UN OBJET INCONNU RENDENT LA MÊME CHOSE (§8.3). Le contrôle porte sur le
 # cas INCONNU, le cas MASQUÉ étant mesuré avec les jetons réels par la suite pgTAP et l'API.
-if [ "$(psql_db -c "select count(*) from public.rendre_modele_email(
+if [ "$(psql_db -c "select count(*) from public.render_email_template(
 	'00000000-0000-4000-8000-000000000000'::uuid, '$AFFAIRE_COMPLETE'::uuid);")" = 0 ]; then
 	ok "un modèle inconnu rend ZÉRO LIGNE, jamais une erreur (§8.3)"
 else
@@ -376,8 +376,8 @@ else
 		values ('d0000000-0000-4000-8000-0000000000f2', '$WORKSPACE', null,
 		        'Expéditeur jetable', 'stalwart', 587, 'none', 'x',
 		        'jetable-harnais-2a@p2enjoy.test', 'Expéditeur Jetable', false);
-		select coalesce(nullif(array_to_string(r.variables_nulles, ','), ''), 'aucune')
-		  from public.rendre_modele_email('d0000000-0000-4000-8000-0000000000f1'::uuid,
+		select coalesce(nullif(array_to_string(r.null_variables, ','), ''), 'aucune')
+		  from public.render_email_template('d0000000-0000-4000-8000-0000000000f1'::uuid,
 		       '$AFFAIRE_COMPLETE'::uuid, '$CONTACT_LEO'::uuid,
 		       'd0000000-0000-4000-8000-0000000000f2'::uuid) r;
 		rollback;

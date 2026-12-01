@@ -236,7 +236,7 @@ export type ModeleBoard = {
 // LE SEUIL, LE COMPTE DES JOURS ET LA BORNE VIVENT DÉSORMAIS DANS `carte-figee.ts`, et non plus
 // ici. Le comportement est inchangé au caractère près ; ce qui change, c'est que la preuve d'API de
 // `CRM-062` peut lire la MÊME déclaration, ce module-ci important `./supabase` et étant donc
-// inatteignable depuis `e2e/` (mesuré, `colonnes-board.ts`). `public.cards_figees()` applique la
+// inatteignable depuis `e2e/` (mesuré, `colonnes-board.ts`). `public.stale_cards()` applique la
 // même règle en SQL, et `e2e/api/relances.spec.ts` confronte les deux verdicts sur la donnée réelle
 // (`docs/SPEC-relances.md` §2.1).
 

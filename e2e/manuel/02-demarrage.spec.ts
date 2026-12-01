@@ -110,7 +110,7 @@ test.describe('dans un espace neuf', () => {
 		await expect(bouton).toBeVisible()
 		await illustrer(page, { chapitre: CHAPITRE, section: 'le-workflow-de-depart-en-un-geste', nom: 'bouton-workflow-de-depart', cibles: [etape] })
 		const creation = retenir()
-		await page.route('**/rest/v1/rpc/creer_workflow_de_depart', async (route) => {
+		await page.route('**/rest/v1/rpc/create_starter_workflow', async (route) => {
 			await creation.attendre
 			await route.continue()
 		})

@@ -119,9 +119,9 @@ test.describe.serial('lu / non lu — hors interface (§18 bis)', () => {
 	})
 
 	test('le compte des non lus suit l’appelant, et le total reste (décision 716)', async ({ request }) => {
-		type Ligne = { card_id: string | null; nombre: number; unread_count: number }
+		type Ligne = { card_id: string | null; message_count: number; unread_count: number }
 		const lire = async (entetes: Record<string, string>) => {
-			const reponse = await request.post(`${URL_API}/rest/v1/rpc/inbox_arborescence`, {
+			const reponse = await request.post(`${URL_API}/rest/v1/rpc/inbox_tree`, {
 				headers: json(entetes),
 				data: { p_workspace_id: ESPACE },
 			})
@@ -134,8 +134,8 @@ test.describe.serial('lu / non lu — hors interface (§18 bis)', () => {
 		const deDriss = await lire(driss)
 		expect(deCamille.length, 'l’affaire du message classé figure dans l’arborescence de Camille').toBe(1)
 		expect(deDriss.length, 'et dans celle de Driss').toBe(1)
-		const somme = (lignes: Ligne[], cle: 'nombre' | 'unread_count') => lignes.reduce((s, l) => s + Number(l[cle]), 0)
-		expect(somme(deCamille, 'nombre')).toBe(somme(deDriss, 'nombre'))
+		const somme = (lignes: Ligne[], cle: 'message_count' | 'unread_count') => lignes.reduce((s, l) => s + Number(l[cle]), 0)
+		expect(somme(deCamille, 'message_count')).toBe(somme(deDriss, 'message_count'))
 		expect(somme(deCamille, 'unread_count')).toBe(somme(deDriss, 'unread_count') - 2)
 	})
 

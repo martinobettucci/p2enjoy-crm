@@ -60,7 +60,7 @@ type LigneChannelRattachable = {
 	readonly id: string
 	readonly slug: string
 	readonly name: string
-	readonly ecriture_permise: unknown
+	readonly is_writable: unknown
 	readonly tracks: {
 		readonly slug: string
 		readonly name: string
@@ -71,7 +71,7 @@ type LigneChannelRattachable = {
 
 /**
  * Les channels offerts par « Rattacher à un channel » (§5.83) : ceux de l'espace, ouverts (ni le channel ni son track
- * archivé ou à la corbeille), que la base dit modifiables (`ecriture_permise`), et auxquels l'affaire n'est pas déjà
+ * archivé ou à la corbeille), que la base dit modifiables (`is_writable`), et auxquels l'affaire n'est pas déjà
  * rattachée (`exclus` : les channels de ses rattachements lisibles, archivés compris). Dans l'ordre des tracks puis des
  * channels. C'est une COMMODITÉ de choix : `attach_card` tient la règle, et refuse ce que la liste aurait laissé passer.
  */
@@ -83,7 +83,7 @@ export async function lireChannelsRattachables(
 	try {
 		const reponse = await client
 			.from('channels')
-			.select('id, slug, name, ecriture_permise, tracks(slug, name, archived_at, deleted_at)')
+			.select('id, slug, name, is_writable, tracks(slug, name, archived_at, deleted_at)')
 			.eq('workspace_id', idWorkspace)
 			.is('archived_at', null)
 			.is('deleted_at', null)
@@ -95,7 +95,7 @@ export async function lireChannelsRattachables(
 		for (const ligne of lignes) {
 			const track = ligne.tracks
 			if (track === null || track.archived_at !== null || track.deleted_at !== null) continue
-			if (ligne.ecriture_permise !== true || exclus.has(ligne.id)) continue
+			if (ligne.is_writable !== true || exclus.has(ligne.id)) continue
 			offerts.push({ id: ligne.id, slugTrack: track.slug, slugChannel: ligne.slug, track: track.name, channel: ligne.name })
 		}
 		return pret(

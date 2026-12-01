@@ -387,7 +387,7 @@ code=$(http PATCH "$API/rest/v1/cards?id=eq.$CARD_C1" \
 
 # `CRM-111` T2.4.5 (décisions 768 et 770) : une affaire naît avec son rattachement. L'insertion DIRECTE d'un
 # utilisateur, sans rattachement, est refusée par l'invariant à la validation ; un utilisateur crée par
-# `creer_affaire`, qui ne prend pas d'adresse.
+# `create_card`, qui ne prend pas d'adresse.
 code=$(http POST "$API/rest/v1/cards" \
 	-H "apikey: $ANON_KEY" -H "Authorization: Bearer $T_ADMIN" \
 	-H 'Content-Type: application/json' -H 'Prefer: return=minimal' \

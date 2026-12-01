@@ -17,7 +17,7 @@
 //
 // LE PARCOURS EST FAIT AU CLAVIER ET À LA SOURIS, comme un utilisateur réel : aucune fonction
 // interne n'est appelée, le navigateur obtient son jeton par le formulaire réel puis parle à la
-// vraie API, et la liste du sélecteur vient de `public.mentionnables` sur la vraie base.
+// vraie API, et la liste du sélecteur vient de `public.mentionable_people` sur la vraie base.
 //
 // LE CROISEMENT EXERCÉ EST CELUI DU SEED, ET IL EST DÉJÀ LÀ (§38) : Farida est éligible sur
 // « Maintenance » et ne l'est pas sur « Grands comptes ». Le même écran, ouvert sur deux affaires,

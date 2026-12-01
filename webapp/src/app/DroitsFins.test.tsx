@@ -2,7 +2,7 @@
 // @verifies docs/SPEC-membres.md §3.3 (hérité, membre, lecture, aucun accès ; l'accès effectif rendu par la base et relu
 //           après chaque écriture ; un administrateur n'est jamais restreint) ; docs/DESIGN_SYSTEM.md §5.61, §5.27
 //
-// La base est simulée en mémoire : `acces_effectif_membre` rend la matrice, et l'accès effectif y est DÉCIDÉ PAR LA BASE
+// La base est simulée en mémoire : `effective_member_access` rend la matrice, et l'accès effectif y est DÉCIDÉ PAR LA BASE
 // SIMULÉE — l'écran n'a qu'à l'afficher. La règle réelle est prouvée par la suite pgTAP `0088` et par l'API.
 
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
@@ -23,15 +23,15 @@ const MEMBRES: readonly MembreDroits[] = [
 ]
 
 const OBJETS = [
-	{ objet: 'track', id: 't1', track_id: 't1', nom: 'Conseil & IA' },
-	{ objet: 'channel', id: 'c1', track_id: 't1', nom: 'Prospection' },
-	{ objet: 'channel', id: 'c2', track_id: 't1', nom: 'Grands comptes' },
+	{ kind: 'track', id: 't1', track_id: 't1', name: 'Conseil & IA' },
+	{ kind: 'channel', id: 'c1', track_id: 't1', name: 'Prospection' },
+	{ kind: 'channel', id: 'c2', track_id: 't1', name: 'Grands comptes' },
 ] as const
 
 /** L'accès que la base simulée rend : un droit posé l'emporte, sinon le track, sinon la lecture. */
 function effectif(poses: Map<string, Pose>, user: string, objet: (typeof OBJETS)[number]): string {
 	if (user === 'camille') return 'write'
-	const ordre = [poses.get(`${objet.id}:${user}`), objet.objet === 'channel' ? poses.get(`${objet.track_id}:${user}`) : undefined]
+	const ordre = [poses.get(`${objet.id}:${user}`), objet.kind === 'channel' ? poses.get(`${objet.track_id}:${user}`) : undefined]
 	const pose = ordre.find((valeur) => valeur !== undefined)
 	return pose === 'member' ? 'write' : pose === 'none' ? 'none' : 'read'
 }
@@ -50,11 +50,11 @@ function base(options: { refus?: Reponse; lecture?: Reponse } = {}) {
 			return Promise.resolve({
 				data: OBJETS.map((objet) => ({
 					...objet,
-					archive: false,
-					acces_pose: poses.get(`${objet.id}:${args.p_user}`) ?? null,
-					acces_effectif: effectif(poses, args.p_user, objet),
+					is_archived: false,
+					granted_access: poses.get(`${objet.id}:${args.p_user}`) ?? null,
+					effective_access: effectif(poses, args.p_user, objet),
 					// Le track est lisible par un channel pour chacun : la mention ne vaut que pour un accès « aucun ».
-					lisible_par_un_channel: objet.objet === 'track' ? true : null,
+					is_readable_by_a_channel: objet.kind === 'track' ? true : null,
 				})),
 				error: null,
 				status: 200,

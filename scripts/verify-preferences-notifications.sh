@@ -75,8 +75,8 @@ nettoyer() {
 	# sa troisième condition serait un produit qui ignore les préférences — invisible à `git diff`,
 	# et strictement indétectable en regardant l'écran, qui continuerait de cocher et décocher.
 	if [ "$migration_degradee" = true ]; then
-		docker exec -i "$DB_CONTAINER" psql -U postgres -d postgres -q -v ON_ERROR_STOP=1 \
-			<"$MIGRATION" >/dev/null 2>&1
+		python3 scripts/lib/rejeu_renomme.py "$MIGRATION" | docker exec -i "$DB_CONTAINER" psql -U postgres -d postgres -q -v ON_ERROR_STOP=1 \
+			 >/dev/null 2>&1
 		printf 'restauration de secours : la migration 0067 a été rejouée.\n' >&2
 	fi
 	# LES PRÉFÉRENCES POSÉES PAR LES PREUVES SONT RETIRÉES. Une préférence laissée à faux ferait
@@ -198,8 +198,8 @@ eprouver_base() {
 		    sys.exit(f"motif absent ou ambigu ({texte.count(avant)} occurrence(s))")
 		io.open(cible, 'w', encoding='utf-8').write(texte.replace(avant, apres))
 	PY
-	if ! docker exec -i "$DB_CONTAINER" psql -U postgres -d postgres -q -v ON_ERROR_STOP=1 \
-		<"$copie" >"$TRAVAIL/degradation.log" 2>&1; then
+	if ! python3 scripts/lib/rejeu_renomme.py "$copie" | docker exec -i "$DB_CONTAINER" psql -U postgres -d postgres -q -v ON_ERROR_STOP=1 \
+		 >"$TRAVAIL/degradation.log" 2>&1; then
 		fail "dégradation « $nom » REFUSÉE par psql : le produit est intact, rien n'a été éprouvé"
 		return 0
 	fi
@@ -217,8 +217,8 @@ eprouver_base() {
 			ok "dégradation « $nom » : le contrat d'API rougit, comme il doit"
 		fi
 	fi
-	docker exec -i "$DB_CONTAINER" psql -U postgres -d postgres -q -v ON_ERROR_STOP=1 \
-		<"$MIGRATION" >/dev/null 2>&1
+	python3 scripts/lib/rejeu_renomme.py "$MIGRATION" | docker exec -i "$DB_CONTAINER" psql -U postgres -d postgres -q -v ON_ERROR_STOP=1 \
+		 >/dev/null 2>&1
 	docker exec -i "$DB_CONTAINER" psql -U postgres -d postgres -q \
 		-c "delete from public.notification_preferences;" >/dev/null 2>&1
 	# LES NOTIFICATIONS SONT RENDUES NON LUES, ET C'EST UN DÉFAUT MESURÉ AU PREMIER LANCEMENT.
@@ -286,7 +286,7 @@ absent "la SURFACE ne filtre AUCUNE notification non plus" "$SURFACE" \
 contient "la lecture passe par la table, sous SA politique" "$MODULE" \
 	"client.from('notification_preferences').select('type, in_app')"
 contient "l'écriture passe par la RPC, seul chemin ouvert" "$MODULE" \
-	"client.rpc('definir_preference_notification'"
+	"client.rpc('set_notification_preference'"
 # LE DESTINATAIRE N'EST PAS UN PARAMÈTRE. Un `p_profile_id` ajouté « pour rendre la RPC
 # réutilisable » rendrait possible d'écrire pour autrui, et rien d'autre ne le verrait.
 absent "aucun destinataire n'est envoyé à la RPC" "$MODULE" 'p_profile_id'
@@ -310,13 +310,13 @@ mesurer "elle est STABLE, jamais IMMUTABLE" \
 	  where n.nspname = 'app' and p.proname = 'notification_consentie';" s
 mesurer "la RPC d'écriture est SECURITY DEFINER, par nécessité" \
 	"select prosecdef from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-	  where n.nspname = 'public' and p.proname = 'definir_preference_notification';" t
+	  where n.nspname = 'public' and p.proname = 'set_notification_preference';" t
 mesurer "anon n'a PAS execute sur la RPC — la leçon de la migration 0053" \
 	"select has_function_privilege('anon',
-	  'public.definir_preference_notification(text, boolean)', 'EXECUTE');" f
+	  'public.set_notification_preference(text, boolean)', 'EXECUTE');" f
 mesurer "authenticated l'a" \
 	"select has_function_privilege('authenticated',
-	  'public.definir_preference_notification(text, boolean)', 'EXECUTE');" t
+	  'public.set_notification_preference(text, boolean)', 'EXECUTE');" t
 # LE PRIVILÈGE D'EXÉCUTION DE LA FONCTION DE LECTURE EST LA LEÇON DE LA DÉCISION 522, et son oubli
 # serait bien pire ici : la politique s'évaluant sous le rôle de l'appelant, la cloche cesserait de
 # fonctionner pour TOUT LE PRODUIT.

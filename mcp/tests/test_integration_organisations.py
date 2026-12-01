@@ -118,12 +118,12 @@ async def test_la_recherche_ne_rend_les_organisations_qu_a_leur_famille():
         async with Client(f"{MCP}/mcp", auth=await _jeton(DRISS)) as client:
             await _attendre_visible(client, "crm_search")
             sans = (await client.call_tool("crm_search", {"query": "Comptoir Vasseur"})).structured_content
-            assert [r for r in sans["results"] if r["kind"] == "organisation"] == []
+            assert [r for r in sans["results"] if r["kind"] == "organization"] == []
         await _poser(DRISS, [("organizations", "read")])
         async with Client(f"{MCP}/mcp", auth=await _jeton(DRISS)) as client:
             await _attendre_visible(client, "crm_organization_get")
             avec = (await client.call_tool("crm_search", {"query": "Comptoir Vasseur"})).structured_content
-            assert VASSEUR in {r["id"] for r in avec["results"] if r["kind"] == "organisation"}
+            assert VASSEUR in {r["id"] for r in avec["results"] if r["kind"] == "organization"}
     finally:
         await _retirer(DRISS, [("contacts", "read"), ("organizations", "read")])
 

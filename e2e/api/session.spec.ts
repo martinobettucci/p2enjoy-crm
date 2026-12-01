@@ -556,7 +556,7 @@ test.describe('La règle du domaine : `admin` chez LeLabs vaut administrateur du
 
 	const monRole = async (jeton: string) =>
 		(await (
-			await fetch(`${URL_API}/rest/v1/rpc/mon_role_espace`, {
+			await fetch(`${URL_API}/rest/v1/rpc/my_workspace_role`, {
 				method: 'POST',
 				headers: avecJeton(jeton),
 				body: JSON.stringify({ ws: WORKSPACE_SEED }),

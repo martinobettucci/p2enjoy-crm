@@ -14,7 +14,7 @@
 # @spec docs/SPEC-mcp.md §9.2 bis (la liste fixée, les ancres, l'ancre `channel` facultative), §9.1 (aucun chemin
 #       parallèle : les tables et fonctions de la webapp), §9.3 (JSON structuré, `limit` ≤ 100, refus traduits), §16
 #       (inventaire : description, probabilité, capacité d'écrire, activités) ; docs/SPEC-cards.md §14.10 (le fil unifié
-#       à la lecture, décision 209), §15 (l'en-tête) ; docs/SPEC-relances.md §9 (`cards_figees`) ; docs/SPEC-cards.md §17
+#       à la lecture, décision 209), §15 (l'en-tête) ; docs/SPEC-relances.md §9 (`stale_cards`) ; docs/SPEC-cards.md §17
 #       (« Ma journée », `CRM-061`)
 # @spec CRM-111 T2.4.2 (docs/BACKLOG.md) — la liste et « Ma journée » partent des RATTACHEMENTS ; la fiche lit l'affaire et
 #       les colonnes de son plus ancien rattachement ; contrats inchangés (docs/SPEC-rattachements.md §5, §11)
@@ -83,7 +83,7 @@ COLONNES_RATTACHEMENT_FICHE = (
     f"entered_step_at,{SANTE},{RESPONSABLE},{CHANNEL},{ETAPE}"
 )
 COLONNES_FICHE = (
-    "id,title,description,currency,email_local_part,created_at,updated_at,ecriture_permise,"
+    "id,title,description,currency,email_local_part,created_at,updated_at,is_writable,"
     f"{ETIQUETTES},card_placements!card_placements_card_fk({COLONNES_RATTACHEMENT_FICHE})"
 )
 COLONNES_EVENEMENT = "id,type,payload,created_at,acteur:profiles!card_events_actor_id_fkey(full_name)"
@@ -110,7 +110,7 @@ def nettoyer_texte(texte: str) -> str:
 
 def probabilite(fiche: dict[str, Any]) -> dict[str, Any]:
     """La probabilité effective et sa source : la surcharge de l'affaire, puis celle de l'étape, puis le défaut du nœud —
-    le `coalesce` de `entonnoir_conversion` (migration 73), rendu tel quel, jamais inventé."""
+    le `coalesce` de `conversion_funnel` (migration 73), rendu tel quel, jamais inventé."""
     etape = fiche.get("etape") or {}
     noeud = etape.get("noeud") or {}
     for source, valeur in (
@@ -622,7 +622,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
             "archived": fiche.get("archived_at") is not None,
             "email_local_part": fiche.get("email_local_part"),
             # La capacité rendue par la base (`CRM-093`) : ce que la personne peut écrire sur cette affaire.
-            "can_write": fiche.get("ecriture_permise") is True,
+            "can_write": fiche.get("is_writable") is True,
             "created_at": fiche.get("created_at"),
             "updated_at": fiche.get("updated_at"),
             "contacts": [
@@ -808,10 +808,10 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
         offset: Annotated[int, Field(ge=0)] = 0,
     ) -> dict[str, Any]:
         appel = appel_courant()
-        reponse = await crm.rpc(appel.jeton, "cards_figees", {}, idempotent=True)
+        reponse = await crm.rpc(appel.jeton, "stale_cards", {}, idempotent=True)
         lignes = [l for l in _lignes(reponse, "workspace", workspace) if l.get("workspace_id") == appel.espace]
         # Le rang de l'écran « Affaires figées » : du plus gros retard au plus petit, puis le titre.
-        lignes.sort(key=lambda l: (-int(l.get("retard_jours") or 0), str(l.get("title")), str(l.get("card_id"))))
+        lignes.sort(key=lambda l: (-int(l.get("days_overdue") or 0), str(l.get("title")), str(l.get("card_id"))))
         page = lignes[offset : offset + limit]
         etapes: dict[str, str] = {}
         channels: dict[str, str] = {}
@@ -848,9 +848,9 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
                     "channel": {"id": l["channel_id"], "name": channels.get(str(l["channel_id"]))},
                     "step": {"id": l["step_id"], "name": etapes.get(str(l["step_id"]))},
                     "entered_step_at": l["entered_step_at"],
-                    "threshold_days": l["seuil_jours"],
-                    "days_in_step": l["jours_dans_etape"],
-                    "overdue_days": l["retard_jours"],
+                    "threshold_days": l["threshold_days"],
+                    "days_in_step": l["days_in_step"],
+                    "overdue_days": l["days_overdue"],
                 }
                 for l in page
             ],

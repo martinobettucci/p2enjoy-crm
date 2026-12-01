@@ -52,7 +52,7 @@ test.describe('La palette trouve une affaire par un champ de l’affaire (CRM-11
 		await chercher(page, TERME)
 		const ligne = page.getByTestId('resultat-recherche')
 		await expect(ligne).toHaveCount(1)
-		await expect(ligne).toHaveAttribute('data-famille', 'affaire')
+		await expect(ligne).toHaveAttribute('data-famille', 'card')
 		await expect(ligne).toContainText('Refonte du site vitrine')
 		await expect(ligne).toContainText(EXTRAIT)
 		// `Entrée` mène à la fiche de l'affaire : la destination ne change pas parce qu'on l'a trouvée par un champ.

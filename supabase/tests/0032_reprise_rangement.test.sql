@@ -5,7 +5,7 @@
 --           `card_placements` (docs/SPEC-rattachements.md §3.2, §5)
 --
 -- CE QUE CETTE SUITE MESURE. La sélection — un message classé, jamais rangé, avec de quoi le
--- copier — et la fermeture du fait par `marquer_message_range`. La DÉCISION de copier appartient
+-- copier — et la fermeture du fait par `mark_message_filed`. La DÉCISION de copier appartient
 -- au service et s'éprouve sans serveur ; ici, on mesure ce que la base garantit.
 
 begin;
@@ -28,22 +28,22 @@ select 'card', c.id::text from public.cards c join public.card_placements cp on 
 -- 1. Le vocabulaire
 -- =============================================================================================
 
-select has_function('public', 'messages_a_ranger', array['uuid'],
+select has_function('public', 'messages_to_file', array['uuid'],
 	'1 — la sélection des rangements manqués existe');
 
-select has_function('public', 'marquer_message_range', array['uuid'],
+select has_function('public', 'mark_message_filed', array['uuid'],
 	'2 — la fermeture du fait existe');
 
 select has_column('public', 'mail_messages', 'filed_at',
 	'3 — `mail_messages` porte QUAND un message a été COPIÉ, pas seulement classé');
 
 select is(
-	has_function_privilege('authenticated', 'public.messages_a_ranger(uuid)', 'execute'),
+	has_function_privilege('authenticated', 'public.messages_to_file(uuid)', 'execute'),
 	false,
 	'4 — la sélection est un constat de la relève : le client ne l''appelle pas');
 
 select is(
-	has_function_privilege('authenticated', 'public.marquer_message_range(uuid)', 'execute'),
+	has_function_privilege('authenticated', 'public.mark_message_filed(uuid)', 'execute'),
 	false,
 	'5 — et la fermeture du fait non plus');
 
@@ -61,7 +61,7 @@ select 'message', id::text from public.mail_messages
  where rfc822_message_id = '<rangement-manque@sonde.test>';
 
 select is(
-	(select count(*)::int from public.messages_a_ranger(
+	(select count(*)::int from public.messages_to_file(
 		(select valeur::uuid from pg_temp_ref where nom = 'compte'))
 	  where message_id = (select valeur::uuid from pg_temp_ref where nom = 'message')),
 	0,
@@ -73,14 +73,14 @@ select (select valeur::uuid from pg_temp_ref where nom = 'message'),
        'INBOX', 77001, now() - interval '2 minutes';
 
 select is(
-	(select folder from public.messages_a_ranger(
+	(select folder from public.messages_to_file(
 		(select valeur::uuid from pg_temp_ref where nom = 'compte'))
 	  where message_id = (select valeur::uuid from pg_temp_ref where nom = 'message')),
 	'INBOX',
 	'7 — AVEC une occurrence, le message classé et non rangé est repris, avec son dossier');
 
 select is(
-	(select uid from public.messages_a_ranger(
+	(select uid from public.messages_to_file(
 		(select valeur::uuid from pg_temp_ref where nom = 'compte'))
 	  where message_id = (select valeur::uuid from pg_temp_ref where nom = 'message')),
 	77001::bigint,
@@ -94,7 +94,7 @@ select (select valeur::uuid from pg_temp_ref where nom = 'message'),
        'Archive', 77002, now();
 
 select is(
-	(select folder from public.messages_a_ranger(
+	(select folder from public.messages_to_file(
 		(select valeur::uuid from pg_temp_ref where nom = 'compte'))
 	  where message_id = (select valeur::uuid from pg_temp_ref where nom = 'message')),
 	'INBOX',
@@ -105,7 +105,7 @@ select is(
 -- =============================================================================================
 
 select lives_ok(
-	format($$ select public.marquer_message_range(%L::uuid) $$,
+	format($$ select public.mark_message_filed(%L::uuid) $$,
 		(select valeur from pg_temp_ref where nom = 'message')),
 	'9 — fermer le fait est accepté');
 
@@ -116,7 +116,7 @@ select is(
 	'10 — `filed_at` est posé par la fermeture, jamais par le classement');
 
 select is(
-	(select count(*)::int from public.messages_a_ranger(
+	(select count(*)::int from public.messages_to_file(
 		(select valeur::uuid from pg_temp_ref where nom = 'compte'))
 	  where message_id = (select valeur::uuid from pg_temp_ref where nom = 'message')),
 	0,

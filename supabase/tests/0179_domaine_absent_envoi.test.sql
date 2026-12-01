@@ -55,7 +55,7 @@ $$;
 select ok(
 	(select inbound_domain from public.workspaces where id = pg_temp.ref('espace')::uuid) is not null
 	and pg_temp.ref('identite') is not null
-	and exists (select 1 from public.cards_figees() f where f.card_id = pg_temp.ref('figee')::uuid),
+	and exists (select 1 from public.stale_cards() f where f.card_id = pg_temp.ref('figee')::uuid),
 	'1 — TÉMOIN : l''espace du seed a son domaine, Camille son identité, l''affaire c4 est figée');
 
 select ok(
@@ -107,7 +107,7 @@ select is((select status from public.mail_drafts where id = pg_temp.ref('brouill
 	'6 — le mail préparé reste en attente : rien n''est perdu');
 
 select throws_ok(
-	format($$select public.armer_sequence_relance(app.card_first_placement(%L), %L, %L)$$,
+	format($$select public.arm_follow_up_sequence(app.card_first_placement(%L), %L, %L)$$,
 		pg_temp.ref('figee'), pg_temp.ref('sequence'), pg_temp.ref('identite')),
 	'23514', 'workspace_reply_domain_missing',
 	'7 — armer une relance est refusé par le même nom');

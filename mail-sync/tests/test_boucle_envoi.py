@@ -230,15 +230,15 @@ class FauxClient:
         self.abandonnes = abandonnes or []
         self.effaces: list[str] = []
 
-    def reprendre_envois_orphelins(self) -> int:
+    def resume_orphaned_outbound_emails(self) -> int:
         if self.panne:
             raise PostgrestError(0)
         return 2
 
-    def reserver_envois(self, _limite: int) -> list[dict[str, Any]]:
+    def claim_outbound_emails(self, _limite: int) -> list[dict[str, Any]]:
         return []
 
-    def depots_envoi_abandonnes(self) -> list[str]:
+    def abandoned_outbound_uploads(self) -> list[str]:
         return list(self.abandonnes)
 
     def effacer_objets_envoi(self, chemins: list[str]) -> None:

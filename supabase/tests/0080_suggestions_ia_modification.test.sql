@@ -73,7 +73,7 @@ select is(
 	'[]|2|' || (select count(*)::text from public.form_fields where workflow_id = pg_temp.id('WF') and archived_at is null),
 	'2 — format version 2, aucun nœud à créer, les seuls champs actifs');
 select is(
-	(select sum(v::int)::int from jsonb_each_text(public.occupation_du_workflow(pg_temp.id('WF'))) as t(k, v)),
+	(select sum(v::int)::int from jsonb_each_text(public.workflow_occupancy(pg_temp.id('WF'))) as t(k, v)),
 	(select count(*)::int from public.card_placements where workflow_id = pg_temp.id('WF')),
 	'3 — l''occupation compte toutes les affaires du workflow, archivées et en corbeille comprises');
 select is(pg_temp.codes(pg_temp.vivante(), pg_temp.id('WF')), '',
@@ -81,7 +81,7 @@ select is(pg_temp.codes(pg_temp.vivante(), pg_temp.id('WF')), '',
 -- SECURITY INVOKER : une personne étrangère à l'espace ne lit ni la composition ni l'occupation (CLAUDE.md §10).
 select pg_temp.endosser('00000000-0000-4000-8000-0000000000e7');
 select is(
-	(select (public.workflow_proposal(pg_temp.id('WF')) is null)::text || '|' || public.occupation_du_workflow(pg_temp.id('WF'))::text),
+	(select (public.workflow_proposal(pg_temp.id('WF')) is null)::text || '|' || public.workflow_occupancy(pg_temp.id('WF'))::text),
 	'true|{}', '4 bis — une personne étrangère à l''espace : ni composition (null), ni occupation ({})');
 reset role;
 

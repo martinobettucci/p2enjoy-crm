@@ -1,0 +1,100 @@
+# INC-286 lot 6 — les noms de contrat des fonctions publiques AVANT la conversion (docs/SPEC-fonctions-publiques-anglais.md §3) : classe	ancien	nouveau[	fonction]
+# F = nom de FONCTION ou de colonne calculée (cherché partout, hors l'historique ; `mentionnables`, aussi un mot français, seulement en contexte de contrat) ; hors lot : `app.outbox_gestes_permis` (lot 8)
+# P = paramètre nommé, par fonction (cherché dans le catalogue ; dans les fichiers seulement les paramètres propres à UNE fonction) ; R = colonne RENDUE, par fonction (le catalogue ; dans les fichiers seulement les noms spécifiques)
+# G = colonne rendue dont le nom est un mot courant (jamais cherchée dans les fichiers : le compilateur et la pile réelle la gardent) ; V = valeur de donnée rendue (fonction.colonne : ancien → nouveau)
+F	acces_effectif_membre	effective_member_access
+F	administration_permise	is_administrable
+F	armer_sequence_relance	arm_follow_up_sequence
+F	cards_figees	stale_cards
+F	chemin_dossier_card	card_folder_path
+F	chemin_dossier_entite	entity_folder_path
+F	classer_message_automatiquement	auto_classify_message
+F	creer_affaire	create_card
+F	creer_workflow_de_depart	create_starter_workflow
+F	definir_preference_notification	set_notification_preference
+F	depots_envoi_abandonnes	abandoned_outbound_uploads
+F	dossiers_a_renommer	folders_to_rename
+F	ecriture_permise	is_writable
+F	edition_permise	is_editable
+F	entonnoir_conversion	conversion_funnel
+F	etat_messagerie	mailbox_status
+F	inbox_arborescence	inbox_tree
+F	interrompre_sequence_relance	stop_follow_up_sequence
+F	mail_folder_map_reparenter	mail_folder_map_reparent
+F	mail_template_variables_espace	mail_template_workspace_variables
+F	marquer_envoi_echoue	mark_outbound_email_failed
+F	marquer_envoi_reussi	mark_outbound_email_sent
+F	marquer_message_range	mark_message_filed
+F	mentionnables	mentionable_people
+F	messages_a_ranger	messages_to_file
+F	mon_role_espace	my_workspace_role
+F	occupation_du_workflow	workflow_occupancy
+F	outbox_gestes_permis	is_manageable
+F	previsualiser_exigence	preview_requirement
+F	recette_saisissable	is_writable
+F	recherche_globale	global_search
+F	reel_saisissable	is_actual_writable
+F	rendre_modele_email	render_email_template
+F	rentabilite_affaires	card_profitability
+F	reordonner_paliers_sequence	reorder_sequence_steps
+F	reprendre_envois_orphelins	resume_orphaned_outbound_emails
+F	reprogrammer_envoi	reschedule_outbound_email
+F	reserver_envois	claim_outbound_emails
+P	p_titre	p_title	creer_affaire
+P	tableau	board	ecriture_permise
+P	p_ancien_prefixe	p_old_prefix	mail_folder_map_reparenter
+P	p_nouveau_prefixe	p_new_prefix	mail_folder_map_reparenter
+P	p_pieces	p_parts	marquer_envoi_reussi
+P	p_envoi	p_outbox_row	outbox_gestes_permis
+P	ligne	line	recette_saisissable
+P	p_limite	p_limit	recherche_globale
+P	p_terme	p_term	recherche_globale
+P	ligne	line	reel_saisissable
+P	p_debut	p_from	rentabilite_affaires
+P	p_fin	p_to	rentabilite_affaires
+P	p_paliers	p_steps	reordonner_paliers_sequence
+P	p_seuil_minutes	p_threshold_minutes	reprendre_envois_orphelins
+P	p_delai_secondes	p_delay_seconds	reprogrammer_envoi
+P	p_limite	p_limit	reserver_envois
+P	p_terme	p_term	search_hidden_mail_counts
+R	acces_effectif	effective_access	acces_effectif_membre
+R	acces_pose	granted_access	acces_effectif_membre
+G	archive	is_archived	acces_effectif_membre
+R	lisible_par_un_channel	is_readable_by_a_channel	acces_effectif_membre
+G	nom	name	acces_effectif_membre
+G	objet	kind	acces_effectif_membre
+R	jours_dans_etape	days_in_step	cards_figees
+R	retard_jours	days_overdue	cards_figees
+R	seuil_jours	threshold_days	cards_figees
+R	nouveau_chemin	new_path	dossiers_a_renommer
+G	profondeur	depth	dossiers_a_renommer
+G	affaires	cards_count	entonnoir_conversion
+R	affaires_sans_montant	cards_without_amount	entonnoir_conversion
+R	affaires_sans_probabilite	cards_without_probability	entonnoir_conversion
+G	montant	amount	entonnoir_conversion
+R	montant_pondere	weighted_amount	entonnoir_conversion
+G	en_attente	pending_count	etat_messagerie
+G	en_echec	failed_count	etat_messagerie
+G	nombre	message_count	inbox_arborescence
+R	a_l_entree	entering	previsualiser_exigence
+R	sur_place	in_step	previsualiser_exigence
+G	extrait	excerpt	recherche_globale
+G	objet	kind	recherche_globale
+G	rang	rank	recherche_globale
+R	sous_titre	subtitle	recherche_globale
+G	titre	title	recherche_globale
+R	variables_nulles	null_variables	rendre_modele_email
+G	archivee	is_archived	rentabilite_affaires
+R	couts_prevus	planned_costs	rentabilite_affaires
+R	couts_reels	actual_costs	rentabilite_affaires
+R	lignes_cout	cost_lines	rentabilite_affaires
+R	lignes_cout_sans_reel	cost_lines_without_actual	rentabilite_affaires
+R	lignes_recette	revenue_lines	rentabilite_affaires
+R	lignes_recette_sans_reel	revenue_lines_without_actual	rentabilite_affaires
+R	minutes_non_valorisees	unvalued_minutes	rentabilite_affaires
+G	personnel	staff_cost	rentabilite_affaires
+R	recettes_prevues	planned_revenues	rentabilite_affaires
+R	recettes_reelles	actual_revenues	rentabilite_affaires
+V	affaire	card	global_search.kind
+V	commentaire	comment	global_search.kind
+V	organisation	organization	global_search.kind

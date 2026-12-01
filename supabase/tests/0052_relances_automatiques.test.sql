@@ -1,6 +1,6 @@
 -- @verifies CRM-062 (docs/BACKLOG.md) — relances automatiques des cards figées, TRANCHE 2 : la
 --           relance automatique
--- @verifies docs/SPEC-relances.md §9.2 (le job APPELLE `public.cards_figees()`), §9.3 (forme et
+-- @verifies docs/SPEC-relances.md §9.2 (le job APPELLE `public.stale_cards()`), §9.3 (forme et
 --           ACL de `app.relancer_cards_figees`), §9.4 (idempotence ancrée sur l'entrée dans
 --           l'étape, et réarmement), §9.5 (l'acteur est nul, et il est OBTENU), §9.6 (le payload :
 --           deux nombres et aucun libellé), §9.7 (le job et sa cadence NOMINALE après promotion),
@@ -32,7 +32,7 @@
 --
 -- 3. QUE LE PAYLOAD NE PORTE AUCUN LIBELLÉ (§14.6, §9.6). L'assertion compare l'ENSEMBLE DES CLÉS,
 --    non leur présence : ajouter `step_label` demain ferait rougir la suite, ce qu'une assertion
---    « contient seuil_jours » ne ferait pas.
+--    « contient seuil_jours » ne ferait pas. (fonctions-anglais: ancien nom)
 --
 -- 4. QUE LE JOB EST PROMU À SA CADENCE NOMINALE. La cadence d'amorçage de dix secondes est
 --    TRANSITOIRE (§9.7) : un job resté à dix secondes écrirait, à l'échelle d'une journée, huit
@@ -228,7 +228,7 @@ select is(
 	(select count(*) from public.card_events
 	  where type = 'stalled'
 	    and (select array_agg(k order by k) from jsonb_object_keys(payload) k)
-	        <> array['retard_jours', 'seuil_jours']),
+	        <> array['retard_jours', 'seuil_jours']), -- fonctions-anglais: ancien nom (clés de la charge d'un événement : donnée stockée, hors lot)
 	0::bigint,
 	'les QUATRE payloads portent EXACTEMENT deux clés : un libellé recopié dirait demain ce qui '
 	'était vrai aujourd''hui (docs/SPEC-cards.md §14.6), et le step_id serait un doublon de '
@@ -240,7 +240,7 @@ select results_eq(
 	$$ select (payload->>'seuil_jours')::int, (payload->>'retard_jours')::int
 	     from public.card_events where type = 'stalled' order by 2 desc $$,
 	$$ values (5, 35), (7, 18), (14, 16), (5, 7) $$,
-	'les deux nombres de chaque relance sont ceux que public.cards_figees() rend : le seuil de '
+	'les deux nombres de chaque relance sont ceux que public.stale_cards() rend : le seuil de '
 	'l''étape et le retard à l''instant de l''inscription, seul nombre non recalculable après coup');
 
 -- ---------------------------------------------------------------------------------------------
@@ -268,7 +268,7 @@ select is(
 
 insert into public.card_events (card_id, workspace_id, type, actor_id, payload, created_at)
 select id, workspace_id, 'stalled', null,
-       jsonb_build_object('seuil_jours', 7, 'retard_jours', 1), now() - interval '60 days'
+       jsonb_build_object('seuil_jours', 7, 'retard_jours', 1), now() - interval '60 days' -- fonctions-anglais: ancien nom (clés de la charge d'un événement : donnée stockée, hors lot)
   from public.cards where id = pg_temp.card_rearmement();
 
 update public.card_placements set entered_step_at = now() - interval '30 days' where card_id = pg_temp.card_rearmement();
@@ -305,14 +305,14 @@ select results_eq(
 	    where card_id = '5eed0000-0000-4000-8000-0000000000c2' and type = 'stalled'
 	      and created_at >= now() - interval '1 day'
 	    order by 1 $$,
-	$$ values ('retard_jours'), ('seuil_jours') $$,
+	$$ values ('retard_jours'), ('seuil_jours') $$, -- fonctions-anglais: ancien nom (clés de la charge d'un événement : donnée stockée, hors lot)
 	'le payload QUE CE PASSAGE VIENT D''ÉCRIRE porte exactement deux clés : un libellé ajouté au '
 	'code serait vu ici, là où l''assertion sur l''événement du seed ne le verrait jamais');
 
 -- ---------------------------------------------------------------------------------------------
 -- 23 à 25. Les exclusions sont HÉRITÉES, dans les deux sens — §9.2
 -- ---------------------------------------------------------------------------------------------
--- La fonction n'a aucune garde propre : elle relance ce que `public.cards_figees()` lui rend. Ces
+-- La fonction n'a aucune garde propre : elle relance ce que `public.stale_cards()` lui rend. Ces
 -- assertions le prouvent par le comportement plutôt que par la lecture du corps — une garde
 -- recopiée ici, et qui divergerait un jour, ne serait pas vue autrement.
 
@@ -322,7 +322,7 @@ select is(
 	app.relancer_cards_figees(),
 	0,
 	'une card ARCHIVÉE, même largement au-delà de son seuil, ne reçoit aucune relance : '
-	'l''exclusion est héritée de public.cards_figees(), pas recopiée ici');
+	'l''exclusion est héritée de public.stale_cards(), pas recopiée ici');
 
 update public.card_placements set archived_at = null where card_id = pg_temp.card_archivage();
 

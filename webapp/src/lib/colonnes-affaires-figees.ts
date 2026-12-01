@@ -22,7 +22,7 @@
  * Ce que la seconde lecture demande, et **les deux désambiguïsations sont OBLIGATOIRES** — toutes
  * deux trouvées par l'erreur sur la pile réelle le 2026-08-24, jamais par la lecture du schéma.
  *
- `CRM-111` T2.4.1 : la seconde lecture porte sur les RATTACHEMENTS — `cards_figees()` en rend un par
+ `CRM-111` T2.4.1 : la seconde lecture porte sur les RATTACHEMENTS — `stale_cards()` en rend un par
  * ligne, une affaire rattachée à deux channels pouvant y figurer deux fois (docs/SPEC-rattachements.md
  * §6) —, et l'appariement se fait sur `card_id` et `channel_id`.
  *

@@ -3,7 +3,7 @@
 // @spec docs/SPEC-recettes.md §4.1 (les grandeurs : marge réelle, marge prévue, taux), §4.2 (la marge prévue soustrait le
 //       personnel déjà valorisé), §4.3 (la marge partielle et ses trois causes), §4.4 (révision CRM-126 : les devises ne
 //       s'additionnent jamais, la marge se calcule dans chaque devise, le taux est vide sur une ligne qui en mêle
-//       plusieurs), §4.6 (le filtre d'état), §5 (les colonnes de `public.rentabilite_affaires`), §6.3 (un seul tableau,
+//       plusieurs), §4.6 (le filtre d'état), §5 (les colonnes de `public.card_profitability`), §6.3 (un seul tableau,
 //       l'arborescence track › channel › affaire, ses sous-totaux et son total en balance par devise)
 // @spec docs/DESIGN_SYSTEM.md §5.60 (sous-totaux de track et de channel, total du tableau, une valeur par devise)
 // @spec CRM-111 (docs/BACKLOG.md) — tranche T5.1 : une ligne par RATTACHEMENT × devise, `shared` ; un sous-total de
@@ -24,7 +24,7 @@
 /** Le genre du nœud de l'étape courante (`workflow_nodes_catalog.kind`). */
 export type GenreAffaire = 'open' | 'won' | 'lost'
 
-/** Une ligne de `public.rentabilite_affaires` : un rattachement × une devise (§5, `CRM-111` T5.1). */
+/** Une ligne de `public.card_profitability` : un rattachement × une devise (§5, `CRM-111` T5.1). */
 export type LigneRentabilite = {
 	readonly workspaceId: string
 	readonly trackId: string
@@ -78,19 +78,19 @@ export function lireLignesRentabilite(brutes: readonly Record<string, unknown>[]
 			channelId: b.channel_id as string,
 			cardId: b.card_id as string,
 			genre: b.node_kind,
-			archivee: b.archivee === true,
+			archivee: b.is_archived === true,
 			devise: b.currency as string,
-			recettesPrevues: nombreOuNul(b.recettes_prevues),
-			recettesReelles: nombreOuNul(b.recettes_reelles),
-			lignesRecette: entier(b.lignes_recette),
-			lignesRecetteSansReel: entier(b.lignes_recette_sans_reel),
-			coutsPrevus: nombreOuNul(b.couts_prevus),
-			coutsReels: nombreOuNul(b.couts_reels),
-			lignesCout: entier(b.lignes_cout),
-			lignesCoutSansReel: entier(b.lignes_cout_sans_reel),
-			personnel: nombreOuNul(b.personnel),
+			recettesPrevues: nombreOuNul(b.planned_revenues),
+			recettesReelles: nombreOuNul(b.actual_revenues),
+			lignesRecette: entier(b.revenue_lines),
+			lignesRecetteSansReel: entier(b.revenue_lines_without_actual),
+			coutsPrevus: nombreOuNul(b.planned_costs),
+			coutsReels: nombreOuNul(b.actual_costs),
+			lignesCout: entier(b.cost_lines),
+			lignesCoutSansReel: entier(b.cost_lines_without_actual),
+			personnel: nombreOuNul(b.staff_cost),
 			minutes: entier(b.minutes),
-			minutesNonValorisees: entier(b.minutes_non_valorisees),
+			minutesNonValorisees: entier(b.unvalued_minutes),
 			partagee: b.shared === true,
 		})
 	}

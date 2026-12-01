@@ -1,4 +1,4 @@
-// @verifies CRM-112 (docs/BACKLOG.md) — tranche T5 : le guichet `mail_template_variables_espace` (§9, précision T5)
+// @verifies CRM-112 (docs/BACKLOG.md) — tranche T5 : le guichet `mail_template_workspace_variables` (§9, précision T5)
 // @verifies CRM-063 (docs/BACKLOG.md) — modèles d'emails, tranche 2, sous-tranche 2b : L'ÉCRAN
 // @verifies docs/SPEC-modeles-emails.md §9.2 (les colonnes demandées, et celles qui ne le sont
 //           jamais), §9.3 (le guichet et l'insertion d'un trou à la position du curseur), §9.5
@@ -394,7 +394,7 @@ describe('le rendu, et son zéro-ligne — §9.5, §9.6', () => {
 			idIdentite: '',
 		})
 
-		expect(appel.fonction).toBe('rendre_modele_email')
+		expect(appel.fonction).toBe('render_email_template')
 		expect(appel.arguments).toEqual({
 			p_template_id: MODELE,
 			p_card_id: 'affaire-1',
@@ -434,7 +434,7 @@ describe('le rendu, et son zéro-ligne — §9.5, §9.6', () => {
 
 	it('rend les trois colonnes, et une liste vide quand l’inventaire est absent', async () => {
 		const { client } = espionRpc({
-			data: [{ subject: 'Où en est X ?', body_text: 'Bonjour,', variables_nulles: undefined }],
+			data: [{ subject: 'Où en est X ?', body_text: 'Bonjour,', null_variables: undefined }],
 			error: null,
 			status: 200,
 		})
@@ -447,14 +447,14 @@ describe('le rendu, et son zéro-ligne — §9.5, §9.6', () => {
 		expect(etat.statut).toBe('pret')
 		if (etat.statut === 'pret' && etat.donnees !== null) {
 			expect(etat.donnees.subject).toBe('Où en est X ?')
-			expect(etat.donnees.variables_nulles).toEqual([])
+			expect(etat.donnees.null_variables).toEqual([])
 		}
 	})
 
 	it('rend un état d’erreur classé sur le `401` de l’anonyme', async () => {
 		const { client } = espionRpc({
 			data: null,
-			error: { message: 'permission denied for function rendre_modele_email' },
+			error: { message: 'permission denied for function render_email_template' },
 			status: 401,
 		})
 		const etat = await rendreModeleEmail(client, {
@@ -730,7 +730,7 @@ describe('les variables de l’espace (`CRM-112` T5)', () => {
 			status: 200,
 		})
 		const etat = await lireVariablesModeleEspace(client, 'ws')
-		expect(appel).toEqual({ fonction: 'mail_template_variables_espace', arguments: { p_workspace: 'ws' } })
+		expect(appel).toEqual({ fonction: 'mail_template_workspace_variables', arguments: { p_workspace: 'ws' } })
 		expect(etat).toEqual({ statut: 'pret', donnees: [{ nom: 'card.title', libelle: null }, { nom: 'card.field.siret', libelle: 'SIRET' }] })
 	})
 

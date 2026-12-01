@@ -2,7 +2,7 @@
 --           nommé, l'issue incertaine refusée, qui exerce les gestes, l'événement `mail_cancelled`, l'adresse d'expédition
 --           gardée, la purge qui épargne un échec ; et, d'une seule connexion, ce que la course exige : un envoi annulé n'est
 --           jamais réservé, un envoi réservé n'est jamais annulé
--- @verifies INC-354 (docs/INCONSISTENCY_REPORT.md) — la branche du quota de `reserver_envois` ne fait plus échouer la passe
+-- @verifies INC-354 (docs/INCONSISTENCY_REPORT.md) — la branche du quota de `claim_outbound_emails` ne fait plus échouer la passe
 -- @verifies docs/SPEC-mail-subsystem.md §28.2 à §28.5, §28.11 (preuves pgTAP) ; docs/SCHEMA.md « Migration `0176` » ;
 --           docs/JOURNAL.md décisions 898 et 906 ; CLAUDE.md §10 (la base décide)
 --
@@ -99,9 +99,9 @@ select ok(not has_function_privilege('anon', 'public.cancel_outbound_email(uuid)
 -- =============================================================================================
 
 select pg_temp.endosser(pg_temp.driss());
-select ok((select public.outbox_gestes_permis(o) from public.mail_outbox o where o.id = pg_temp.id('driss_file')),
+select ok((select public.is_manageable(o) from public.mail_outbox o where o.id = pg_temp.id('driss_file')),
 	'5 — Driss, auteur, peut annuler son envoi');
-select ok(not (select public.outbox_gestes_permis(o) from public.mail_outbox o where o.id = pg_temp.id('camille_file')),
+select ok(not (select public.is_manageable(o) from public.mail_outbox o where o.id = pg_temp.id('camille_file')),
 	'6 — Driss, ni auteur ni administrateur, ne peut pas annuler l''envoi de Camille');
 select is(pg_temp.refus(format('select public.cancel_outbound_email(%L)', pg_temp.id('camille_file'))),
 	array['42501', 'forbidden'],
@@ -196,7 +196,7 @@ select is((select status from public.mail_outbox where id = pg_temp.id('echec_qu
 
 update public.mail_outbox set next_attempt_at = now() - interval '1 minute', created_at = '2000-01-01'
  where id = pg_temp.id('driss_file');
-select is((select count(*) from public.reserver_envois(100) r where r.outbox_id = pg_temp.id('driss_file')), 0::bigint,
+select is((select count(*) from public.claim_outbound_emails(100) r where r.outbox_id = pg_temp.id('driss_file')), 0::bigint,
 	'31 — un envoi annulé, même échu et le plus ancien, n''est jamais réservé');
 -- INC-354 : la même passe rencontre l'échec réessayé du n° 24, échu, sur l'identité au quota atteint (n° 29). Elle ne doit
 -- pas échouer en entier : cet envoi seul passe `failed`, avec son motif.
@@ -216,9 +216,9 @@ update public.mail_outbox set status = 'failed', attachments = '[{"path": "preuv
  where id = pg_temp.id('echec_quota');
 update public.mail_outbox set attachments = '[{"path": "preuve-crm144/annule.pdf"}]'::jsonb
  where id = pg_temp.id('driss_file_2');
-select ok(not exists (select 1 from public.depots_envoi_abandonnes() d where d.name = 'preuve-crm144/echec.pdf'),
+select ok(not exists (select 1 from public.abandoned_outbound_uploads() d where d.name = 'preuve-crm144/echec.pdf'),
 	'32 — la pièce d''un échec est épargnée : un nouvel essai la trouvera');
-select ok(exists (select 1 from public.depots_envoi_abandonnes() d where d.name = 'preuve-crm144/annule.pdf'),
+select ok(exists (select 1 from public.abandoned_outbound_uploads() d where d.name = 'preuve-crm144/annule.pdf'),
 	'33 — celle d''un envoi annulé redevient purgeable');
 
 -- =============================================================================================

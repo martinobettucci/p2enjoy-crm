@@ -332,7 +332,7 @@ select pg_temp.endosser('5eed0000-0000-4000-8000-000000000011');
 -- --- 6.1 Naissance ----------------------------------------------------------------------------
 -- RÉVISÉ PAR `CRM-111` T2.4.5 : une affaire ne naît plus par une insertion directe, que l'utilisatrice ne peut plus
 -- poser seule (le rattachement exige la création, décision 768) ; elle naît par le geste réel, dans le channel de `…c1`.
-select public.creer_affaire(
+select public.create_card(
 	(select p.channel_id from public.card_placements p where p.card_id = '5eed0000-0000-4000-8000-0000000000c1'),
 	'Sonde timeline');
 

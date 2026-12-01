@@ -98,15 +98,15 @@ select is(
 -- Les trois fonctions du worker sont le fait du SERVICE : les offrir au client laisserait
 -- déclarer qu'un message est parti alors qu'il ne l'est pas.
 select ok(
-	not has_function_privilege('authenticated', 'public.reserver_envois(integer)', 'execute'),
-	'7 — `reserver_envois` est refusée au client');
+	not has_function_privilege('authenticated', 'public.claim_outbound_emails(integer)', 'execute'),
+	'7 — `claim_outbound_emails` est refusée au client');
 select ok(
 	not has_function_privilege('authenticated',
-		'public.marquer_envoi_reussi(uuid, text, text[], jsonb)', 'execute'),
-	'8 — `marquer_envoi_reussi` aussi');
+		'public.mark_outbound_email_sent(uuid, text, text[], jsonb)', 'execute'),
+	'8 — `mark_outbound_email_sent` aussi');
 select ok(
-	not has_function_privilege('authenticated', 'public.marquer_envoi_echoue(uuid, text)', 'execute'),
-	'9 — `marquer_envoi_echoue` aussi');
+	not has_function_privilege('authenticated', 'public.mark_outbound_email_failed(uuid, text)', 'execute'),
+	'9 — `mark_outbound_email_failed` aussi');
 
 -- L'ABSENCE FIGÉE EST RETOURNÉE, ET NON RETIRÉE (décision 51) : `CRM-058` tranche 2 livre les pièces jointes à l'envoi,
 -- et le seed en fait partir une (docs/SPEC-seed.md §2.19 ter). La règle qui la remplace porte sur leur FORME : toute

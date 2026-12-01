@@ -174,7 +174,7 @@ test.describe('classement manuel — ce que la pile consent', () => {
 		// client déclarer qu'un message a été classé par une règle qui ne s'est pas appliquée.
 		const jeton = await jetonDe('admin@p2enjoy.test')
 		const refus = await request.post(
-			`${URL_API}/rest/v1/rpc/classer_message_automatiquement`,
+			`${URL_API}/rest/v1/rpc/auto_classify_message`,
 			{ headers: enTetesAuthentifies(jeton), data: { p_message_id: CARD } },
 		)
 		expect([401, 403, 404]).toContain(refus.status())
@@ -184,7 +184,7 @@ test.describe('classement manuel — ce que la pile consent', () => {
 // @verifies CRM-060 tranche 2 (docs/BACKLOG.md) — activation de la règle 3 du classement
 // @verifies docs/SPEC-contacts.md §8 (la suggestion par expéditeur connu), §8.6 (preuve API)
 //
-// La règle 3 SUGGÈRE sans classer. `classer_message_automatiquement` étant réservée à
+// La règle 3 SUGGÈRE sans classer. `auto_classify_message` étant réservée à
 // `service_role` (constat de la relève), ces scénarios l'appellent avec la clé de service, par la
 // vraie route REST, et RELISENT la ligne. Léo Marchand (seed) est rattaché à EXACTEMENT une card
 // active — l'état que la règle 3 lit. Ni `page.route()`, ni jeton fabriqué : la donnée est réelle.
@@ -228,7 +228,7 @@ test.describe('règle 3 — la suggestion par expéditeur connu', () => {
 		)
 		try {
 			const retour = await request.post(
-				`${URL_API}/rest/v1/rpc/classer_message_automatiquement`,
+				`${URL_API}/rest/v1/rpc/auto_classify_message`,
 				{ headers: enTetesService(), data: { p_message_id: message } },
 			)
 			expect(retour.status(), await retour.text()).toBe(200)
@@ -322,7 +322,7 @@ test.describe('règle 3 — la suggestion par expéditeur connu', () => {
 		)
 		try {
 			const retour = await request.post(
-				`${URL_API}/rest/v1/rpc/classer_message_automatiquement`,
+				`${URL_API}/rest/v1/rpc/auto_classify_message`,
 				{ headers: enTetesService(), data: { p_message_id: message } },
 			)
 			expect(retour.status(), await retour.text()).toBe(200)

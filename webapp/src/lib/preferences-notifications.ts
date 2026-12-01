@@ -208,7 +208,7 @@ export async function ecrirePreferenceNotification(
 	recevoirDansApplication: boolean,
 ): Promise<IssuePreference> {
 	try {
-		const reponse = await client.rpc('definir_preference_notification', {
+		const reponse = await client.rpc('set_notification_preference', {
 			p_type: type,
 			p_in_app: recevoirDansApplication,
 		})

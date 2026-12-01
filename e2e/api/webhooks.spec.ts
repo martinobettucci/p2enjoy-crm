@@ -25,9 +25,9 @@ const NOUVEAU = {
 
 // Une affaire jetable de « Refonte de site », créée par le seul chemin d'un utilisateur.
 async function affaireJetable(request: import('@playwright/test').APIRequestContext, jeton: string): Promise<string> {
-	const reponse = await request.post(`${RPC}/creer_affaire`, {
+	const reponse = await request.post(`${RPC}/create_card`, {
 		headers: json(enTetesAuthentifies(jeton)),
-		data: { p_channel: REFONTE, p_titre: 'tst-crm073 Affaire' },
+		data: { p_channel: REFONTE, p_title: 'tst-crm073 Affaire' },
 	})
 	expect(reponse.status(), await reponse.text()).toBe(200)
 	return (await reponse.json()) as string

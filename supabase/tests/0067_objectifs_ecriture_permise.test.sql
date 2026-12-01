@@ -1,7 +1,7 @@
 -- @verifies CRM-083 (docs/BACKLOG.md) — canevas d'objectifs, TRANCHE 3 : l'état de lecture seule
 -- @verifies docs/SPEC-goals.md §5.7 (l'arbitrage d'INC-170), §5.7.2 (les quatre mesures qui
 --           fondent le contrat), §5.7.4 (contrat opposable, lignes a, b, d et e), §5.7.5 (DoD)
--- @verifies docs/SCHEMA.md §9 bis.8 bis (`public.ecriture_permise`)
+-- @verifies docs/SCHEMA.md §9 bis.8 bis (`public.is_writable`)
 -- @verifies docs/SPEC-permissions-rls.md §2.1 (un viewer n'écrit rien), §7 (formes du refus)
 -- @verifies CLAUDE.md §10 (toute règle d'accès se prouve hors interface, avec les identités réelles)
 --
@@ -83,17 +83,17 @@ create or replace function pg_temp.ch_maintenance() returns uuid language sql im
 -- docs/SCHEMA.md §9 bis.8 bis, docs/SPEC-goals.md §5.7.4.
 
 select has_function(
-	'public', 'ecriture_permise', array['public.goal_boards'],
-	'CRM-083 : `public.ecriture_permise(goal_boards)` existe');
+	'public', 'is_writable', array['public.goal_boards'],
+	'CRM-083 : `public.is_writable(goal_boards)` existe');
 
 select is(
-	(select prosecdef from pg_proc where oid = 'public.ecriture_permise(public.goal_boards)'::regprocedure),
+	(select prosecdef from pg_proc where oid = 'public.is_writable(public.goal_boards)'::regprocedure),
 	false,
 	'CRM-083 : elle est `security INVOKER` — en `definer`, elle rendrait « true » à tout le monde '
 	'et l''état de lecture seule du §5.4 ne paraîtrait jamais');
 
 select is(
-	(select provolatile from pg_proc where oid = 'public.ecriture_permise(public.goal_boards)'::regprocedure),
+	(select provolatile from pg_proc where oid = 'public.is_writable(public.goal_boards)'::regprocedure),
 	's'::"char",
 	'CRM-083 : elle est `stable` — PostgREST n''expose comme colonne calculée qu''une fonction qui '
 	'ne modifie rien');
@@ -103,16 +103,16 @@ select is(
 -- =============================================================================================
 
 select ok(
-	has_function_privilege('anon', 'public.ecriture_permise(public.goal_boards)', 'EXECUTE'),
+	has_function_privilege('anon', 'public.is_writable(public.goal_boards)', 'EXECUTE'),
 	'CRM-083 : `anon` l''exécute — sans quoi un appelant anonyme atteignant `goal_boards` '
 	'recevrait une erreur de privilège là où le §7 exige zéro ligne');
 
 select ok(
-	has_function_privilege('authenticated', 'public.ecriture_permise(public.goal_boards)', 'EXECUTE'),
+	has_function_privilege('authenticated', 'public.is_writable(public.goal_boards)', 'EXECUTE'),
 	'CRM-083 : `authenticated` l''exécute');
 
 select ok(
-	has_function_privilege('service_role', 'public.ecriture_permise(public.goal_boards)', 'EXECUTE'),
+	has_function_privilege('service_role', 'public.is_writable(public.goal_boards)', 'EXECUTE'),
 	'CRM-083 : `service_role` l''exécute');
 
 -- =============================================================================================
@@ -122,7 +122,7 @@ select ok(
 select pg_temp.endosser(pg_temp.camille());
 
 select is(
-	(select public.ecriture_permise(b) from public.goal_boards b where b.id = pg_temp.tableau()),
+	(select public.is_writable(b) from public.goal_boards b where b.id = pg_temp.tableau()),
 	true,
 	'CRM-083 : Camille, administratrice, ÉCRIT le tableau — la colonne rend « true »');
 
@@ -130,7 +130,7 @@ select pg_temp.redevenir_proprietaire();
 select pg_temp.endosser(pg_temp.driss());
 
 select is(
-	(select public.ecriture_permise(b) from public.goal_boards b where b.id = pg_temp.tableau()),
+	(select public.is_writable(b) from public.goal_boards b where b.id = pg_temp.tableau()),
 	true,
 	'CRM-083 : Driss, business developer, ÉCRIT le tableau — le §4.2 ouvre l''écriture à tout '
 	'membre, pas aux seuls administrateurs');
@@ -139,7 +139,7 @@ select pg_temp.redevenir_proprietaire();
 select pg_temp.endosser(pg_temp.farida());
 
 select is(
-	(select public.ecriture_permise(b) from public.goal_boards b where b.id = pg_temp.tableau()),
+	(select public.is_writable(b) from public.goal_boards b where b.id = pg_temp.tableau()),
 	false,
 	'CRM-083 : Farida, lectrice, N''ÉCRIT PAS le tableau — c''est l''état de lecture seule du §5.4, '
 	'et deux valeurs différentes sur la MÊME ligne sont la seule preuve que la fonction s''exécute '

@@ -73,7 +73,7 @@ select ok(pg_get_function_result('public.valued_time(date, date, uuid, uuid, uui
 	'`valued_time` rend `shared` après `currency`');
 select ok(not (select bool_or(p.prosecdef) from pg_proc p
                 where p.oid in ('public.valued_time(date, date, uuid, uuid, uuid)'::regprocedure,
-                                'public.recherche_globale(text, integer)'::regprocedure)),
+                                'public.global_search(text, integer)'::regprocedure)),
 	'les deux lectures restent `security invoker` : la RLS de l''appelant décide de ce qu''elles rendent');
 select ok(has_function_privilege('authenticated', 'public.valued_time(date, date, uuid, uuid, uuid)', 'execute')
           and has_function_privilege('service_role', 'public.valued_time(date, date, uuid, uuid, uuid)', 'execute')
@@ -86,8 +86,8 @@ select ok(has_function_privilege('authenticated', 'public.valued_time(date, date
 
 -- Les entonnoirs d'avant, sous l'administratrice : l'affaire comptera ensuite dans les deux channels.
 select pg_temp.endosser(:'admin');
-select coalesce(sum(affaires), 0) as entonnoir_gc_avant from public.entonnoir_conversion() where channel_id = :'grands_comptes' \gset
-select coalesce(sum(affaires), 0) as entonnoir_refonte_avant from public.entonnoir_conversion() where channel_id = :'refonte' \gset
+select coalesce(sum(cards_count), 0) as entonnoir_gc_avant from public.conversion_funnel() where channel_id = :'grands_comptes' \gset
+select coalesce(sum(cards_count), 0) as entonnoir_refonte_avant from public.conversion_funnel() where channel_id = :'refonte' \gset
 
 select id as attache from public.attach_card(:'c4', :'grands_comptes') \gset
 update public.card_placements
@@ -95,18 +95,18 @@ update public.card_placements
  where id = :'attache';
 update public.card_placements set next_action_at = now() + interval '2 hours' where id = :'rattachement_refonte';
 
-select is((select r.sous_titre from public.recherche_globale(:'titre', 50) r where r.id = :'c4'),
+select is((select r.subtitle from public.global_search(:'titre', 50) r where r.id = :'c4'),
           'Grands comptes, Refonte de site',
 	'l''administratrice trouve …0c4 nommée par SES DEUX channels, « Conseil & IA » (position 1) avant « Studio web »');
-select is((select count(*)::int from public.recherche_globale(:'titre', 50) r where r.id = :'c4'), 1,
+select is((select count(*)::int from public.global_search(:'titre', 50) r where r.id = :'c4'), 1,
 	'… sur UNE ligne : la recherche rend une ligne par affaire');
-select is((select count(*)::int from public.recherche_globale('zéphyrin', 50) r where r.id = :'c4'), 1,
+select is((select count(*)::int from public.global_search('zéphyrin', 50) r where r.id = :'c4'), 1,
 	'elle la trouve aussi par la prochaine action du SECOND rattachement');
 
 select pg_temp.endosser(:'lectrice');
-select is((select r.sous_titre from public.recherche_globale(:'titre', 50) r where r.id = :'c4'), 'Refonte de site',
+select is((select r.subtitle from public.global_search(:'titre', 50) r where r.id = :'c4'), 'Refonte de site',
 	'la lectrice ne lit que le channel qui lui est ouvert : `grands-comptes` n''est pas nommé');
-select is((select count(*)::int from public.recherche_globale('zéphyrin', 50) r where r.id = :'c4'), 0,
+select is((select count(*)::int from public.global_search('zéphyrin', 50) r where r.id = :'c4'), 0,
 	'… et la prochaine action du rattachement masqué ne la lui fait pas trouver');
 
 -- =============================================================================================
@@ -148,7 +148,7 @@ select pg_temp.proprietaire();
 select sum(minutes)::int as minutes_du_jour from public.time_entries where card_id = :'c4' and worked_on = :'jour_admin' \gset
 select pg_temp.endosser(:'admin');
 -- `CRM-111` T5.1 : une ligne par rattachement, les sommes rappelées ; sous UN channel, la saisie compte une fois.
-select is((select sum(r.minutes)::int from public.rentabilite_affaires(:'jour_admin', :'jour_admin', :'c4') r
+select is((select sum(r.minutes)::int from public.card_profitability(:'jour_admin', :'jour_admin', :'c4') r
             where r.channel_id = :'refonte'),
           :'minutes_du_jour'::int,
 	'la rentabilité de …0c4 compte chaque saisie UNE fois, non une fois par rattachement');
@@ -157,10 +157,10 @@ select is((select sum(r.minutes)::int from public.rentabilite_affaires(:'jour_ad
 -- 5. Entonnoir, affaires figées, Ma journée — chaque rattachement
 -- =============================================================================================
 
-select is((select coalesce(sum(affaires), 0) from public.entonnoir_conversion() where channel_id = :'grands_comptes'),
+select is((select coalesce(sum(cards_count), 0) from public.conversion_funnel() where channel_id = :'grands_comptes'),
           :'entonnoir_gc_avant'::bigint + 1,
 	'l''entonnoir compte …0c4 dans `grands-comptes`, où elle vient d''être rattachée');
-select is((select coalesce(sum(affaires), 0) from public.entonnoir_conversion() where channel_id = :'refonte'),
+select is((select coalesce(sum(cards_count), 0) from public.conversion_funnel() where channel_id = :'refonte'),
           :'entonnoir_refonte_avant'::bigint,
 	'… sans la retirer de `refonte`');
 
@@ -180,7 +180,7 @@ update public.workflow_steps set stale_after_days = 3 where id = :'etape_attache
 update public.card_placements set entered_step_at = now() - interval '365 days' where id = :'attache';
 
 select pg_temp.endosser(:'admin');
-select is((select count(*)::int from public.cards_figees() f where f.card_id = :'c4' and f.channel_id = :'grands_comptes'), 1,
+select is((select count(*)::int from public.stale_cards() f where f.card_id = :'c4' and f.channel_id = :'grands_comptes'), 1,
 	'les affaires figées rendent …0c4 au titre de `grands-comptes`, le rattachement figé');
 
 -- =============================================================================================

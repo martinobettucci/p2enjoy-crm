@@ -126,7 +126,7 @@ type ChannelRangeable = {
 
 /**
  * Le PREMIER rattachement dans l'ordre des tracks puis des channels (`CRM-111` T4.1, décision 814) : celui que
- * `recherche_globale` nomme en tête de son sous-titre, et où mène le lien d'une affaire trouvée. Le même ordre que la
+ * `global_search` nomme en tête de son sous-titre, et où mène le lien d'une affaire trouvée. Le même ordre que la
  * base — position puis nom du track, position puis nom du channel, l'identifiant du rattachement départageant le reste ;
  * un track illisible se range en dernier, comme `null` en tête d'un tri croissant de PostgreSQL. `null` sur une liste
  * vide, ou quand aucun channel n'est rendu.

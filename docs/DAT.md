@@ -1600,6 +1600,8 @@ commit, les commentaires de code. **Ce qu'elle laisse en anglais par nature** : 
 **Un code français qui emploie un contrat anglais ne le traduit pas** : `supabase.from('cards')` reste tel quel, et la
 fonction qui l'appelle s'appelle `lireAffaires`. Le passage d'une langue à l'autre se fait à la frontière, une fois.
 
+**Les fonctions publiques en anglais — `INC-286` lot 6 (migration `0216`, décisions 1107 et 1125).** Toutes les fonctions `/rpc` portent un nom anglais (règle 3), leurs **paramètres** `p_*` et les **colonnes qu'elles rendent** (règle 2) aussi, et les colonnes calculées exposées par PostgREST suivent `is_*` (`is_writable`, `is_editable`, `is_administrable`, `is_actual_writable`, `is_manageable`). La table de correspondances est `docs/SPEC-fonctions-publiques-anglais.md` §3 et §10 (source unique : `scripts/lib/fonctions-anglais-noms.txt`) ; la garde de clôture est `scripts/verify-fonctions-anglais.sh` (catalogue ET fichiers). **Restent français, par décision** : les clés `seuil_jours` et `retard_jours` de la charge des événements `stalled` (une donnée stockée : lot de données), les codes d'erreur (lot 7, migration `0217`) et les fonctions internes `app.*` (lot 8).
+
 ## 13. Commandes de lancement
 
 Voir `README.md` §5. Résumé : `./runDev.sh`, `./runProd.sh`, `./resetMe.sh`,

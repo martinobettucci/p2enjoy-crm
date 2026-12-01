@@ -5,7 +5,7 @@
 // LES COLONNES DE RATTACHEMENT ONT QUITTÉ `cards`. Une preuve qui posait une affaire en une requête — `POST /cards` avec
 // son channel, son workflow et son étape — la pose désormais en deux : l'affaire, puis son rattachement. `posterAffaire`
 // prend la charge d'avant telle quelle, la partage, et rend la réponse de l'affaire, de sorte que l'appelant lit comme
-// avant `status()` et `json()`. Seule la clé de service le peut (décision 770) : un utilisateur crée par `creer_affaire`.
+// avant `status()` et `json()`. Seule la clé de service le peut (décision 770) : un utilisateur crée par `create_card`.
 
 import { randomUUID } from 'node:crypto'
 import type { APIRequestContext, APIResponse } from '@playwright/test'

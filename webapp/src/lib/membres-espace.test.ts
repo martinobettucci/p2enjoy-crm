@@ -5,7 +5,7 @@
 //           traduits : dernier administrateur, sans effet, droit, réseau, inconnu)
 // @verifies CRM-070 (docs/BACKLOG.md) — tranche T3 : les attentes lues, inscrites par `create_invitation`, retirées ; « en
 //           suspens » ; docs/SPEC-membres.md §3.2, §5 point 3
-// @verifies CRM-070 (docs/BACKLOG.md) — tranche T4 : la matrice lue par `acces_effectif_membre`, ordonnée track puis ses
+// @verifies CRM-070 (docs/BACKLOG.md) — tranche T4 : la matrice lue par `effective_member_access`, ordonnée track puis ses
 //           channels ; un droit posé par `upsert`, retiré pour « hérité » ; docs/SPEC-membres.md §3.3
 // @verifies CRM-109 (docs/BACKLOG.md) — tranche T3 : la trace du dernier refus, embarquée avec chaque attente ;
 //           docs/SPEC-refus-admission.md §3, §5
@@ -236,17 +236,17 @@ describe('les attentes (T3)', () => {
 
 describe('les droits fins (T4)', () => {
 	const ligne = (objet: string, id: string, track: string, nom: string, pose: string | null, effectif: string) => ({
-		objet,
+		kind: objet,
 		id,
 		track_id: track,
-		nom,
-		archive: false,
-		acces_pose: pose,
-		acces_effectif: effectif,
-		lisible_par_un_channel: objet === 'track' ? false : null,
+		name: nom,
+		is_archived: false,
+		granted_access: pose,
+		effective_access: effectif,
+		is_readable_by_a_channel: objet === 'track' ? false : null,
 	})
 
-	it('lit acces_effectif_membre, ordonne chaque track suivi de ses channels, et écarte un vocabulaire inconnu', async () => {
+	it('lit effective_member_access, ordonne chaque track suivi de ses channels, et écarte un vocabulaire inconnu', async () => {
 		const { client, appels } = espion({
 			data: [
 				ligne('channel', 'c2', 't1', 'Prospection', 'member', 'write'),
@@ -260,7 +260,7 @@ describe('les droits fins (T4)', () => {
 			status: 200,
 		})
 		const etat = await lireDroitsFins(client, 'w1', 'u3')
-		expect(appels[0]).toMatchObject({ table: 'rpc:acces_effectif_membre', charge: { p_ws: 'w1', p_user: 'u3' } })
+		expect(appels[0]).toMatchObject({ table: 'rpc:effective_member_access', charge: { p_ws: 'w1', p_user: 'u3' } })
 		expect(etat.statut === 'pret' && etat.donnees.map((d) => `${d.nom}:${d.pose ?? 'hérité'}:${d.effectif}`)).toEqual([
 			'Conseil & IA:none:none',
 			'Grands comptes:hérité:none',

@@ -279,7 +279,7 @@ select (select wf from t_ctx)                                             as wf,
        (select s.id from public.workflow_steps s
          where s.workflow_id = (select wf from t_ctx) and s.is_initial)    as initiale,
        -- Une affaire à UN SEUL rattachement : celles de `CRM-111` T8 en ont plusieurs, et leurs identifiants, tirés au
-       -- hasard par `creer_affaire`, peuvent précéder les autres après un `resetMe` (constaté le 2026-11-06).
+       -- hasard par `create_card`, peuvent précéder les autres après un `resetMe` (constaté le 2026-11-06).
        (select c.id from public.cards c join public.card_placements cp on cp.card_id = c.id
          where cp.workflow_id = (select wf from t_ctx)
            and (select count(*) from public.card_placements x where x.card_id = c.id) = 1

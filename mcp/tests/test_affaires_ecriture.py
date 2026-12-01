@@ -161,7 +161,7 @@ class CrmEcriture(CrmSimule):
 
     async def rpc_ecriture(self, requete: Request) -> Response:
         fonction = requete.path_params["fonction"]
-        if fonction in ("creer_affaire", "move_card", "move_card_to_channel", "snooze_card", "wake_card", "attach_card"):
+        if fonction in ("create_card", "move_card", "move_card_to_channel", "snooze_card", "wake_card", "attach_card"):
             if self._personne(requete) is None:
                 return JSONResponse({"message": "JWT invalide"}, status_code=401)
             self.rpcs.append((fonction, await requete.json()))
@@ -170,7 +170,7 @@ class CrmEcriture(CrmSimule):
                 return JSONResponse(rendu, status_code=statut)
             if fonction == "attach_card":
                 return JSONResponse({"id": RATTACHEMENT_A2, "card_id": CARD_A})
-            return JSONResponse(CARD_A if fonction == "creer_affaire" else {"id": CARD_A})
+            return JSONResponse(CARD_A if fonction == "create_card" else {"id": CARD_A})
         return await self.rpc(requete)
 
     def application(self) -> Starlette:
@@ -266,7 +266,7 @@ async def test_lier_un_contact_exige_aussi_de_consulter_les_contacts(monde: Mond
 async def test_creer_passe_par_creer_affaire(monde: Monde) -> None:
     monde.ouvrir(*TOUT)
     resultat = await monde.appel("crm_card_create", {"channel_id": CHANNEL_A, "title": "Nouvelle piste"})
-    assert monde.simule.rpcs == [("creer_affaire", {"p_channel": CHANNEL_A, "p_titre": "Nouvelle piste"})]
+    assert monde.simule.rpcs == [("create_card", {"p_channel": CHANNEL_A, "p_title": "Nouvelle piste"})]
     assert resultat["card"]["id"] == CARD_A
 
 

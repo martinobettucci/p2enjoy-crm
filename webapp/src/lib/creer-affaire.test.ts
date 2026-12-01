@@ -1,7 +1,7 @@
 // @verifies CRM-068 (docs/BACKLOG.md) — tranche T4b1 : `p_template` envoyé, le refus `modele` lu sur son symbole
 //           (docs/SPEC-checklists.md §3.6 ; docs/DESIGN_SYSTEM.md §5.71)
 // @verifies CRM-095 (docs/BACKLOG.md) — tranche T2 : l'appel de l'écran au geste serveur de création
-// @verifies docs/SPEC-cards.md §18.2 (les refus nommés de `public.creer_affaire`), §18.3 (l'écran les
+// @verifies docs/SPEC-cards.md §18.2 (les refus nommés de `public.create_card`), §18.3 (l'écran les
 //           traduit ; un succès rend l'identifiant qui ouvre la fiche) ; docs/SPEC-webapp.md §6.4
 //
 // Ce fichier éprouve l'appel RÉELLEMENT émis — le nom de la fonction et ses deux paramètres — et la
@@ -32,11 +32,11 @@ function client(reponse: Reponse | Error): { client: ClientCrm; appels: [string,
 }
 
 describe('creerAffaire — ce que l’écran envoie (docs/SPEC-cards.md §18.2)', () => {
-	it('appelle `creer_affaire` avec le channel et le titre TEL QU’IL A ÉTÉ SAISI', async () => {
+	it('appelle `create_card` avec le channel et le titre TEL QU’IL A ÉTÉ SAISI', async () => {
 		const { client: c, appels } = client({ data: ID_CARD, error: null })
 		expect(await creerAffaire(c, 'ch-1', '  Refonte du site  ')).toEqual({ ok: true, idCard: ID_CARD })
 		// Le titre n'est pas ramené ici : la fonction le fait, et deux règles pour une donnée divergeraient.
-		expect(appels).toEqual([['creer_affaire', { p_channel: 'ch-1', p_titre: '  Refonte du site  ' }]])
+		expect(appels).toEqual([['create_card', { p_channel: 'ch-1', p_title: '  Refonte du site  ' }]])
 	})
 
 	it('une réponse `200` sans identifiant lisible est une panne, jamais un succès', async () => {
@@ -101,8 +101,8 @@ describe('creerAffaire — avec un modèle', () => {
 		await creerAffaire(c, 'ch-1', 'Audit', 'm-1')
 		await creerAffaire(c, 'ch-1', 'Audit', null)
 		expect(appels).toEqual([
-			['creer_affaire', { p_channel: 'ch-1', p_titre: 'Audit', p_template: 'm-1' }],
-			['creer_affaire', { p_channel: 'ch-1', p_titre: 'Audit' }],
+			['create_card', { p_channel: 'ch-1', p_title: 'Audit', p_template: 'm-1' }],
+			['create_card', { p_channel: 'ch-1', p_title: 'Audit' }],
 		])
 	})
 

@@ -29,17 +29,17 @@ import {
 	jetonDe,
 } from './jetons'
 
-const RPC = '/rest/v1/rpc/recherche_globale'
+const RPC = '/rest/v1/rpc/global_search'
 
 /** Une ligne du résultat, telle que le §6.1 la décrit. */
 type Ligne = {
-	objet: string
+	kind: string
 	id: string
 	workspace_id: string
-	titre: string | null
-	sous_titre: string | null
-	extrait: string | null
-	rang: number
+	title: string | null
+	subtitle: string | null
+	excerpt: string | null
+	rank: number
 }
 
 /** Identifiants du seed, stables par contrat (`docs/SPEC-seed.md`). */
@@ -69,7 +69,7 @@ const chercher = async (
 ) =>
 	request.post(`${URL_API}${RPC}`, {
 		headers: enTetes,
-		data: { p_terme: terme, p_limite: limite },
+		data: { p_term: terme, p_limit: limite },
 	})
 
 test.describe('CRM-065 tranche 1 — la recherche globale, hors interface', () => {
@@ -110,7 +110,7 @@ test.describe('CRM-065 tranche 1 — la recherche globale, hors interface', () =
 		expect(reponse.status()).toBe(200)
 		const lignes = (await reponse.json()) as Ligne[]
 
-		expect(lignes.map((l) => l.titre).sort()).toEqual([
+		expect(lignes.map((l) => l.title).sort()).toEqual([
 			'Audit de performance — portail Meunier',
 			'Audit sécurité applicative',
 			// RÉVISÉ PAR `CRM-130` T4 (décision 51) : l'affaire du channel « Couloirs » (`docs/SPEC-seed.md` §59) porte « audit » dans son titre.
@@ -119,22 +119,22 @@ test.describe('CRM-065 tranche 1 — la recherche globale, hors interface', () =
 
 		for (const ligne of lignes) {
 			expect(Object.keys(ligne).sort()).toEqual([
-				'extrait',
+				'excerpt',
 				'id',
-				'objet',
-				'rang',
-				'sous_titre',
-				'titre',
+				'kind',
+				'rank',
+				'subtitle',
+				'title',
 				'workspace_id',
 			])
-			expect(ligne.objet).toBe('affaire')
+			expect(ligne.kind).toBe('card')
 			expect(ligne.workspace_id).toBe(WORKSPACE)
-			expect(ligne.rang).toBeGreaterThan(0)
+			expect(ligne.rank).toBeGreaterThan(0)
 			// §6.5 — une affaire n'a pas d'extrait : `null`, et non une chaîne vide qui se
 			// confondrait avec un corps sans correspondance.
-			expect(ligne.extrait).toBeNull()
+			expect(ligne.excerpt).toBeNull()
 			// §6.4 — le sous-titre d'une affaire est le nom de son channel.
-			expect(ligne.sous_titre).not.toBeNull()
+			expect(ligne.subtitle).not.toBeNull()
 		}
 	})
 
@@ -149,23 +149,23 @@ test.describe('CRM-065 tranche 1 — la recherche globale, hors interface', () =
 		expect(reponse.status()).toBe(200)
 		const lignes = (await reponse.json()) as Ligne[]
 
-		expect([...new Set(lignes.map((l) => l.objet))].sort()).toEqual([
-			'affaire',
-			'commentaire',
+		expect([...new Set(lignes.map((l) => l.kind))].sort()).toEqual([
+			'card',
+			'comment',
 			'message',
 		])
 
 		// §6.6 — l'ordre est décroissant par rang, et il est STABLE : sans les deux critères
 		// secondaires, deux rangs égaux s'ordonneraient au gré du plan d'exécution et la palette
 		// changerait d'ordre d'une frappe à l'autre.
-		const rangs = lignes.map((l) => l.rang)
+		const rangs = lignes.map((l) => l.rank)
 		expect(rangs).toEqual([...rangs].sort((a, b) => b - a))
 
-		for (const ligne of lignes.filter((l) => l.objet !== 'affaire')) {
-			expect(ligne.extrait).not.toBeNull()
+		for (const ligne of lignes.filter((l) => l.kind !== 'card')) {
+			expect(ligne.excerpt).not.toBeNull()
 			// Ni retour à la ligne, ni double blanc : `ts_headline` rend un corps court EN ENTIER
 			// (§2 M11), et une palette n'affiche qu'une ligne.
-			expect(ligne.extrait).not.toMatch(/\s\s|\n/)
+			expect(ligne.excerpt).not.toMatch(/\s\s|\n/)
 		}
 	})
 
@@ -231,8 +231,8 @@ test.describe('CRM-065 tranche 1 — la recherche globale, hors interface', () =
 			expect(reponse.status()).toBe(200)
 			const lignes = (await reponse.json()) as Ligne[]
 			expect(lignes.length).toBe(1)
-			expect(lignes[0]?.objet).toBe('contact')
-			expect(lignes[0]?.titre).toBe('Élise Fabre')
+			expect(lignes[0]?.kind).toBe('contact')
+			expect(lignes[0]?.title).toBe('Élise Fabre')
 		}
 	})
 
@@ -292,7 +292,7 @@ test.describe('CRM-065 tranche 1 — la recherche globale, hors interface', () =
 		expect(reponse.status()).toBe(200)
 		const lignes = (await reponse.json()) as Ligne[]
 		expect(lignes.length).toBe(1)
-		expect(lignes[0]?.objet).toBe('message')
+		expect(lignes[0]?.kind).toBe('message')
 	})
 
 	/**
@@ -302,12 +302,12 @@ test.describe('CRM-065 tranche 1 — la recherche globale, hors interface', () =
 	 * comportement ne verrait.
 	 */
 	test('la fonction est joignable en GET, parce qu’elle est `stable`', async ({ request }) => {
-		const reponse = await request.get(`${URL_API}${RPC}?p_terme=audi&p_limite=20`, {
+		const reponse = await request.get(`${URL_API}${RPC}?p_term=audi&p_limit=20`, {
 			headers: enTetesAuthentifies(jetonAdmin),
 		})
 		expect(reponse.status()).toBe(200)
 		const lignes = (await reponse.json()) as Ligne[]
 		expect(lignes.length).toBe(3)
-		expect(lignes.every((l) => l.objet === 'affaire')).toBe(true)
+		expect(lignes.every((l) => l.kind === 'card')).toBe(true)
 	})
 })

@@ -110,7 +110,7 @@ test.describe('M6 — l’arborescence des cards se voit dans Roundcube', () => 
 			{ headers: enTetesService() },
 		)
 		const [compte] = (await comptes.json()) as { id: string }[]
-		const cheminReponse = await request.post(`${URL_API}/rest/v1/rpc/chemin_dossier_card`, {
+		const cheminReponse = await request.post(`${URL_API}/rest/v1/rpc/card_folder_path`, {
 			headers: enTetesService(),
 			data: { p_card_id: carte!.id },
 		})

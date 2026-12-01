@@ -236,7 +236,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
         workspace: Annotated[str, Field(description="Workspace id or slug")],
     ) -> dict[str, Any]:
         appel = appel_courant()
-        reponse = await crm.rpc(appel.jeton, "creer_workflow_de_depart", {"p_workspace": appel.espace})
+        reponse = await crm.rpc(appel.jeton, "create_starter_workflow", {"p_workspace": appel.espace})
         if not reponse.reussie:
             raise refus_workflow(reponse, "workspace", workspace)
         return {"workflow_id": reponse.corps, "note": "The seven-step sales cycle, with its catalogue nodes and moves."}

@@ -223,7 +223,7 @@ insert into public.mail_messages (id, workspace_id, rfc822_message_id, from_addr
 values ('e1620000-0000-4000-8000-0000000000f1', pg_temp.id('depart'), '<sonde-162-alias@exemple.test>', 'client@exemple.test',
         'Réponse à l''ancienne adresse', 'inbound',
         array[(select email_local_part from public.cards where id = pg_temp.id('c7')) || '@crm.p2enjoy.test']);
-select is(public.classer_message_automatiquement('e1620000-0000-4000-8000-0000000000f1'), pg_temp.id('c7'),
+select is(public.auto_classify_message('e1620000-0000-4000-8000-0000000000f1'), pg_temp.id('c7'),
 	'30 — un mail à l''ancienne adresse est classé dans l''affaire (règle 1 bis)');
 select is((select workspace_id from public.mail_messages where id = 'e1620000-0000-4000-8000-0000000000f1'), pg_temp.id('arrivee'),
 	'31 — et passe dans l''espace de l''affaire');

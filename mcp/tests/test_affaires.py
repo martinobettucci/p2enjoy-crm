@@ -88,7 +88,7 @@ class CrmAffaires(CrmSimule):
                 "next_action": "Cadrage", "next_action_at": "2026-10-22T08:00:00+00:00", "snoozed_until": None,
                 "archived_at": None, "email_local_part": "c-x", "entered_step_at": "2026-10-01T00:00:00+00:00",
                 "created_at": "2026-10-01T00:00:00+00:00", "updated_at": "2026-10-02T00:00:00+00:00",
-                "ecriture_permise": True, "responsable": {"id": "p", "full_name": "Driss Lemoine"}, "channel": canal,
+                "is_writable": True, "responsable": {"id": "p", "full_name": "Driss Lemoine"}, "channel": canal,
                 "etape": etape,
                 "health_momentum": {"score": 85, "tier": "healthy", "penalties": [{"code": "next_action_missing", "points": 15}]},
                 "health_commercial": {"score": 62, "tier": "watch", "signals": [
@@ -197,15 +197,15 @@ class CrmAffaires(CrmSimule):
         return JSONResponse(lignes)
 
     async def rpc_affaires(self, requete: Request) -> Response:
-        if requete.path_params["fonction"] == "cards_figees":
+        if requete.path_params["fonction"] == "stale_cards":
             if self._personne(requete) is None:
                 return JSONResponse({"message": "JWT invalide"}, status_code=401)
             base = {"channel_id": CHANNEL_A, "owner_id": None, "step_id": ETAPE_1, "entered_step_at": "2026-09-01",
-                    "seuil_jours": 14, "jours_dans_etape": 20}
+                    "threshold_days": 14, "days_in_step": 20}
             return JSONResponse([
-                {**base, "card_id": "x1", "workspace_id": ESPACE_A, "title": "Petit retard", "retard_jours": 6},
-                {**base, "card_id": "x2", "workspace_id": ESPACE_A, "title": "Gros retard", "retard_jours": 30},
-                {**base, "card_id": "x3", "workspace_id": ESPACE_B, "title": "Autre espace", "retard_jours": 99},
+                {**base, "card_id": "x1", "workspace_id": ESPACE_A, "title": "Petit retard", "days_overdue": 6},
+                {**base, "card_id": "x2", "workspace_id": ESPACE_A, "title": "Gros retard", "days_overdue": 30},
+                {**base, "card_id": "x3", "workspace_id": ESPACE_B, "title": "Autre espace", "days_overdue": 99},
             ])
         return await self.rpc(requete)
 
@@ -406,10 +406,10 @@ def test_un_libelle_non_resolu_est_absent_jamais_un_identifiant() -> None:
     assert detail_evenement("contact_role_changed", {"contact_id": "k", "from": "a", "to": "b"}, {}, {}, {"k": "Léo"}) == {
         "contact": "Léo", "from_role": "a", "to_role": "b"
     }
-    assert detail_evenement("stalled", {"seuil_jours": 14, "retard_jours": 2}, {}, {}, {}) == {
+    assert detail_evenement("stalled", {"seuil_jours": 14, "retard_jours": 2}, {}, {}, {}) == {  # fonctions-anglais: ancien nom (clés de la charge d'un événement : donnée stockée, hors lot)
         "threshold_days": 14, "overdue_days": 2
     }
-    assert detail_evenement("stalled", {"seuil_jours": "14"}, {}, {}, {}) == {}
+    assert detail_evenement("stalled", {"seuil_jours": "14"}, {}, {}, {}) == {}  # fonctions-anglais: ancien nom (clés de la charge d'un événement : donnée stockée, hors lot)
     assert detail_evenement("snoozed", {"until": "2026-11-01"}, {}, {}, {}) == {"until": "2026-11-01"}
 
 

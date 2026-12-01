@@ -15,7 +15,7 @@
 // navigateur**.
 //
 // L'ÉCRAN NE CALCULE AUCUN DROIT (`CLAUDE.md` §10, §5.22 du design system). La liste des personnes
-// mentionnables vient de `public.mentionnables`, qui appelle `app.can_read_card_pour` — la seule
+// mentionnables vient de `public.mentionable_people`, qui appelle `app.can_read_card_pour` — la seule
 // écriture de la règle d'éligibilité. Ce module ne relit ni `track_members`, ni `channel_members`,
 // ni `workspace_members` : recopier ici le prédicat serait la seconde écriture que la migration
 // `0063` a précisément refusée en base.
@@ -47,7 +47,7 @@ export type PersonneMentionnable = {
  * c'est la règle de `lireMembresAffectables` (`CRM-060`), et pour le même motif mesuré — la plupart
  * des visites d'une affaire ne mentionnent personne.
  *
- * L'ORDRE VIENT DU SERVEUR, et il n'est pas retrié ici. `public.mentionnables` ordonne par nom sous
+ * L'ORDRE VIENT DU SERVEUR, et il n'est pas retrié ici. `public.mentionable_people` ordonne par nom sous
  * la collation française ; un second tri côté client serait une seconde définition de l'ordre, qui
  * divergerait le jour où l'une des deux changerait.
  */
@@ -56,7 +56,7 @@ export async function lireMentionnables(
 	idCard: string,
 ): Promise<EtatAsync<readonly PersonneMentionnable[]>> {
 	try {
-		const reponse = await client.rpc('mentionnables', { card_id: idCard })
+		const reponse = await client.rpc('mentionable_people', { card_id: idCard })
 		if (reponse.error !== null) {
 			return enErreur(classerErreur(reponse.status, reponse.error.message))
 		}

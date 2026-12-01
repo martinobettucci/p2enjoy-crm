@@ -86,10 +86,10 @@ class BaseEnMemoire:
     def record_sync(self, _account_id):
         return "2026-11-30T00:00:00+00:00"
 
-    def dossiers_a_renommer(self, _account_id):
+    def folders_to_rename(self, _account_id):
         return []
 
-    def messages_a_ranger(self, _account_id):
+    def messages_to_file(self, _account_id):
         return []
 
     def classer_automatiquement(self, _message_id, _in_reply_to, _references):

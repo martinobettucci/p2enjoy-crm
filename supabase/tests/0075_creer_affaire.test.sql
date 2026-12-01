@@ -59,7 +59,7 @@ insert into public.workspace_members (workspace_id, user_id, role) values
 
 -- Le workflow de départ, posé par le geste de `CRM-094` — l'espace neuf tel que la production le connaît.
 select pg_temp.endosser(pg_temp.id('ADM'));
-insert into mesures values ('workflow', public.creer_workflow_de_depart(pg_temp.id('W'))::text);
+insert into mesures values ('workflow', public.create_starter_workflow(pg_temp.id('W'))::text);
 reset role;
 
 -- Un workflow SANS étape initiale, pour le refus du §18.2 ligne 4.
@@ -88,12 +88,12 @@ select c.id, pg_temp.id('W'), pg_temp.id('TRK'), c.nom, c.slug, c.flux, c.rang, 
 -- RÉVISÉES PAR `CRM-068` T4a (décision 51) : la signature gagne `p_template uuid default null` (migration `0131`) ; les
 -- appels à deux arguments gardent leur forme, le contrat éprouvé ici ne bouge pas.
 select ok(
-	not has_function_privilege('anon', 'public.creer_affaire(uuid, text, uuid)', 'EXECUTE')
-	and has_function_privilege('authenticated', 'public.creer_affaire(uuid, text, uuid)', 'EXECUTE'),
+	not has_function_privilege('anon', 'public.create_card(uuid, text, uuid)', 'EXECUTE')
+	and has_function_privilege('authenticated', 'public.create_card(uuid, text, uuid)', 'EXECUTE'),
 	'1 — EXECUTE à `authenticated`, refusé à `anon` par le privilège');
 select is(
 	(select prosecdef::text || '|' || array_to_string(proconfig, ',') from pg_proc
-	  where oid = 'public.creer_affaire(uuid, text, uuid)'::regprocedure),
+	  where oid = 'public.create_card(uuid, text, uuid)'::regprocedure),
 	'false|search_path=""',
 	'2 — SECURITY INVOKER, `search_path` vide : la RLS de `cards` fait foi');
 
@@ -102,7 +102,7 @@ select is(
 -- =============================================================================================
 
 select pg_temp.endosser(pg_temp.id('ADM'));
-insert into mesures values ('carte', public.creer_affaire(pg_temp.id('C'), '  Première affaire  ')::text);
+insert into mesures values ('carte', public.create_card(pg_temp.id('C'), '  Première affaire  ')::text);
 reset role;
 
 select is(
@@ -140,7 +140,7 @@ select is(
 -- =============================================================================================
 
 select pg_temp.endosser(pg_temp.id('BIZ'));
-insert into mesures values ('carte-biz', public.creer_affaire(pg_temp.id('C'), 'Affaire du commercial')::text);
+insert into mesures values ('carte-biz', public.create_card(pg_temp.id('C'), 'Affaire du commercial')::text);
 reset role;
 select is(
 	(select c.position from public.card_placements c where c.card_id = (select valeur::uuid from mesures where cle = 'carte-biz')),
@@ -149,14 +149,14 @@ select is(
 
 select pg_temp.endosser(pg_temp.id('LECT'));
 select throws_ok(
-	$$ select public.creer_affaire(pg_temp.id('C'), 'Refusée') $$,
+	$$ select public.create_card(pg_temp.id('C'), 'Refusée') $$,
 	'42501', null,
 	'11 — la lectrice est refusée par `cards_insertion`');
 reset role;
 
 select pg_temp.endosser(pg_temp.id('ETR'));
 select throws_ok(
-	$$ select public.creer_affaire(pg_temp.id('C'), 'Refusée') $$,
+	$$ select public.create_card(pg_temp.id('C'), 'Refusée') $$,
 	'PGRST', '{"code": "P0002", "message": "channel introuvable"}',
 	'12 — sans appartenance, le channel est introuvable : rien n''est divulgué');
 reset role;
@@ -167,23 +167,23 @@ reset role;
 
 select pg_temp.endosser(pg_temp.id('ADM'));
 select throws_ok(
-	$$ select public.creer_affaire('0c950000-0000-4000-8000-0000000000ff', 'Nulle part') $$,
+	$$ select public.create_card('0c950000-0000-4000-8000-0000000000ff', 'Nulle part') $$,
 	'PGRST', '{"code": "P0002", "message": "channel introuvable"}',
 	'13 — un channel inconnu : introuvable, 404 (CRM-120)');
 select throws_ok(
-	$$ select public.creer_affaire(pg_temp.id('CA'), 'Trop tard') $$,
+	$$ select public.create_card(pg_temp.id('CA'), 'Trop tard') $$,
 	'P0001', 'channel ferme',
 	'14 — un channel archivé : P0001 « channel ferme »');
 select throws_ok(
-	$$ select public.creer_affaire(pg_temp.id('CT'), 'Trop tard') $$,
+	$$ select public.create_card(pg_temp.id('CT'), 'Trop tard') $$,
 	'P0001', 'channel ferme',
 	'15 — un channel à la corbeille : P0001 « channel ferme »');
 select throws_ok(
-	$$ select public.creer_affaire(pg_temp.id('CN'), 'Sans entrée') $$,
+	$$ select public.create_card(pg_temp.id('CN'), 'Sans entrée') $$,
 	'P0001', 'aucune etape initiale',
 	'16 — un workflow sans étape initiale : P0001, rien n''est écrit');
 select throws_ok(
-	$$ select public.creer_affaire(pg_temp.id('C'), '   ') $$,
+	$$ select public.create_card(pg_temp.id('C'), '   ') $$,
 	'23514', null,
 	'17 — un titre blanc est refusé par la contrainte existante');
 reset role;
@@ -203,7 +203,7 @@ select is(
 
 set local role anon;
 select throws_ok(
-	$$ select public.creer_affaire('0c950000-0000-4000-8000-0000000000c1', 'Anonyme') $$,
+	$$ select public.create_card('0c950000-0000-4000-8000-0000000000c1', 'Anonyme') $$,
 	'42501', null,
 	'20 — l''anonyme est refusé par le privilège');
 reset role;
@@ -211,7 +211,7 @@ reset role;
 select set_config('request.jwt.claims', '{}', true);
 set local role authenticated;
 select throws_ok(
-	$$ select public.creer_affaire('0c950000-0000-4000-8000-0000000000c1', 'Sans identité') $$,
+	$$ select public.create_card('0c950000-0000-4000-8000-0000000000c1', 'Sans identité') $$,
 	'42501', 'authentification requise',
 	'21 — sans identité, le contrôle de tête refuse');
 reset role;

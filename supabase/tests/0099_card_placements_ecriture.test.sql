@@ -194,10 +194,10 @@ select pg_temp.proprietaire();
 select isnt((select next_action from public.card_placements where card_id = '5eed0000-0000-4000-8000-0000000000c5'),
 	'interdit', 'un `viewer` du channel ne modifie pas le rattachement : le `USING` filtre, aucune ligne touchée');
 select pg_temp.endosser('5eed0000-0000-4000-8000-000000000012');
-select is((select p.ecriture_permise from public.card_placements p
+select is((select p.is_writable from public.card_placements p
             where p.card_id = '5eed0000-0000-4000-8000-0000000000c5'), false,
-	'`ecriture_permise` du rattachement est fausse pour lui');
-select is((select p.ecriture_permise from public.card_placements p
+	'`is_writable` du rattachement est fausse pour lui');
+select is((select p.is_writable from public.card_placements p
             where p.card_id = '5eed0000-0000-4000-8000-0000000000c4'), true,
 	'…et vraie sur un rattachement de `refonte`, qu''il écrit');
 update public.card_placements set next_action = 'Rappeler mardi' where card_id = '5eed0000-0000-4000-8000-0000000000c4';

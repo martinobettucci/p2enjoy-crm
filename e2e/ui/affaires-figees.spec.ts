@@ -222,7 +222,7 @@ test.describe('« Affaires figées » (docs/SPEC-relances.md §10)', () => {
 	// connecté correspondant est celui des scénarios ci-dessus, qu'il ne remplace pas.
 	test('l’état vide dit que l’état est SAIN, et n’offre aucune action', async ({ page }) => {
 		await connecter(page, ADMIN)
-		await page.route('**/rest/v1/rpc/cards_figees*', async (route) => {
+		await page.route('**/rest/v1/rpc/stale_cards*', async (route) => {
 			await route.fulfill({ status: 200, contentType: 'application/json', body: '[]' })
 		})
 		await page.goto('/affaires-figees')

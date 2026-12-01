@@ -529,7 +529,7 @@ export function PanneauTimeline({
 		return () => {
 			vivant = false
 		}
-		// `mentionnables` est délibérément absent des dépendances : l'effet l'ÉCRIT, et l'y mettre
+		// `mentionable_people` est délibérément absent des dépendances : l'effet l'ÉCRIT, et l'y mettre
 		// le ferait se rappeler lui-même. La garde ci-dessus lit sa valeur courante, ce qui suffit.
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [client, idCard, selecteurOuvert, tentativeListe])

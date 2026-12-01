@@ -234,14 +234,14 @@ select ok(
 -- 19 à 21. L'unique chemin d'écriture — docs/SPEC-notifications.md §46.3
 -- ---------------------------------------------------------------------------------------------
 
-select has_function('public', 'definir_preference_notification', array['text', 'boolean'],
+select has_function('public', 'set_notification_preference', array['text', 'boolean'],
 	'CRM-064 §46.3 — la RPC existe, dans `public` : PostgREST n''expose que `public`, `storage` et '
 	'`graphql_public`, et une RPC de `app` serait inatteignable');
 
 select is(
 	(select p.prosecdef from pg_catalog.pg_proc p
 	   join pg_catalog.pg_namespace n on n.oid = p.pronamespace
-	  where n.nspname = 'public' and p.proname = 'definir_preference_notification'),
+	  where n.nspname = 'public' and p.proname = 'set_notification_preference'),
 	true,
 	'CRM-064 §46.3 — `security definer` par NÉCESSITÉ : la table est fermée en écriture aux deux '
 	'rôles clients, et en `invoker` l''insertion rendrait `42501` — même famille que M9/M10 de la '
@@ -249,8 +249,8 @@ select is(
 
 -- `anon` RÉVOQUÉ NOMMÉMENT — leçon de la migration `0053`, redite par le §34.4.
 select ok(
-	not has_function_privilege('anon', 'public.definir_preference_notification(text, boolean)', 'EXECUTE')
-	and has_function_privilege('authenticated', 'public.definir_preference_notification(text, boolean)', 'EXECUTE'),
+	not has_function_privilege('anon', 'public.set_notification_preference(text, boolean)', 'EXECUTE')
+	and has_function_privilege('authenticated', 'public.set_notification_preference(text, boolean)', 'EXECUTE'),
 	'CRM-064 §46.3 — `anon` n''a PAS `execute`, `authenticated` l''a. `pg_default_acl` accorde '
 	'`execute` à `anon` sur toute fonction neuve de `public`, et `revoke … from public` ne lui '
 	'retire rien : sans la ligne nominative, l''anonyme obtiendrait un refus MÉTIER là où le '

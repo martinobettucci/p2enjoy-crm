@@ -6,7 +6,7 @@
 //           laissée implicite : sans elle, la trace de cette exigence ne mène plus à l'unité de
 //           l'écran, et `scripts/verify-objectifs-canevas.sh` la refuse
 // @verifies CRM-083 TRANCHE 3 — la capacité d'écriture rendue par la base
-//           (`public.ecriture_permise`, migration 71). C'est ici que le §5.7.4 se mesure hors
+//           (`public.is_writable`, migration 71). C'est ici que le §5.7.4 se mesure hors
 //           interface : la MÊME ligne rend deux valeurs différentes à deux appelants, ce qui est
 //           la seule preuve que la colonne s'exécute sous l'identité de l'appelant, et la mesure D
 //           du §5.7.2 y reconduit son cas — capacité vraie, geste refusé
@@ -646,7 +646,7 @@ test.describe('CRM-082 — objectifs : le contrat d’API, hors interface', () =
  *
  * IL N'ÉCRIT RIEN, et ne pose donc aucune fixture : la colonne se lit.
  */
-test.describe('CRM-083 tranche 3 — `ecriture_permise`, la capacité que la base consent', () => {
+test.describe('CRM-083 tranche 3 — `is_writable`, la capacité que la base consent', () => {
 	let jetonAdmin = ''
 	let jetonBizdev = ''
 	let jetonViewer = ''
@@ -661,11 +661,11 @@ test.describe('CRM-083 tranche 3 — `ecriture_permise`, la capacité que la bas
 		request: import('@playwright/test').APIRequestContext,
 		jeton: string,
 	) => {
-		const reponse = await request.get(`${BOARDS}?id=eq.${TABLEAU_SEED}&select=id,ecriture_permise`, {
+		const reponse = await request.get(`${BOARDS}?id=eq.${TABLEAU_SEED}&select=id,is_writable`, {
 			headers: enTetesAuthentifies(jeton),
 		})
 		expect(reponse.status()).toBe(200)
-		return (await reponse.json()) as { id: string; ecriture_permise: boolean }[]
+		return (await reponse.json()) as { id: string; is_writable: boolean }[]
 	}
 
 	test('LA MÊME LIGNE rend « true » à qui écrit et « false » à qui lit — mesure B du §5.7.2', async ({
@@ -678,11 +678,11 @@ test.describe('CRM-083 tranche 3 — `ecriture_permise`, la capacité que la bas
 		const [admin] = await capacite(request, jetonAdmin)
 		const [bizdev] = await capacite(request, jetonBizdev)
 		const [viewer] = await capacite(request, jetonViewer)
-		expect(admin?.ecriture_permise).toBe(true)
+		expect(admin?.is_writable).toBe(true)
 		// Le §4.2 ouvre l'écriture à TOUT membre, pas aux seuls administrateurs : un business
 		// developer écrit le tableau.
-		expect(bizdev?.ecriture_permise).toBe(true)
-		expect(viewer?.ecriture_permise).toBe(false)
+		expect(bizdev?.is_writable).toBe(true)
+		expect(viewer?.is_writable).toBe(false)
 	})
 
 	test('LA COLONNE N’OUVRE NI NE FERME AUCUNE LIGNE — §5.7.4, ligne e', async ({ request }) => {
@@ -693,7 +693,7 @@ test.describe('CRM-083 tranche 3 — `ecriture_permise`, la capacité que la bas
 			headers: enTetesAuthentifies(jetonViewer),
 		})
 		const avecColonne = await request.get(
-			`${BOARDS}?workspace_id=eq.${WORKSPACE}&select=id,ecriture_permise`,
+			`${BOARDS}?workspace_id=eq.${WORKSPACE}&select=id,is_writable`,
 			{ headers: enTetesAuthentifies(jetonViewer) },
 		)
 		expect(((await sansColonne.json()) as unknown[]).length).toBe(
@@ -707,7 +707,7 @@ test.describe('CRM-083 tranche 3 — `ecriture_permise`, la capacité que la bas
 		// C'est le motif exact pour lequel `anon` reçoit `execute` (migration 71). Sans ce droit, la
 		// requête rendrait `42501` — une PANNE là où le §7 de `docs/SPEC-permissions-rls.md` exige
 		// un refus silencieux, et l'écran de connexion afficherait une erreur technique.
-		const reponse = await request.get(`${BOARDS}?select=id,ecriture_permise`, {
+		const reponse = await request.get(`${BOARDS}?select=id,is_writable`, {
 			headers: { apikey: CLE_ANONYME },
 		})
 		expect(reponse.status()).toBe(200)

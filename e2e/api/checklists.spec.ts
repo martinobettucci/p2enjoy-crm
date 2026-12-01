@@ -7,7 +7,7 @@
 //           manquants, puis passe une fois cochés) ; CLAUDE.md §10 ; docs/JOURNAL.md décisions 747 à 749
 //
 // AVEC LES VRAIS JETONS. Le point d'étape est posé par l'administratrice, l'affaire créée par la vraie fonction
-// `creer_affaire` ; les deux sont retirés à la fin, par la clé de service.
+// `create_card` ; les deux sont retirés à la fin, par la clé de service.
 
 import { expect, test } from '@playwright/test'
 import { URL_API, enTetesAnonymes, enTetesAuthentifies, enTetesService, jetonDe } from './jetons'
@@ -32,9 +32,9 @@ test.describe('les checklists — hors interface (docs/SPEC-checklists.md §3)',
 			data: { id: POINT_ETAPE, workspace_id: ESPACE, workflow_id: WORKFLOW, step_id: PROSPECTION, label: LIBELLE, position: 99 },
 		})
 		expect(point.status(), await point.text()).toBe(201)
-		const creation = await request.post(`${URL_API}/rest/v1/rpc/creer_affaire`, {
+		const creation = await request.post(`${URL_API}/rest/v1/rpc/create_card`, {
 			headers: json(await jetonDe('admin@p2enjoy.test')),
-			data: { p_channel: CHANNEL, p_titre: 'ZZ affaire à checklist' },
+			data: { p_channel: CHANNEL, p_title: 'ZZ affaire à checklist' },
 		})
 		expect(creation.status(), await creation.text()).toBe(200)
 		carte = (await creation.json()) as string

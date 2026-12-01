@@ -40,12 +40,12 @@ import {
 import type { ClientCrm } from './supabase'
 
 /** Une ligne de la RPC, aux valeurs par défaut du contrat (§6.1). */
-const ligne = (partiel: Partial<LigneRecherche> & Pick<LigneRecherche, 'objet' | 'id'>): LigneRecherche => ({
+const ligne = (partiel: Partial<LigneRecherche> & Pick<LigneRecherche, 'kind' | 'id'>): LigneRecherche => ({
 	workspace_id: 'ws-1',
-	titre: null,
-	sous_titre: null,
-	extrait: null,
-	rang: 1,
+	title: null,
+	subtitle: null,
+	excerpt: null,
+	rank: 1,
 	...partiel,
 })
 
@@ -110,14 +110,14 @@ function clientDouble(options: {
 }
 
 describe('l’appel à la RPC (§13.1, §14.2)', () => {
-	it('appelle `recherche_globale` avec le terme TEL QUEL et la borne d’affichage', async () => {
+	it('appelle `global_search` avec le terme TEL QUEL et la borne d’affichage', async () => {
 		const { client, rpc } = clientDouble({ lignes: [] })
 		await rechercher(client, '  Amélie  Dupont!! ')
 
-		expect(rpc.nom).toBe('recherche_globale')
+		expect(rpc.nom).toBe('global_search')
 		// LE TERME EST ENVOYÉ TEL QUEL (§14.2) : le §6.2 pose que la normalisation est entièrement
 		// écrite en base. En poser une seconde ici ferait deux définitions du même découpage.
-		expect(rpc.arguments).toEqual({ p_terme: '  Amélie  Dupont!! ', p_limite: BORNE_PALETTE })
+		expect(rpc.arguments).toEqual({ p_term: '  Amélie  Dupont!! ', p_limit: BORNE_PALETTE })
 	})
 
 	it('classe un refus du transport, et ne rend PAS une liste vide à sa place', async () => {
@@ -135,7 +135,7 @@ describe('l’appel à la RPC (§13.1, §14.2)', () => {
 describe('les résolutions d’adresse (§13.1, M15)', () => {
 	it('N’ÉMET AUCUNE résolution quand aucune affaire ni commentaire n’est trouvé', async () => {
 		const { client, appels } = clientDouble({
-			lignes: [ligne({ objet: 'contact', id: 'c-1' }), ligne({ objet: 'organisation', id: 'o-1' })],
+			lignes: [ligne({ kind: 'contact', id: 'c-1' }), ligne({ kind: 'organization', id: 'o-1' })],
 		})
 		await rechercher(client, 'sogexia')
 
@@ -146,9 +146,9 @@ describe('les résolutions d’adresse (§13.1, M15)', () => {
 	it('émet UNE seule lecture groupée par famille, avec la relation NOMMÉE (M15)', async () => {
 		const { client, appels } = clientDouble({
 			lignes: [
-				ligne({ objet: 'affaire', id: 'a-1' }),
-				ligne({ objet: 'affaire', id: 'a-2' }),
-				ligne({ objet: 'commentaire', id: 'k-1' }),
+				ligne({ kind: 'card', id: 'a-1' }),
+				ligne({ kind: 'card', id: 'a-2' }),
+				ligne({ kind: 'comment', id: 'k-1' }),
 			],
 		})
 		await rechercher(client, 'refonte')
@@ -176,7 +176,7 @@ describe('les résolutions d’adresse (§13.1, M15)', () => {
 			tracks: track === null ? null : { ...track, name: track.slug },
 		})
 		const { client } = clientDouble({
-			lignes: [ligne({ objet: 'affaire', id: 'a-1' }), ligne({ objet: 'commentaire', id: 'k-1' })],
+			lignes: [ligne({ kind: 'card', id: 'a-1' }), ligne({ kind: 'comment', id: 'k-1' })],
 			// L'ordre rendu par PostgREST n'est pas celui du lien : le track de position 1 passe avant celui de position 2,
 			// et, dans un même track, le channel de position 0 avant celui de position 3.
 			cards: [
@@ -215,7 +215,7 @@ describe('les résolutions d’adresse (§13.1, M15)', () => {
 
 	it('un ÉCHEC de résolution ne fait pas échouer la recherche : la ligne reste, sans lien', async () => {
 		const { client } = clientDouble({
-			lignes: [ligne({ objet: 'affaire', id: 'a-1', titre: 'Refonte' })],
+			lignes: [ligne({ kind: 'card', id: 'a-1', title: 'Refonte' })],
 			erreurCards: true,
 		})
 		const etat = await rechercher(client, 'refonte')
@@ -236,13 +236,13 @@ describe('la destination, famille par famille (§13.4, §13.5)', () => {
 
 	// `CRM-161` T3.b.2 : l'espace que la RPC rend est porté par le résultat, pour que la palette le nomme (§16.3).
 	it('porte l’espace de l’objet, tel que la RPC le rend', () => {
-		const resultat = composerResultat(ligne({ objet: 'affaire', id: 'a-1', workspace_id: 'ws-l' }), adressesAffaires, adressesCommentaires)
+		const resultat = composerResultat(ligne({ kind: 'card', id: 'a-1', workspace_id: 'ws-l' }), adressesAffaires, adressesCommentaires)
 		expect(resultat.idEspace).toBe('ws-l')
 	})
 
 	it('mène une AFFAIRE à sa fiche, par l’adresse résolue', () => {
 		const resultat = composerResultat(
-			ligne({ objet: 'affaire', id: 'a-1' }),
+			ligne({ kind: 'card', id: 'a-1' }),
 			adressesAffaires,
 			adressesCommentaires,
 		)
@@ -253,19 +253,19 @@ describe('la destination, famille par famille (§13.4, §13.5)', () => {
 	// le module le rend tel quel, sans le recomposer, et une affaire trouvée par son titre garde un extrait nul.
 	it('rend l’extrait d’une AFFAIRE trouvée par un champ de l’affaire tel que la base l’écrit', () => {
 		const parChamp = composerResultat(
-			ligne({ objet: 'affaire', id: 'a-1', titre: 'Refonte du site vitrine', extrait: 'SIRET : 552 100 554' }),
+			ligne({ kind: 'card', id: 'a-1', title: 'Refonte du site vitrine', excerpt: 'SIRET : 552 100 554' }),
 			adressesAffaires,
 			adressesCommentaires,
 		)
-		expect(parChamp).toMatchObject({ famille: 'affaire', extrait: 'SIRET : 552 100 554' })
+		expect(parChamp).toMatchObject({ famille: 'card', extrait: 'SIRET : 552 100 554' })
 		expect(parChamp.adresse).toBe('/tracks/conseil-ia/grands-comptes/cards/a-1')
-		const parTitre = composerResultat(ligne({ objet: 'affaire', id: 'a-1' }), adressesAffaires, adressesCommentaires)
+		const parTitre = composerResultat(ligne({ kind: 'card', id: 'a-1' }), adressesAffaires, adressesCommentaires)
 		expect(parTitre.extrait).toBeNull()
 	})
 
 	it('mène un COMMENTAIRE à l’affaire commentée, JAMAIS à lui-même', () => {
 		const resultat = composerResultat(
-			ligne({ objet: 'commentaire', id: 'k-1' }),
+			ligne({ kind: 'comment', id: 'k-1' }),
 			adressesAffaires,
 			adressesCommentaires,
 		)
@@ -277,9 +277,9 @@ describe('la destination, famille par famille (§13.4, §13.5)', () => {
 	})
 
 	it('mène un CONTACT et une ORGANISATION par leur seul identifiant — aucune résolution due', () => {
-		const contact = composerResultat(ligne({ objet: 'contact', id: 'c-1' }), new Map(), new Map())
+		const contact = composerResultat(ligne({ kind: 'contact', id: 'c-1' }), new Map(), new Map())
 		const organisation = composerResultat(
-			ligne({ objet: 'organisation', id: 'o-1' }),
+			ligne({ kind: 'organization', id: 'o-1' }),
 			new Map(),
 			new Map(),
 		)
@@ -288,13 +288,13 @@ describe('la destination, famille par famille (§13.4, §13.5)', () => {
 	})
 
 	it('mène un MESSAGE à l’inbox, et son adresse PORTE le message (§13.5)', () => {
-		const resultat = composerResultat(ligne({ objet: 'message', id: 'm-1' }), new Map(), new Map())
+		const resultat = composerResultat(ligne({ kind: 'message', id: 'm-1' }), new Map(), new Map())
 		expect(resultat.adresse).toBe(`/inbox?${PARAMETRE_MESSAGE}=m-1`)
 	})
 
 	it('échappe l’identifiant du message : une adresse ne se construit jamais par collage', () => {
 		const resultat = composerResultat(
-			ligne({ objet: 'message', id: 'm 1&x=2' }),
+			ligne({ kind: 'message', id: 'm 1&x=2' }),
 			new Map(),
 			new Map(),
 		)
@@ -305,7 +305,7 @@ describe('la destination, famille par famille (§13.4, §13.5)', () => {
 		// Trois absences produisent la même réponse — pas de channel, pas de track, pas de slug —
 		// et les distinguer à l'écran divulguerait ce que la RLS ferme.
 		const resultat = composerResultat(
-			ligne({ objet: 'affaire', id: 'a-inconnue', titre: 'Affaire hors de portée' }),
+			ligne({ kind: 'card', id: 'a-inconnue', title: 'Affaire hors de portée' }),
 			adressesAffaires,
 			adressesCommentaires,
 		)
@@ -316,22 +316,22 @@ describe('la destination, famille par famille (§13.4, §13.5)', () => {
 	it('rend une ligne SANS FAMILLE et sans lien quand la base rend un discriminant inconnu', () => {
 		// Une sixième famille que la base rendrait un jour ne doit ni faire échouer la lecture, ni
 		// atteindre l'écran sous sa forme brute (§5.14 du design system).
-		const resultat = composerResultat(ligne({ objet: 'budget', id: 'b-1' }), new Map(), new Map())
+		const resultat = composerResultat(ligne({ kind: 'budget', id: 'b-1' }), new Map(), new Map())
 		expect(resultat.famille).toBeNull()
 		expect(resultat.adresse).toBeNull()
 	})
 
 	it('reconnaît les cinq familles du contrat, et elles seules', () => {
-		expect([...FAMILLES]).toEqual(['affaire', 'contact', 'organisation', 'commentaire', 'message'])
+		expect([...FAMILLES]).toEqual(['card', 'contact', 'organization', 'comment', 'message'])
 		for (const famille of FAMILLES) expect(estFamilleConnue(famille)).toBe(true)
 		expect(estFamilleConnue('budget')).toBe(false)
 	})
 })
 
 describe('les colonnes nullables que le générateur déclare non nulles (M18)', () => {
-	it('accepte `titre`, `sous_titre` et `extrait` nuls sans rien inventer', () => {
+	it('accepte `titre`, `subtitle` et `extrait` nuls sans rien inventer', () => {
 		const resultat = composerResultat(
-			ligne({ objet: 'commentaire', id: 'k-9', titre: null, sous_titre: null, extrait: null }),
+			ligne({ kind: 'comment', id: 'k-9', title: null, subtitle: null, excerpt: null }),
 			new Map(),
 			new Map(),
 		)
@@ -345,7 +345,7 @@ describe('les colonnes nullables que le générateur déclare non nulles (M18)',
 
 describe('la troncature écrite (§14.2)', () => {
 	it('ne l’annonce PAS tant que la liste n’est pas pleine', async () => {
-		const { client } = clientDouble({ lignes: [ligne({ objet: 'contact', id: 'c-1' })] })
+		const { client } = clientDouble({ lignes: [ligne({ kind: 'contact', id: 'c-1' })] })
 		const etat = await rechercher(client, 'x', 3)
 		if (etat.statut !== 'pret') throw new Error('état inattendu')
 		expect(etat.donnees.tronque).toBe(false)
@@ -354,9 +354,9 @@ describe('la troncature écrite (§14.2)', () => {
 	it('l’annonce dès que la liste est pleine — jamais laissée à deviner', async () => {
 		const { client } = clientDouble({
 			lignes: [
-				ligne({ objet: 'contact', id: 'c-1' }),
-				ligne({ objet: 'contact', id: 'c-2' }),
-				ligne({ objet: 'contact', id: 'c-3' }),
+				ligne({ kind: 'contact', id: 'c-1' }),
+				ligne({ kind: 'contact', id: 'c-2' }),
+				ligne({ kind: 'contact', id: 'c-3' }),
 			],
 		})
 		const etat = await rechercher(client, 'x', 3)
@@ -416,7 +416,7 @@ describe('CRM-159 — les mails masqués par une pastille cachée (docs/SPEC-mai
 			],
 		})
 		const etat = await rechercher(client, ' refonte ')
-		expect(masques.arguments).toEqual({ p_terme: ' refonte ' })
+		expect(masques.arguments).toEqual({ p_term: ' refonte ' })
 		expect(etat.statut === 'pret' && etat.donnees.masques).toEqual([
 			{ idPastille: 'p-spam', nom: 'Spam', idEspace: 'ws-1', nomEspace: 'P2Enjoy', mails: 3, adresse: '/inbox?pastille=p-spam' },
 		])

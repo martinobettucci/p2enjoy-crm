@@ -7,7 +7,7 @@
 // @spec docs/SPEC-webapp.md §6.4 (contrat asynchrone) ; docs/SCHEMA.md §1 (socle d'identité)
 // @spec docs/JOURNAL.md décision 376 (ce que l'écran apprend, et ce qu'il ne décide pas)
 // @spec CRM-092 (docs/BACKLOG.md) — tranche T8 ; docs/SPEC-session-sso.md §6.1 bis, point 7 ;
-//       docs/JOURNAL.md décision 597 — le rôle est lu par `public.mon_role_espace`, qui applique la
+//       docs/JOURNAL.md décision 597 — le rôle est lu par `public.my_workspace_role`, qui applique la
 //       règle du domaine sur `admin`
 //
 // CE MODULE NE DÉCIDE AUCUN DROIT, ET C'EST SA PREMIÈRE PROPRIÉTÉ (`CLAUDE.md` §10).
@@ -25,7 +25,7 @@
 // `lelabs.tech` fait de tout porteur du rôle de realm `admin` un administrateur de l'application ; le
 // CRM l'applique par la revendication `lelabs_admin` de son jeton interne, SANS écrire
 // d'appartenance. Lu dans la table, ce rôle n'existait pas pour l'écran, et le geste de modération
-// manquait à qui la base l'accorde. `public.mon_role_espace(ws)` rend `app.workspace_role(ws)` : le
+// manquait à qui la base l'accorde. `public.my_workspace_role(ws)` rend `app.workspace_role(ws)` : le
 // rôle que les politiques appliquent réellement à l'appelant. La lecture n'est **pas émise** sans
 // identifiant d'utilisateur : hors session, la réponse est connue d'avance, et la fonction est de
 // toute façon refusée à l'anonyme.
@@ -66,7 +66,7 @@ export async function lireRoleWorkspace(
 	_idUtilisateur: string,
 ): Promise<EtatAsync<RoleWorkspace | null>> {
 	try {
-		const reponse = await client.rpc('mon_role_espace', { ws: idWorkspace })
+		const reponse = await client.rpc('my_workspace_role', { ws: idWorkspace })
 		if (reponse.error !== null) {
 			return enErreur(classerErreur(reponse.status, reponse.error.message))
 		}

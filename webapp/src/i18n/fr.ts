@@ -4796,7 +4796,7 @@ export const fr = {
 		'Aucun rendu : choisissez une affaire, ou l’affaire choisie n’est plus lisible.',
 	'admin.mailTemplates.previewPane.error':
 		'Le rendu n’a pas abouti. Réessayez ; si le problème persiste, la pile est peut-être arrêtée.',
-	// `variables_nulles` — §9.6. Le compte est en TOUTES LETTRES, dans son propre élément, et
+	// `null_variables` — §9.6. Le compte est en TOUTES LETTRES, dans son propre élément, et
 	// l'accord se fait PAR CLÉ : « les 1 variables » serait faux (§10 du design system).
 	'admin.mailTemplates.previewPane.nulls.one': '1 variable sans valeur',
 	'admin.mailTemplates.previewPane.nulls.many': '{compte} variables sans valeur',

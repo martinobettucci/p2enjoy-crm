@@ -65,17 +65,17 @@ const TABLEAU = {
 	// demande, et une ligne rendue par PostgREST la porte toujours. Une fixture qui l'omettrait
 	// décrirait une réponse que le backend ne produit pas, et l'écran y lirait « archivé ».
 	archived_at: null,
-	// `ecriture_permise` FAIT PARTIE DE LA LIGNE depuis la tranche 3 : c'est la colonne calculée de
+	// `is_writable` FAIT PARTIE DE LA LIGNE depuis la tranche 3 : c'est la colonne calculée de
 	// la migration 71, que `COLONNES_TABLEAU_CANEVAS` demande et que PostgREST rend toujours. Même
 	// raison qu'`archived_at` ci-dessus, et une conséquence VOULUE : une fixture qui l'omettrait
 	// ferait rendre le canevas en LECTURE SEULE, `ecritureConsentie` traitant l'absence comme un
 	// refus (§5.7.4, ligne c). C'est exactement ce que le scénario « une réponse sans la colonne »
 	// éprouve plus bas, et ce n'est vert par accident nulle part ailleurs.
-	ecriture_permise: true,
+	is_writable: true,
 }
 
 /** Le même tableau, tel que la base le rend à qui ne peut pas y écrire (§5.7.4, ligne b). */
-const TABLEAU_LECTURE_SEULE = { ...TABLEAU, ecriture_permise: false }
+const TABLEAU_LECTURE_SEULE = { ...TABLEAU, is_writable: false }
 
 const CHANNEL_VIVANT = {
 	id: 'c1',
@@ -2089,7 +2089,7 @@ describe('canevas — l’état de LECTURE SEULE, §5.7', () => {
 		// La migration non appliquée, le cache de schéma non rechargé, une réponse tronquée : le
 		// défaut FERME (§5.7.4, ligne c). Lire l'absence comme « oui » offrirait des commandes dont
 		// chaque envoi serait refusé — l'état exact que cette tranche supprime.
-		const { archived_at, ...sansColonne } = { ...TABLEAU, ecriture_permise: undefined }
+		const { archived_at, ...sansColonne } = { ...TABLEAU, is_writable: undefined }
 		void archived_at
 		rendreCanevas(
 			clientParTable({

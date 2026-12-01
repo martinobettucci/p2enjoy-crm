@@ -11,7 +11,7 @@
 //       de la personne (`COLONNES_PIECE`, `pieceDepuisLigne`) ; docs/SPEC-pieces-jointes.md §17.3, §17.4
 // @spec docs/SPEC-webapp.md §6.4 (contrat asynchrone)
 // @spec CRM-139 (docs/BACKLOG.md) — « Seulement moi » : l'arborescence et la liste demandent à la base le seul courrier qui
-//       concerne la personne (`inbox_arborescence(p_only_me)`, `concerns_me`), et l'écran attend de savoir s'il le doit ;
+//       concerne la personne (`inbox_tree(p_only_me)`, `concerns_me`), et l'écran attend de savoir s'il le doit ;
 //       docs/SPEC-mail-subsystem.md §27.3, §27.4 ; docs/DESIGN_SYSTEM.md §5.96
 // @spec CRM-081 (docs/BACKLOG.md) — tranche 2 e : les trois colonnes du fil et la lecture des fils
 //       endormis, docs/SPEC-cards.md §16.15.3
@@ -358,7 +358,7 @@ export type ArbreInbox = {
 	readonly affaires: NoeudAffaires
 }
 
-type LigneArbre = Database['public']['Functions']['inbox_arborescence']['Returns'][number]
+type LigneArbre = Database['public']['Functions']['inbox_tree']['Returns'][number]
 
 /**
  * Construit l'arbre depuis les lignes plates rendues par la base.
@@ -378,11 +378,11 @@ export function construireArbre(lignes: readonly LigneArbre[]): ArbreInbox {
 
 	for (const ligne of lignes) {
 		if (ligne.card_id === null) {
-			nonClasses = Number(ligne.nombre)
+			nonClasses = Number(ligne.message_count)
 			nonClassesNonLus = Number(ligne.unread_count)
 			continue
 		}
-		const compte = Number(ligne.nombre)
+		const compte = Number(ligne.message_count)
 		const nonLusCard = Number(ligne.unread_count)
 		nombre += compte
 		nonLus += nonLusCard
@@ -493,7 +493,7 @@ export async function lireArborescence(
 ): Promise<EtatAsync<ArbreInbox>> {
 	if (client === null) return enErreur(CONFIGURATION_ABSENTE)
 	try {
-		const reponse = await client.rpc('inbox_arborescence', { p_workspace_id: idWorkspace, p_only_me: seulementMoi })
+		const reponse = await client.rpc('inbox_tree', { p_workspace_id: idWorkspace, p_only_me: seulementMoi })
 		if (reponse.error !== null) return enErreur(classerErreur(reponse.status, reponse.error.message))
 		return pret(construireArbre(reponse.data ?? []))
 	} catch (cause) {

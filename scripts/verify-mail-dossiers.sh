@@ -119,8 +119,8 @@ else
 	fail "mail_folder_map est ABSENTE"
 fi
 
-for fonction in chemin_dossier_card chemin_dossier_entite dossiers_a_renommer \
-	mail_folder_map_reparenter; do
+for fonction in card_folder_path entity_folder_path folders_to_rename \
+	mail_folder_map_reparent; do
 	if [ "$(psql_db -c "select count(*) from pg_proc where pronamespace='public'::regnamespace
 		and proname='$fonction'")" = 1 ]; then
 		ok "$fonction est livrée"
@@ -131,8 +131,8 @@ done
 
 # LES QUATRE FONCTIONS SONT RÉSERVÉES AU SERVICE : un client n'a rien à faire du chemin d'un
 # dossier IMAP, et le lui offrir publierait l'arborescence d'une boîte qu'il ne lit pas.
-for fonction in "chemin_dossier_card(uuid)" "chemin_dossier_entite(text, uuid)" \
-	"dossiers_a_renommer(uuid)" "mail_folder_map_reparenter(uuid, text, text)"; do
+for fonction in "card_folder_path(uuid)" "entity_folder_path(text, uuid)" \
+	"folders_to_rename(uuid)" "mail_folder_map_reparent(uuid, text, text)"; do
 	if [ "$(psql_db -c "select has_function_privilege('authenticated','public.$fonction','execute')")" = f ]; then
 		ok "${fonction%%(*} : refusée à authenticated"
 	else

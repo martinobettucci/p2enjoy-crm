@@ -318,7 +318,7 @@ PORT_RAPPORT=9323
 #
 # --- `CRM-076`, sixième tranche, le 2026-08-15 -----------------------------------------------------
 # `0034_previsualisation_exigence.test.sql` ajoute UNE suite et DIX assertions : la forme de
-# `public.previsualiser_exigence`, ses deux refus de cible, ses deux comptes mesurés sur le seed,
+# `public.preview_requirement`, ses deux refus de cible, ses deux comptes mesurés sur le seed,
 # l'union de ses arêtes, ses deux `0, 0` — champ archivé et cible inconnue —, et surtout sa parenté
 # avec `move_card`. 33 + 1 = **34** ; 1971 + 10 = **1981**. MESURÉ par `npm run test:sql`, non déduit.
 #
@@ -406,7 +406,7 @@ PORT_RAPPORT=9323
 # prochaine preuve ajoutée sans révision.
 # --- CRM-062 tranche 1, le 2026-08-24 : **51 fichiers / 2504 assertions** ------------------------
 # `supabase/tests/0051_cards_figees.test.sql` ajoute **24** assertions : la forme de
-# `public.cards_figees` dans le catalogue, son ACL rôle par rôle, ses trois exclusions dans les deux
+# `public.stale_cards` dans le catalogue, son ACL rôle par rôle, ses trois exclusions dans les deux
 # sens, les deux côtés de sa borne, la surcharge de seuil, la conséquence écrite du §2.3 et son
 # ordre total. Valeurs COMPTÉES par `npm run test:sql`, jamais déduites.
 # --- CRM-062 tranche 2, le 2026-08-24 : **52 fichiers / 2529 assertions** ------------------------
@@ -508,7 +508,7 @@ PORT_RAPPORT=9323
 # **47 assertions**, et `npm run test:sql` somme **58 fichiers, 2808 assertions**.
 #
 # **`CRM-063` SOUS-TRANCHE 4c, le 2026-08-26** : `0060_reordonnancement_paliers.test.sql` livre
-# **24 assertions** — la forme de `public.reordonner_paliers_sequence` dans le catalogue avec `anon`
+# **24 assertions** — la forme de `public.reorder_sequence_steps` dans le catalogue avec `anon`
 # EXCLU, les trois refus du §13.3 chacun précédé de son témoin, la permutation RELUE position à
 # position, et le zéro-ligne de la lectrice qui verrait la fonction basculer en `security definer`.
 #
@@ -539,7 +539,7 @@ PORT_RAPPORT=9323
 #
 # `supabase/tests/0065_recherche_globale.test.sql` ajoute **31 assertions** : le vocabulaire
 # `app.francais_sans_accent` et sa contre-épreuve, les cinq index GIN, la forme de
-# `public.recherche_globale`, ses privilèges, et les quinze lignes de son contrat sous les trois
+# `public.global_search`, ses privilèges, et les quinze lignes de son contrat sous les trois
 # profils du seed.
 #
 # **UNE PARTIE DE L'ÉCART EST ANTÉRIEURE ET ÉTRANGÈRE À CETTE UNITÉ, ET ELLE EST NOMMÉE PLUTÔT QUE
@@ -976,7 +976,7 @@ ASSERTIONS_ATTENDUES=$(printf '%s\n' "$plans_declares" | paste -sd+ | bc)
 # le seed sort intact. Aucun autre fichier n'a gagné ni perdu de scénario. 837 + 11 = **848**,
 # valeur COMPTÉE par `playwright test --list`, jamais déduite. **RÉVISÉE dans la même session à
 # 850** : deux scénarios de COHÉRENCE ont été ajoutés après coup — ils confrontent le verdict de
-# `public.cards_figees()` à celui de `webapp/src/lib/carte-figee.ts`, la règle du produit importée
+# `public.stale_cards()` à celui de `webapp/src/lib/carte-figee.ts`, la règle du produit importée
 # et non recopiée, sur toutes les affaires que l'administratrice lit. « Total: 850 tests in 50
 # files ».
 # **RÉVISÉE à 858 par `CRM-062` tranche 2, le 2026-08-24** : `e2e/api/relances.spec.ts` gagne huit

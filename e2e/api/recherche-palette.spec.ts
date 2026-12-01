@@ -29,16 +29,16 @@ import {
 } from '../../webapp/src/lib/colonnes-recherche'
 import { URL_API, enTetesAuthentifies, jetonDe } from './jetons'
 
-const RPC = '/rest/v1/rpc/recherche_globale'
+const RPC = '/rest/v1/rpc/global_search'
 
 /** Une ligne du résultat, telle que le §6.1 la décrit. */
 type Ligne = {
-	objet: string
+	kind: string
 	id: string
-	titre: string | null
-	sous_titre: string | null
-	extrait: string | null
-	rang: number
+	title: string | null
+	subtitle: string | null
+	excerpt: string | null
+	rank: number
 }
 
 /** La forme que la résolution d'une affaire rend (M15). */
@@ -74,7 +74,7 @@ const chercher = async (
 ) =>
 	request.post(`${URL_API}${RPC}`, {
 		headers: enTetesAuthentifies(jeton),
-		data: { p_terme: terme, p_limite: limite },
+		data: { p_term: terme, p_limit: limite },
 	})
 
 test.describe('CRM-065 sous-tranche 2a — les résolutions d’adresse, hors interface', () => {
@@ -101,12 +101,12 @@ test.describe('CRM-065 sous-tranche 2a — les résolutions d’adresse, hors in
 
 		for (const ligne of lignes) {
 			expect(Object.keys(ligne).sort()).toEqual([
-				'extrait',
+				'excerpt',
 				'id',
-				'objet',
-				'rang',
-				'sous_titre',
-				'titre',
+				'kind',
+				'rank',
+				'subtitle',
+				'title',
 				'workspace_id',
 			])
 		}
@@ -114,7 +114,7 @@ test.describe('CRM-065 sous-tranche 2a — les résolutions d’adresse, hors in
 		const commentaires = await chercher(request, jetonAdmin, 'gabarit')
 		const lignesCommentaire = (await commentaires.json()) as Ligne[]
 		expect(lignesCommentaire).toHaveLength(1)
-		expect(lignesCommentaire[0]?.objet).toBe('commentaire')
+		expect(lignesCommentaire[0]?.kind).toBe('comment')
 		expect(lignesCommentaire[0]?.id).toBe(COMMENTAIRE_GABARIT)
 		expect(lignesCommentaire[0]?.id).not.toBe(CARD_VITRINE)
 	})
@@ -194,7 +194,7 @@ test.describe('CRM-065 sous-tranche 2a — les résolutions d’adresse, hors in
 	}) => {
 		const recherche = await chercher(request, jetonAdmin, TERME_ASYMETRIQUE)
 		const lignes = (await recherche.json()) as Ligne[]
-		const ids = lignes.filter((l) => l.objet === 'affaire').map((l) => l.id)
+		const ids = lignes.filter((l) => l.kind === 'card').map((l) => l.id)
 		expect(ids.length).toBeGreaterThan(1)
 
 		const reponse = await request.get(`${URL_API}/rest/v1/cards`, {
@@ -233,25 +233,25 @@ test.describe('CRM-065 sous-tranche 2a — les résolutions d’adresse, hors in
 		expect(cotéViewer).toHaveLength(4)
 		// Les deux lignes manquantes sont NOMMÉES, pour qu'un changement du seed fasse échouer la preuve au lieu de la
 		// rendre muette : l'affaire du track fermé à la lectrice, et le message d'une boîte qu'elle ne lit pas.
-		const titresAdmin = cotéAdmin.map((l) => l.titre)
-		const titresViewer = cotéViewer.map((l) => l.titre)
+		const titresAdmin = cotéAdmin.map((l) => l.title)
+		const titresViewer = cotéViewer.map((l) => l.title)
 		expect(titresAdmin).toContain('Migration ERP Sogexia')
 		expect(titresViewer).not.toContain('Migration ERP Sogexia')
-		expect(cotéAdmin.filter((l) => l.objet === 'message').map((l) => l.titre)).toEqual(['Invitation — journée partenaires Sogexia'])
-		expect(cotéViewer.filter((l) => l.objet === 'message')).toEqual([])
+		expect(cotéAdmin.filter((l) => l.kind === 'message').map((l) => l.title)).toEqual(['Invitation — journée partenaires Sogexia'])
+		expect(cotéViewer.filter((l) => l.kind === 'message')).toEqual([])
 
 		// Et la résolution suit : l'affaire fermée n'a pas d'adresse pour la lectrice, ce qui rend
 		// la ligne SANS LIEN du §13.4 — jamais une erreur, jamais une ligne masquée.
 		const reponse = await request.get(`${URL_API}/rest/v1/cards`, {
 			headers: enTetesAuthentifies(jetonViewer),
 			params: {
-				id: `in.(${cotéAdmin.filter((l) => l.objet === 'affaire').map((l) => l.id).join(',')})`,
+				id: `in.(${cotéAdmin.filter((l) => l.kind === 'card').map((l) => l.id).join(',')})`,
 				select: COLONNES_ADRESSE_AFFAIRE,
 			},
 		})
 		expect(reponse.status()).toBe(200)
 		const adresses = (await reponse.json()) as AffaireAvecRattachement[]
-		expect(adresses).toHaveLength(cotéViewer.filter((l) => l.objet === 'affaire').length)
+		expect(adresses).toHaveLength(cotéViewer.filter((l) => l.kind === 'card').length)
 	})
 
 	/**
@@ -265,8 +265,8 @@ test.describe('CRM-065 sous-tranche 2a — les résolutions d’adresse, hors in
 	}) => {
 		const classe = (await (await chercher(request, jetonAdmin, 'vitrine')).json()) as Ligne[]
 		const nonClasse = (await (await chercher(request, jetonAdmin, 'candidature')).json()) as Ligne[]
-		const idClasse = classe.find((l) => l.objet === 'message')?.id
-		const idNonClasse = nonClasse.find((l) => l.objet === 'message')?.id
+		const idClasse = classe.find((l) => l.kind === 'message')?.id
+		const idNonClasse = nonClasse.find((l) => l.kind === 'message')?.id
 		expect(idClasse).toBeTruthy()
 		expect(idNonClasse).toBeTruthy()
 
@@ -291,7 +291,7 @@ test.describe('CRM-065 sous-tranche 2a — les résolutions d’adresse, hors in
 		const lignes = (await (
 			await chercher(request, jetonAdmin, TERME_ASYMETRIQUE)
 		).json()) as Ligne[]
-		const organisation = lignes.find((l) => l.objet === 'organisation')
+		const organisation = lignes.find((l) => l.kind === 'organization')
 		expect(organisation).toBeTruthy()
 		// L'identifiant rendu par la RPC est CELUI de l'organisation : il suffit à composer
 		// `/contacts/organisations/:id`, et aucune autre donnée n'entre dans cette adresse.
@@ -302,6 +302,6 @@ test.describe('CRM-065 sous-tranche 2a — les résolutions d’adresse, hors in
 		expect(reponse.status()).toBe(200)
 		const trouvees = (await reponse.json()) as { id: string; name: string }[]
 		expect(trouvees).toHaveLength(1)
-		expect(trouvees[0]?.name).toBe(organisation?.titre)
+		expect(trouvees[0]?.name).toBe(organisation?.title)
 	})
 })

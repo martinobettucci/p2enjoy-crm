@@ -67,7 +67,7 @@ describe('`CRM-161` T3.b.2 — l’espace de chaque résultat (§16.3)', () => {
 	const LUMEN = { id: 'ws-l', name: 'Studio Lumen', slug: 'studio-lumen' }
 	const RESULTAT = {
 		id: 'c1',
-		famille: 'affaire' as const,
+		famille: 'card' as const,
 		titre: 'Saison 2027 — captation',
 		sousTitre: null,
 		extrait: null,

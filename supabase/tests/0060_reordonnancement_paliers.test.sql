@@ -6,7 +6,7 @@
 -- @verifies docs/SPEC-modeles-emails.md §11.6 (la position est `deferrable`), §11.7 (autorisations
 --           des deux tables)
 -- @verifies docs/SPEC-permissions-rls.md §7 (le refus est zéro ligne, jamais une erreur)
--- @verifies docs/SCHEMA.md §7 (`mail_sequence_steps`, `public.reordonner_paliers_sequence`)
+-- @verifies docs/SCHEMA.md §7 (`mail_sequence_steps`, `public.reorder_sequence_steps`)
 --
 -- CE QUE CETTE SUITE PROUVE, ET DANS QUEL ORDRE.
 --
@@ -116,12 +116,12 @@ values
 -- 1. La forme de la fonction dans le catalogue — §13.3
 -- =============================================================================================
 
-select has_function('public', 'reordonner_paliers_sequence', array['uuid', 'uuid[]'],
-	'1. `public.reordonner_paliers_sequence(uuid, uuid[])` existe');
+select has_function('public', 'reorder_sequence_steps', array['uuid', 'uuid[]'],
+	'1. `public.reorder_sequence_steps(uuid, uuid[])` existe');
 
 select is(
 	(select p.provolatile from pg_proc p
-	  where p.oid = 'public.reordonner_paliers_sequence(uuid, uuid[])'::regprocedure),
+	  where p.oid = 'public.reorder_sequence_steps(uuid, uuid[])'::regprocedure),
 	'v'::"char",
 	'2. Elle est VOLATILE — elle écrit, et l''annoncer stable la ferait mettre en cache par le planificateur');
 
@@ -129,7 +129,7 @@ select is(
 -- règle d'écriture de la migration 59, et deux écritures de la même règle divergent.
 select is(
 	(select p.prosecdef from pg_proc p
-	  where p.oid = 'public.reordonner_paliers_sequence(uuid, uuid[])'::regprocedure),
+	  where p.oid = 'public.reorder_sequence_steps(uuid, uuid[])'::regprocedure),
 	false,
 	'3. Elle est `security INVOKER` — la RLS de la migration 59 fait tout le tri (§13.1 question 2)');
 
@@ -139,22 +139,22 @@ select is(
 -- rougissait sur une fonction parfaitement conforme.
 select is(
 	(select p.proconfig from pg_proc p
-	  where p.oid = 'public.reordonner_paliers_sequence(uuid, uuid[])'::regprocedure),
+	  where p.oid = 'public.reorder_sequence_steps(uuid, uuid[])'::regprocedure),
 	array['search_path=""'],
 	'4. Son `search_path` est VIDE — aucun schéma de l''appelant n''entre dans sa résolution');
 
 select is(
-	has_function_privilege('anon', 'public.reordonner_paliers_sequence(uuid, uuid[])', 'EXECUTE'),
+	has_function_privilege('anon', 'public.reorder_sequence_steps(uuid, uuid[])', 'EXECUTE'),
 	false,
 	'5. `anon` NE L''EXÉCUTE PAS — le refus tombe sur le PRIVILÈGE, avant la fonction (§13.3)');
 
 select is(
-	has_function_privilege('authenticated', 'public.reordonner_paliers_sequence(uuid, uuid[])', 'EXECUTE'),
+	has_function_privilege('authenticated', 'public.reorder_sequence_steps(uuid, uuid[])', 'EXECUTE'),
 	true,
 	'6. `authenticated` l''exécute — c''est la RLS, ensuite, qui décide de ce qui s''écrit');
 
 select is(
-	has_function_privilege('service_role', 'public.reordonner_paliers_sequence(uuid, uuid[])', 'EXECUTE'),
+	has_function_privilege('service_role', 'public.reorder_sequence_steps(uuid, uuid[])', 'EXECUTE'),
 	true,
 	'7. `service_role` l''exécute');
 
@@ -174,7 +174,7 @@ select is(
 -- harnais de l'écran des modèles : retirer les commentaires de ligne avant de chercher.
 select is(
 	(select regexp_replace(p.prosrc, '--[^\n]*', '', 'g') ~* 'set\s+constraints' from pg_proc p
-	  where p.oid = 'public.reordonner_paliers_sequence(uuid, uuid[])'::regprocedure),
+	  where p.oid = 'public.reorder_sequence_steps(uuid, uuid[])'::regprocedure),
 	false,
 	'8. Son corps n''émet AUCUN `set constraints` — la mesure du §13.2 l''a écarté, motif écrit');
 
@@ -201,7 +201,7 @@ select pg_temp.endosser('5eed0000-0000-4000-8000-000000000011');
 -- TÉMOIN COMMUN AUX TROIS REFUS : le même geste, bien formé, passe. Sans lui, chaque refus vert
 -- pourrait n'être que l'effet d'une fonction qui refuse tout.
 select is(
-	public.reordonner_paliers_sequence(
+	public.reorder_sequence_steps(
 		'd0000000-0000-4000-8000-0000000000e1',
 		array['d0000000-0000-4000-8000-0000000000d1',
 		      'd0000000-0000-4000-8000-0000000000d2',
@@ -210,19 +210,19 @@ select is(
 	'11. TÉMOIN — un ordre complet et bien formé repose les TROIS paliers');
 
 select throws_ok(
-	$$select public.reordonner_paliers_sequence(
+	$$select public.reorder_sequence_steps(
 		'd0000000-0000-4000-8000-0000000000e1', array[]::uuid[])$$,
 	'23514', 'paliers_requis',
 	'12. REFUS (a) — un tableau VIDE est refusé, et non silencieusement rendu à `0` (§13.3)');
 
 select throws_ok(
-	$$select public.reordonner_paliers_sequence(
+	$$select public.reorder_sequence_steps(
 		'd0000000-0000-4000-8000-0000000000e1', null::uuid[])$$,
 	'23514', 'paliers_requis',
 	'13. REFUS (a) — un tableau NUL tombe sous le même refus, et non sur un `cardinality` nul');
 
 select throws_ok(
-	$$select public.reordonner_paliers_sequence(
+	$$select public.reorder_sequence_steps(
 		'd0000000-0000-4000-8000-0000000000e1',
 		array['d0000000-0000-4000-8000-0000000000d1',
 		      'd0000000-0000-4000-8000-0000000000d1',
@@ -231,7 +231,7 @@ select throws_ok(
 	'14. REFUS (b) — un DOUBLON est refusé ici, aucune contrainte de la base ne le verrait');
 
 select throws_ok(
-	$$select public.reordonner_paliers_sequence(
+	$$select public.reorder_sequence_steps(
 		'd0000000-0000-4000-8000-0000000000e1',
 		array['d0000000-0000-4000-8000-0000000000d1',
 		      'd0000000-0000-4000-8000-0000000000d2']::uuid[])$$,
@@ -241,7 +241,7 @@ select throws_ok(
 -- LE PALIER ÉTRANGER EST CELUI D'UNE AUTRE SÉQUENCE, ET NON UN IDENTIFIANT INVENTÉ : c'est le cas
 -- qu'un écran produirait réellement — deux onglets ouverts sur deux séquences.
 select throws_ok(
-	$$select public.reordonner_paliers_sequence(
+	$$select public.reorder_sequence_steps(
 		'd0000000-0000-4000-8000-0000000000e1',
 		array['d0000000-0000-4000-8000-0000000000d1',
 		      'd0000000-0000-4000-8000-0000000000d2',
@@ -252,7 +252,7 @@ select throws_ok(
 -- UNE SÉQUENCE INCONNUE REND LE MÊME REFUS, ET C'EST DÉLIBÉRÉ (§13.3) : une phrase qui dirait
 -- « cette séquence n'existe pas » renseignerait un appelant sans droit sur ce que la RLS cache.
 select throws_ok(
-	$$select public.reordonner_paliers_sequence(
+	$$select public.reorder_sequence_steps(
 		'd0000000-0000-4000-8000-0000000000eF',
 		array['d0000000-0000-4000-8000-0000000000d1']::uuid[])$$,
 	'23514', 'paliers_incomplets',
@@ -266,7 +266,7 @@ select is(pg_temp.ordre('d0000000-0000-4000-8000-0000000000e1'), 'd1,d2,d3',
 	'18. TÉMOIN — l''ordre de départ est bien `d1,d2,d3`');
 
 select is(
-	public.reordonner_paliers_sequence(
+	public.reorder_sequence_steps(
 		'd0000000-0000-4000-8000-0000000000e1',
 		array['d0000000-0000-4000-8000-0000000000d3',
 		      'd0000000-0000-4000-8000-0000000000d1',
@@ -282,7 +282,7 @@ select is(pg_temp.ordre('d0000000-0000-4000-8000-0000000000e1'), 'd3,d1,d2',
 -- L'INVERSION COMPLÈTE EST LE CAS OÙ **AUCUN** PALIER NE GARDE SA POSITION : c'est celui qu'une
 -- contrainte non différée refuserait à coup sûr, et il est joué explicitement.
 select is(
-	public.reordonner_paliers_sequence(
+	public.reorder_sequence_steps(
 		'd0000000-0000-4000-8000-0000000000e1',
 		array['d0000000-0000-4000-8000-0000000000d2',
 		      'd0000000-0000-4000-8000-0000000000d1',
@@ -307,7 +307,7 @@ select pg_temp.redevenir_proprietaire();
 select pg_temp.endosser('5eed0000-0000-4000-8000-000000000013');
 
 select is(
-	public.reordonner_paliers_sequence(
+	public.reorder_sequence_steps(
 		'd0000000-0000-4000-8000-0000000000e1',
 		array['d0000000-0000-4000-8000-0000000000d3',
 		      'd0000000-0000-4000-8000-0000000000d2',

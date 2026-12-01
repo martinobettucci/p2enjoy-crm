@@ -389,7 +389,7 @@ test.describe('CRM-094 — à qui la pastille ne paraît pas', () => {
 		// et dans les réglages, sans pastille — et la coquille ne mesure rien qu'elle n'afficherait pas.
 		await connecterAvecLeLabs(page, VIEWER_SEED)
 		const mesures = await compterMesures(page)
-		const role = page.waitForResponse((reponse) => reponse.url().includes('/rest/v1/rpc/mon_role_espace'))
+		const role = page.waitForResponse((reponse) => reponse.url().includes('/rest/v1/rpc/my_workspace_role'))
 		await page.goto('/contacts')
 		expect((await role).status()).toBe(200)
 		await page.waitForLoadState('networkidle')

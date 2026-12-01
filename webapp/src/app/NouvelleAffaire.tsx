@@ -5,7 +5,7 @@
 // @spec docs/SPEC-cards.md §18.1 (les arbitrages : le board, le titre seul, la fiche qui s'ouvre),
 //       §18.3 (l'écran : bouton, formulaire dans le flux, refus, succès) ; docs/JOURNAL.md décision 609
 // @spec CRM-068 (docs/BACKLOG.md) — tranche T4b1 : le `select` « Modèle », rendu si le workflow du channel en a un ;
-//       docs/SPEC-checklists.md §3.6 (`creer_affaire` applique le modèle) ; docs/DESIGN_SYSTEM.md §5.71
+//       docs/SPEC-checklists.md §3.6 (`create_card` applique le modèle) ; docs/DESIGN_SYSTEM.md §5.71
 // @spec docs/DESIGN_SYSTEM.md §5.50 (Nouvelle affaire), §5.2 (l'action de la colonne initiale vide),
 //       §5.13 (formulaire dans le flux, focus entrant puis rendu), §5.25 (retour du focus différé d'un
 //       tour de rendu), §5.7 (champ, refus `role="alert"`), §8 (états désactivés lisibles), §9 (`Plus`)

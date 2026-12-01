@@ -548,8 +548,8 @@ fi
 # d'identifiants seraient verts même si les retards étaient égaux — or le §10.2.1 point 1 exige
 # qu'ils soient deux à deux DISTINCTS, sans quoi l'ordre du §3.4 ne serait pas total sur ce jeu et
 # aucune preuve ne pourrait asserter une suite.
-suite=$(psql_db -c "select string_agg(retard_jours::text, ',' order by retard_jours desc)
-                      from public.cards_figees()")
+suite=$(psql_db -c "select string_agg(days_overdue::text, ',' order by days_overdue desc)
+                      from public.stale_cards()")
 if [ "$suite" = "35,18,16,7" ]; then
 	ok "les retards valent 35, 18, 16, 7 — deux à deux distincts, donc l'ordre du §3.4 est total"
 else
@@ -558,8 +558,8 @@ fi
 
 # Le regroupement de l'écran porte sur le CHANNEL (§10.7), et il n'a rien à regrouper si les quatre
 # affaires vivent dans quatre dossiers d'un même track. Le contrôle mesure les deux dimensions.
-dossiers=$(psql_db -c "select count(distinct f.channel_id) from public.cards_figees() f")
-pistes=$(psql_db -c "select count(distinct ch.track_id) from public.cards_figees() f
+dossiers=$(psql_db -c "select count(distinct f.channel_id) from public.stale_cards() f")
+pistes=$(psql_db -c "select count(distinct ch.track_id) from public.stale_cards() f
                        join public.channels ch on ch.id = f.channel_id")
 if [ "$dossiers" = "4" ] && [ "$pistes" = "3" ]; then
 	ok "quatre dossiers pour trois tracks : un track en porte deux, seul cas qui prouve que le
@@ -922,8 +922,8 @@ else
 	figee_rajeunie=false
 
 	rendu=$(lire_anciennete 'count(*)' '>=')
-	rendu_suite=$(psql_db -c "select string_agg(retard_jours::text, ',' order by retard_jours desc)
-	                            from public.cards_figees()")
+	rendu_suite=$(psql_db -c "select string_agg(days_overdue::text, ',' order by days_overdue desc)
+	                            from public.stale_cards()")
 	if [ "${rendu:-0}" -eq 4 ] && [ "$rendu_suite" = "35,18,16,7" ]; then
 		ok "l'ancienneté est rendue : quatre cards en retard et la suite 35,18,16,7, comme le seed
    les pose — la restauration est CONSTATÉE, pas supposée"

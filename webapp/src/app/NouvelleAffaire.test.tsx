@@ -157,7 +157,7 @@ describe('créer (docs/SPEC-cards.md §18.2, §18.3)', () => {
 		await userEvent.click(screen.getByTestId('nouvelle-affaire'))
 		await userEvent.type(champ(), 'Refonte du site{Enter}')
 		expect((await screen.findByTestId('fiche-ouverte')).textContent).toBe(ID_CARD)
-		expect(appels).toEqual([['creer_affaire', { p_channel: 'ch-1', p_titre: 'Refonte du site' }]])
+		expect(appels).toEqual([['create_card', { p_channel: 'ch-1', p_title: 'Refonte du site' }]])
 	})
 
 	it('pendant l’envoi, « Créer » dit « Création… », et ni « Annuler » ni `Échap` n’interrompent le vol', async () => {
@@ -290,7 +290,7 @@ describe('le modèle d’une affaire nouvelle (CRM-068 T4b1)', () => {
 		await userEvent.selectOptions(liste, 'm-1')
 		expect(champ().value).toBe('Audit flash — client')
 		await userEvent.click(creer())
-		expect(appels).toEqual([['creer_affaire', { p_channel: 'ch-1', p_titre: 'Audit flash — client', p_template: 'm-1' }]])
+		expect(appels).toEqual([['create_card', { p_channel: 'ch-1', p_title: 'Audit flash — client', p_template: 'm-1' }]])
 		expect((await screen.findByTestId('fiche-ouverte')).textContent).toBe(ID_CARD)
 	})
 

@@ -75,9 +75,9 @@ async function rendreLeSeedIntact(page: Page): Promise<void> {
 	})
 	// L'ORDRE EST REPOSÉ PAR LA RPC, c'est-à-dire par le chemin du produit — jamais par un `PATCH`
 	// que le §11.6 bis a mesuré impossible.
-	await page.request.post(`${URL_API}/rest/v1/rpc/reordonner_paliers_sequence`, {
+	await page.request.post(`${URL_API}/rest/v1/rpc/reorder_sequence_steps`, {
 		headers: { ...enTetesAuthentifies(jeton), 'Content-Type': 'application/json' },
-		data: { p_sequence_id: SEQUENCE_SEED_ID, p_paliers: ORDRE_DU_SEED },
+		data: { p_sequence_id: SEQUENCE_SEED_ID, p_steps: ORDRE_DU_SEED },
 	})
 	const restantes = await page.request.get(
 		`${URL_API}/rest/v1/mail_sequences?select=id&workspace_id=eq.${WORKSPACE}`,

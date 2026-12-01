@@ -20,7 +20,7 @@
 //       §5.105 ; docs/JOURNAL.md décisions 931 et 936). La liste est lue en base, page par page (`organization_list`) ;
 //       les totaux restent lus une fois pour l'espace, non paginés — compromis nommé au §8.3.
 //
-// L'écran ne calcule aucun droit : il lit la capacité que la base rend (`edition_permise`) pour éteindre la commande, et
+// L'écran ne calcule aucun droit : il lit la capacité que la base rend (`is_editable`) pour éteindre la commande, et
 // traduit le refus de la base si elle survient malgré tout. Il ne filtre ni ne trie rien lui-même : la base le fait.
 
 // @spec CRM-153 (docs/BACKLOG.md) — tranche T4 : les catégories SOUS LE NOM, trois pilules au plus puis « +n » ; le filtre

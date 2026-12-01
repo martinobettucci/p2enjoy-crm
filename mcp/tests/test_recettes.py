@@ -115,7 +115,7 @@ class CrmRecettes(CrmSimule):
         return JSONResponse(lignes)
 
     async def rpc_recettes(self, requete: Request) -> Response:
-        if requete.path_params["fonction"] == "rentabilite_affaires":
+        if requete.path_params["fonction"] == "card_profitability":
             if self._personne(requete) is None:
                 return JSONResponse({"message": "JWT invalide"}, status_code=401)
             statut, corps = self.rapport
@@ -229,9 +229,9 @@ async def test_le_rapport_applique_la_regle_partagee_et_garde_l_espace_demande(m
     monde.ouvrir(("revenues", "read"), ("budgets", "read"), ("time", "read"))
     ligne = {
         "workspace_id": ESPACE_A, "track_id": "t", "channel_id": "h", "card_id": CARD_A, "node_kind": "open",
-        "archivee": False, "currency": "EUR", "recettes_prevues": 72000, "recettes_reelles": 4000, "lignes_recette": 2,
-        "lignes_recette_sans_reel": 1, "couts_prevus": 450, "couts_reels": 375, "lignes_cout": 2,
-        "lignes_cout_sans_reel": 1, "personnel": 4800, "minutes": 4200, "minutes_non_valorisees": 0,
+        "is_archived": False, "currency": "EUR", "planned_revenues": 72000, "actual_revenues": 4000, "revenue_lines": 2,
+        "revenue_lines_without_actual": 1, "planned_costs": 450, "actual_costs": 375, "cost_lines": 2,
+        "cost_lines_without_actual": 1, "staff_cost": 4800, "minutes": 4200, "unvalued_minutes": 0,
     }
     monde.simule.rapport = (200, [ligne, {**ligne, "workspace_id": ESPACE_B, "card_id": CARD_B}])
     rapport = await monde.appel("crm_profitability_report", {"workspace": "atelier", "state": "open"})
@@ -249,12 +249,12 @@ async def test_le_rapport_rend_une_balance_par_devise_pour_une_affaire_mixte(mon
     monde.ouvrir(("revenues", "read"), ("budgets", "read"), ("time", "read"))
     vide = {
         "workspace_id": ESPACE_A, "track_id": "t", "channel_id": "h", "card_id": CARD_A, "node_kind": "open",
-        "archivee": False, "recettes_prevues": None, "recettes_reelles": None, "lignes_recette": 0,
-        "lignes_recette_sans_reel": 0, "couts_prevus": None, "couts_reels": None, "lignes_cout": 0,
-        "lignes_cout_sans_reel": 0, "personnel": None, "minutes": 0, "minutes_non_valorisees": 0,
+        "is_archived": False, "planned_revenues": None, "actual_revenues": None, "revenue_lines": 0,
+        "revenue_lines_without_actual": 0, "planned_costs": None, "actual_costs": None, "cost_lines": 0,
+        "cost_lines_without_actual": 0, "staff_cost": None, "minutes": 0, "unvalued_minutes": 0,
     }
-    chf = {**vide, "currency": "CHF", "recettes_prevues": 28000, "recettes_reelles": 14000, "lignes_recette": 1}
-    eur = {**vide, "currency": "EUR", "couts_prevus": 800, "couts_reels": 300, "lignes_cout": 1}
+    chf = {**vide, "currency": "CHF", "planned_revenues": 28000, "actual_revenues": 14000, "revenue_lines": 1}
+    eur = {**vide, "currency": "EUR", "planned_costs": 800, "actual_costs": 300, "cost_lines": 1}
     monde.simule.rapport = (200, [chf, eur])
     rapport = await monde.appel("crm_profitability_report", {"workspace": "atelier"})
     rangs = {r["currency"]: r for r in rapport["rows"]}
@@ -272,9 +272,9 @@ async def test_une_affaire_partagee_rend_une_ligne_par_channel_et_compte_une_foi
     monde.ouvrir(("revenues", "read"), ("budgets", "read"), ("time", "read"))
     ligne = {
         "workspace_id": ESPACE_A, "track_id": "t", "channel_id": "h", "card_id": CARD_A, "node_kind": "open",
-        "archivee": False, "currency": "EUR", "recettes_prevues": 1000, "recettes_reelles": 1000, "lignes_recette": 1,
-        "lignes_recette_sans_reel": 0, "couts_prevus": 200, "couts_reels": 200, "lignes_cout": 1,
-        "lignes_cout_sans_reel": 0, "personnel": 100, "minutes": 105, "minutes_non_valorisees": 0, "shared": True,
+        "is_archived": False, "currency": "EUR", "planned_revenues": 1000, "actual_revenues": 1000, "revenue_lines": 1,
+        "revenue_lines_without_actual": 0, "planned_costs": 200, "actual_costs": 200, "cost_lines": 1,
+        "cost_lines_without_actual": 0, "staff_cost": 100, "minutes": 105, "unvalued_minutes": 0, "shared": True,
     }
     # La même affaire sous deux channels : gagnée dans l'un, en cours dans l'autre.
     monde.simule.rapport = (200, [ligne, {**ligne, "channel_id": "k", "node_kind": "won"}])

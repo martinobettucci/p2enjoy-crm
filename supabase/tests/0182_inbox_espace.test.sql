@@ -1,5 +1,5 @@
 -- @verifies CRM-161 (docs/BACKLOG.md) — tranche T1 : l'inbox d'un espace en base — `inbox_messages`, `inbox_hidden_counts`
---           et `inbox_arborescence` prennent l'espace en tête (obligatoire, `workspace_required`), l'ancienne signature
+--           et `inbox_tree` prennent l'espace en tête (obligatoire, `workspace_required`), l'ancienne signature
 --           supprimée ; un dossier d'affaire d'un autre espace ne rend rien ; la portée des actions groupées exige l'espace et
 --           refuse un fil d'un autre (`thread_other_workspace`) ; `inbox_unread_by_workspace` compte chaque espace, zéro
 --           compris, sous « Seulement moi » aussi ; un espace dont la personne n'est pas membre ne rend rien
@@ -64,9 +64,9 @@ select has_function('public', 'inbox_hidden_counts', array['uuid', 'uuid', 'bool
 	'3 — `inbox_hidden_counts` prend l''espace en tête');
 select hasnt_function('public', 'inbox_hidden_counts', array['uuid', 'boolean', 'uuid[]', 'text', 'boolean'],
 	'4 — et l''ancienne signature n''existe plus');
-select has_function('public', 'inbox_arborescence', array['uuid', 'boolean'],
-	'5 — `inbox_arborescence` prend l''espace en tête');
-select hasnt_function('public', 'inbox_arborescence', array['boolean'],
+select has_function('public', 'inbox_tree', array['uuid', 'boolean'],
+	'5 — `inbox_tree` prend l''espace en tête');
+select hasnt_function('public', 'inbox_tree', array['boolean'],
 	'6 — et l''ancienne signature n''existe plus');
 select ok(not has_function_privilege('anon', 'public.inbox_unread_by_workspace(boolean)', 'execute')
           and has_function_privilege('authenticated', 'public.inbox_unread_by_workspace(boolean)', 'execute'),
@@ -78,7 +78,7 @@ select ok(not has_function_privilege('anon', 'public.inbox_unread_by_workspace(b
 
 select pg_temp.endosser(pg_temp.id('camille'));
 insert into pg_temp_ref select 'liste_seed', count(*)::text from public.inbox_messages(pg_temp.id('seed'));
-insert into pg_temp_ref select 'arbo_seed', (select nombre || ',' || unread_count from public.inbox_arborescence(pg_temp.id('seed'))
+insert into pg_temp_ref select 'arbo_seed', (select message_count || ',' || unread_count from public.inbox_tree(pg_temp.id('seed'))
                                              where card_id is null);
 insert into pg_temp_ref select 'masques_seed', coalesce((select string_agg(label_id || ':' || thread_count, ',' order by label_id)
                                                          from public.inbox_hidden_counts(pg_temp.id('seed'))), '');
@@ -168,13 +168,13 @@ select throws_ok($$select * from public.inbox_hidden_counts(null)$$, '22023', 'w
 -- =============================================================================================
 
 select results_eq(
-	$$select card_id, nombre::int, unread_count::int from public.inbox_arborescence(pg_temp.id('sonde'))$$,
+	$$select card_id, message_count::int, unread_count::int from public.inbox_tree(pg_temp.id('sonde'))$$,
 	$$values (null::uuid, 1, 1)$$,
 	'18 — l''arborescence du second espace : « Non classés », un mail, non lu ; aucune affaire');
-select is((select nombre || ',' || unread_count from public.inbox_arborescence(pg_temp.id('seed')) where card_id is null),
+select is((select message_count || ',' || unread_count from public.inbox_tree(pg_temp.id('seed')) where card_id is null),
 	pg_temp.ref('arbo_seed'),
 	'19 — les compteurs de « Non classés » de l''espace du seed n''ont pas bougé');
-select throws_ok($$select * from public.inbox_arborescence(null)$$, '22023', 'workspace_required',
+select throws_ok($$select * from public.inbox_tree(null)$$, '22023', 'workspace_required',
 	'20 — sans espace, l''arborescence est refusée');
 
 -- =============================================================================================
@@ -221,7 +221,7 @@ select results_eq(
 	$$select unread_count from public.inbox_unread_by_workspace(true) where workspace_id = pg_temp.id('sonde')$$,
 	$$values (0)$$,
 	'28 — sous « Seulement moi », le mail adressé à la boîte système ne compte pas pour Camille');
-select is((select sum(unread_count)::int from public.inbox_arborescence(pg_temp.id('seed'))),
+select is((select sum(unread_count)::int from public.inbox_tree(pg_temp.id('seed'))),
 	(select unread_count from public.inbox_unread_by_workspace() where workspace_id = pg_temp.id('seed')),
 	'29 — le compte d''un espace est la somme des non-lus de son arborescence');
 

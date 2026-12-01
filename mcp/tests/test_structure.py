@@ -1,6 +1,6 @@
 # @verifies CRM-133 (docs/BACKLOG.md) — tranche T3 : `crm_workflow_get` rend la surcharge de description et la description
 #           effective de chaque étape (docs/SPEC-mcp.md §9.2 undecies, révisé)
-# @verifies CRM-114 (docs/BACKLOG.md) tranche T4 — décision 666 : un résultat `organisation` filtré par `organizations`,
+# @verifies CRM-114 (docs/BACKLOG.md) tranche T4 — décision 666 : un résultat `organization` filtré par `organizations`,
 #           et non plus par `contacts` (docs/SPEC-mcp.md §9.2 sexies)
 # @verifies CRM-104 (docs/BACKLOG.md) — tranche T1 : les douze outils de structure et la recherche de référence, devant un
 #           CRM simulé
@@ -90,7 +90,7 @@ class CrmStructure(CrmSimule):
             "channels": [{"id": CHANNEL_A, "workspace_id": ESPACE_A, "track_id": TRACK_A, "name": "Grands comptes",
                           "slug": "gc", "description": None, "workflow_id": WORKFLOW_A, "position": 1,
                           "archived_at": self.archive_channel,
-                          "ecriture_permise": False, "workflow": {"id": WORKFLOW_A, "name": "Cycle"}}],
+                          "is_writable": False, "workflow": {"id": WORKFLOW_A, "name": "Cycle"}}],
             "workflows": [{"id": WORKFLOW_A, "workspace_id": ESPACE_A, "name": "Cycle", "scope": "global",
                            "is_default": True, "archived_at": None},
                           {"id": WORKFLOW_B, "workspace_id": ESPACE_B, "name": "Autre", "scope": "global",
@@ -115,18 +115,18 @@ class CrmStructure(CrmSimule):
         return JSONResponse([l for l in lignes if all(str(l.get(k)) == v for k, v in filtres.items() if k in l)])
 
     async def rpc_structure(self, requete: Request) -> Response:
-        if requete.path_params["fonction"] == "recherche_globale":
+        if requete.path_params["fonction"] == "global_search":
             return JSONResponse([
-                {"objet": "affaire", "id": "a1", "workspace_id": ESPACE_A, "titre": "Migration ERP", "sous_titre": "GC",
-                 "extrait": None, "rang": 1},
-                {"objet": "contact", "id": "k1", "workspace_id": ESPACE_A, "titre": "Léo", "sous_titre": None,
-                 "extrait": None, "rang": 0.9},
-                {"objet": "organisation", "id": "o1", "workspace_id": ESPACE_A, "titre": "Sogexia", "sous_titre": None,
-                 "extrait": None, "rang": 0.85},
-                {"objet": "message", "id": "m1", "workspace_id": ESPACE_A, "titre": "Devis", "sous_titre": None,
-                 "extrait": "…", "rang": 0.8},
-                {"objet": "inconnu", "id": "z", "workspace_id": ESPACE_A, "titre": "?", "sous_titre": None,
-                 "extrait": None, "rang": 0.1},
+                {"kind": "card", "id": "a1", "workspace_id": ESPACE_A, "title": "Migration ERP", "subtitle": "GC",
+                 "excerpt": None, "rank": 1},
+                {"kind": "contact", "id": "k1", "workspace_id": ESPACE_A, "title": "Léo", "subtitle": None,
+                 "excerpt": None, "rank": 0.9},
+                {"kind": "organization", "id": "o1", "workspace_id": ESPACE_A, "title": "Sogexia", "subtitle": None,
+                 "excerpt": None, "rank": 0.85},
+                {"kind": "message", "id": "m1", "workspace_id": ESPACE_A, "title": "Devis", "subtitle": None,
+                 "excerpt": "…", "rank": 0.8},
+                {"kind": "inconnu", "id": "z", "workspace_id": ESPACE_A, "title": "?", "subtitle": None,
+                 "excerpt": None, "rank": 0.1},
             ])
         # `CRM-159` (§31.13.6) : les mails que le masquage a écartés, par pastille cachée.
         if requete.path_params["fonction"] == "search_hidden_mail_counts":
@@ -211,21 +211,21 @@ async def test_crm159_un_compte_illisible_ne_fait_pas_echouer_la_recherche(monde
     monde.ouvrir(("cards", "read"), ("mail", "read"))
     monde.simule.masques_en_panne = True
     lu = await monde.appel("crm_search", {"query": "erp"})
-    assert [r["kind"] for r in lu["results"]] == ["affaire", "message"]
+    assert [r["kind"] for r in lu["results"]] == ["card", "message"]
     assert "hidden_mails" not in lu
 
 
 async def test_la_recherche_ne_rend_que_les_familles_que_la_matrice_ouvre(monde: Monde) -> None:
     monde.ouvrir(("structure", "read"), ("cards", "read"))
     resultats = (await monde.appel("crm_search", {"query": "erp"}))["results"]
-    assert [r["kind"] for r in resultats] == ["affaire"]
+    assert [r["kind"] for r in resultats] == ["card"]
     monde.ouvrir(("contacts", "read"), ("mail", "read"))
     resultats = (await monde.appel("crm_search", {"query": "erp"}))["results"]
-    assert [r["kind"] for r in resultats] == ["affaire", "contact", "message"]
+    assert [r["kind"] for r in resultats] == ["card", "contact", "message"]
     # `CRM-114` (décision 666) : une organisation suit sa famille, et `contacts` ne l'ouvre plus.
     monde.ouvrir(("organizations", "read"))
     resultats = (await monde.appel("crm_search", {"query": "erp"}))["results"]
-    assert [r["kind"] for r in resultats] == ["affaire", "contact", "organisation", "message"]
+    assert [r["kind"] for r in resultats] == ["card", "contact", "organization", "message"]
 
 
 async def test_le_workflow_nomme_ses_etapes_ses_transitions_et_les_champs_exiges(monde: Monde) -> None:

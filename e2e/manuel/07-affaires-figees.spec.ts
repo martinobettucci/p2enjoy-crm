@@ -53,7 +53,7 @@ test('la relance inscrite dans le fil de l’affaire', async ({ page }) => {
 test('une liste qui n’a pas pu être lue', async ({ page }) => {
 	test.setTimeout(60_000)
 	await connecterAvecLeLabs(page, ADMIN)
-	await page.route('**/rest/v1/rpc/cards_figees*', (route) => route.abort('connectionrefused'))
+	await page.route('**/rest/v1/rpc/stale_cards*', (route) => route.abort('connectionrefused'))
 	await page.goto('/affaires-figees')
 	const erreur = page.getByTestId('etat-erreur')
 	await expect(erreur).toContainText('Les affaires figées n’ont pas pu être chargées', { timeout: 30_000 })

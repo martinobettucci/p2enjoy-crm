@@ -111,7 +111,7 @@ async def test_la_recherche_suit_la_matrice_de_chaque_famille():
             assert (await client.call_tool("crm_search", {"query": "Sogexia"})).structured_content["results"] == []
             await _poser(CAMILLE, [("cards", "read")])
             resultats = (await client.call_tool("crm_search", {"query": "Sogexia"})).structured_content["results"]
-            assert resultats and {r["kind"] for r in resultats} <= {"affaire", "commentaire"}
+            assert resultats and {r["kind"] for r in resultats} <= {"card", "comment"}
             assert await _dernier_journal(CAMILLE[1]) == ("crm_search", "ok")
     finally:
         await _retirer(CAMILLE, [("structure", "read"), ("cards", "read")])
@@ -136,7 +136,7 @@ async def test_la_recherche_trouve_une_affaire_par_un_champ_de_l_affaire_et_le_n
             await _attendre_visible(client, "crm_search")
             resultats = (await client.call_tool("crm_search", {"query": "quorvex"})).structured_content["results"]
             assert resultats == [{
-                "kind": "affaire", "id": VITRINE, "workspace_id": ESPACE_SEEDE, "title": "Refonte du site vitrine",
+                "kind": "card", "id": VITRINE, "workspace_id": ESPACE_SEEDE, "title": "Refonte du site vitrine",
                 "subtitle": resultats[0]["subtitle"], "excerpt": "SIRET MCP : Quorvex 552 100 554",
             }]
     finally:

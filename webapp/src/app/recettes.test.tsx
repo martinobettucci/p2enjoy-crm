@@ -113,15 +113,15 @@ describe('le bloc « Recettes »', () => {
 })
 
 const LIGNE_RENTAB = {
-	workspace_id: 'w', track_id: 't', channel_id: 'h', card_id: 'c1', node_kind: 'open', archivee: false, currency: 'EUR',
-	recettes_prevues: 72000, recettes_reelles: 4000, lignes_recette: 2, lignes_recette_sans_reel: 1,
-	couts_prevus: 450, couts_reels: 375, lignes_cout: 2, lignes_cout_sans_reel: 1,
-	personnel: 4800, minutes: 4200, minutes_non_valorisees: 0,
+	workspace_id: 'w', track_id: 't', channel_id: 'h', card_id: 'c1', node_kind: 'open', is_archived: false, currency: 'EUR',
+	planned_revenues: 72000, actual_revenues: 4000, revenue_lines: 2, revenue_lines_without_actual: 1,
+	planned_costs: 450, actual_costs: 375, cost_lines: 2, cost_lines_without_actual: 1,
+	staff_cost: 4800, minutes: 4200, unvalued_minutes: 0,
 }
 
 describe('le bloc « Rentabilité » de la fiche', () => {
 	it('n’est pas rendu quand la base refuse en 42501 — aucun rôle n’est deviné', async () => {
-		const { client } = clientFactice({ lectures: { workspaces: [{ administration_permise: true, edition_permise: true }] }, rpc: { data: null, error: { message: 'rentabilite_reservee', code: '42501' }, status: 403 } })
+		const { client } = clientFactice({ lectures: { workspaces: [{ is_administrable: true, is_editable: true }] }, rpc: { data: null, error: { message: 'rentabilite_reservee', code: '42501' }, status: 403 } })
 		const { container } = render(
 			<MemoryRouter>
 				<BlocRentabiliteCard client={client} idCard="c1" idWorkspace="w" />
@@ -131,7 +131,7 @@ describe('le bloc « Rentabilité » de la fiche', () => {
 	})
 
 	it('n’appelle PAS la fonction quand la base refuse la capacité d’administrer : aucune 403 dans la console', async () => {
-		const { client, rpcs } = clientFactice({ lectures: { workspaces: [{ administration_permise: false, edition_permise: true }] } })
+		const { client, rpcs } = clientFactice({ lectures: { workspaces: [{ is_administrable: false, is_editable: true }] } })
 		const { container } = render(
 			<MemoryRouter>
 				<BlocRentabiliteCard client={client} idCard="c1" idWorkspace="w" />
@@ -142,7 +142,7 @@ describe('le bloc « Rentabilité » de la fiche', () => {
 	})
 
 	it('rend prévu et réel, la marge négative en pastille, et la marque « partielle » avec ses causes', async () => {
-		const { client } = clientFactice({ lectures: { workspaces: [{ administration_permise: true, edition_permise: true }] }, rpc: { data: [LIGNE_RENTAB], error: null, status: 200 } })
+		const { client } = clientFactice({ lectures: { workspaces: [{ is_administrable: true, is_editable: true }] }, rpc: { data: [LIGNE_RENTAB], error: null, status: 200 } })
 		render(
 			<MemoryRouter>
 				<BlocRentabiliteCard client={client} idCard="c1" idWorkspace="w" />
@@ -157,8 +157,8 @@ describe('le bloc « Rentabilité » de la fiche', () => {
 	})
 
 	it('rend UN tableau, une balance par devise dans chaque cellule, et aucun taux pour une affaire à plusieurs devises', async () => {
-		const chf = { ...LIGNE_RENTAB, currency: 'CHF', recettes_prevues: 28000, recettes_reelles: 14000, lignes_recette: 1, lignes_recette_sans_reel: 0, couts_prevus: null, couts_reels: null, lignes_cout: 0, lignes_cout_sans_reel: 0, personnel: null, minutes: 0 }
-		const { client } = clientFactice({ lectures: { workspaces: [{ administration_permise: true, edition_permise: true }] }, rpc: { data: [LIGNE_RENTAB, chf], error: null, status: 200 } })
+		const chf = { ...LIGNE_RENTAB, currency: 'CHF', planned_revenues: 28000, actual_revenues: 14000, revenue_lines: 1, revenue_lines_without_actual: 0, planned_costs: null, actual_costs: null, cost_lines: 0, cost_lines_without_actual: 0, staff_cost: null, minutes: 0 }
+		const { client } = clientFactice({ lectures: { workspaces: [{ is_administrable: true, is_editable: true }] }, rpc: { data: [LIGNE_RENTAB, chf], error: null, status: 200 } })
 		render(
 			<MemoryRouter>
 				<BlocRentabiliteCard client={client} idCard="c1" idWorkspace="w" />
@@ -191,7 +191,7 @@ const A_SAISIR = (id: string, saisissable: boolean): RecetteASaisir => ({
 	estimated_amount: 1000,
 	actual_amount: null,
 	created_at: '2026-10-01T00:00:00Z',
-	recette_saisissable: saisissable,
+	is_writable: saisissable,
 	cards: { id: 'c1', title: 'Refonte', currency: 'EUR', archived_at: null, channels: { slug: 'refonte', tracks: { slug: 'studio-web', name: 'Studio web' } } },
 })
 
@@ -293,7 +293,7 @@ describe('l’écran « Rentabilité »', () => {
 	})
 
 	it('rend une affaire à plusieurs devises sur UNE ligne, ses balances empilées, et vide le taux de sa ligne et de ses sous-totaux', async () => {
-		const chf = { ...LIGNE_RENTAB, currency: 'CHF', recettes_prevues: 28000, recettes_reelles: 14000, lignes_recette: 1, lignes_recette_sans_reel: 0, couts_prevus: null, couts_reels: null, lignes_cout: 0, lignes_cout_sans_reel: 0, personnel: null, minutes: 0 }
+		const chf = { ...LIGNE_RENTAB, currency: 'CHF', planned_revenues: 28000, actual_revenues: 14000, revenue_lines: 1, revenue_lines_without_actual: 0, planned_costs: null, actual_costs: null, cost_lines: 0, cost_lines_without_actual: 0, staff_cost: null, minutes: 0 }
 		const { client } = clientFactice({
 			rpc: { data: [LIGNE_RENTAB, chf], error: null, status: 200 },
 			lectures: {

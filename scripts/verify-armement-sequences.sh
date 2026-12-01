@@ -56,7 +56,7 @@ DB_CONTAINER=$(conteneur db)
 MIGRATION=supabase/migrations/0060_armement_sequences.sql
 # `CRM-111` T2.3.5 : la dernière autorité sur l'armement, l'index d'inscription active et l'exécuteur. Lue, jamais rejouée.
 MIGRATION_RATTACHEMENT=supabase/migrations/0119_armer_une_cadence_par_rattachement.sql
-SIGNATURE_ARMER='public.armer_sequence_relance(uuid,uuid,uuid)'
+SIGNATURE_ARMER='public.arm_follow_up_sequence(uuid,uuid,uuid)'
 SIGNATURE_EXECUTEUR='app.executer_sequences_relance()'
 INDEX_ACTIF=public.card_sequence_enrollments_active_unique
 SUITE_SQL=supabase/tests/0058_armement_sequences.test.sql
@@ -232,7 +232,7 @@ else
 fi
 
 if [ "$(psql_db -c "select pg_get_function_arguments('$SIGNATURE_ARMER'::regprocedure);")" = 'p_placement uuid, p_sequence_id uuid, p_identity_id uuid' ]; then
-	ok "l'armement désigne le rattachement : \`armer_sequence_relance(p_placement, …)\`"
+	ok "l'armement désigne le rattachement : \`arm_follow_up_sequence(p_placement, …)\`"
 else
 	fail "la signature de l'armement n'est pas celle du rattachement"
 fi

@@ -6,7 +6,7 @@
 //           libellé du catalogue, l'arrondi), §5.3 (`security invoker` : deux appelants, deux
 //           totaux), §5.4 (`anon` refusé par le PRIVILÈGE), §3 (résolution à trois niveaux),
 //           §4 (les deux exclusions, et l'inclusion du sommeil), §7.2 (le prévisionnel)
-// @verifies docs/SCHEMA.md §9 bis.11 (contrat de `public.entonnoir_conversion`)
+// @verifies docs/SCHEMA.md §9 bis.11 (contrat de `public.conversion_funnel`)
 // @verifies docs/SPEC-permissions-rls.md §7 (le refus est ZÉRO LIGNE, jamais une erreur ;
 //           preuves n° 4 et n° 11)
 // @verifies CLAUDE.md §10 (toute règle d'accès se prouve hors interface, avec le jeton réel)
@@ -31,8 +31,8 @@ import { enTetesAnonymes, enTetesAuthentifies, enTetesService, jetonDe } from '.
 
 // Révisé le 2026-11-21 (`CRM-161` T2.b, docs/SPEC-seed.md §55, décision 51) : le seed porte un second espace, « Studio Lumen »,
 // dont Camille est administratrice ; l'entonnoir est lu DANS L'ESPACE DU SEED, que toutes les mesures de ce fichier décrivent.
-const RPC = '/rest/v1/rpc/entonnoir_conversion?workspace_id=eq.5eed0000-0000-4000-8000-000000000001'
-const RPC_FIGEES = '/rest/v1/rpc/cards_figees'
+const RPC = '/rest/v1/rpc/conversion_funnel?workspace_id=eq.5eed0000-0000-4000-8000-000000000001'
+const RPC_FIGEES = '/rest/v1/rpc/stale_cards'
 const ETAPES = '/rest/v1/workflow_steps'
 
 /** Channels du seed — `docs/SPEC-seed.md` §2.6. */
@@ -60,13 +60,13 @@ const CADRAGE_DATA = '5eed0000-0000-4000-8000-0000000000ca'
  * un échantillon : un nœud oublié ou une devise fusionnée la ferait rougir.
  */
 // RÉVISÉ PAR `CRM-068` T3a (décision 51) : les trois affaires du channel « Checklists » (`docs/SPEC-seed.md` §28), nées
-// sans montant par `creer_affaire`, ajoutent une affaire SANS MONTANT en prospection, relance et négociation (EUR) — trois
+// sans montant par `create_card`, ajoutent une affaire SANS MONTANT en prospection, relance et négociation (EUR) — trois
 // lignes de plus, aucun montant ni pondéré changé, le prévisionnel intact.
 // RÉVISÉ PAR `CRM-111` T8 (décision 51 ; `docs/SPEC-seed.md` §36) : l'entonnoir compte des RATTACHEMENTS. Quatre
 // s'ajoutent, actifs : la billetterie en négociation dans « Grands comptes » (48 000) et en relance dans « Refonte de site »
 // (36 000), l'infogérance en relance dans « Maintenance » (9 600) et en prospection, endormie et sans montant, dans
 // « Grands comptes ». Son rattachement archivé n'est pas compté.
-// RÉVISÉ PAR `CRM-130` T4 (décision 51 ; `docs/SPEC-seed.md` §59) : les dix affaires du channel « Couloirs », nées par `creer_affaire`
+// RÉVISÉ PAR `CRM-130` T4 (décision 51 ; `docs/SPEC-seed.md` §59) : les dix affaires du channel « Couloirs », nées par `create_card`
 // donc SANS MONTANT, s'ajoutent : trois en prospection, trois en relance, trois en négociation et une en réalisation (EUR) — quatre
 // lignes de plus, aucun montant ni pondéré changé, le prévisionnel intact.
 const ENTONNOIR_REPLIE = [
@@ -91,11 +91,11 @@ const COLONNES = [
 	'node_kind',
 	'node_position',
 	'currency',
-	'affaires',
-	'affaires_sans_montant',
-	'affaires_sans_probabilite',
-	'montant',
-	'montant_pondere',
+	'cards_count',
+	'cards_without_amount',
+	'cards_without_probability',
+	'amount',
+	'weighted_amount',
 ] as const
 
 type LigneEntonnoir = {
@@ -108,11 +108,11 @@ type LigneEntonnoir = {
 	node_kind: 'open' | 'won' | 'lost'
 	node_position: number
 	currency: string
-	affaires: number
-	affaires_sans_montant: number
-	affaires_sans_probabilite: number
-	montant: number
-	montant_pondere: number
+	cards_count: number
+	cards_without_amount: number
+	cards_without_probability: number
+	amount: number
+	weighted_amount: number
 }
 
 /** Le repli par `(node_key, currency)` que l'écran fera, écrit une fois et employé partout. */
@@ -132,10 +132,10 @@ function replier(lignes: readonly LigneEntonnoir[]) {
 			montant: 0,
 			pondere: 0,
 		}
-		courant.affaires += ligne.affaires
-		courant.sansMontant += ligne.affaires_sans_montant
-		courant.montant += ligne.montant
-		courant.pondere += ligne.montant_pondere
+		courant.affaires += ligne.cards_count
+		courant.sansMontant += ligne.cards_without_amount
+		courant.montant += ligne.amount
+		courant.pondere += ligne.weighted_amount
 		cumul.set(clef, courant)
 	}
 	return [...cumul.values()].sort(
@@ -147,13 +147,13 @@ function replier(lignes: readonly LigneEntonnoir[]) {
 function previsionnel(lignes: readonly LigneEntonnoir[]): Record<string, number> {
 	const total: Record<string, number> = {}
 	for (const ligne of lignes.filter((l) => l.node_kind === 'open')) {
-		total[ligne.currency] = (total[ligne.currency] ?? 0) + ligne.montant_pondere
+		total[ligne.currency] = (total[ligne.currency] ?? 0) + ligne.weighted_amount
 	}
 	return total
 }
 
 const total = (lignes: readonly LigneEntonnoir[]) =>
-	lignes.reduce((somme, ligne) => somme + ligne.affaires, 0)
+	lignes.reduce((somme, ligne) => somme + ligne.cards_count, 0)
 
 let jetonAdmin: string
 let jetonBizdev: string
@@ -302,11 +302,11 @@ test.describe("l'entonnoir de conversion, par la vraie route (docs/SPEC-analytiq
 		const sansMontant = lignes.find(
 			(l) => l.channel_id === CH_INTER_ENTREPRISES && l.node_key === 'prospection',
 		)
-		expect(sansMontant?.affaires).toBe(1)
-		expect(sansMontant?.affaires_sans_montant).toBe(1)
-		expect(sansMontant?.affaires_sans_probabilite).toBe(0)
-		expect(sansMontant?.montant).toBeCloseTo(0, 2)
-		expect(sansMontant?.montant_pondere).toBeCloseTo(0, 2)
+		expect(sansMontant?.cards_count).toBe(1)
+		expect(sansMontant?.cards_without_amount).toBe(1)
+		expect(sansMontant?.cards_without_probability).toBe(0)
+		expect(sansMontant?.amount).toBeCloseTo(0, 2)
+		expect(sansMontant?.weighted_amount).toBeCloseTo(0, 2)
 		// Repliée, la ligne `prospection`/EUR porte donc onze affaires POUR 294 200,00 — le montant
 		// manquant n'a pas été compté, et l'affaire l'a été.
 		const replie = replier(lignes).find((l) => l.cle === 'prospection' && l.devise === 'EUR')
@@ -327,7 +327,7 @@ test.describe("l'entonnoir de conversion, par la vraie route (docs/SPEC-analytiq
 		expect(
 			lignes
 				.filter((l) => l.channel_id === CH_GRANDS_COMPTES)
-				.reduce((somme, l) => somme + l.affaires, 0),
+				.reduce((somme, l) => somme + l.cards_count, 0),
 		).toBe(6)
 		// Et le total du workspace vaut 56 (46 avant le channel « Couloirs », `CRM-130` T4), jamais 59 : ni la supprimée, ni l'archivée, ni le rattachement archivé de
 		// l'infogérance dans « Refonte de site ».
@@ -335,14 +335,14 @@ test.describe("l'entonnoir de conversion, par la vraie route (docs/SPEC-analytiq
 		expect(total((await parService.json()) as LigneEntonnoir[])).toBe(56)
 	})
 
-	test('k — l’affaire EN SOMMEIL compte, et `cards_figees` ne la rend pas', async ({ request }) => {
+	test('k — l’affaire EN SOMMEIL compte, et `stale_cards` ne la rend pas', async ({ request }) => {
 		const reponse = await request.post(RPC, { headers: enTetesAuthentifies(jetonAdmin), data: {} })
 		const lignes = (await reponse.json()) as LigneEntonnoir[]
 		const ligne = lignes.find(
 			(l) => l.channel_id === CH_PROSPECTION && l.node_key === 'prospection',
 		)
-		expect(ligne?.affaires).toBe(1)
-		expect(ligne?.montant).toBeCloseTo(38000, 2)
+		expect(ligne?.cards_count).toBe(1)
+		expect(ligne?.amount).toBeCloseTo(38000, 2)
 		// LA CONTRE-ÉPREUVE : sans elle, l'assertion ci-dessus serait vraie même si les deux règles
 		// étaient identiques. Le sommeil dit « ne me réveille pas », jamais « cette affaire n'est
 		// plus au portefeuille » — les affaires figées l'écartent à bon droit, l'entonnoir non.
@@ -359,11 +359,11 @@ test.describe("l'entonnoir de conversion, par la vraie route (docs/SPEC-analytiq
 		const lignes = (await reponse.json()) as LigneEntonnoir[]
 		const perdu = lignes.find((l) => l.node_key === 'perdu')
 		expect(perdu?.node_kind).toBe('lost')
-		// Le pondéré est nul, et `affaires_sans_probabilite` vaut ZÉRO : les deux cas se ressemblent
+		// Le pondéré est nul, et `cards_without_probability` vaut ZÉRO : les deux cas se ressemblent
 		// dans le résultat et diffèrent dans la donnée.
-		expect(perdu?.montant_pondere).toBeCloseTo(0, 2)
-		expect(perdu?.affaires_sans_probabilite).toBe(0)
-		expect(perdu?.montant).toBeCloseTo(31000, 2)
+		expect(perdu?.weighted_amount).toBeCloseTo(0, 2)
+		expect(perdu?.cards_without_probability).toBe(0)
+		expect(perdu?.amount).toBeCloseTo(31000, 2)
 	})
 
 	test('m — la surcharge de l’ÉTAPE l’emporte sur le catalogue, puis elle est restaurée', async ({
@@ -388,7 +388,7 @@ test.describe("l'entonnoir de conversion, par la vraie route (docs/SPEC-analytiq
 		}
 
 		// Le catalogue seul : 38 000,00 × 10 %.
-		expect((await lireLigne())?.montant_pondere).toBeCloseTo(3800, 2)
+		expect((await lireLigne())?.weighted_amount).toBeCloseTo(3800, 2)
 
 		try {
 			const ecriture = await request.patch(`${ETAPES}?id=eq.${etape}`, {
@@ -396,7 +396,7 @@ test.describe("l'entonnoir de conversion, par la vraie route (docs/SPEC-analytiq
 				data: { probability_override: 25 },
 			})
 			expect([200, 204]).toContain(ecriture.status())
-			expect((await lireLigne())?.montant_pondere).toBeCloseTo(9500, 2)
+			expect((await lireLigne())?.weighted_amount).toBeCloseTo(9500, 2)
 		} finally {
 			// RESTAURATION INCONDITIONNELLE : une preuve rend le produit dans l'état où elle l'a pris.
 			await request.patch(`${ETAPES}?id=eq.${etape}`, {
@@ -405,7 +405,7 @@ test.describe("l'entonnoir de conversion, par la vraie route (docs/SPEC-analytiq
 			})
 		}
 		// ET LE CONSTAT, plutôt que la supposition.
-		expect((await lireLigne())?.montant_pondere).toBeCloseTo(3800, 2)
+		expect((await lireLigne())?.weighted_amount).toBeCloseTo(3800, 2)
 	})
 
 	test('n — la surcharge de l’AFFAIRE l’emporte sur celle de l’étape, puis elle est restaurée', async ({
@@ -440,7 +440,7 @@ test.describe("l'entonnoir de conversion, par la vraie route (docs/SPEC-analytiq
 			})
 			expect([200, 204]).toContain(ecriture.status())
 			// 38 000,00 × 75 % — l'affaire l'emporte sur l'étape, qui l'emportait sur le catalogue.
-			expect((await lireLigne())?.montant_pondere).toBeCloseTo(28500, 2)
+			expect((await lireLigne())?.weighted_amount).toBeCloseTo(28500, 2)
 		} finally {
 			await request.patch(`/rest/v1/card_placements?card_id=eq.${CADRAGE_DATA}`, {
 				headers: enTetesAuthentifies(jetonAdmin),
@@ -451,7 +451,7 @@ test.describe("l'entonnoir de conversion, par la vraie route (docs/SPEC-analytiq
 				data: { probability_override: null },
 			})
 		}
-		expect((await lireLigne())?.montant_pondere).toBeCloseTo(3800, 2)
+		expect((await lireLigne())?.weighted_amount).toBeCloseTo(3800, 2)
 	})
 
 	test('o — le libellé rendu est celui du CATALOGUE, jamais celui de l’étape', async ({
@@ -478,7 +478,7 @@ test.describe("l'entonnoir de conversion, par la vraie route (docs/SPEC-analytiq
 			.sort()
 		expect(relanceMaintenance).toEqual(['CHF', 'EUR'])
 		// Aucune ligne vide n'est émise : un nœud sans affaire se tait.
-		expect(lignes.filter((l) => l.affaires === 0)).toHaveLength(0)
+		expect(lignes.filter((l) => l.cards_count === 0)).toHaveLength(0)
 	})
 
 	test('q — les TROIS niveaux sont exercés par le SEED, sans qu’aucune preuve n’écrive', async ({
@@ -496,20 +496,20 @@ test.describe("l'entonnoir de conversion, par la vraie route (docs/SPEC-analytiq
 		const marchand = lignes.find(
 			(l) => l.channel_id === CH_DOSSIERS_2023 && l.node_key === 'negociation',
 		)
-		expect(marchand?.affaires).toBe(1)
-		expect(marchand?.montant_pondere).toBeCloseTo(6600, 2)
+		expect(marchand?.cards_count).toBe(1)
+		expect(marchand?.weighted_amount).toBeCloseTo(6600, 2)
 
 		// NIVEAU 2, l'étape : une affaire de la MÊME étape, SANS surcharge propre — 72 000,00 × 65 %.
 		// Sans elle, « 30 % » pourrait aussi bien être une valeur appliquée à tout le nœud.
 		const lyon = lignes.find((l) => l.channel_id === CH_REFONTE && l.node_key === 'negociation')
-		expect(lyon?.affaires).toBe(1)
-		expect(lyon?.montant_pondere).toBeCloseTo(46800, 2)
+		expect(lyon?.cards_count).toBe(1)
+		expect(lyon?.weighted_amount).toBeCloseTo(46800, 2)
 
 		// Et le nœud entier : 261 952,50 — 230 752,50 du seed d'avant, plus la vente de la billetterie (`CRM-111` T8,
 		// 48 000 × 65 % dans « Grands comptes ») —, et non le total qu'il vaudrait si le catalogue l'emportait partout.
 		const negociation = lignes
 			.filter((l) => l.node_key === 'negociation')
-			.reduce((somme, l) => somme + Number(l.montant_pondere), 0)
+			.reduce((somme, l) => somme + Number(l.weighted_amount), 0)
 		expect(negociation).toBeCloseTo(261952.5, 2)
 	})
 })

@@ -81,7 +81,7 @@ export type FlecheObjectif = Pick<
 /**
  * Le tableau tel que le CANEVAS le charge : ses attributs, et la capacité que la base consent.
  *
- * `ecriture_permise` EST UNE COLONNE DE LA RÉPONSE, pas un champ calculé ici. C'est la colonne
+ * `is_writable` EST UNE COLONNE DE LA RÉPONSE, pas un champ calculé ici. C'est la colonne
  * calculée de la migration 71 (`docs/SCHEMA.md` §9 bis.8 bis), évaluée par la base sous l'identité
  * de l'appelant. Elle est déclarée `boolean | null` et non `boolean` parce qu'un type ne garantit
  * jamais une valeur : `ecritureConsentie` ci-dessous traite `null` et `undefined` comme un refus,
@@ -92,7 +92,7 @@ export type FlecheObjectif = Pick<
  * créer un tableau relève du workspace et non d'un tableau, si bien qu'`app.can_write_goal_board`
  * n'a rien à en dire. La liste continue d'envoyer et de traduire.
  */
-export type TableauCanevas = TableauObjectifs & { readonly ecriture_permise: boolean | null }
+export type TableauCanevas = TableauObjectifs & { readonly is_writable: boolean | null }
 
 /** Ce qu'une ouverture de tableau charge : ses blocs et ses flèches, tels que consentis. */
 export type ContenuTableau = {
@@ -113,7 +113,7 @@ export const COLONNES_TABLEAU_LISTE = `${COLONNES_TABLEAU}, workspace_id`
  * de cette capacité (§5.7.4, ligne f), et la lui demander ferait payer un appel de fonction par
  * ligne pour une valeur qu'elle n'emploierait pas.
  */
-export const COLONNES_TABLEAU_CANEVAS = `${COLONNES_TABLEAU}, ecriture_permise`
+export const COLONNES_TABLEAU_CANEVAS = `${COLONNES_TABLEAU}, is_writable`
 
 /**
  * La capacité d'écriture du tableau, telle que le canevas doit la lire.
@@ -125,7 +125,7 @@ export const COLONNES_TABLEAU_CANEVAS = `${COLONNES_TABLEAU}, ecriture_permise`
  * il ferme, il n'ouvre pas.
  */
 export function ecritureConsentie(tableau: TableauCanevas | null): boolean {
-	return tableau?.ecriture_permise === true
+	return tableau?.is_writable === true
 }
 
 /**
@@ -298,10 +298,10 @@ export async function lireContenuTableau(
 
 		return pret({
 			// LA CONVERSION EST EXPLICITE, ET ELLE EST DUE À LA COLONNE CALCULÉE. `database.types.ts`
-			// est généré depuis les TABLES : il ignore `ecriture_permise`, qui est une fonction
+			// est généré depuis les TABLES : il ignore `is_writable`, qui est une fonction
 			// (`docs/SCHEMA.md` §9 bis.8 bis), et `supabase-js` refuse alors la requête entière à la
 			// compilation. C'est la conversion exacte que `couts-a-saisir.ts` emploie pour
-			// `reel_saisissable` depuis `CRM-086`, et le type visé porte la colonne en
+			// `is_actual_writable` depuis `CRM-086`, et le type visé porte la colonne en
 			// `boolean | null` : la conversion n'affirme donc AUCUNE valeur, seulement une forme.
 			tableau: tableau.data as unknown as TableauCanevas | null,
 			// L'imbrication est RETIRÉE de la ligne et traduite en destination : le reste du

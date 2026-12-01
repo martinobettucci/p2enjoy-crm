@@ -69,9 +69,9 @@ async function poser(camille: Page, valeur: 'none' | 'viewer' | 'herite', libell
 }
 
 async function creerParLApi(requete: APIRequestContext, jeton: string): Promise<number> {
-	const reponse = await requete.post(rest('rpc/creer_affaire'), {
+	const reponse = await requete.post(rest('rpc/create_card'), {
 		headers: enTetesAuthentifies(jeton),
-		data: { p_channel: GRANDS_COMPTES, p_titre: `${TITRE} directe` },
+		data: { p_channel: GRANDS_COMPTES, p_title: `${TITRE} directe` },
 	})
 	return reponse.status()
 }

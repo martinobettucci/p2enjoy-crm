@@ -293,7 +293,7 @@ describe('etendueCanevas', () => {
 describe('ecritureConsentie — la capacité vient de la BASE, et son absence FERME', () => {
 	// @verifies docs/SPEC-goals.md §5.7.4, lignes b et c ; docs/SCHEMA.md §9 bis.8 bis.
 	//
-	// CE QUE CES SCÉNARIOS PROTÈGENT. La colonne `ecriture_permise` est calculée par la base
+	// CE QUE CES SCÉNARIOS PROTÈGENT. La colonne `is_writable` est calculée par la base
 	// (migration 71), et l'écran s'en sert pour ÉTEINDRE des commandes. Le sens du défaut n'est donc
 	// pas indifférent : lire une valeur manquante comme « oui » rendrait des commandes dont chaque
 	// envoi serait refusé — exactement l'état que la tranche 3 supprime —, et le ferait
@@ -306,7 +306,7 @@ describe('ecritureConsentie — la capacité vient de la BASE, et son absence FE
 			description: null,
 			position: 1,
 			archived_at: null,
-			ecriture_permise: valeur,
+			is_writable: valeur,
 		}) as unknown as Parameters<typeof ecritureConsentie>[0]
 
 	it('rend vrai quand la base consent l’écriture', () => {

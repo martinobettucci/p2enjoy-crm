@@ -151,7 +151,7 @@ describe('l’écriture d’une préférence (§46.3)', () => {
 		})
 		await ecrirePreferenceNotification(client, 'mention', false)
 
-		expect(appel.nom).toBe('definir_preference_notification')
+		expect(appel.nom).toBe('set_notification_preference')
 		expect(appel.arguments).toEqual({ p_type: 'mention', p_in_app: false })
 	})
 

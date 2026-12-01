@@ -8,7 +8,7 @@
 # des affaires qu'elle lit ; jamais le récapitulatif quotidien, sans affaire). Annuler et réessayer sont les fonctions de la
 # base, `cancel_outbound_email` et `retry_outbound_email`, qui tiennent les droits (l'auteur, ou un administrateur qui
 # écrit l'affaire), l'état et la course contre la passe d'envoi. `cancellable` et `retryable` ne sont qu'une aide au
-# modèle, calculée sur la colonne `outbox_gestes_permis` que la base rend : la base refuse de toute façon.
+# modèle, calculée sur la colonne `is_manageable` que la base rend : la base refuse de toute façon.
 
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ ORDRES = {"queued": "next_attempt_at.asc,id.asc", "sent": "sent_at.desc.nullslas
 
 COLONNES = (
     "id,status,card_id,to_addrs,cc_addrs,subject,from_address,next_attempt_at,sent_at,attempts,last_error,"
-    "outbox_gestes_permis,card:cards(title),author:profiles!mail_outbox_created_by_fkey(full_name)"
+    "is_manageable,card:cards(title),author:profiles!mail_outbox_created_by_fkey(full_name)"
 )
 
 #: Le dictionnaire des motifs (§28.7), pour le modèle. Un code inconnu rend « unrecognised cause », jamais deviné.
@@ -75,7 +75,7 @@ def envoi_lu(e: dict[str, Any]) -> dict[str, Any]:
     """Un envoi tel que le modèle le voit (§9.2 undevicies) : jamais le corps, jamais les pièces."""
     affaire = e.get("card") if isinstance(e.get("card"), dict) else {}
     auteur = e.get("author") if isinstance(e.get("author"), dict) else {}
-    permis = e.get("outbox_gestes_permis") is True
+    permis = e.get("is_manageable") is True
     statut = e.get("status")
     incertain = statut == "queued" and e.get("last_error") == "worker_interrompu"
     return {

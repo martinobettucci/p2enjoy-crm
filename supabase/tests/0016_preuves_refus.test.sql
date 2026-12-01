@@ -244,8 +244,8 @@ select is(pg_temp.politiques('mail_sequence_steps'),
 select is(pg_temp.politiques('card_sequence_enrollments'),
 	array['card_sequence_enrollments_lecture'],
 	'`card_sequence_enrollments` porte son UNIQUE politique de LECTURE : une inscription se lit '
-	'par qui lit son affaire, et ne s''écrit par PERSONNE — `armer_sequence_relance`, '
-	'`interrompre_sequence_relance` et le job sont les seuls chemins, et la fermeture est tenue '
+	'par qui lit son affaire, et ne s''écrit par PERSONNE — `arm_follow_up_sequence`, '
+	'`stop_follow_up_sequence` et le job sont les seuls chemins, et la fermeture est tenue '
 	'par le PRIVILÈGE, non par une politique (docs/SPEC-modeles-emails.md §12.10)');
 
 -- RÉVISÉ PAR `CRM-162` T1 (migration 0197, décision 51), non relâché : la lecture de la trace des déplacements d'un track
@@ -320,7 +320,7 @@ select is(
 	'TRANCHE 4, plus l''UNIQUE politique de `notification_preferences` : la LECTURE, et elle '
 	'seule (docs/SPEC-notifications.md §46.1). ELLE EST UNE, ET NON QUATRE, ET C''EST LE REFUS '
 	'DOUBLE LE PLUS COMPLET DE LA SÉRIE : la table est fermée aux TROIS écritures, par l''absence '
-	'de politique ET par l''absence de privilège, la RPC `definir_preference_notification` étant '
+	'de politique ET par l''absence de privilège, la RPC `set_notification_preference` étant '
 	'le seul chemin — et le destinataire n''y est pas un paramètre, si bien qu''écrire pour autrui '
 	'est IMPOSSIBLE plutôt que refusé (§46.3). Le `DELETE` est refusé même pour sa propre ligne : '
 	'revenir au défaut se fait en recochant, pas en effaçant, pour qu''un seul chemin mène à un '

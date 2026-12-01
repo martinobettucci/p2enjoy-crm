@@ -62,7 +62,7 @@ class CrmBudgets(CrmSimule):
                   solde: str | None, cree: str) -> dict[str, Any]:
             return {"id": i, "card_id": carte, "budget_id": budget, "occurrence_id": occ, "label": f"L-{i[-2:]}",
                     "estimated_cost": prevu, "actual_cost": reel, "settled_at": solde, "created_at": cree,
-                    "reel_saisissable": False, "card": {"workspace_id": ws},
+                    "is_actual_writable": False, "card": {"workspace_id": ws},
                     "cards": {"id": carte, "title": f"Affaire {carte[-2:]}", "workspace_id": ws, "deleted_at": None},
                     "budgets": {"id": budget, "name": "B", "currency": "EUR", "track_id": TRACK_A, "closed_at": None,
                                 "is_recurrent": occ is not None},
@@ -201,7 +201,7 @@ async def test_a_saisir_filtre_l_espace_et_le_track(monde: Monde) -> None:
     envoye = monde.simule.lectures[-1][1]
     assert envoye["cards.workspace_id"] == f"eq.{ESPACE_A}" and envoye["budgets.track_id"] == f"eq.{TRACK_A}"
     assert envoye["settled_at"] == "is.null" and envoye["cards.deleted_at"] == "is.null"
-    # `you_can_enter` est la capacité que la base calcule (`reel_saisissable`), jamais une supposition.
+    # `you_can_enter` est la capacité que la base calcule (`is_actual_writable`), jamais une supposition.
     assert [l["id"] for l in resultat["cost_lines"]] == [COUT_A] and resultat["cost_lines"][0]["you_can_enter"] is False
 
 

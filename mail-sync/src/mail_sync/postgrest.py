@@ -383,11 +383,11 @@ class PostgrestClient:
             "body_html": analyse.body_html,
             # LA CHAÎNE `References` EST PERSISTÉE ICI, ET SON ABSENCE ÉTAIT UN DÉFAUT MESURÉ
             # (docs/SPEC-cards.md §16.16.2, mesures 3 à 5). L'analyse MIME la lisait déjà et
-            # `classer_message_automatiquement` la recevait pour sa règle 2, mais cette charge ne
+            # `auto_classify_message` la recevait pour sa règle 2, mais cette charge ne
             # la portait pas : la colonne retombait sur son `default '{}'`, `app.cle_fil` rendait
             # alors le `Message-ID` PROPRE de chaque réponse, et aucun fil ne pouvait jamais se
             # former à partir de courrier REÇU. Une réponse émise par le produit se rattachait,
-            # elle, parce que `marquer_envoi_reussi` compose la chaîne en SQL — d'où un
+            # elle, parce que `mark_outbound_email_sent` compose la chaîne en SQL — d'où un
             # groupement qui n'aurait marché que dans un sens.
             #
             # UNE LISTE, JAMAIS LE TUPLE : `json.dumps` refuse un tuple de la même façon qu'il
@@ -450,7 +450,7 @@ class PostgrestClient:
         """
 
         resultat = self._rpc(
-            "classer_message_automatiquement",
+            "auto_classify_message",
             {
                 "p_message_id": message_id,
                 "p_in_reply_to": in_reply_to,
@@ -463,32 +463,32 @@ class PostgrestClient:
         """Fait suivre en base les descendants que le serveur a déjà déplacés (§4.5)."""
 
         resultat = self._rpc(
-            "mail_folder_map_reparenter",
+            "mail_folder_map_reparent",
             {
                 "p_account_id": account_id,
-                "p_ancien_prefixe": ancien,
-                "p_nouveau_prefixe": nouveau,
+                "p_old_prefix": ancien,
+                "p_new_prefix": nouveau,
             },
         )
         return int(resultat) if isinstance(resultat, int) else 0
 
-    def chemin_dossier_card(self, card_id: str) -> str | None:
+    def card_folder_path(self, card_id: str) -> str | None:
         """Le chemin SOUHAITÉ du dossier d'une card — `CRM/<Track>/<Channel>/<Card>` (§4.5).
 
         La dérivation vit en base, avec les noms qu'elle assemble : un track se renomme par une
         mise à jour, et la règle doit être au même endroit que la donnée.
         """
 
-        resultat = self._rpc("chemin_dossier_card", {"p_card_id": card_id})
+        resultat = self._rpc("card_folder_path", {"p_card_id": card_id})
         return resultat if isinstance(resultat, str) else None
 
-    def dossiers_a_renommer(self, account_id: str) -> list[dict[str, Any]]:
+    def folders_to_rename(self, account_id: str) -> list[dict[str, Any]]:
         """Les dossiers dont le chemin souhaité a divergé depuis leur création (§4.5)."""
 
-        resultat = self._rpc("dossiers_a_renommer", {"p_account_id": account_id})
+        resultat = self._rpc("folders_to_rename", {"p_account_id": account_id})
         return list(resultat) if isinstance(resultat, list) else []
 
-    def messages_a_ranger(self, account_id: str) -> list[dict[str, Any]]:
+    def messages_to_file(self, account_id: str) -> list[dict[str, Any]]:
         """Les messages classés dont AUCUNE occurrence n'est rangée, pour ce compte — `CRM-059` §20.5.
 
         La sélection vit en base (migration 32) : elle y a déjà accès à l'occurrence la plus
@@ -496,10 +496,10 @@ class PostgrestClient:
         rien.
         """
 
-        resultat = self._rpc("messages_a_ranger", {"p_account_id": account_id})
+        resultat = self._rpc("messages_to_file", {"p_account_id": account_id})
         return list(resultat) if isinstance(resultat, list) else []
 
-    def marquer_message_range(self, message_id: str) -> None:
+    def mark_message_filed(self, message_id: str) -> None:
         """Ferme le fait qu'un message a été COPIÉ dans le dossier de sa card — `CRM-059` §20.5.
 
         Appelée UNIQUEMENT après une copie IMAP réussie : l'appeler à la classification enverrait
@@ -507,7 +507,7 @@ class PostgrestClient:
         reprendrait.
         """
 
-        self._rpc("marquer_message_range", {"p_message_id": message_id})
+        self._rpc("mark_message_filed", {"p_message_id": message_id})
 
     def enregistrer_dossier(
         self, *, account_id: str, entity_type: str, entity_id: str,
@@ -633,16 +633,16 @@ class PostgrestClient:
 
     # --- Envoi sortant — `CRM-058` ------------------------------------------------------------
 
-    def reserver_envois(self, limite: int = 10) -> list[dict[str, Any]]:
+    def claim_outbound_emails(self, limite: int = 10) -> list[dict[str, Any]]:
         """Réserve les envois à traiter et rend ce qu'il faut pour les composer (§19.5).
 
         LA RÉSERVATION EST FAITE PAR LA BASE, dans la même instruction que la lecture : deux
         workers qui liraient puis marqueraient séparément enverraient deux fois le même message.
         """
 
-        return list(self._rpc("reserver_envois", {"p_limite": limite}) or [])
+        return list(self._rpc("claim_outbound_emails", {"p_limit": limite}) or [])
 
-    def marquer_envoi_reussi(
+    def mark_outbound_email_sent(
         self,
         outbox_id: str,
         rfc822_message_id: str,
@@ -652,12 +652,12 @@ class PostgrestClient:
         """Marque l'envoi, archive le message et ses pièces, écrit la timeline — en une seule transaction."""
 
         return self._rpc(
-            "marquer_envoi_reussi",
+            "mark_outbound_email_sent",
             {
                 "p_outbox_id": outbox_id,
                 "p_rfc822_message_id": rfc822_message_id,
                 "p_references": references,
-                "p_pieces": pieces or [],
+                "p_parts": pieces or [],
             },
         )
 
@@ -788,10 +788,10 @@ class PostgrestClient:
         echeances = [_horodatage(ligne.get("next_attempt_at")) for ligne in lignes]
         return [echeance for echeance in echeances if echeance is not None]
 
-    def depots_envoi_abandonnes(self) -> list[str]:
+    def abandoned_outbound_uploads(self) -> list[str]:
         """Les dépôts à effacer (§19 bis.2 point 8) — la base dit lesquels, l'API de stockage les efface."""
 
-        return [ligne["name"] for ligne in (self._rpc("depots_envoi_abandonnes", {}) or [])]
+        return [ligne["name"] for ligne in (self._rpc("abandoned_outbound_uploads", {}) or [])]
 
     def effacer_objets_envoi(self, chemins: list[str]) -> None:
         """Efface des dépôts de `mail-outbound-attachments` par l'API de stockage, jamais par un `delete` SQL — qui
@@ -817,27 +817,27 @@ class PostgrestClient:
         except urllib.error.URLError:
             raise PostgrestError(0) from None
 
-    def reprogrammer_envoi(self, outbox_id: str, code: str, delai_secondes: int) -> int:
+    def reschedule_outbound_email(self, outbox_id: str, code: str, delai_secondes: int) -> int:
         """Remet un envoi en file après une PANNE, avec son délai (`CRM-059` §20.3)."""
 
         return int(
             self._rpc(
-                "reprogrammer_envoi",
+                "reschedule_outbound_email",
                 {
                     "p_outbox_id": outbox_id,
                     "p_code": code,
-                    "p_delai_secondes": delai_secondes,
+                    "p_delay_seconds": delai_secondes,
                 },
             )
             or 0
         )
 
-    def reprendre_envois_orphelins(self, seuil_minutes: int = 10) -> int:
+    def resume_orphaned_outbound_emails(self, seuil_minutes: int = 10) -> int:
         """Repasse `queued` les envois qu'un worker mort a laissés `sending` (§20.4)."""
 
-        return int(self._rpc("reprendre_envois_orphelins", {"p_seuil_minutes": seuil_minutes}) or 0)
+        return int(self._rpc("resume_orphaned_outbound_emails", {"p_threshold_minutes": seuil_minutes}) or 0)
 
-    def marquer_envoi_echoue(self, outbox_id: str, code: str) -> None:
+    def mark_outbound_email_failed(self, outbox_id: str, code: str) -> None:
         """Nomme l'échec par un CODE, jamais par le texte du serveur (§13.7)."""
 
-        self._rpc("marquer_envoi_echoue", {"p_outbox_id": outbox_id, "p_code": code})
+        self._rpc("mark_outbound_email_failed", {"p_outbox_id": outbox_id, "p_code": code})

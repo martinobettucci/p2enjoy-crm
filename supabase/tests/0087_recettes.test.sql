@@ -1,8 +1,8 @@
 -- @verifies CRM-108 (docs/BACKLOG.md) — tranche T2 : les recettes d'une affaire, la rentabilité et la famille `recettes`
 -- @verifies docs/SPEC-recettes.md §2 (lignes, réels, réel dérivé dans ses trois états, ligne soldée figée, devise
 --           verrouillée), §3 (lecture et écriture : celles de l'affaire ; rentabilité réservée aux administrateurs), §4.5
---           (la période filtre les réels), §4.6 (corbeille exclue, archivée présente), §5 (`rentabilite_affaires`),
---           §6.4 (`recette_saisissable`), §7 (famille `recettes`) ; docs/SCHEMA.md §9 sexies ; docs/SPEC-mcp.md §6.3,
+--           (la période filtre les réels), §4.6 (corbeille exclue, archivée présente), §5 (`card_profitability`),
+--           §6.4 (`is_writable`), §7 (famille `recettes`) ; docs/SCHEMA.md §9 sexies ; docs/SPEC-mcp.md §6.3,
 --           §8.2 ; CLAUDE.md §10
 -- @verifies CRM-111 T5.1 (docs/BACKLOG.md) — la rentabilité rend `shared` (migration `0153`, docs/SPEC-recettes.md §5)
 -- @verifies CRM-111 T2.4.4 (docs/BACKLOG.md) — les colonnes de rattachement se lisent et se mettent à jour sur
@@ -13,8 +13,8 @@
 -- 1. La forme : les deux tables et leur RLS.
 -- 2. Le réel dérivé, ses trois états, son refus d'être écrit directement ; la ligne soldée figée, rouverte.
 -- 3. La devise verrouillée par les recettes, libre sans elles ; la ligne qui ne change pas d'affaire.
--- 4. Les droits avec les profils réels : la lectrice lit sans écrire, le commercial écrit, `recette_saisissable`.
--- 5. `rentabilite_affaires` : refusée au commercial et à la lectrice, rendue à l'administratrice ; sommes recoupées
+-- 4. Les droits avec les profils réels : la lectrice lit sans écrire, le commercial écrit, `is_writable`.
+-- 5. `card_profitability` : refusée au commercial et à la lectrice, rendue à l'administratrice ; sommes recoupées
 --    par des lectures indépendantes ; période ; devise CHF ; corbeille et archive ; temps non valorisé.
 -- 6. La famille `recettes` du connecteur.
 --
@@ -182,30 +182,30 @@ select throws_ok(
 	$$insert into public.card_revenue_actuals (card_revenue_id, amount) values ('c0870000-0000-4000-8000-0000000000a1', 1)$$,
 	'42501', null, '27 — ni de réel');
 select is(
-	(select public.recette_saisissable(r) from public.card_revenues r where r.id = 'c0870000-0000-4000-8000-0000000000a1'),
+	(select public.is_writable(r) from public.card_revenues r where r.id = 'c0870000-0000-4000-8000-0000000000a1'),
 	false, '28 — et la base lui dit la ligne non saisissable');
 select pg_temp.redevenir_proprietaire();
 
 select pg_temp.endosser('5eed0000-0000-4000-8000-000000000012');
 select is(
-	(select public.recette_saisissable(r) from public.card_revenues r where r.id = 'c0870000-0000-4000-8000-0000000000a1'),
+	(select public.is_writable(r) from public.card_revenues r where r.id = 'c0870000-0000-4000-8000-0000000000a1'),
 	true, '29 — au commercial qui écrit l’affaire, elle la dit saisissable');
 select lives_ok(
 	$$insert into public.card_revenue_actuals (card_revenue_id, amount, received_on) values ('c0870000-0000-4000-8000-0000000000a1', 0, '2026-04-01')$$,
 	'30 — et il y saisit un réel');
 select throws_ok(
-	$$select * from public.rentabilite_affaires()$$,
+	$$select * from public.card_profitability()$$,
 	'42501', 'rentabilite_reservee', '31 — la rentabilité lui est refusée : il n’administre pas l’espace');
 select pg_temp.redevenir_proprietaire();
 
 select pg_temp.endosser('5eed0000-0000-4000-8000-000000000013');
 select throws_ok(
-	$$select * from public.rentabilite_affaires(p_card => '5eed0000-0000-4000-8000-0000000000c4')$$,
+	$$select * from public.card_profitability(p_card => '5eed0000-0000-4000-8000-0000000000c4')$$,
 	'42501', 'rentabilite_reservee', '32 — à la lectrice aussi, même sur une affaire qu’elle lit');
 select pg_temp.redevenir_proprietaire();
 
 -- =============================================================================================
--- 5. `rentabilite_affaires`, sous le jeton de l'administratrice
+-- 5. `card_profitability`, sous le jeton de l'administratrice
 -- =============================================================================================
 update public.cards set deleted_at = now() where id = '5eed0000-0000-4000-8000-0000000000cc';
 -- …0cd est l'affaire gagnée ACTIVE du seed : la suite l'archive elle-même, dans sa transaction.
@@ -213,17 +213,17 @@ update public.card_placements set archived_at = now() where card_id = '5eed0000-
 
 create temporary table rentab_tout (
 	workspace_id uuid, track_id uuid, channel_id uuid, card_id uuid, node_kind text, archivee boolean, currency text,
-	recettes_prevues numeric, recettes_reelles numeric, lignes_recette integer, lignes_recette_sans_reel integer,
-	couts_prevus numeric, couts_reels numeric, lignes_cout integer, lignes_cout_sans_reel integer,
-	personnel numeric, minutes bigint, minutes_non_valorisees bigint,
+	planned_revenues numeric, actual_revenues numeric, revenue_lines integer, revenue_lines_without_actual integer,
+	planned_costs numeric, actual_costs numeric, cost_lines integer, cost_lines_without_actual integer,
+	personnel numeric, minutes bigint, unvalued_minutes bigint,
 	shared boolean) on commit drop;  -- `CRM-111` T5.1 : la colonne `shared` de la `0153`
 create temporary table rentab_mars (like rentab_tout) on commit drop;
-create temporary table attendu_c4 (couts_prevus numeric, couts_sans_reel integer, personnel numeric) on commit drop;
+create temporary table attendu_c4 (planned_costs numeric, couts_sans_reel integer, personnel numeric) on commit drop;
 grant all on rentab_tout, rentab_mars, attendu_c4 to authenticated;
 
 select pg_temp.endosser('5eed0000-0000-4000-8000-000000000011');
-insert into rentab_tout select * from public.rentabilite_affaires();
-insert into rentab_mars select * from public.rentabilite_affaires('2026-03-01', '2026-03-31');
+insert into rentab_tout select * from public.card_profitability();
+insert into rentab_mars select * from public.card_profitability('2026-03-01', '2026-03-31');
 insert into attendu_c4
 	select
 		(select sum(estimated_cost) from public.card_costs k join public.budgets b on b.id = k.budget_id
@@ -238,27 +238,27 @@ select pg_temp.redevenir_proprietaire();
 select ok(
 	(select count(*) from rentab_tout) > 0, '33 — l’administratrice reçoit la rentabilité');
 select is(
-	(select recettes_prevues || '/' || recettes_reelles || '/' || lignes_recette || '/' || lignes_recette_sans_reel
+	(select planned_revenues || '/' || actual_revenues || '/' || revenue_lines || '/' || revenue_lines_without_actual
 	   from rentab_tout where card_id = '5eed0000-0000-4000-8000-0000000000c4' and currency = 'EUR'),
 	'21500.00/4000.00/2/0',
 	'34 — …0c4, recettes : prévu 20 000 + 1 500, réel 4 000 (le 0 du commercial compris), la ligne soldée à zéro n’est pas « sans réel »');
 select is(
-	(select couts_prevus from rentab_tout where card_id = '5eed0000-0000-4000-8000-0000000000c4' and currency = 'EUR'),
-	(select round(couts_prevus, 2) from attendu_c4), '35 — coûts prévus : la somme des lignes de coût EUR de l’affaire');
+	(select planned_costs from rentab_tout where card_id = '5eed0000-0000-4000-8000-0000000000c4' and currency = 'EUR'),
+	(select round(planned_costs, 2) from attendu_c4), '35 — coûts prévus : la somme des lignes de coût EUR de l’affaire');
 select is(
-	(select lignes_cout_sans_reel from rentab_tout where card_id = '5eed0000-0000-4000-8000-0000000000c4' and currency = 'EUR'),
+	(select cost_lines_without_actual from rentab_tout where card_id = '5eed0000-0000-4000-8000-0000000000c4' and currency = 'EUR'),
 	(select couts_sans_reel from attendu_c4), '36 — et ses lignes de coût ouvertes sans réel');
 select is(
 	(select personnel from rentab_tout where card_id = '5eed0000-0000-4000-8000-0000000000c4' and currency = 'EUR'),
 	(select round(personnel, 2) from attendu_c4), '37 — personnel : le temps valorisé de l’affaire');
 select is(
-	(select recettes_reelles from rentab_mars where card_id = '5eed0000-0000-4000-8000-0000000000c4' and currency = 'EUR'),
+	(select actual_revenues from rentab_mars where card_id = '5eed0000-0000-4000-8000-0000000000c4' and currency = 'EUR'),
 	1000.00::numeric, '38 — sur mars : la facture de mars et l’avoir, sans janvier ni avril');
 select is(
-	(select recettes_prevues from rentab_mars where card_id = '5eed0000-0000-4000-8000-0000000000c4' and currency = 'EUR'),
+	(select planned_revenues from rentab_mars where card_id = '5eed0000-0000-4000-8000-0000000000c4' and currency = 'EUR'),
 	21500.00::numeric, '39 — les prévus portent sur toute l’affaire, période ou non');
 select is(
-	(select recettes_prevues || '/' || recettes_reelles from rentab_tout
+	(select planned_revenues || '/' || actual_revenues from rentab_tout
 	  where card_id = '5eed0000-0000-4000-8000-0000000000c7' and currency = 'CHF'),
 	'28000.00/14000.00', '40 — …0c7 rend ses recettes sur sa ligne CHF, sans les mêler à une autre devise');
 select is(
@@ -268,7 +268,7 @@ select is(
 	(select count(*)::int from rentab_tout where card_id = '5eed0000-0000-4000-8000-0000000000cc'),
 	0, '42 — une affaire à la corbeille ne paraît pas');
 select ok(
-	(select minutes_non_valorisees from rentab_tout
+	(select unvalued_minutes from rentab_tout
 	  where card_id = '5eed0000-0000-4000-8000-0000000000cb' and currency = 'EUR' and personnel is null) > 0,
 	'43 — …0cb paraît par le temps non valorisé de Farida, sous la devise de l’affaire, sans montant');
 

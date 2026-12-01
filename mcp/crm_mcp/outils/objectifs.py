@@ -126,7 +126,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
         appel = appel_courant()
         tableau = _une_ligne(
             await crm.lire(
-                appel.jeton, "goal_boards", {"id": f"eq.{board_id}", "select": f"{COLONNES_TABLEAU},ecriture_permise"}
+                appel.jeton, "goal_boards", {"id": f"eq.{board_id}", "select": f"{COLONNES_TABLEAU},is_writable"}
             ),
             "board",
             board_id,
@@ -151,7 +151,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
             "name": tableau["name"],
             "description": tableau.get("description"),
             "archived": tableau.get("archived_at") is not None,
-            "can_write": tableau.get("ecriture_permise") is True,
+            "can_write": tableau.get("is_writable") is True,
             "note": "fill_percent is entered by people, never computed. Blocks are in reading order (top to bottom, "
             "left to right).",
             "blocks": [bloc_lu(b) for b in lisibles],

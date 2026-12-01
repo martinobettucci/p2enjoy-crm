@@ -69,12 +69,26 @@ anomalies=0
 TRAVAIL=$(mktemp -d)
 restauration_due=false
 
+# @spec INC-286 lot 6 (docs/BACKLOG.md « Lot L »), docs/SPEC-fonctions-publiques-anglais.md §6 ; docs/DAT.md §12 bis règle 10.
+# La migration 54 est HISTORIQUE : elle ne se réécrit jamais, et elle appelle l'ancienne fonction française des affaires figées et ses colonnes françaises, renommées par la 0216 : rejouée telle
+# quelle, elle réinstallerait un appel à une fonction qui n'existe plus. Ce harnais la rejoue donc À TRAVERS le filtre du lot (`scripts/lib/rejeu_renomme.py`, la table de la garde de clôture) ;
+# ses motifs de dégradation restent ceux du texte historique, car ils se cherchent dans le fichier, avant le rejeu.
+# La CLÉ du payload d'un événement `stalled` est une donnée stockée : elle reste française (décision 1125).
+PAYLOAD_54="'retard_jours', v_figee.retard_jours"  # fonctions-anglais: ancien nom (texte historique de la migration 54)
+rejouer() { # <fichier>
+	if [ "$MIGRATION_COURANTE" = "$MIGRATION_2" ]; then
+		python3 scripts/lib/rejeu_renomme.py "$1" | psql_db -f - >/dev/null 2>&1
+	else
+		psql_db -f - < "$1" >/dev/null 2>&1
+	fi
+}
+
 nettoyer() {
 	local statut=$?
 	trap - EXIT
 	set +e
 	if [ "$restauration_due" = true ]; then
-		if ! psql_db -f - < "$MIGRATION_COURANTE" >/dev/null 2>&1; then
+		if ! rejouer "$MIGRATION_COURANTE"; then
 			printf 'ERREUR : la restauration de secours de %s a échoué.\n' "$MIGRATION_COURANTE" >&2
 			statut=1
 		fi
@@ -139,7 +153,7 @@ degrader() {
 				    texte.replace("'10 seconds',", "'23 3 * * *',"))
 			PY
 		fi
-		psql_db -f - < "$TRAVAIL/degrade.sql" >/dev/null 2>&1
+		rejouer "$TRAVAIL/degrade.sql"
 		return 0
 	fi
 	fail "dégradation « $nom » IMPOSSIBLE : la substitution n'a rien changé"
@@ -147,7 +161,7 @@ degrader() {
 }
 
 restaurer() {
-	psql_db -f - < "$MIGRATION_COURANTE" >/dev/null 2>&1
+	rejouer "$MIGRATION_COURANTE"
 	promouvoir_job
 	restauration_due=false
 }
@@ -218,16 +232,16 @@ echo "2. Forme de la fonction dans le catalogue, et son ACL — mesurées, pas r
 
 forme=$(psql_db -F '|' -c "select p.prosecdef, p.provolatile, coalesce(array_to_string(p.proconfig, ','), '')
 	from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-	where n.nspname = 'public' and p.proname = 'cards_figees';")
+	where n.nspname = 'public' and p.proname = 'stale_cards';")
 if [ "$forme" = 'f|s|search_path=""' ]; then
-	ok "public.cards_figees() : SECURITY INVOKER, STABLE, search_path vide"
+	ok "public.stale_cards() : SECURITY INVOKER, STABLE, search_path vide"
 else
-	fail "forme inattendue de public.cards_figees() : '$forme' au lieu de 'f|s|search_path=\"\"'"
+	fail "forme inattendue de public.stale_cards() : '$forme' au lieu de 'f|s|search_path=\"\"'"
 fi
 
-acl=$(psql_db -F '|' -c "select has_function_privilege('anon','public.cards_figees()','execute'),
-	has_function_privilege('authenticated','public.cards_figees()','execute'),
-	has_function_privilege('service_role','public.cards_figees()','execute');")
+acl=$(psql_db -F '|' -c "select has_function_privilege('anon','public.stale_cards()','execute'),
+	has_function_privilege('authenticated','public.stale_cards()','execute'),
+	has_function_privilege('service_role','public.stale_cards()','execute');")
 if [ "$acl" = 'f|t|t' ]; then
 	ok "ACL : anon SANS execute, authenticated et service_role avec"
 else
@@ -235,10 +249,10 @@ else
 fi
 
 if [ "$(psql_db -c "select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-	where n.nspname = 'public' and p.proname = 'cards_figees';")" = 1 ]; then
-	ok "une seule surcharge de public.cards_figees() : un rejeu n'en crée pas de seconde"
+	where n.nspname = 'public' and p.proname = 'stale_cards';")" = 1 ]; then
+	ok "une seule surcharge de public.stale_cards() : un rejeu n'en crée pas de seconde"
 else
-	fail "plusieurs surcharges de public.cards_figees() — un rejeu a divergé"
+	fail "plusieurs surcharges de public.stale_cards() — un rejeu a divergé"
 fi
 
 # =================================================================================================
@@ -254,16 +268,16 @@ echo "3. Le contrat du seed, mesuré EN BASE avec les prédicats exacts de la fo
 # autre et ne dirait plus rien — mais sur le COMPTE et sur la ligne de `…0c3`, lue nommément et
 # inchangée depuis `CRM-046`.
 contrat=$(psql_db -F '|' -c "select
-	(select count(*) from public.cards_figees()),
-	(select f.seuil_jours from public.cards_figees() f where f.card_id = '$CARD_FIGEE'),
-	(select f.jours_dans_etape >= 30 from public.cards_figees() f where f.card_id = '$CARD_FIGEE');")
+	(select count(*) from public.stale_cards()),
+	(select f.threshold_days from public.stale_cards() f where f.card_id = '$CARD_FIGEE'),
+	(select f.days_in_step >= 30 from public.stale_cards() f where f.card_id = '$CARD_FIGEE');")
 if [ "$contrat" = "4|14|t" ]; then
 	ok "seed : quatre affaires figées, dont « Audit sécurité applicative » à seuil 14 et ≥ 30 jours"
 else
 	fail "contrat du seed inattendu : '$contrat' au lieu de '4|14|t' (§10.2.1)"
 fi
 
-if [ "$(psql_db -c "select count(*) from public.cards_figees() f
+if [ "$(psql_db -c "select count(*) from public.stale_cards() f
 	join public.cards c on c.id = f.card_id join public.card_placements cp on cp.card_id = c.id
 	where cp.archived_at is not null or c.deleted_at is not null;")" = 0 ]; then
 	ok "aucune affaire archivée ni en corbeille n'est rendue"
@@ -271,7 +285,7 @@ else
 	fail "une affaire rangée est rendue comme figée"
 fi
 
-if [ "$(psql_db -c "select count(*) from public.cards_figees() f
+if [ "$(psql_db -c "select count(*) from public.stale_cards() f
 	join public.cards c on c.id = f.card_id join public.card_placements cp on cp.card_id = c.id
 	where cp.snoozed_until > now();")" = 0 ]; then
 	ok "aucune affaire encore endormie n'est rendue"
@@ -279,8 +293,8 @@ else
 	fail "une affaire en sommeil est rendue comme figée"
 fi
 
-if [ "$(psql_db -c "select count(*) from public.cards_figees() f where f.retard_jours < 0;")" = 0 ]; then
-	ok "retard_jours n'est jamais négatif"
+if [ "$(psql_db -c "select count(*) from public.stale_cards() f where f.days_overdue < 0;")" = 0 ]; then
+	ok "days_overdue n'est jamais négatif"
 else
 	fail "une ligne porte un retard négatif : la borne ne s'applique pas"
 fi
@@ -381,15 +395,15 @@ echo "6. Non-complaisance : sept dégradations réelles, une par règle portée"
 # CONSTATÉE en fin de section, jamais supposée.
 #
 # RÉVISÉ PAR `CRM-111` T2.4.5 : la 53 ne se rejoue plus sur une base à jour (son corps lit `cards.current_step_id`,
-# retirée par la 134), et la définition en vigueur de `public.cards_figees` est celle de la 109, par rattachement, au
+# retirée par la 134), et la définition en vigueur de `public.stale_cards` est celle de la 109, par rattachement, au
 # milieu d'une migration qui ne se rejoue pas par morceaux. La dégradation part donc de la DÉFINITION EN BASE — comme
 # `scripts/verify-move-card-to-channel.sh` —, et la restauration réapplique cette même définition avec les privilèges
 # nominatifs de la 53, qu'aucune migration n'a changés depuis.
 DEFINITION_EN_BASE="$TRAVAIL/cards_figees-en-base.sql"
 {
-	psql_db -c "select pg_get_functiondef('public.cards_figees()'::regprocedure);"
-	printf ';\nrevoke all on function public.cards_figees() from public, anon;\n'
-	printf 'grant execute on function public.cards_figees() to authenticated, service_role;\n'
+	psql_db -c "select pg_get_functiondef('public.stale_cards()'::regprocedure);"
+	printf ';\nrevoke all on function public.stale_cards() from public, anon;\n'
+	printf 'grant execute on function public.stale_cards() to authenticated, service_role;\n'
 } > "$DEFINITION_EN_BASE"
 MIGRATION_COURANTE="$DEFINITION_EN_BASE"
 
@@ -428,9 +442,9 @@ eprouver_degradation "ordre par titre seul, le retard perdu" \
 
 # LA DÉGRADATION DE L'ACL EST À PART : elle ne passe pas par le corps de la fonction, et c'est
 # précisément le défaut que la première écriture de la migration portait.
-psql_db -c "grant execute on function public.cards_figees() to anon;" >/dev/null 2>&1
+psql_db -c "grant execute on function public.stale_cards() to anon;" >/dev/null 2>&1
 restauration_due=true
-if [ "$(psql_db -c "select has_function_privilege('anon','public.cards_figees()','execute');")" = t ]; then
+if [ "$(psql_db -c "select has_function_privilege('anon','public.stale_cards()','execute');")" = t ]; then
 	ok "dégradation « execute rendu à anon » : elle est effective, pas seulement demandée"
 else
 	fail "impossible de rouvrir execute à anon pour la contre-épreuve"
@@ -514,7 +528,7 @@ else
 fi
 
 # LE SEED, ÉCRIT PAR LE VRAI MÉCANISME (§9.9). L'assertion porte sur l'ENSEMBLE DES CLÉS du payload :
-# « contient seuil_jours » laisserait passer un libellé ajouté demain.
+# « contient seuil_jours » laisserait passer un libellé ajouté demain. (fonctions-anglais: ancien nom)
 # RÉVISÉ PAR LA TRANCHE 3a (§10.2.3) : QUATRE relances, une par affaire figée. Le compte des cards
 # DISTINCTES est celui qui compte — un compte global de quatre serait vert si une seule card en
 # portait quatre, ce qui nierait l'idempotence du §9.4. Les deux prédicats de forme portent sur
@@ -522,7 +536,7 @@ fi
 relance_seed=$(psql_db -F '|' -c "select count(*), count(distinct card_id),
 	bool_and(actor_id is null),
 	bool_and((select string_agg(k, ',' order by k) from jsonb_object_keys(payload) k)
-	         = 'retard_jours,seuil_jours')
+	         = 'retard_jours,seuil_jours') -- fonctions-anglais: ancien nom (clés de la charge d'un événement : donnée stockée, hors lot)
 	from public.card_events where type = 'stalled';")
 if [ "$relance_seed" = "4|4|t|t" ]; then
 	ok "seed : QUATRE stalled sur quatre cards distinctes, acteur nul, payload aux deux seules clés"
@@ -565,8 +579,8 @@ eprouver_degradation "ancre de l'idempotence retirée : un stalled à VIE au lie
 	"			   and true"
 
 eprouver_degradation "un libellé recopié dans le payload" \
-	"				'retard_jours', v_figee.retard_jours));" \
-	"				'retard_jours', v_figee.retard_jours,
+	"				${PAYLOAD_54}));" \
+	"				${PAYLOAD_54},
 				'etape_libelle', 'Prospection'));"
 
 eprouver_degradation "l'acteur inventé au lieu d'être obtenu" \
@@ -800,10 +814,10 @@ echo "8. Restauration CONSTATÉE, jamais supposée"
 # =================================================================================================
 
 forme_finale=$(psql_db -F '|' -c "select p.prosecdef, p.provolatile,
-	has_function_privilege('anon','public.cards_figees()','execute'),
-	has_function_privilege('authenticated','public.cards_figees()','execute')
+	has_function_privilege('anon','public.stale_cards()','execute'),
+	has_function_privilege('authenticated','public.stale_cards()','execute')
 	from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-	where n.nspname = 'public' and p.proname = 'cards_figees';")
+	where n.nspname = 'public' and p.proname = 'stale_cards';")
 if [ "$forme_finale" = 'f|s|f|t' ]; then
 	ok "la fonction est restaurée : INVOKER, STABLE, anon refusé, authenticated admis"
 else
@@ -813,8 +827,8 @@ fi
 # RÉVISÉ PAR LA TRANCHE 3a : le constat porte sur la SUITE des quatre retards, et non plus sur un
 # `min()` agrégé. Sur quatre lignes, un `min()` mêlerait le seuil de l'une au retard d'une autre et
 # ne dirait plus rien ; la suite, elle, est ce que l'écran rend.
-contrat_final=$(psql_db -c "select string_agg(retard_jours::text, ',' order by retard_jours desc)
-	from public.cards_figees();")
+contrat_final=$(psql_db -c "select string_agg(days_overdue::text, ',' order by days_overdue desc)
+	from public.stale_cards();")
 if [ "$contrat_final" = "$SUITE_ATTENDUE" ]; then
 	ok "le seed est rendu intact : les quatre affaires figées, dans leur ordre « $SUITE_ATTENDUE »"
 else
@@ -888,8 +902,8 @@ done
 # LA SUITE ENTIÈRE, ET PAS SEULEMENT SON COMPTE (§10.2.1 point 1) : un compte de quatre serait vert
 # même si les quatre étaient les mauvaises, et une liste d'identifiants le serait même si les
 # retards étaient égaux — or c'est cet ordre-là que l'écran rend.
-suite_figees=$(psql_db -c "select string_agg(retard_jours::text, ',' order by retard_jours desc)
-                             from public.cards_figees()")
+suite_figees=$(psql_db -c "select string_agg(days_overdue::text, ',' order by days_overdue desc)
+                             from public.stale_cards()")
 if [ "$suite_figees" = "$SUITE_ATTENDUE" ]; then
 	ok "le jeu porte quatre affaires figées de retards « $SUITE_ATTENDUE » — deux à deux distincts,
    donc l'ordre du §3.4 est TOTAL sur ce jeu"
@@ -898,7 +912,7 @@ else
 fi
 
 dimensions=$(psql_db -F '|' -c "select count(distinct f.channel_id), count(distinct ch.track_id)
-                                  from public.cards_figees() f
+                                  from public.stale_cards() f
                                   join public.channels ch on ch.id = f.channel_id")
 if [ "$dimensions" = '4|3' ]; then
 	ok "quatre dossiers pour trois tracks : un track en porte deux, seul cas qui prouve que le
@@ -915,7 +929,7 @@ for couple in "$PROFIL_ADMIN:4" "$PROFIL_BIZDEV:4" "$PROFIL_VIEWER:3"; do
 	attendu=${couple##*:}
 	lues=$(psql_db -c "set local role authenticated;
 	  select set_config('request.jwt.claims', json_build_object('sub','$profil','role','authenticated')::text, true);
-	  select count(*) from public.cards_figees();" | tail -1)
+	  select count(*) from public.stale_cards();" | tail -1)
 	if [ "$lues" = "$attendu" ]; then
 		ok "le profil $profil lit $attendu affaires figées"
 	else

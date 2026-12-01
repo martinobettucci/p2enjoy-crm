@@ -34,7 +34,7 @@ import {
 	monterEspaceSolitaire,
 } from './espace-solitaire'
 
-const RPC = '/rest/v1/rpc/mentionnables'
+const RPC = '/rest/v1/rpc/mentionable_people'
 const MENTIONS = '/rest/v1/card_comment_mentions'
 const COMMENTAIRES = '/rest/v1/card_comments'
 const NOTIFICATIONS = '/rest/v1/notifications'

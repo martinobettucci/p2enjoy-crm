@@ -6,12 +6,12 @@
 //       définitions doivent rester identiques), §2.2 (seuil effectif), §2.5 (jours révolus, borne
 //       large)
 // @spec docs/SPEC-workflow-engine.md §3.3 (résolution du seuil), §7.4 (pastille d'ancienneté)
-// @spec docs/SCHEMA.md §9 bis.9 (`public.cards_figees`, la MÊME règle en SQL)
+// @spec docs/SCHEMA.md §9 bis.9 (`public.stale_cards`, la MÊME règle en SQL)
 //
 // CE MODULE N'IMPORTE RIEN, ET C'EST TOUT SON OBJET.
 //
 // La règle « cette affaire est figée » existe désormais à DEUX endroits : ici, pour la pastille du
-// board, qui qualifie une carte déjà téléchargée ; et en SQL, dans `public.cards_figees()`, pour
+// board, qui qualifie une carte déjà téléchargée ; et en SQL, dans `public.stale_cards()`, pour
 // l'ordonnanceur et pour l'écran qui listera ces affaires sans télécharger tout le pipeline. Le §2.1
 // de `docs/SPEC-relances.md` explique pourquoi les deux sont nécessaires — et exige qu'elles rendent
 // TOUJOURS le même verdict.

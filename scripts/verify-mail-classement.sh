@@ -131,7 +131,7 @@ else
 	fail "mail_unclassified manque : la timeline dirait « courrier reçu » sur un message parti"
 fi
 
-for fonction in classify_message unclassify_message classer_message_automatiquement; do
+for fonction in classify_message unclassify_message auto_classify_message; do
 	if [ "$(psql_db -c "select count(*) from pg_proc where pronamespace='public'::regnamespace
 		and proname='$fonction'")" = 1 ]; then
 		ok "$fonction est livrée"
@@ -140,7 +140,7 @@ for fonction in classify_message unclassify_message classer_message_automatiquem
 	fi
 done
 
-if [ "$(psql_db -c "select has_function_privilege('authenticated','public.classer_message_automatiquement(uuid, text, text[])','execute')")" = f ]; then
+if [ "$(psql_db -c "select has_function_privilege('authenticated','public.auto_classify_message(uuid, text, text[])','execute')")" = f ]; then
 	ok "le classement AUTOMATIQUE n'est pas offert au client : c'est un constat de la relève"
 else
 	fail "un client peut déclarer qu'une règle s'est appliquée alors qu'elle ne l'a pas fait"
@@ -162,11 +162,11 @@ begin;
 insert into public.mail_messages (id, workspace_id, rfc822_message_id, from_address)
 values ('cccc0000-0000-4000-8000-000000000001','5eed0000-0000-4000-8000-000000000001',
         '<harnais-r3-leo>','leo.marchand@sogexia.example');
-select public.classer_message_automatiquement('cccc0000-0000-4000-8000-000000000001', null, null);
+select public.auto_classify_message('cccc0000-0000-4000-8000-000000000001', null, null);
 insert into public.mail_messages (id, workspace_id, rfc822_message_id, from_address)
 values ('cccc0000-0000-4000-8000-000000000002','5eed0000-0000-4000-8000-000000000001',
         '<harnais-r3-inconnu>','personne@nulle-part.test');
-select public.classer_message_automatiquement('cccc0000-0000-4000-8000-000000000002', null, null);
+select public.auto_classify_message('cccc0000-0000-4000-8000-000000000002', null, null);
 select coalesce((select suggested_card_id::text from public.mail_messages
                   where id='cccc0000-0000-4000-8000-000000000001'), 'AUCUNE')
     || '|' || coalesce((select suggested_card_id::text from public.mail_messages
@@ -248,7 +248,7 @@ fi
 #    ARRIVER par une soumission authentifiée puis une relève réelle (docs/SPEC-seed.md §2.19).
 #    Le contrôle porte sur l'ÉTAT, pas sur le script : un seed qui écrirait la ligne à la main
 #    passerait un contrôle de texte et échouerait ici, `suggested_card_id` n'étant écrite que par
-#    `classer_message_automatiquement`.
+#    `auto_classify_message`.
 suggestion_seed=$(psql_db -c "select coalesce(suggested_card_id::text, 'aucune')
 	from public.mail_messages
 	where rfc822_message_id = '<seed-inbox-suggere@sogexia.example>'" | tr -d '[:space:]')
@@ -498,8 +498,8 @@ if [ "$RAPIDE" = false ]; then
 		    limit 1 \$fn\$"
 
 	degradation_sql "le classement automatique ouvert à authenticated" \
-		"grant execute on function public.classer_message_automatiquement(uuid, text, text[]) to authenticated" \
-		"revoke execute on function public.classer_message_automatiquement(uuid, text, text[]) from authenticated"
+		"grant execute on function public.auto_classify_message(uuid, text, text[]) to authenticated" \
+		"revoke execute on function public.auto_classify_message(uuid, text, text[]) from authenticated"
 
 	# LA DÉGRADATION NE PORTE PAS SUR LE VOCABULAIRE, ET C'EST MESURÉ : retirer `mail_received` du
 	# `CHECK` échoue tant qu'une seule ligne le porte — et `card_events` n'accorde AUCUNE

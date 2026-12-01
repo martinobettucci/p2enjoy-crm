@@ -96,32 +96,32 @@ select is(
 -- --- La recherche globale, sous les droits d'une personne ---------------------------------------------------------
 select pg_temp.endosser('5eed0000-0000-4000-8000-000000000011');
 select results_eq(
-	$$ select objet, id, extrait from public.recherche_globale('zorglub', 20) $$,
-	$$ values ('affaire'::text, '5eed0000-0000-4000-8000-0000000000c1'::uuid, 'SIRET : Zorglub 552 100 554'::text) $$,
+	$$ select kind, id, excerpt from public.global_search('zorglub', 20) $$,
+	$$ values ('card'::text, '5eed0000-0000-4000-8000-0000000000c1'::uuid, 'SIRET : Zorglub 552 100 554'::text) $$,
 	'10 — l''administratrice trouve l''affaire par un champ texte, et l''extrait nomme le champ');
 select results_eq(
-	$$ select extrait from public.recherche_globale('construction', 20) where id = '5eed0000-0000-4000-8000-0000000000c1' $$,
+	$$ select excerpt from public.global_search('construction', 20) where id = '5eed0000-0000-4000-8000-0000000000c1' $$,
 	$$ values ('Secteur : Construction'::text) $$,
 	'11 — un choix trouvé par son libellé : l''extrait rend le libellé, jamais la clé');
 select results_eq(
-	$$ select extrait from public.recherche_globale('qualiopi', 20) where id = '5eed0000-0000-4000-8000-0000000000c1' $$,
+	$$ select excerpt from public.global_search('qualiopi', 20) where id = '5eed0000-0000-4000-8000-0000000000c1' $$,
 	$$ values ('Labels : Écolabel, Qualiopi'::text) $$,
 	'12 — un choix multiple : l''extrait rend ses libellés');
 select is(
-	(select count(*)::int from public.recherche_globale('48213', 20) where id = '5eed0000-0000-4000-8000-0000000000c1'), 0,
+	(select count(*)::int from public.global_search('48213', 20) where id = '5eed0000-0000-4000-8000-0000000000c1'), 0,
 	'13 — un nombre ne se cherche pas');
 select is(
-	(select count(*)::int from public.recherche_globale('archivix', 20)), 0,
+	(select count(*)::int from public.global_search('archivix', 20)), 0,
 	'14 — un champ archivé ne fait plus trouver l''affaire');
 select results_eq(
-	$$ select extrait from public.recherche_globale('vitrine', 20) where id = '5eed0000-0000-4000-8000-0000000000c1' $$,
+	$$ select excerpt from public.global_search('vitrine', 20) where id = '5eed0000-0000-4000-8000-0000000000c1' $$,
 	$$ values (null::text) $$,
 	'15 — une affaire trouvée par son titre seulement garde un extrait nul');
 reset role;
 
 select pg_temp.endosser('5eed0000-0000-4000-8000-000000000013');
 select is(
-	(select count(*)::int from public.recherche_globale('zorglub', 20)), 0,
+	(select count(*)::int from public.global_search('zorglub', 20)), 0,
 	'16 — la lectrice, qui ne lit pas l''affaire, ne la trouve pas par son champ : zéro ligne, jamais une erreur');
 reset role;
 
@@ -132,11 +132,11 @@ select lives_ok(
 
 -- --- La fonction reste ce qu'elle était --------------------------------------------------------------------------
 select ok(
-	not (select p.prosecdef from pg_proc p where p.oid = 'public.recherche_globale(text, integer)'::regprocedure),
-	'18 — `recherche_globale` reste `security invoker`');
+	not (select p.prosecdef from pg_proc p where p.oid = 'public.global_search(text, integer)'::regprocedure),
+	'18 — `global_search` reste `security invoker`');
 select ok(
-	has_function_privilege('authenticated', 'public.recherche_globale(text, integer)', 'execute')
-	and not has_function_privilege('anon', 'public.recherche_globale(text, integer)', 'execute'),
+	has_function_privilege('authenticated', 'public.global_search(text, integer)', 'execute')
+	and not has_function_privilege('anon', 'public.global_search(text, integer)', 'execute'),
 	'19 — exécutable par `authenticated`, jamais par `anon`');
 select ok(
 	not has_function_privilege('authenticated', 'app.card_common_value_tsv(text, jsonb, jsonb)', 'execute')

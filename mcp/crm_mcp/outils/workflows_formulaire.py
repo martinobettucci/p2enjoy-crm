@@ -218,15 +218,15 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
             raise RefusArgument("Give exactly one of step_id or transition_id.")
         arguments: dict[str, Any] = {"p_field_id": field_id}
         arguments["p_step_id" if step_id is not None else "p_transition_id"] = step_id or transition_id
-        reponse = await crm.rpc(appel.jeton, "previsualiser_exigence", arguments, idempotent=True)
+        reponse = await crm.rpc(appel.jeton, "preview_requirement", arguments, idempotent=True)
         lignes = reponse.corps if isinstance(reponse.corps, list) else []
         if not reponse.reussie or len(lignes) != 1:
             # Un compte qui n'a pas pu être fait n'est jamais un zéro rassurant (§7 bis.13.4).
             raise refus_formulaire(reponse, "field", field_id) if not reponse.reussie else ToolError(
                 "The CRM could not measure the effect.")
         return {
-            "affaires_already_there": int(lignes[0]["sur_place"]),
-            "affaires_blocked_at_entry": int(lignes[0]["a_l_entree"]),
+            "affaires_already_there": int(lignes[0]["in_step"]),
+            "affaires_blocked_at_entry": int(lignes[0]["entering"]),
             "note": "Affaires already at the step keep their place but show the missing answer; the others cannot enter "
             "until the field is answered.",
         }

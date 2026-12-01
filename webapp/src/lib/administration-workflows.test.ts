@@ -1478,24 +1478,24 @@ describe('la prévisualisation des effets (§7 bis.13)', () => {
 		} as unknown as ClientCrm
 	}
 
-	it('appelle `previsualiser_exigence` avec la SEULE cible fournie — une étape', async () => {
+	it('appelle `preview_requirement` avec la SEULE cible fournie — une étape', async () => {
 		// §7 bis.13.3 : deux cibles lèvent `previsualisation_cible`. Le module ne doit donc jamais
 		// envoyer `p_transition_id` lorsqu'il vise une étape, fût-ce à `null` explicite.
 		const recu: { params?: Record<string, unknown>; nom?: string } = {}
 		await previsualiserExigence(
-			clientPrevisualisation({ data: [{ sur_place: 4, a_l_entree: 0 }], error: null }, recu),
+			clientPrevisualisation({ data: [{ in_step: 4, entering: 0 }], error: null }, recu),
 			'champ-1',
 			{ genre: 'etape', idEtape: 'etape-1' },
 		)
-		expect(recu.nom).toBe('previsualiser_exigence')
+		expect(recu.nom).toBe('preview_requirement')
 		expect(recu.params).toEqual({ p_field_id: 'champ-1', p_step_id: 'etape-1' })
 		expect(Object.keys(recu.params ?? {})).not.toContain('p_transition_id')
 	})
 
-	it('appelle `previsualiser_exigence` avec la SEULE cible fournie — une transition', async () => {
+	it('appelle `preview_requirement` avec la SEULE cible fournie — une transition', async () => {
 		const recu: { params?: Record<string, unknown>; nom?: string } = {}
 		await previsualiserExigence(
-			clientPrevisualisation({ data: [{ sur_place: 0, a_l_entree: 4 }], error: null }, recu),
+			clientPrevisualisation({ data: [{ in_step: 0, entering: 4 }], error: null }, recu),
 			'champ-1',
 			{ genre: 'transition', idTransition: 'arete-1' },
 		)
@@ -1505,7 +1505,7 @@ describe('la prévisualisation des effets (§7 bis.13)', () => {
 
 	it('rend les deux nombres tels que la base les a comptés', async () => {
 		const resultat = await previsualiserExigence(
-			clientPrevisualisation({ data: [{ sur_place: 1, a_l_entree: 8 }], error: null }),
+			clientPrevisualisation({ data: [{ in_step: 1, entering: 8 }], error: null }),
 			'champ-1',
 			{ genre: 'etape', idEtape: 'perdu' },
 		)

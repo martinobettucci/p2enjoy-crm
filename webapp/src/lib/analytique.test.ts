@@ -34,7 +34,7 @@ import {
 } from './analytique'
 import type { ClientCrm } from './supabase'
 
-/** Une ligne de l'entonnoir, telle que `public.entonnoir_conversion()` la rend. */
+/** Une ligne de l'entonnoir, telle que `public.conversion_funnel()` la rend. */
 const ligne = (partiel: Partial<LigneEntonnoirLue>): LigneEntonnoirLue => ({
 	workspace_id: 'ws1',
 	track_id: 'tr1',
@@ -45,11 +45,11 @@ const ligne = (partiel: Partial<LigneEntonnoirLue>): LigneEntonnoirLue => ({
 	node_kind: 'open',
 	node_position: 1,
 	currency: 'EUR',
-	affaires: 1,
-	affaires_sans_montant: 0,
-	affaires_sans_probabilite: 0,
-	montant: 1000,
-	montant_pondere: 100,
+	cards_count: 1,
+	cards_without_amount: 0,
+	cards_without_probability: 0,
+	amount: 1000,
+	weighted_amount: 100,
 	...partiel,
 })
 
@@ -65,27 +65,27 @@ const NOEUDS = {
 
 /** Le jeu de démonstration replié — `docs/SPEC-analytique.md` M6, valeurs MESURÉES le 2026-08-30. */
 const SEED: readonly LigneEntonnoirLue[] = [
-	ligne({ ...NOEUDS.prospection, currency: 'EUR', affaires: 11, affaires_sans_montant: 1, montant: 294200, montant_pondere: 29420 }),
-	ligne({ ...NOEUDS.relance, currency: 'CHF', affaires: 1, montant: 47000, montant_pondere: 9400 }),
-	ligne({ ...NOEUDS.relance, currency: 'EUR', affaires: 8, montant: 284350, montant_pondere: 56870 }),
-	ligne({ ...NOEUDS.negociation, currency: 'EUR', affaires: 9, montant: 366850, montant_pondere: 183425 }),
-	ligne({ ...NOEUDS.signature, currency: 'CHF', affaires: 1, montant: 28000, montant_pondere: 25200 }),
-	ligne({ ...NOEUDS.realisation, currency: 'EUR', affaires: 1, montant: 64000, montant_pondere: 64000 }),
-	ligne({ ...NOEUDS.livre, currency: 'EUR', affaires: 7, montant: 311000, montant_pondere: 311000 }),
-	ligne({ ...NOEUDS.perdu, currency: 'EUR', affaires: 1, montant: 31000, montant_pondere: 0 }),
+	ligne({ ...NOEUDS.prospection, currency: 'EUR', cards_count: 11, cards_without_amount: 1, amount: 294200, weighted_amount: 29420 }),
+	ligne({ ...NOEUDS.relance, currency: 'CHF', cards_count: 1, amount: 47000, weighted_amount: 9400 }),
+	ligne({ ...NOEUDS.relance, currency: 'EUR', cards_count: 8, amount: 284350, weighted_amount: 56870 }),
+	ligne({ ...NOEUDS.negociation, currency: 'EUR', cards_count: 9, amount: 366850, weighted_amount: 183425 }),
+	ligne({ ...NOEUDS.signature, currency: 'CHF', cards_count: 1, amount: 28000, weighted_amount: 25200 }),
+	ligne({ ...NOEUDS.realisation, currency: 'EUR', cards_count: 1, amount: 64000, weighted_amount: 64000 }),
+	ligne({ ...NOEUDS.livre, currency: 'EUR', cards_count: 7, amount: 311000, weighted_amount: 311000 }),
+	ligne({ ...NOEUDS.perdu, currency: 'EUR', cards_count: 1, amount: 31000, weighted_amount: 0 }),
 ]
 
 // @verifies CRM-161 (docs/BACKLOG.md) tranche T2.a — jusqu'à T3, le pilotage suit l'espace courant de l'onglet
 //           (docs/SPEC-espace-courant.md §15.2, décision 976)
 describe('dansLEspace — les lignes d’un espace, avant toute portée (CRM-161 T2.a, décision 976)', () => {
 	const lignes = [
-		ligne({ ...NOEUDS.prospection, workspace_id: 'w-seed', affaires: 13 }),
-		ligne({ ...NOEUDS.prospection, node_id: 'n1-lumen', workspace_id: 'w-lumen', affaires: 1 }),
-		ligne({ ...NOEUDS.relance, workspace_id: 'w-seed', affaires: 9 }),
+		ligne({ ...NOEUDS.prospection, workspace_id: 'w-seed', cards_count: 13 }),
+		ligne({ ...NOEUDS.prospection, node_id: 'n1-lumen', workspace_id: 'w-lumen', cards_count: 1 }),
+		ligne({ ...NOEUDS.relance, workspace_id: 'w-seed', cards_count: 9 }),
 	]
 
 	it('ne rend que les lignes de l’espace donné : un seul « Prospection », celui du seed', () => {
-		expect(dansLEspace(lignes, 'w-seed').map((l) => [l.node_key, l.affaires])).toEqual([
+		expect(dansLEspace(lignes, 'w-seed').map((l) => [l.node_key, l.cards_count])).toEqual([
 			['prospection', 13],
 			['relance', 9],
 		])
@@ -137,8 +137,8 @@ describe('restreindre — les trois portées, par sommation (§5.2)', () => {
 describe('replier — par nœud ET par devise (§5.1, §11.2)', () => {
 	it('fusionne deux channels au même nœud et dans la même devise', () => {
 		const replie = replier([
-			ligne({ channel_id: 'chA', affaires: 3, montant: 300, montant_pondere: 30 }),
-			ligne({ channel_id: 'chB', affaires: 2, montant: 200, montant_pondere: 20 }),
+			ligne({ channel_id: 'chA', cards_count: 3, amount: 300, weighted_amount: 30 }),
+			ligne({ channel_id: 'chB', cards_count: 2, amount: 200, weighted_amount: 20 }),
 		])
 		expect(replie).toHaveLength(1)
 		expect(replie[0]?.affaires).toBe(5)
@@ -148,8 +148,8 @@ describe('replier — par nœud ET par devise (§5.1, §11.2)', () => {
 
 	it('NE fusionne PAS deux devises au même nœud — les additionner exigerait un taux de change', () => {
 		const replie = replier([
-			ligne({ currency: 'EUR', affaires: 3, montant: 300 }),
-			ligne({ currency: 'CHF', affaires: 2, montant: 200 }),
+			ligne({ currency: 'EUR', cards_count: 3, amount: 300 }),
+			ligne({ currency: 'CHF', cards_count: 2, amount: 200 }),
 		])
 		expect(replie).toHaveLength(2)
 		expect(replie.map((n) => n.devise)).toEqual(['CHF', 'EUR'])
@@ -173,8 +173,8 @@ describe('replier — par nœud ET par devise (§5.1, §11.2)', () => {
 
 	it('cumule les DEUX compteurs d’absence, que l’écran doit dire (§7.3)', () => {
 		const replie = replier([
-			ligne({ channel_id: 'chA', affaires: 2, affaires_sans_montant: 1, affaires_sans_probabilite: 2 }),
-			ligne({ channel_id: 'chB', affaires: 3, affaires_sans_montant: 2, affaires_sans_probabilite: 0 }),
+			ligne({ channel_id: 'chA', cards_count: 2, cards_without_amount: 1, cards_without_probability: 2 }),
+			ligne({ channel_id: 'chB', cards_count: 3, cards_without_amount: 2, cards_without_probability: 0 }),
 		])
 		expect(replie[0]?.affairesSansMontant).toBe(3)
 		expect(replie[0]?.affairesSansProbabilite).toBe(2)
@@ -189,8 +189,8 @@ describe('replier — par nœud ET par devise (§5.1, §11.2)', () => {
 
 	it('additionne au CENTIME, sans poussière binaire', () => {
 		const replie = replier([
-			ligne({ channel_id: 'chA', montant: 0.1, montant_pondere: 0.1 }),
-			ligne({ channel_id: 'chB', montant: 0.2, montant_pondere: 0.2 }),
+			ligne({ channel_id: 'chA', amount: 0.1, weighted_amount: 0.1 }),
+			ligne({ channel_id: 'chB', amount: 0.2, weighted_amount: 0.2 }),
 		])
 		expect(replie[0]?.montant).toBe(0.3)
 		expect(replie[0]?.montantPondere).toBe(0.3)
@@ -254,7 +254,7 @@ describe('previsionnel — les seules affaires OUVERTES, par devise (§7.2)', ()
 		// inclure « Livré » y ajouterait 311 000,00. Un test qui ne vérifierait que « le total est
 		// positif » resterait vert sur cette régression.
 		const avecTerminaux = SEED.filter((l) => l.currency === 'EUR').reduce(
-			(somme, l) => somme + l.montant_pondere,
+			(somme, l) => somme + l.weighted_amount,
 			0,
 		)
 		expect(avecTerminaux).toBe(644715)
@@ -264,14 +264,14 @@ describe('previsionnel — les seules affaires OUVERTES, par devise (§7.2)', ()
 	it('n’invente AUCUNE devise dont toutes les affaires sont closes', () => {
 		// « CHF : 0,00 » se lirait comme une prévision nulle au lieu d'une absence de prévision.
 		const closes = [
-			ligne({ ...NOEUDS.livre, currency: 'CHF', montant_pondere: 5000 }),
-			ligne({ ...NOEUDS.prospection, currency: 'EUR', montant_pondere: 100 }),
+			ligne({ ...NOEUDS.livre, currency: 'CHF', weighted_amount: 5000 }),
+			ligne({ ...NOEUDS.prospection, currency: 'EUR', weighted_amount: 100 }),
 		]
 		expect(previsionnel(closes)).toEqual([{ devise: 'EUR', montant: 100 }])
 	})
 
 	it('rend le vide quand rien n’est ouvert', () => {
-		expect(previsionnel([ligne({ ...NOEUDS.perdu, montant_pondere: 0 })])).toEqual([])
+		expect(previsionnel([ligne({ ...NOEUDS.perdu, weighted_amount: 0 })])).toEqual([])
 	})
 })
 
@@ -299,20 +299,20 @@ describe('tauxConversion — les affaires DÉCIDÉES, et l’inconnu (§7.1)', (
 	})
 
 	it('rend 0 % quand tout est PERDU — ce cas-là est un vrai zéro', () => {
-		expect(tauxConversion([ligne({ ...NOEUDS.perdu, affaires: 4 })]).taux).toBe(0)
+		expect(tauxConversion([ligne({ ...NOEUDS.perdu, cards_count: 4 })]).taux).toBe(0)
 	})
 
 	it('rend 100 % quand tout est gagné', () => {
-		expect(tauxConversion([ligne({ ...NOEUDS.livre, affaires: 3 })]).taux).toBe(1)
+		expect(tauxConversion([ligne({ ...NOEUDS.livre, cards_count: 3 })]).taux).toBe(1)
 	})
 
 	it('compte les affaires À TRAVERS les devises — ce sont des affaires, pas des montants', () => {
 		// C'est la seule grandeur du module qui traverse les devises, et elle le peut précisément
 		// parce qu'elle n'additionne aucun argent.
 		const deuxDevises = [
-			ligne({ ...NOEUDS.livre, currency: 'EUR', affaires: 2 }),
-			ligne({ ...NOEUDS.livre, currency: 'CHF', affaires: 1 }),
-			ligne({ ...NOEUDS.perdu, currency: 'CHF', affaires: 1 }),
+			ligne({ ...NOEUDS.livre, currency: 'EUR', cards_count: 2 }),
+			ligne({ ...NOEUDS.livre, currency: 'CHF', cards_count: 1 }),
+			ligne({ ...NOEUDS.perdu, currency: 'CHF', cards_count: 1 }),
 		]
 		expect(tauxConversion(deuxDevises)).toEqual({
 			gagnees: 3,
@@ -330,8 +330,8 @@ describe('absences — ce qu’un total ne dit pas (§7.3)', () => {
 
 	it('les compte APRÈS restriction de portée, jamais sur le workspace entier', () => {
 		const lignes = [
-			ligne({ track_id: 'trA', affaires_sans_montant: 5 }),
-			ligne({ track_id: 'trB', affaires_sans_montant: 2 }),
+			ligne({ track_id: 'trA', cards_without_amount: 5 }),
+			ligne({ track_id: 'trB', cards_without_amount: 2 }),
 		]
 		expect(absences(restreindre(lignes, { type: 'track', id: 'trB' })).sansMontant).toBe(2)
 	})
@@ -353,14 +353,14 @@ describe('lireEntonnoir — une seule requête, et un refus qui reste un refus',
 			),
 		}) as unknown as ClientCrm
 
-	it('appelle `entonnoir_conversion`, et rien d’autre', async () => {
+	it('appelle `conversion_funnel`, et rien d’autre', async () => {
 		const client = clientDouble({ data: SEED })
 		const etat = await lireEntonnoir(client)
 		// UNE SEULE requête : la fonction rend le grain le plus fin, et les trois portées s'en
 		// déduisent par sommation (§5.2). Un appel par track serait la régression que ce contrôle
 		// empêche.
 		expect(client.rpc).toHaveBeenCalledTimes(1)
-		expect(client.rpc).toHaveBeenCalledWith('entonnoir_conversion')
+		expect(client.rpc).toHaveBeenCalledWith('conversion_funnel')
 		expect(etat.statut).toBe('pret')
 		if (etat.statut === 'pret') expect(etat.donnees).toHaveLength(8)
 	})

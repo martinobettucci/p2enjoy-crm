@@ -98,7 +98,7 @@ type Journal = {
 	cible?: string
 	/** Rappel enregistré par `on('postgres_changes', …)`, pour simuler un événement. */
 	notifier?: () => void
-	/** Nombre d'appels à `rpc('mentionnables')` — la liste n'est lue qu'à l'ouverture (§36.3). */
+	/** Nombre d'appels à `rpc('mentionable_people')` — la liste n'est lue qu'à l'ouverture (§36.3). */
 	nbLecturesMentionnables: number
 	/** Les charges de mention posées, DANS L'ORDRE : une par requête, jamais un tableau (§35.2). */
 	readonly mentionsPosees: Record<string, unknown>[]
@@ -161,7 +161,7 @@ function clientFactice({
 	lecturesRetenues?: readonly number[]
 	/** Réponse propre à une lecture donnée, pour distinguer deux lectures qui se croisent. */
 	lignesParRang?: Readonly<Record<number, readonly CommentaireLu[]>>
-	/** Ce que `rpc('mentionnables')` rend — `CRM-064` sous-tranche 3b, §34.2. */
+	/** Ce que `rpc('mentionable_people')` rend — `CRM-064` sous-tranche 3b, §34.2. */
 	mentionnables?: {
 		data?: readonly { profile_id: string; full_name: string; avatar_url: string | null }[]
 		error: { message: string } | null

@@ -5,7 +5,7 @@
 //       une preuve) ; docs/JOURNAL.md décisions 951 et 953
 //
 // CAMILLE Y EST ADMINISTRATRICE, et tout ce qu'un utilisateur fait passe par SON jeton et par les vrais chemins : le
-// workflow de départ (`creer_workflow_de_depart`), l'affaire (`creer_affaire`). La clé de service ne pose que ce qu'aucun
+// workflow de départ (`create_starter_workflow`), l'affaire (`create_card`). La clé de service ne pose que ce qu'aucun
 // écran ne crée pour un espace neuf sans session : l'espace, l'appartenance, le track, le channel, et l'identité d'envoi
 // (dont le secret SMTP n'intéresse pas un refus qui tombe avant tout envoi).
 
@@ -71,7 +71,7 @@ export async function monterEspaceSansDomaine(requete: APIRequestContext): Promi
 	expect(membre.status(), await membre.text()).toBe(201)
 
 	const camille = json(enTetesAuthentifies(await jetonDe(CAMILLE.adresse)))
-	const workflow = await requete.post(rest('rpc/creer_workflow_de_depart'), {
+	const workflow = await requete.post(rest('rpc/create_starter_workflow'), {
 		headers: camille,
 		data: { p_workspace: ESPACE_SANS_DOMAINE.id },
 	})
@@ -101,9 +101,9 @@ export async function monterEspaceSansDomaine(requete: APIRequestContext): Promi
 	const idChannel = ((await channel.json()) as { id: string }[])[0]!.id
 
 	const titreAffaire = 'Sonde 157 — Atelier sans domaine'
-	const affaire = await requete.post(rest('rpc/creer_affaire'), {
+	const affaire = await requete.post(rest('rpc/create_card'), {
 		headers: camille,
-		data: { p_channel: idChannel, p_titre: titreAffaire },
+		data: { p_channel: idChannel, p_title: titreAffaire },
 	})
 	expect(affaire.status(), await affaire.text()).toBe(200)
 	const idAffaire = (await affaire.json()) as string

@@ -40,7 +40,7 @@ const LIGNE = {
 	sent_at: null,
 	updated_at: '2026-11-10T09:00:00Z',
 	from_address: 'driss@p2enjoy.test',
-	outbox_gestes_permis: true,
+	is_manageable: true,
 	cards: { title: 'Refonte' },
 	auteur: { full_name: 'Driss Lemoine' },
 }
@@ -122,9 +122,9 @@ describe('la ligne lue', () => {
 	})
 
 	it('UNE CAPACITÉ NON RENDUE N’EST PAS UN REFUS (§5.59) : `null`, et la commande reste offerte', () => {
-		expect(envoiDepuisLigne({ ...LIGNE, outbox_gestes_permis: undefined }).gestesPermis).toBeNull()
-		expect(envoiDepuisLigne({ ...LIGNE, outbox_gestes_permis: null }).gestesPermis).toBeNull()
-		expect(envoiDepuisLigne({ ...LIGNE, outbox_gestes_permis: false }).gestesPermis).toBe(false)
+		expect(envoiDepuisLigne({ ...LIGNE, is_manageable: undefined }).gestesPermis).toBeNull()
+		expect(envoiDepuisLigne({ ...LIGNE, is_manageable: null }).gestesPermis).toBeNull()
+		expect(envoiDepuisLigne({ ...LIGNE, is_manageable: false }).gestesPermis).toBe(false)
 	})
 
 	it('un état inconnu ne devient aucun état connu', () => {

@@ -24,7 +24,7 @@ const AUTRE_AFFAIRE = '5eed0000-0000-4000-8000-0000000000c4'
 
 const rest = (chemin: string) => `${URL_API}/rest/v1/${chemin}`
 
-type Rendu = { subject: string; body_text: string; variables_nulles: string[] }
+type Rendu = { subject: string; body_text: string; null_variables: string[] }
 
 let affaire = ''
 
@@ -62,7 +62,7 @@ test('chaque rattachement rend ses propres variables ; un rattachement étranger
 	expect(montant.status(), await montant.text()).toBe(204)
 
 	const rendre = async (entetes: Record<string, string>, carte: string, rattachement?: string) => {
-		const reponse = await request.post(rest('rpc/rendre_modele_email'), {
+		const reponse = await request.post(rest('rpc/render_email_template'), {
 			headers: entetes,
 			data: { p_template_id: MODELE_RELANCE, p_card_id: carte, ...(rattachement ? { p_placement_id: rattachement } : {}) },
 		})

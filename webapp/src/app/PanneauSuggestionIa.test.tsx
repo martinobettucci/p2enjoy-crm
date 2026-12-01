@@ -78,7 +78,7 @@ const revision = (numero: number, defauts: DefautIa[] = [], proposition = PROPOS
 
 type Options = {
 	suggestion?: typeof SUGGESTION | null
-	/** Le workflow vivant d'une modification : ce que rendent `workflow_proposal` et `occupation_du_workflow`. */
+	/** Le workflow vivant d'une modification : ce que rendent `workflow_proposal` et `workflow_occupancy`. */
 	vivant?: { composition: PropositionIa; occupation: Record<string, number> }
 	version?: number | null
 	revisions?: ReturnType<typeof revision>[]
@@ -126,7 +126,7 @@ function clientFactice(options: Options = {}) {
 		rpc: (nom: string, params: unknown) => {
 			// Les deux lectures du workflow vivant ne sont pas des écritures : elles ne sont pas retenues.
 			if (nom === 'workflow_proposal') return Promise.resolve(ok(options.vivant?.composition ?? null))
-			if (nom === 'occupation_du_workflow') return Promise.resolve(ok(options.vivant?.occupation ?? {}))
+			if (nom === 'workflow_occupancy') return Promise.resolve(ok(options.vivant?.occupation ?? {}))
 			ecritures.push({ table: nom, verbe: 'rpc', charge: params })
 			return Promise.resolve(options.acceptation ?? { data: WF, error: null })
 		},

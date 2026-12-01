@@ -44,7 +44,7 @@ def envoi(identifiant: str, statut: str, motif: str | None = None, permis: bool 
         "id": identifiant, "workspace_id": ESPACE_A, "status": statut, "card_id": CARD, "to_addrs": ["client@exemple.test"],
         "cc_addrs": None, "subject": f"Envoi {statut}", "from_address": "thomas@atelier.test",
         "next_attempt_at": "2026-11-10T10:00:00Z", "sent_at": None, "attempts": 1 if motif else 0, "last_error": motif,
-        "outbox_gestes_permis": permis, "card": {"title": "Refonte"}, "author": {"full_name": "Thomas"},
+        "is_manageable": permis, "card": {"title": "Refonte"}, "author": {"full_name": "Thomas"},
         # Ce que la base porte et que le connecteur ne rend JAMAIS au modèle.
         "body_text": "corps confidentiel",
     }
@@ -189,7 +189,7 @@ async def test_la_boite_des_echecs_et_le_droit_rendu_par_la_base(monde: Monde) -
     rendu = await monde.appel("crm_mail_outbox_list", {"workspace": ESPACE_A, "box": "failed", "card_id": CARD})
     assert monde.simule.lectures[-1]["card_id"] == f"eq.{CARD}"
     [echec] = rendu["sends"]
-    # La base rend `outbox_gestes_permis` faux : ni annulable ni réessayable pour Thomas.
+    # La base rend `is_manageable` faux : ni annulable ni réessayable pour Thomas.
     assert echec["retryable"] is False and echec["cancellable"] is False
     assert echec["error"]["text"] == MOTIFS["auth_failed"]
 
@@ -198,7 +198,7 @@ def test_un_motif_inconnu_n_est_jamais_devine_et_une_capacite_absente_n_ouvre_ri
     assert erreur_de("smtp_421") == {"code": "smtp_421", "text": "unrecognised cause"}
     assert erreur_de(None) is None
     sans_capacite = envoi(EN_FILE, "queued")
-    del sans_capacite["outbox_gestes_permis"]
+    del sans_capacite["is_manageable"]
     assert envoi_lu(sans_capacite)["cancellable"] is False
 
 

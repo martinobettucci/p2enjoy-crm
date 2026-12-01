@@ -5576,33 +5576,22 @@ export type Database = {
       }
     }
     Functions: {
-      accept_ai_suggestion: { Args: { p_suggestion: string }; Returns: string }
-      acces_effectif_membre: {
-        Args: { p_user: string; p_ws: string }
+      abandoned_outbound_uploads: {
+        Args: { p_age?: string }
         Returns: {
-          acces_effectif: string
-          acces_pose: string
-          archive: boolean
-          id: string
-          lisible_par_un_channel: boolean
-          nom: string
-          objet: string
-          track_id: string
+          name: string
         }[]
       }
+      accept_ai_suggestion: { Args: { p_suggestion: string }; Returns: string }
       acknowledge_unscanned_attachment: {
         Args: { p_attachment_id: string }
         Returns: string
-      }
-      administration_permise: {
-        Args: { w: Database["public"]["Tables"]["workspaces"]["Row"] }
-        Returns: boolean
       }
       anonymize_contact: {
         Args: { p_confirmation: string; p_contact: string }
         Returns: undefined
       }
-      armer_sequence_relance: {
+      arm_follow_up_sequence: {
         Args: {
           p_identity_id: string
           p_placement: string
@@ -5644,6 +5633,14 @@ export type Database = {
         Args: { p_id: string; p_target: string }
         Returns: undefined
       }
+      auto_classify_message: {
+        Args: {
+          p_in_reply_to?: string
+          p_message_id: string
+          p_references?: string[]
+        }
+        Returns: string
+      }
       block_sender: {
         Args: { p_address: string; p_workspace_id: string }
         Returns: Json
@@ -5674,18 +5671,28 @@ export type Database = {
         }[]
       }
       cancel_outbound_email: { Args: { p_outbox_id: string }; Returns: string }
-      cards_figees: {
-        Args: never
+      card_folder_path: { Args: { p_card_id: string }; Returns: string }
+      card_profitability: {
+        Args: { p_card?: string; p_from?: string; p_to?: string }
         Returns: {
+          actual_costs: number
+          actual_revenues: number
           card_id: string
           channel_id: string
-          entered_step_at: string
-          jours_dans_etape: number
-          owner_id: string
-          retard_jours: number
-          seuil_jours: number
-          step_id: string
-          title: string
+          cost_lines: number
+          cost_lines_without_actual: number
+          currency: string
+          is_archived: boolean
+          minutes: number
+          node_kind: string
+          planned_costs: number
+          planned_revenues: number
+          revenue_lines: number
+          revenue_lines_without_actual: number
+          shared: boolean
+          staff_cost: number
+          track_id: string
+          unvalued_minutes: number
           workspace_id: string
         }[]
       }
@@ -5724,11 +5731,6 @@ export type Database = {
           isSetofReturn: true
         }
       }
-      chemin_dossier_card: { Args: { p_card_id: string }; Returns: string }
-      chemin_dossier_entite: {
-        Args: { p_id: string; p_type: string }
-        Returns: string
-      }
       claim_attachment_texts: {
         Args: { p_limit?: number }
         Returns: {
@@ -5752,6 +5754,29 @@ export type Database = {
           workspace_id: string
         }[]
       }
+      claim_outbound_emails: {
+        Args: { p_limit?: number }
+        Returns: {
+          attachments: Json
+          attempts: number
+          bcc_addrs: string[]
+          body_text: string
+          card_id: string
+          cc_addrs: string[]
+          from_address: string
+          identity_id: string
+          in_reply_to: string
+          outbox_id: string
+          references_ids: string[]
+          reply_to: string
+          smtp_host: string
+          smtp_port: number
+          smtp_security: string
+          smtp_username: string
+          subject: string
+          to_addrs: string[]
+        }[]
+      }
       claim_webhook_deliveries: {
         Args: { p_limit?: number }
         Returns: {
@@ -5762,14 +5787,6 @@ export type Database = {
           secret: string
           url: string
         }[]
-      }
-      classer_message_automatiquement: {
-        Args: {
-          p_in_reply_to?: string
-          p_message_id: string
-          p_references?: string[]
-        }
-        Returns: string
       }
       classification_candidates: {
         Args: {
@@ -5812,12 +5829,39 @@ export type Database = {
         Returns: undefined
       }
       connector_instructions_text: { Args: never; Returns: string }
+      conversion_funnel: {
+        Args: never
+        Returns: {
+          amount: number
+          cards_count: number
+          cards_without_amount: number
+          cards_without_probability: number
+          channel_id: string
+          currency: string
+          node_id: string
+          node_key: string
+          node_kind: string
+          node_label: string
+          node_position: number
+          track_id: string
+          weighted_amount: number
+          workspace_id: string
+        }[]
+      }
       copy_workflow_to_track: {
         Args: { new_name?: string; track_id: string; workflow_id: string }
         Returns: string
       }
+      create_card: {
+        Args: { p_channel: string; p_template?: string; p_title: string }
+        Returns: string
+      }
       create_invitation: {
         Args: { p_email: string; p_role: string; p_ws: string }
+        Returns: string
+      }
+      create_starter_workflow: {
+        Args: { p_workspace: string }
         Returns: string
       }
       create_webhook_endpoint: {
@@ -5834,108 +5878,31 @@ export type Database = {
           secret: string
         }[]
       }
-      creer_affaire: {
-        Args: { p_channel: string; p_template?: string; p_titre: string }
-        Returns: string
-      }
-      creer_workflow_de_depart: {
-        Args: { p_workspace: string }
-        Returns: string
-      }
-      definir_preference_notification: {
-        Args: { p_in_app: boolean; p_type: string }
-        Returns: {
-          in_app: boolean
-          profile_id: string
-          type: string
-          updated_at: string
-        }
-        SetofOptions: {
-          from: "*"
-          to: "notification_preferences"
-          isOneToOne: true
-          isSetofReturn: false
-        }
-      }
       delete_message: {
         Args: { p_also_mailbox?: boolean; p_message_id: string }
         Returns: Json
-      }
-      depots_envoi_abandonnes: {
-        Args: { p_age?: string }
-        Returns: {
-          name: string
-        }[]
       }
       detach_card: {
         Args: { discard_field_values?: boolean; p_placement: string }
         Returns: undefined
       }
       discard_email_draft: { Args: { p_draft_id: string }; Returns: undefined }
-      dossiers_a_renommer: {
-        Args: { p_account_id: string }
+      effective_member_access: {
+        Args: { p_user: string; p_ws: string }
         Returns: {
-          actual_path: string
-          entity_id: string
-          entity_type: string
-          nouveau_chemin: string
-          profondeur: number
-          requested_path: string
-        }[]
-      }
-      ecriture_permise:
-        | {
-            Args: { c: Database["public"]["Tables"]["cards"]["Row"] }
-            Returns: boolean
-          }
-        | {
-            Args: { ch: Database["public"]["Tables"]["channels"]["Row"] }
-            Returns: boolean
-          }
-        | {
-            Args: { p: Database["public"]["Tables"]["card_placements"]["Row"] }
-            Returns: boolean
-          }
-        | {
-            Args: {
-              tableau: Database["public"]["Tables"]["goal_boards"]["Row"]
-            }
-            Returns: boolean
-          }
-      edition_permise: {
-        Args: { w: Database["public"]["Tables"]["workspaces"]["Row"] }
-        Returns: boolean
-      }
-      entonnoir_conversion: {
-        Args: never
-        Returns: {
-          affaires: number
-          affaires_sans_montant: number
-          affaires_sans_probabilite: number
-          channel_id: string
-          currency: string
-          montant: number
-          montant_pondere: number
-          node_id: string
-          node_key: string
-          node_kind: string
-          node_label: string
-          node_position: number
+          effective_access: string
+          granted_access: string
+          id: string
+          is_archived: boolean
+          is_readable_by_a_channel: boolean
+          kind: string
+          name: string
           track_id: string
-          workspace_id: string
         }[]
       }
-      etat_messagerie: {
-        Args: never
-        Returns: {
-          account_id: string
-          en_attente: number
-          en_echec: number
-          label: string
-          last_error: string
-          last_sync_at: string
-          status: string
-        }[]
+      entity_folder_path: {
+        Args: { p_id: string; p_type: string }
+        Returns: string
       }
       export_cards: {
         Args: { p_channel: string; p_filters?: Json }
@@ -5966,6 +5933,29 @@ export type Database = {
           organization_name: string
           phone: string
           role_title: string
+        }[]
+      }
+      folders_to_rename: {
+        Args: { p_account_id: string }
+        Returns: {
+          actual_path: string
+          depth: number
+          entity_id: string
+          entity_type: string
+          new_path: string
+          requested_path: string
+        }[]
+      }
+      global_search: {
+        Args: { p_limit?: number; p_term: string }
+        Returns: {
+          excerpt: string
+          id: string
+          kind: string
+          rank: number
+          subtitle: string
+          title: string
+          workspace_id: string
         }[]
       }
       health_commercial: {
@@ -6003,19 +5993,6 @@ export type Database = {
           organization_created: boolean
           organization_id: string
           outcome: string
-        }[]
-      }
-      inbox_arborescence: {
-        Args: { p_only_me?: boolean; p_workspace_id: string }
-        Returns: {
-          card_id: string
-          card_title: string
-          channel_id: string
-          channel_name: string
-          nombre: number
-          track_id: string
-          track_name: string
-          unread_count: number
         }[]
       }
       inbox_assistant_context: {
@@ -6124,6 +6101,19 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      inbox_tree: {
+        Args: { p_only_me?: boolean; p_workspace_id: string }
+        Returns: {
+          card_id: string
+          card_title: string
+          channel_id: string
+          channel_name: string
+          message_count: number
+          track_id: string
+          track_name: string
+          unread_count: number
+        }[]
+      }
       inbox_unread_by_workspace: {
         Args: { p_only_me?: boolean }
         Returns: {
@@ -6131,9 +6121,23 @@ export type Database = {
           workspace_id: string
         }[]
       }
-      interrompre_sequence_relance: {
-        Args: { p_enrollment_id: string }
-        Returns: undefined
+      is_actual_writable: {
+        Args: { line: Database["public"]["Tables"]["card_costs"]["Row"] }
+        Returns: boolean
+      }
+      is_administrable: {
+        Args: { w: Database["public"]["Tables"]["workspaces"]["Row"] }
+        Returns: boolean
+      }
+      is_editable: {
+        Args: { w: Database["public"]["Tables"]["workspaces"]["Row"] }
+        Returns: boolean
+      }
+      is_manageable: {
+        Args: {
+          p_outbox_row: Database["public"]["Tables"]["mail_outbox"]["Row"]
+        }
+        Returns: boolean
       }
       is_read: {
         Args: { "": Database["public"]["Tables"]["mail_messages"]["Row"] }
@@ -6142,6 +6146,27 @@ export type Database = {
         } & "the function public.is_read with parameter or with a single unnamed json/jsonb parameter, but no matches were found in the schema cache"
       }
       is_superadmin: { Args: never; Returns: boolean }
+      is_writable:
+        | {
+            Args: { board: Database["public"]["Tables"]["goal_boards"]["Row"] }
+            Returns: boolean
+          }
+        | {
+            Args: { c: Database["public"]["Tables"]["cards"]["Row"] }
+            Returns: boolean
+          }
+        | {
+            Args: { ch: Database["public"]["Tables"]["channels"]["Row"] }
+            Returns: boolean
+          }
+        | {
+            Args: { line: Database["public"]["Tables"]["card_revenues"]["Row"] }
+            Returns: boolean
+          }
+        | {
+            Args: { p: Database["public"]["Tables"]["card_placements"]["Row"] }
+            Returns: boolean
+          }
       lane_create: {
         Args: {
           p_kind: string
@@ -6209,11 +6234,11 @@ export type Database = {
           storage_path: string
         }[]
       }
-      mail_folder_map_reparenter: {
+      mail_folder_map_reparent: {
         Args: {
           p_account_id: string
-          p_ancien_prefixe: string
-          p_nouveau_prefixe: string
+          p_new_prefix: string
+          p_old_prefix: string
         }
         Returns: number
       }
@@ -6266,11 +6291,23 @@ export type Database = {
         Returns: string
       }
       mail_template_variables: { Args: never; Returns: string[] }
-      mail_template_variables_espace: {
+      mail_template_workspace_variables: {
         Args: { p_workspace: string }
         Returns: {
           label: string
           name: string
+        }[]
+      }
+      mailbox_status: {
+        Args: never
+        Returns: {
+          account_id: string
+          failed_count: number
+          label: string
+          last_error: string
+          last_sync_at: string
+          pending_count: number
+          status: string
         }[]
       }
       mailbox_trash_permitted: {
@@ -6279,24 +6316,21 @@ export type Database = {
           error: true
         } & "the function public.mailbox_trash_permitted with parameter or with a single unnamed json/jsonb parameter, but no matches were found in the schema cache"
       }
+      mark_message_filed: { Args: { p_message_id: string }; Returns: undefined }
       mark_message_unread: { Args: { p_message_id: string }; Returns: boolean }
       mark_messages_read: { Args: { p_message_ids: string[] }; Returns: number }
-      marquer_envoi_echoue: {
+      mark_outbound_email_failed: {
         Args: { p_code: string; p_outbox_id: string }
         Returns: undefined
       }
-      marquer_envoi_reussi: {
+      mark_outbound_email_sent: {
         Args: {
           p_outbox_id: string
-          p_pieces?: Json
+          p_parts?: Json
           p_references?: string[]
           p_rfc822_message_id: string
         }
         Returns: string
-      }
-      marquer_message_range: {
-        Args: { p_message_id: string }
-        Returns: undefined
       }
       mcp_account: { Args: { p_sub: string }; Returns: Json }
       mcp_account_state: {
@@ -6363,7 +6397,7 @@ export type Database = {
         Args: { p_grants: Json; p_sub: string; p_ws: string }
         Returns: undefined
       }
-      mentionnables: {
+      mentionable_people: {
         Args: { card_id: string }
         Returns: {
           avatar_url: string
@@ -6371,7 +6405,7 @@ export type Database = {
           profile_id: string
         }[]
       }
-      messages_a_ranger: {
+      messages_to_file: {
         Args: { p_account_id: string }
         Returns: {
           card_id: string
@@ -6380,7 +6414,6 @@ export type Database = {
           uid: number
         }[]
       }
-      mon_role_espace: { Args: { ws: string }; Returns: string }
       move_card: {
         Args: { comment?: string; p_placement: string; to_step_id: string }
         Returns: {
@@ -6454,7 +6487,7 @@ export type Database = {
         }
         Returns: Json
       }
-      occupation_du_workflow: { Args: { p_workflow: string }; Returns: Json }
+      my_workspace_role: { Args: { ws: string }; Returns: string }
       open_server_session: {
         Args: {
           p_admin_lelabs?: boolean
@@ -6524,10 +6557,6 @@ export type Database = {
           slug: string
           track_id: string
         }[]
-      }
-      outbox_gestes_permis: {
-        Args: { p_envoi: Database["public"]["Tables"]["mail_outbox"]["Row"] }
-        Returns: boolean
       }
       plan_card_remapping: {
         Args: {
@@ -6702,15 +6731,15 @@ export type Database = {
           at_entry: number
         }[]
       }
-      previsualiser_exigence: {
+      preview_requirement: {
         Args: {
           p_field_id: string
           p_step_id?: string
           p_transition_id?: string
         }
         Returns: {
-          a_l_entree: number
-          sur_place: number
+          entering: number
+          in_step: number
         }[]
       }
       publish_workflow_version: {
@@ -6759,22 +6788,6 @@ export type Database = {
         Args: { p_budget: string; p_cost: string; p_occurrence?: string }
         Returns: undefined
       }
-      recette_saisissable: {
-        Args: { ligne: Database["public"]["Tables"]["card_revenues"]["Row"] }
-        Returns: boolean
-      }
-      recherche_globale: {
-        Args: { p_limite?: number; p_terme: string }
-        Returns: {
-          extrait: string
-          id: string
-          objet: string
-          rang: number
-          sous_titre: string
-          titre: string
-          workspace_id: string
-        }[]
-      }
       record_attachment_text: {
         Args: {
           p_attachment: string
@@ -6793,25 +6806,12 @@ export type Database = {
         Returns: string
       }
       redeliver_webhook: { Args: { p_delivery: string }; Returns: string }
-      reel_saisissable: {
-        Args: { ligne: Database["public"]["Tables"]["card_costs"]["Row"] }
-        Returns: boolean
-      }
       release_label_pass: { Args: never; Returns: undefined }
       remove_message_transfer: {
         Args: { p_message_id: string; p_recipient_id: string }
         Returns: boolean
       }
-      render_mail_template_sample: {
-        Args: { p_template_id: string }
-        Returns: {
-          body_text: string
-          identity_is_sample: boolean
-          signature_text: string
-          subject: string
-        }[]
-      }
-      rendre_modele_email: {
+      render_email_template: {
         Args: {
           p_card_id: string
           p_contact_id?: string
@@ -6821,8 +6821,17 @@ export type Database = {
         }
         Returns: {
           body_text: string
+          null_variables: string[]
           subject: string
-          variables_nulles: string[]
+        }[]
+      }
+      render_mail_template_sample: {
+        Args: { p_template_id: string }
+        Returns: {
+          body_text: string
+          identity_is_sample: boolean
+          signature_text: string
+          subject: string
         }[]
       }
       renew_server_session: {
@@ -6838,72 +6847,21 @@ export type Database = {
         }
         Returns: Json
       }
-      rentabilite_affaires: {
-        Args: { p_card?: string; p_debut?: string; p_fin?: string }
-        Returns: {
-          archivee: boolean
-          card_id: string
-          channel_id: string
-          couts_prevus: number
-          couts_reels: number
-          currency: string
-          lignes_cout: number
-          lignes_cout_sans_reel: number
-          lignes_recette: number
-          lignes_recette_sans_reel: number
-          minutes: number
-          minutes_non_valorisees: number
-          node_kind: string
-          personnel: number
-          recettes_prevues: number
-          recettes_reelles: number
-          shared: boolean
-          track_id: string
-          workspace_id: string
-        }[]
-      }
       reorder_channels: {
         Args: { p_channel_ids: string[]; p_track_id: string }
         Returns: number
       }
-      reordonner_paliers_sequence: {
-        Args: { p_paliers: string[]; p_sequence_id: string }
-        Returns: number
-      }
-      reprendre_envois_orphelins: {
-        Args: { p_seuil_minutes?: number }
-        Returns: number
-      }
-      reprogrammer_envoi: {
-        Args: { p_code: string; p_delai_secondes: number; p_outbox_id: string }
+      reorder_sequence_steps: {
+        Args: { p_sequence_id: string; p_steps: string[] }
         Returns: number
       }
       request_label_evaluation: {
         Args: { p_message_id: string }
         Returns: undefined
       }
-      reserver_envois: {
-        Args: { p_limite?: number }
-        Returns: {
-          attachments: Json
-          attempts: number
-          bcc_addrs: string[]
-          body_text: string
-          card_id: string
-          cc_addrs: string[]
-          from_address: string
-          identity_id: string
-          in_reply_to: string
-          outbox_id: string
-          references_ids: string[]
-          reply_to: string
-          smtp_host: string
-          smtp_port: number
-          smtp_security: string
-          smtp_username: string
-          subject: string
-          to_addrs: string[]
-        }[]
+      reschedule_outbound_email: {
+        Args: { p_code: string; p_delay_seconds: number; p_outbox_id: string }
+        Returns: number
       }
       restore_message: { Args: { p_message_id: string }; Returns: Json }
       restore_workflow_version: {
@@ -6914,6 +6872,10 @@ export type Database = {
         }
         Returns: Json
       }
+      resume_orphaned_outbound_emails: {
+        Args: { p_threshold_minutes?: number }
+        Returns: number
+      }
       retry_outbound_email: { Args: { p_outbox_id: string }; Returns: string }
       rotate_webhook_secret: { Args: { p_endpoint: string }; Returns: string }
       save_card_as_template: {
@@ -6921,7 +6883,7 @@ export type Database = {
         Returns: string
       }
       search_hidden_mail_counts: {
-        Args: { p_terme: string }
+        Args: { p_term: string }
         Returns: {
           label_id: string
           label_name: string
@@ -6970,6 +6932,21 @@ export type Database = {
         Args: { p_applied: boolean; p_label_id: string; p_message_id: string }
         Returns: undefined
       }
+      set_notification_preference: {
+        Args: { p_in_app: boolean; p_type: string }
+        Returns: {
+          in_app: boolean
+          profile_id: string
+          type: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "notification_preferences"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       snooze_card: {
         Args: { p_placement: string; until: string }
         Returns: {
@@ -7016,6 +6993,25 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      stale_cards: {
+        Args: never
+        Returns: {
+          card_id: string
+          channel_id: string
+          days_in_step: number
+          days_overdue: number
+          entered_step_at: string
+          owner_id: string
+          step_id: string
+          threshold_days: number
+          title: string
+          workspace_id: string
+        }[]
+      }
+      stop_follow_up_sequence: {
+        Args: { p_enrollment_id: string }
+        Returns: undefined
       }
       track_current_address: {
         Args: { p_track_slug: string; p_workspace_slug: string }
@@ -7186,6 +7182,7 @@ export type Database = {
         Args: { thread_key: string; workspace: string }
         Returns: boolean
       }
+      workflow_occupancy: { Args: { p_workflow: string }; Returns: Json }
       workflow_proposal: { Args: { p_workflow: string }; Returns: Json }
       workspace_set_timezone: {
         Args: { p_timezone: string; p_workspace_id: string }

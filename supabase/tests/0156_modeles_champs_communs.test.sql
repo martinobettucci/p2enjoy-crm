@@ -67,7 +67,7 @@ select '5eed0000-0000-4000-8000-0000000000c2', pg_temp.champ(v.cle), '5eed0000-0
                ('tst-t5-referent', '"5eed0000-0000-4000-8000-000000000012"')) as v(cle, valeur);
 
 create temp table pg_temp.rendu as
-select * from public.rendre_modele_email('e1120000-0000-4000-8000-0000000005a1', '5eed0000-0000-4000-8000-0000000000c2');
+select * from public.render_email_template('e1120000-0000-4000-8000-0000000005a1', '5eed0000-0000-4000-8000-0000000000c2');
 
 select is((select subject from pg_temp.rendu), 'Affaire Migration ERP Sogexia — 123 456 789', '7 — un texte, tel quel, dans l''objet');
 select matches((select body_text from pg_temp.rendu), 'CA 12500\.00 ;', '8 — un montant, comme card.amount');
@@ -75,14 +75,14 @@ select matches((select body_text from pg_temp.rendu), 'échéance 31/03/2026 ;',
 select matches((select body_text from pg_temp.rendu), 'secteur BTP ; tags Alpha, Bêta ;', '10 — un choix et des choix par leur libellé');
 select matches((select body_text from pg_temp.rendu), 'signé Oui ; référent Driss Lemoine ;', '11 — une case par « Oui », une personne par son nom');
 select matches((select body_text from pg_temp.rendu), 'vide \[\]$', '12 — un champ vide rend une chaîne vide');
-select is((select variables_nulles from pg_temp.rendu), array['card.field.tst-t5-vide'], '13 — et le rendu le nomme parmi les variables nulles');
+select is((select null_variables from pg_temp.rendu), array['card.field.tst-t5-vide'], '13 — et le rendu le nomme parmi les variables nulles');
 
 -- --- L'aperçu, le guichet, l'archivage -----------------------------------------------------------------------------
 select is((select subject from public.render_mail_template_sample('e1120000-0000-4000-8000-0000000005a1')),
 	'Affaire Projet exemple — [SIRET]', '14 — l''aperçu rend un champ par son libellé entre crochets');
-select is((select label from public.mail_template_variables_espace('5eed0000-0000-4000-8000-000000000001') where name = 'card.field.tst-t5-siret'),
+select is((select label from public.mail_template_workspace_variables('5eed0000-0000-4000-8000-000000000001') where name = 'card.field.tst-t5-siret'),
 	'SIRET', '15 — le guichet de la palette donne la variable d''un champ et son libellé');
-select is((select count(*)::int from public.mail_template_variables_espace('5eed0000-0000-4000-8000-000000000001') where name = 'card.field.tst-t5-ancien'),
+select is((select count(*)::int from public.mail_template_workspace_variables('5eed0000-0000-4000-8000-000000000001') where name = 'card.field.tst-t5-ancien'),
 	0, '16 — un champ archivé n''y paraît pas');
 select throws_like(
 	$$update public.card_common_fields set archived_at = now() where id = pg_temp.champ('tst-t5-siret')$$,

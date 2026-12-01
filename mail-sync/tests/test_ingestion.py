@@ -51,14 +51,14 @@ class FauxClientBaseRangement:
         self.marques: list[str] = []
         self.dossiers_enregistres: list[dict] = []
 
-    def messages_a_ranger(self, account_id: str) -> list[dict]:
+    def messages_to_file(self, account_id: str) -> list[dict]:
         assert account_id == "compte-1"
         return self._a_ranger
 
-    def marquer_message_range(self, message_id: str) -> None:
+    def mark_message_filed(self, message_id: str) -> None:
         self.marques.append(message_id)
 
-    def chemin_dossier_card(self, card_id: str) -> str | None:
+    def card_folder_path(self, card_id: str) -> str | None:
         if card_id == "card-sans-chemin":
             return None
         return f"CRM/Affaires/{card_id}"

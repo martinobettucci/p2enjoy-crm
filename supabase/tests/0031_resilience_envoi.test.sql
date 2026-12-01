@@ -40,11 +40,11 @@ select 'file', id::text from public.mail_outbox where body_text = 'Corps de sond
 -- 1. Reprogrammer — §20.3
 -- =============================================================================================
 
-select has_function('public', 'reprogrammer_envoi', array['uuid', 'text', 'integer'],
+select has_function('public', 'reschedule_outbound_email', array['uuid', 'text', 'integer'],
 	'2 — la reprogrammation existe');
 
 select is(
-	public.reprogrammer_envoi(
+	public.reschedule_outbound_email(
 		(select valeur::uuid from pg_temp_ref where nom = 'file'), 'timeout', 60),
 	1,
 	'3 — reprogrammer rend le compte de tentatives, qui passe à UN');
@@ -69,7 +69,7 @@ select is(
 -- LE CODE EST ASSAINI PAR LA BASE, et pas seulement par le service : un appelant qui passerait le
 -- texte brut d'un serveur — avec sa version et son hôte — ne doit pas pouvoir l'écrire.
 select is(
-	(select public.reprogrammer_envoi(
+	(select public.reschedule_outbound_email(
 		(select valeur::uuid from pg_temp_ref where nom = 'file'),
 		'421 4.7.0 mail.exemple.fr rejette 10.0.0.4', 60) is not null),
 	true,
@@ -82,7 +82,7 @@ select is(
 	'8 — seules les lettres et les tirets bas survivent : ni version, ni hôte, ni adresse');
 
 select throws_ok(
-	format($$ select public.reprogrammer_envoi(%L::uuid, 'timeout', 0) $$,
+	format($$ select public.reschedule_outbound_email(%L::uuid, 'timeout', 0) $$,
 		(select valeur from pg_temp_ref where nom = 'file')),
 	'23514',
 	'delai_invalide',
@@ -94,7 +94,7 @@ update public.mail_outbox set status = 'sent'
  where id = (select valeur::uuid from pg_temp_ref where nom = 'file');
 
 select throws_ok(
-	format($$ select public.reprogrammer_envoi(%L::uuid, 'timeout', 60) $$,
+	format($$ select public.reschedule_outbound_email(%L::uuid, 'timeout', 60) $$,
 		(select valeur from pg_temp_ref where nom = 'file')),
 	'PGRST',
 	'{"code": "P0002", "message": "outbox_not_reschedulable"}',
@@ -109,7 +109,7 @@ update public.mail_outbox
  where id = (select valeur::uuid from pg_temp_ref where nom = 'file');
 
 select is(
-	public.reprendre_envois_orphelins(10),
+	public.resume_orphaned_outbound_emails(10),
 	0,
 	'11 — un envoi réservé À L''INSTANT n''est pas repris : un envoi lent n''est pas un envoi mort');
 
@@ -118,7 +118,7 @@ update public.mail_outbox
  where id = (select valeur::uuid from pg_temp_ref where nom = 'file');
 
 select is(
-	public.reprendre_envois_orphelins(10),
+	public.resume_orphaned_outbound_emails(10),
 	1,
 	'12 — un envoi réservé il y a trente minutes est REPRIS : le worker qui le tenait est mort');
 
@@ -130,12 +130,12 @@ select is(
 -- aurait annoncé l'incident d'une boîte qu'il n'administre pas.
 select is(
 	(select prosecdef from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-	  where n.nspname = 'public' and p.proname = 'etat_messagerie'),
+	  where n.nspname = 'public' and p.proname = 'mailbox_status'),
 	false,
 	'13 — l''état s''exécute avec les droits de l''APPELANT');
 
 select ok(
-	not has_function_privilege('anon', 'public.etat_messagerie()', 'execute'),
+	not has_function_privilege('anon', 'public.mailbox_status()', 'execute'),
 	'14 — l''anonyme ne lit aucun état : une panne de messagerie n''est pas une information publique');
 
 select * from finish();

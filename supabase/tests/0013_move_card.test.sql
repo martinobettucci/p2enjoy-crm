@@ -173,10 +173,10 @@ select ok(
 	'`SELECT` sur `current_step_id` est INTACT : la colonne se lit, elle ne s''écrit plus');
 
 select ok(
-	-- RÉVISÉE PAR `CRM-111` T2.4.5 : un rattachement naît par `creer_affaire`, à l'étape initiale ; aucun client ne
+	-- RÉVISÉE PAR `CRM-111` T2.4.5 : un rattachement naît par `create_card`, à l'étape initiale ; aucun client ne
 	-- l'insère directement (décision 768).
 	not has_table_privilege('authenticated', 'public.card_placements', 'insert'),
-	'`INSERT` d''un rattachement est FERMÉ au client : il naît par `creer_affaire`, à l''étape initiale, et la clé '
+	'`INSERT` d''un rattachement est FERMÉ au client : il naît par `create_card`, à l''étape initiale, et la clé '
 	'composite de `CRM-040` garantit déjà qu''il appartient au workflow');
 
 -- Les douze colonnes que le §5.5 laisse ouvertes. Les vérifier une à une n'est pas de la

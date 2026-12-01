@@ -11,15 +11,15 @@
 #
 # LES DEUX ORDRES, ET CE QUI EST EXIGÉ :
 #   1. L'ANNULATION VERROUILLE D'ABORD. La session A annule sous la session de l'autrice, sans valider : elle tient le
-#      verrou de la ligne. La session B joue `reserver_envois` : elle ne réserve PAS l'envoi (la ligne est verrouillée,
+#      verrou de la ligne. La session B joue `claim_outbound_emails` : elle ne réserve PAS l'envoi (la ligne est verrouillée,
 #      `skip locked`). A valide ; B rejoue : elle ne le réserve toujours pas (la ligne relue est `cancelled`). L'envoi est
 #      `cancelled`, jamais `sending`, et le fil porte UNE ligne `mail_cancelled`.
 #   2. LA PASSE VERROUILLE D'ABORD. B réserve l'envoi sans valider : elle tient le verrou. A annule : la troisième
 #      session constate qu'A ATTEND un verrou. B valide ; A, débloquée, refuse `outbox_sending`. L'envoi est `sending`,
 #      et le fil ne porte AUCUNE ligne `mail_cancelled`.
 #
-# LE WORKER LOCAL. `mail-sync` joue lui aussi `reserver_envois`, chaque minute. L'envoi de la preuve ne naît donc dû
-# qu'au tout dernier moment, et le plus ancien (`created_at` en 2000) pour que `reserver_envois(1)` le choisisse avant
+# LE WORKER LOCAL. `mail-sync` joue lui aussi `claim_outbound_emails`, chaque minute. L'envoi de la preuve ne naît donc dû
+# qu'au tout dernier moment, et le plus ancien (`created_at` en 2000) pour que `claim_outbound_emails(1)` le choisisse avant
 # toute ligne du seed. Si le worker le prend entre-temps, le script le DIT (« le worker a pris l'envoi ») et rejoue
 # l'ordre, au plus trois fois — jamais il ne l'interprète comme un succès. Les passes de l'ordre 1 sont annulées
 # (`rollback`) : elles ne réservent rien pour de bon, pas même une ligne du seed.
@@ -155,14 +155,14 @@ ordre_1() {
 
 	# B joue la passe pendant que A tient le verrou ; puis l'annule, pour ne rien réserver pour de bon.
 	executer B "begin;"
-	executer B "select outbox_id from public.reserver_envois(50);"
+	executer B "select outbox_id from public.claim_outbound_emails(50);"
 	grep -q "$ENVOI" <<<"$SORTIE" && fail "ordre 1 — la passe a réservé un envoi dont l'annulation tient le verrou"
 	executer B "rollback;"
 	[ "$(etat)" = queued ] || fail "ordre 1 — avant la validation, la ligne validée devait rester « queued », elle est « $(etat) »"
 
 	executer A "commit;"
 	executer B "begin;"
-	executer B "select outbox_id from public.reserver_envois(50);"
+	executer B "select outbox_id from public.claim_outbound_emails(50);"
 	grep -q "$ENVOI" <<<"$SORTIE" && fail "ordre 1 — après la validation, la passe a réservé un envoi annulé"
 	executer B "rollback;"
 
@@ -179,7 +179,7 @@ ordre_2() {
 	pid_de A; pid_a=$PID_SERVEUR
 	rendre_du
 	executer B "begin;"
-	executer B "select outbox_id from public.reserver_envois(1);"
+	executer B "select outbox_id from public.claim_outbound_emails(1);"
 	if ! grep -q "$ENVOI" <<<"$SORTIE"; then
 		executer B "rollback;"
 		[ "$(etat)" = queued ] && fail "ordre 2 — la passe devait réserver l'envoi le plus ancien et dû ; elle rend : $SORTIE"

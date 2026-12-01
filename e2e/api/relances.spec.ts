@@ -33,7 +33,7 @@ import { enTetesAnonymes, enTetesAuthentifies, jetonDe } from './jetons'
  */
 import { ancienneteDepassee, joursDansEtape, seuilEffectif } from '../../webapp/src/lib/carte-figee'
 
-const RPC = '/rest/v1/rpc/cards_figees'
+const RPC = '/rest/v1/rpc/stale_cards'
 
 /** Identifiants du seed — `docs/SPEC-seed.md` §2.3, §9.12.1 et `docs/SPEC-cards.md` §9. */
 const CAMILLE = '5eed0000-0000-4000-8000-000000000011'
@@ -73,9 +73,9 @@ const COLONNES = [
 	'owner_id',
 	'step_id',
 	'entered_step_at',
-	'seuil_jours',
-	'jours_dans_etape',
-	'retard_jours',
+	'threshold_days',
+	'days_in_step',
+	'days_overdue',
 ] as const
 
 type LigneFigee = {
@@ -86,9 +86,9 @@ type LigneFigee = {
 	owner_id: string | null
 	step_id: string
 	entered_step_at: string
-	seuil_jours: number
-	jours_dans_etape: number
-	retard_jours: number
+	threshold_days: number
+	days_in_step: number
+	days_overdue: number
 }
 
 let jetonAdmin: string
@@ -119,8 +119,8 @@ test.describe('les affaires figées, par la vraie route (docs/SPEC-relances.md �
 		// Ligne *b* du §10.11 : les retards sont ceux du §10.2.1, et ils sont STRICTEMENT
 		// décroissants — sans quoi l'ordre ne serait pas total et l'assertion ci-dessus serait
 		// fragile sans que rien ne le dise.
-		expect(lignes.map((ligne) => ligne.retard_jours)).toEqual(FIGEES.map((a) => a.retard))
-		expect(lignes.map((ligne) => ligne.seuil_jours)).toEqual(FIGEES.map((a) => a.seuil))
+		expect(lignes.map((ligne) => ligne.days_overdue)).toEqual(FIGEES.map((a) => a.retard))
+		expect(lignes.map((ligne) => ligne.threshold_days)).toEqual(FIGEES.map((a) => a.seuil))
 	})
 
 	test('b — les trois grandeurs de la ligne sont celles du §9.12 du seed, et elles sont cohérentes entre elles', async ({
@@ -138,15 +138,15 @@ test.describe('les affaires figées, par la vraie route (docs/SPEC-relances.md �
 		const ligne = lignes.find((candidate) => candidate.card_id === CARD_FIGEE)
 		expect(ligne).toBeDefined()
 		// Le seuil est celui du NŒUD `prospection`, l'étape n'en surchargeant aucun (§9.12.6 ligne d).
-		expect(ligne?.seuil_jours).toBe(14)
+		expect(ligne?.threshold_days).toBe(14)
 		// LE SEED POSE TRENTE JOURS, ET LA BORNE N'EST PAS RECOPIÉE : la date est relative à
 		// l'instant d'application (§9.12.4), donc une preuve qui figerait « exactement 30 » serait
 		// fausse dès le lendemain d'un seed non réappliqué.
-		expect(ligne?.jours_dans_etape).toBeGreaterThanOrEqual(30)
-		// `retard_jours` n'est pas une donnée de plus : c'est la différence des deux autres, et
+		expect(ligne?.days_in_step).toBeGreaterThanOrEqual(30)
+		// `days_overdue` n'est pas une donnée de plus : c'est la différence des deux autres, et
 		// l'assertion l'éprouve plutôt que de la supposer.
-		expect(ligne?.retard_jours).toBe((ligne?.jours_dans_etape ?? 0) - (ligne?.seuil_jours ?? 0))
-		expect(ligne?.retard_jours).toBeGreaterThanOrEqual(0)
+		expect(ligne?.days_overdue).toBe((ligne?.days_in_step ?? 0) - (ligne?.threshold_days ?? 0))
+		expect(ligne?.days_overdue).toBeGreaterThanOrEqual(0)
 	})
 
 	test('c — les dix colonnes du contrat sont rendues, et aucun libellé d’étape ne l’est', async ({
@@ -235,13 +235,13 @@ test.describe('les affaires figées, par la vraie route (docs/SPEC-relances.md �
 	})
 
 	test('h — la projection s’applique à la sortie de la fonction', async ({ request }) => {
-		const reponse = await request.get(`${RPC}?select=card_id,retard_jours`, {
+		const reponse = await request.get(`${RPC}?select=card_id,days_overdue`, {
 			headers: enTetesAuthentifies(jetonAdmin),
 		})
 		expect(reponse.status()).toBe(200)
 		const lignes = (await reponse.json()) as Partial<LigneFigee>[]
 		expect(lignes).toHaveLength(FIGEES.length)
-		expect(Object.keys(lignes[0] as object).sort()).toEqual(['card_id', 'retard_jours'])
+		expect(Object.keys(lignes[0] as object).sort()).toEqual(['card_id', 'days_overdue'])
 	})
 
 	test('i — un filtre porte sur les colonnes de sortie, et il est appliqué APRÈS la fonction', async ({
@@ -252,14 +252,14 @@ test.describe('les affaires figées, par la vraie route (docs/SPEC-relances.md �
 		// filtre inversé aurait pu passer. Sur quatre retards distincts, un seuil intermédiaire
 		// rend un sous-ensemble PROPRE, que seul un filtre réellement appliqué produit.
 		const [au_dessus, intermediaire, en_dessous] = await Promise.all([
-			request.get(`${RPC}?retard_jours=gt.100`, { headers: enTetesAuthentifies(jetonAdmin) }),
-			request.get(`${RPC}?retard_jours=gte.18`, { headers: enTetesAuthentifies(jetonAdmin) }),
-			request.get(`${RPC}?retard_jours=gte.1`, { headers: enTetesAuthentifies(jetonAdmin) }),
+			request.get(`${RPC}?days_overdue=gt.100`, { headers: enTetesAuthentifies(jetonAdmin) }),
+			request.get(`${RPC}?days_overdue=gte.18`, { headers: enTetesAuthentifies(jetonAdmin) }),
+			request.get(`${RPC}?days_overdue=gte.1`, { headers: enTetesAuthentifies(jetonAdmin) }),
 		])
 		expect(au_dessus.status()).toBe(200)
 		expect(await au_dessus.json()).toEqual([])
 		expect(intermediaire.status()).toBe(200)
-		expect(((await intermediaire.json()) as LigneFigee[]).map((l) => l.retard_jours)).toEqual([
+		expect(((await intermediaire.json()) as LigneFigee[]).map((l) => l.days_overdue)).toEqual([
 			35, 18,
 		])
 		expect(en_dessous.status()).toBe(200)
@@ -382,7 +382,7 @@ test.describe('les affaires figées, par la vraie route (docs/SPEC-relances.md �
 		// qui ne toucherait qu'un seuil — 5, 7 ou 14 — ne se verrait pas sur une seule.
 		for (const ligne of lignes) {
 			const parTypeScript = joursDansEtape(ligne.entered_step_at, maintenant)
-			expect(Math.abs(parTypeScript - ligne.jours_dans_etape)).toBeLessThanOrEqual(0)
+			expect(Math.abs(parTypeScript - ligne.days_in_step)).toBeLessThanOrEqual(0)
 		}
 	})
 
@@ -393,7 +393,7 @@ test.describe('les affaires figées, par la vraie route (docs/SPEC-relances.md �
 		})
 		const lignes = (await reponse.json()) as LigneFigee[]
 		expect(lignes.map((ligne) => ligne.card_id)).toEqual(FIGEES.map((affaire) => affaire.id))
-		expect(lignes.map((ligne) => ligne.seuil_jours)).toEqual(FIGEES.map((affaire) => affaire.seuil))
+		expect(lignes.map((ligne) => ligne.threshold_days)).toEqual(FIGEES.map((affaire) => affaire.seuil))
 	})
 })
 
@@ -452,7 +452,7 @@ test.describe('la relance dans la timeline (docs/SPEC-relances.md §9.10)', () =
 		)
 		const [evenement] = (await reponse.json()) as EvenementTimeline[]
 		// L'assertion porte sur l'ENSEMBLE des clés : un libellé d'étape ajouté demain dirait ce qui
-		// était vrai aujourd'hui (docs/SPEC-cards.md §14.6), et « contient seuil_jours » ne le
+		// était vrai aujourd'hui (docs/SPEC-cards.md §14.6), et « contient threshold_days » ne le
 		// verrait pas.
 		expect(Object.keys(evenement?.payload ?? {}).sort()).toEqual(['retard_jours', 'seuil_jours'])
 		expect(evenement?.payload?.seuil_jours).toBe(14)

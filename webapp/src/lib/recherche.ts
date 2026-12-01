@@ -18,7 +18,7 @@
 // la frontière que `mentions.ts` et `notifications.ts` tiennent déjà, et le motif du découpage de
 // la tranche 2 (§10.2).
 //
-// LE MODULE NE BIFURQUE JAMAIS SUR UN RÔLE (`CLAUDE.md` §10, §13.6). `recherche_globale` est
+// LE MODULE NE BIFURQUE JAMAIS SUR UN RÔLE (`CLAUDE.md` §10, §13.6). `global_search` est
 // `SECURITY INVOKER` : chacune des cinq tables applique sa propre politique, et le refus est **zéro
 // ligne, jamais une erreur** (§1.3). Il n'y a donc aucun droit à calculer, aucune famille à masquer
 // et aucun refus à mettre en scène. Une liste vide est l'état vide ordinaire du §5.8.
@@ -59,7 +59,7 @@ export const DELAI_FRAPPE_MS = 200
  * **sans famille reconnue**, donc sans destination — la ligne sans lien du §13.4 —, jamais un
  * `undefined` à l'écran ni une exception.
  */
-export const FAMILLES = ['affaire', 'contact', 'organisation', 'commentaire', 'message'] as const
+export const FAMILLES = ['card', 'contact', 'organization', 'comment', 'message'] as const
 
 export type FamilleRecherche = (typeof FAMILLES)[number]
 
@@ -71,18 +71,18 @@ export function estFamilleConnue(valeur: string): valeur is FamilleRecherche {
 /**
  * Une ligne telle que la RPC la rend (§6.1).
  *
- * `titre`, `sous_titre` ET `extrait` SONT LUS COMME NULLABLES, contre la déclaration du générateur
+ * `titre`, `subtitle` ET `extrait` SONT LUS COMME NULLABLES, contre la déclaration du générateur
  * (M18) : le §6.1 les rend nullables par contrat, et la mesure M1 le confirme — `"extrait": null`
  * sur les trois familles courtes. Un type ne garantit jamais une valeur (`docs/SPEC-types.md`).
  */
 export type LigneRecherche = {
-	readonly objet: string
+	readonly kind: string
 	readonly id: string
 	readonly workspace_id: string
-	readonly titre: string | null
-	readonly sous_titre: string | null
-	readonly extrait: string | null
-	readonly rang: number
+	readonly title: string | null
+	readonly subtitle: string | null
+	readonly excerpt: string | null
+	readonly rank: number
 }
 
 /** Un résultat tel que la palette le rend (§13.4, `docs/DESIGN_SYSTEM.md` §5.46). */
@@ -143,7 +143,7 @@ export function adresseFiltrePastille(idPastille: string): string {
 /** `CRM-159` (§31.13.6) : le compte des mails masqués. Un échec rend une liste vide : la recherche n'en dépend pas. */
 async function lireMailsMasques(client: ClientCrm, terme: string): Promise<readonly MailsMasques[]> {
 	try {
-		const reponse = await client.rpc('search_hidden_mail_counts', { p_terme: terme })
+		const reponse = await client.rpc('search_hidden_mail_counts', { p_term: terme })
 		if (reponse.error !== null) return []
 		return ((reponse.data ?? []) as readonly {
 			label_id: string
@@ -254,7 +254,7 @@ async function lireLignes(
 	limite: number,
 ): Promise<EtatAsync<readonly LigneRecherche[]>> {
 	try {
-		const reponse = await client.rpc('recherche_globale', { p_terme: terme, p_limite: limite })
+		const reponse = await client.rpc('global_search', { p_term: terme, p_limit: limite })
 		if (reponse.error !== null) {
 			return enErreur(classerErreur(reponse.status, reponse.error.message))
 		}
@@ -338,16 +338,16 @@ export function composerResultat(
 	adressesAffaires: ReadonlyMap<string, string>,
 	adressesCommentaires: ReadonlyMap<string, string>,
 ): ResultatRecherche {
-	const famille = estFamilleConnue(ligne.objet) ? ligne.objet : null
+	const famille = estFamilleConnue(ligne.kind) ? ligne.kind : null
 	const adresse = ((): string | null => {
 		switch (famille) {
-			case 'affaire':
+			case 'card':
 				return adressesAffaires.get(ligne.id) ?? null
-			case 'commentaire':
+			case 'comment':
 				return adressesCommentaires.get(ligne.id) ?? null
 			case 'contact':
 				return cheminContact(ligne.id)
-			case 'organisation':
+			case 'organization':
 				return cheminOrganisation(ligne.id)
 			case 'message':
 				return adresseMessage(ligne.id)
@@ -358,9 +358,9 @@ export function composerResultat(
 	return {
 		id: ligne.id,
 		famille,
-		titre: ligne.titre ?? null,
-		sousTitre: ligne.sous_titre ?? null,
-		extrait: ligne.extrait ?? null,
+		titre: ligne.title ?? null,
+		sousTitre: ligne.subtitle ?? null,
+		extrait: ligne.excerpt ?? null,
 		adresse,
 		idEspace: ligne.workspace_id ?? null,
 	}
@@ -381,8 +381,8 @@ export async function rechercher(
 	// `CRM-159` : le compte des mails masqués part EN MÊME TEMPS que la recherche — il n'en dépend pas.
 	const [lignes, masques] = await Promise.all([lireLignes(client, terme, limite), lireMailsMasques(client, terme)])
 	if (lignes.statut !== 'pret') return lignes
-	const idsAffaires = lignes.donnees.filter((l) => l.objet === 'affaire').map((l) => l.id)
-	const idsCommentaires = lignes.donnees.filter((l) => l.objet === 'commentaire').map((l) => l.id)
+	const idsAffaires = lignes.donnees.filter((l) => l.kind === 'card').map((l) => l.id)
+	const idsCommentaires = lignes.donnees.filter((l) => l.kind === 'comment').map((l) => l.id)
 	const [adressesAffaires, adressesCommentaires] = await Promise.all([
 		resoudreAffaires(client, idsAffaires),
 		resoudreCommentaires(client, idsCommentaires),

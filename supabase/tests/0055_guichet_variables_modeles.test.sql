@@ -63,7 +63,7 @@ select is(
 -- =============================================================================================
 -- 2. Les privilèges, rôle par rôle — §9.3, §9.9
 -- =============================================================================================
--- Ce sont ceux de `public.rendre_modele_email` (§8.7), repris sans changement : un appelant
+-- Ce sont ceux de `public.render_email_template` (§8.7), repris sans changement : un appelant
 -- anonyme n'écrit aucun modèle, et la palette ne sert qu'à en écrire un.
 
 select ok(

@@ -98,7 +98,7 @@ test.describe('l’inbox d’un espace — décidée par la base (CRM-161, §35)
 		const sansEspace = await rpc(request, camille, 'inbox_messages', { p_limit: 200 })
 		expect(sansEspace.status()).toBe(404)
 		expect(((await sansEspace.json()) as { code: string }).code).toBe('PGRST202')
-		const arbreSansEspace = await rpc(request, camille, 'inbox_arborescence', {})
+		const arbreSansEspace = await rpc(request, camille, 'inbox_tree', {})
 		expect(arbreSansEspace.status()).toBe(404)
 
 		// Un espace nul est refusé, nommé.
@@ -121,12 +121,12 @@ test.describe('l’inbox d’un espace — décidée par la base (CRM-161, §35)
 		expect(listeSeed.every((m) => m.workspace_id === SEED)).toBe(true)
 
 		// L'arborescence de l'espace jetable : « Non classés », un mail, non lu.
-		const arbre = (await (await rpc(request, camille, 'inbox_arborescence', { p_workspace_id: SONDE })).json()) as {
+		const arbre = (await (await rpc(request, camille, 'inbox_tree', { p_workspace_id: SONDE })).json()) as {
 			card_id: string | null
-			nombre: number
+			message_count: number
 			unread_count: number
 		}[]
-		expect(arbre).toEqual([expect.objectContaining({ card_id: null, nombre: 1, unread_count: 1 })])
+		expect(arbre).toEqual([expect.objectContaining({ card_id: null, message_count: 1, unread_count: 1 })])
 
 		// Les non-lus de chaque espace de Camille, l'un et l'autre.
 		const nonLus = (await (await rpc(request, camille, 'inbox_unread_by_workspace', {})).json()) as {

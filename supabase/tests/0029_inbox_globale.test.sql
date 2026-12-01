@@ -72,19 +72,19 @@ select has_function('app', 'peut_voir_message', array['uuid'],
 -- appel sans argument rend toujours l'arborescence d'avant (docs/SPEC-mail-subsystem.md §27.3).
 -- RÉVISÉ PAR `CRM-161` T1 (décision 51), non relâché : elle prend aussi l'espace, EN TÊTE et exigé
 -- (docs/SPEC-mail-subsystem.md §35.2) ; l'ancienne signature n'existe plus.
-select has_function('public', 'inbox_arborescence', array['uuid', 'boolean'],
+select has_function('public', 'inbox_tree', array['uuid', 'boolean'],
 	'4 — l''arborescence de l''inbox existe, et prend l''espace puis « seulement moi »');
 
 -- `SECURITY INVOKER` : les compteurs sont ceux de l'APPELANT. Une fonction `DEFINER` aurait
 -- annoncé du courrier introuvable à qui n'y a pas droit (§18.3).
 select is(
 	(select prosecdef from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-	  where n.nspname = 'public' and p.proname = 'inbox_arborescence'),
+	  where n.nspname = 'public' and p.proname = 'inbox_tree'),
 	false,
 	'5 — l''arborescence s''exécute avec les droits de l''APPELANT, jamais du définisseur');
 
 select ok(
-	not has_function_privilege('anon', 'public.inbox_arborescence(uuid, boolean)', 'execute'),
+	not has_function_privilege('anon', 'public.inbox_tree(uuid, boolean)', 'execute'),
 	'6 — l''anonyme ne peut pas l''exécuter');
 
 -- =============================================================================================

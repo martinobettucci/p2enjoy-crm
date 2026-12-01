@@ -521,7 +521,7 @@ test.describe('canevas d’objectifs — CRM-083', () => {
 		// Elle figeait la règle « l'écran envoie, la politique décide » POUR LA LECTRICE, en
 		// renvoyant à INC-170 comme à une question ouverte. L'arbitrage de la décision 546 l'a
 		// rendue : l'état de lecture seule du §5.4 est DÛ, et son déclencheur est la capacité que
-		// la base consent (`public.ecriture_permise`), jamais le rôle que le §5.26 du design system
+		// la base consent (`public.is_writable`), jamais le rôle que le §5.26 du design system
 		// interdit de lire. La lectrice ne peut donc plus ENVOYER depuis cet écran.
 		//
 		// CE QUE CETTE PREUVE MESURE DÉSORMAIS, ET POURQUOI C'EST PLUS FORT : que le geste est
@@ -717,7 +717,7 @@ test.describe('canevas d’objectifs — CRM-083', () => {
 		// Elle figeait la règle « l'écran envoie, la politique décide » POUR LA LECTRICE, en
 		// renvoyant à INC-170 comme à une question ouverte. L'arbitrage de la décision 546 l'a
 		// rendue : l'état de lecture seule du §5.4 est DÛ, et son déclencheur est la capacité que
-		// la base consent (`public.ecriture_permise`), jamais le rôle que le §5.26 du design system
+		// la base consent (`public.is_writable`), jamais le rôle que le §5.26 du design system
 		// interdit de lire. La lectrice ne peut donc plus ENVOYER depuis cet écran.
 		//
 		// CE QUE CETTE PREUVE MESURE DÉSORMAIS, ET POURQUOI C'EST PLUS FORT : que le geste est

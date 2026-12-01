@@ -73,7 +73,7 @@ select has_function('public', 'queue_outbound_email',
 select hasnt_function('public', 'queue_outbound_email',
 	array['uuid', 'uuid', 'text[]', 'text', 'text', 'text[]', 'uuid'],
 	'7 — l''ancienne signature est retirée : aucune fonction n''expose deux contrats');
-select ok(not has_function_privilege('authenticated', 'public.depots_envoi_abandonnes(interval)', 'execute'),
+select ok(not has_function_privilege('authenticated', 'public.abandoned_outbound_uploads(interval)', 'execute'),
 	'8 — la liste des dépôts abandonnés est réservée à la clé de service');
 select is((select count(*)::int from pg_policies
             where schemaname = 'storage' and tablename = 'objects' and policyname like 'mail_outbound_attachments_%'), 3,
@@ -168,10 +168,10 @@ select pg_temp.redevenir_proprietaire();
 -- 4. Les dépôts abandonnés
 -- =============================================================================================
 
-select is((select count(*)::int from public.depots_envoi_abandonnes(interval '-1 minute')
+select is((select count(*)::int from public.abandoned_outbound_uploads(interval '-1 minute')
             where name like '%/a/devis.pdf'), 0,
 	'25 — un dépôt cité par un envoi EN COURS n''est jamais abandonné');
-select is((select count(*)::int from public.depots_envoi_abandonnes(interval '-1 minute')
+select is((select count(*)::int from public.abandoned_outbound_uploads(interval '-1 minute')
             where name like '%5eed0000-0000-4000-8000-000000000011/d/gros1.bin'), 1,
 	'26 — un dépôt jamais mis en file l''est, passé le délai');
 

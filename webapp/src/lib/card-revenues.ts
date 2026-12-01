@@ -2,7 +2,7 @@
 //       l'écran « Rentabilité » lisent et écrivent
 // @spec docs/SPEC-recettes.md §2.1 (une ligne : nature, prévu, réel dérivé, soldée ; sa devise est celle de l'affaire),
 //       §2.3 (« nul n'est pas zéro »), §3 (lecture et écriture : celles de l'affaire), §6.1 (le bloc de la fiche, son
-//       pied et sa mention), §6.4 (l'onglet « À saisir » : lignes non soldées, `recette_saisissable`, saisie en série)
+//       pied et sa mention), §6.4 (l'onglet « À saisir » : lignes non soldées, `is_writable`, saisie en série)
 // @spec docs/SCHEMA.md §9 sexies (migration `0095`)
 // @spec CRM-111 T2.4.1 (docs/BACKLOG.md) — l'onglet « À saisir » situe l'affaire par son plus ancien rattachement (docs/SPEC-rattachements.md §5)
 //
@@ -187,8 +187,8 @@ export type RecetteASaisir = Pick<
 	Database['public']['Tables']['card_revenues']['Row'],
 	'id' | 'label' | 'estimated_amount' | 'actual_amount' | 'created_at'
 > & {
-	/** Rendu par la base (colonne calculée `recette_saisissable`), jamais déduit d'un rôle. */
-	readonly recette_saisissable: boolean | null
+	/** Rendu par la base (colonne calculée `is_writable`), jamais déduit d'un rôle. */
+	readonly is_writable: boolean | null
 	readonly cards: AffaireDeLaRecette | null
 }
 
@@ -196,7 +196,7 @@ export type RecetteASaisir = Pick<
 // `CRM-111` T2.4.1 : l'archivage et le channel de l'affaire se lisent sur son plus ancien rattachement
 // (docs/SPEC-rattachements.md §5), ramenés à la forme d'avant par `situerLigne`.
 export const COLONNES_RECETTE_A_SAISIR =
-	'id, label, estimated_amount, actual_amount, created_at, recette_saisissable, cards!inner(id, title, workspace_id, currency, card_placements!card_placements_card_fk(id, created_at, archived_at, channels!card_placements_channel_fk(slug, tracks(slug, name))))'
+	'id, label, estimated_amount, actual_amount, created_at, is_writable, cards!inner(id, title, workspace_id, currency, card_placements!card_placements_card_fk(id, created_at, archived_at, channels!card_placements_channel_fk(slug, tracks(slug, name))))'
 
 /** Une ligne telle que `COLONNES_RECETTE_A_SAISIR` la rend, avant `situerLigne`. */
 type RecetteASaisirLue = Omit<RecetteASaisir, 'cards'> & {
@@ -224,7 +224,7 @@ export async function lireRecettesASaisir(client: ClientCrm): Promise<EtatAsync<
 	}
 }
 
-export const recetteSaisissable = (ligne: RecetteASaisir): boolean => ligne.recette_saisissable === true
+export const recetteSaisissable = (ligne: RecetteASaisir): boolean => ligne.is_writable === true
 
 /** Jours révolus depuis la création de la ligne ; `null` si la date est illisible. Aucun seuil : il n'en existe pas. */
 export function ancienneteRecette(ligne: RecetteASaisir, maintenant: Date): number | null {

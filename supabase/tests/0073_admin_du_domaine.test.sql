@@ -116,8 +116,8 @@ select pg_temp.endosser(pg_temp.id('LECT'));
 select is(app.workspace_role(pg_temp.id('E')), 'viewer', '16 — la lectrice sans revendication reste lectrice');
 select pg_temp.endosser(pg_temp.id('LECT'), 'true'::jsonb);
 select is(app.workspace_role(pg_temp.id('E')), 'admin', '17 — portant `admin` chez LeLabs, elle y est administratrice');
-select is(public.mon_role_espace(pg_temp.id('E')), 'admin',
-	'18 — `mon_role_espace` rend à l''interface le rôle que la base applique');
+select is(public.my_workspace_role(pg_temp.id('E')), 'admin',
+	'18 — `my_workspace_role` rend à l''interface le rôle que la base applique');
 -- `workspace_role_pour` n'est exécutable que par les fonctions qui l'appellent : elle est éprouvée
 -- sous `postgres`, la revendication toujours posée dans la transaction.
 reset role;
@@ -169,10 +169,10 @@ select is(
 	'postgres|true|false|true',
 	'25 — `open_sso_session` : postgres, SECURITY DEFINER, service_role seul');
 select ok(
-	has_function_privilege('authenticated', 'public.mon_role_espace(uuid)', 'EXECUTE')
-	and not has_function_privilege('anon', 'public.mon_role_espace(uuid)', 'EXECUTE')
-	and not (select prosecdef from pg_proc where oid = 'public.mon_role_espace(uuid)'::regprocedure),
-	'26 — `mon_role_espace` : SECURITY INVOKER, `authenticated` seul');
+	has_function_privilege('authenticated', 'public.my_workspace_role(uuid)', 'EXECUTE')
+	and not has_function_privilege('anon', 'public.my_workspace_role(uuid)', 'EXECUTE')
+	and not (select prosecdef from pg_proc where oid = 'public.my_workspace_role(uuid)'::regprocedure),
+	'26 — `my_workspace_role` : SECURITY INVOKER, `authenticated` seul');
 
 select * from finish();
 

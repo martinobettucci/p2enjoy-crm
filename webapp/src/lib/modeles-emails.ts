@@ -4,9 +4,9 @@
 // @spec CRM-063 (docs/BACKLOG.md) — modèles d'emails, tranche 2, sous-tranche 2b : L'ÉCRAN
 // @spec docs/SPEC-modeles-emails.md §9.2 (ce que l'écran lit), §9.3 (le guichet des variables et
 //       l'insertion dans le champ), §9.5 (les trois sources de la prévisualisation), §9.6 (ce que
-//       `variables_nulles` rend), §9.8 (le dictionnaire fermé des refus)
+//       `null_variables` rend), §9.8 (le dictionnaire fermé des refus)
 // @spec docs/SPEC-modeles-emails.md §2.5 (ce que la base refuse), §2.7 (contrat d'API de la
-//       table), §8.3 (contrat de `public.rendre_modele_email`), §8.8 (contrat d'API du rendu)
+//       table), §8.3 (contrat de `public.render_email_template`), §8.8 (contrat d'API du rendu)
 // @spec docs/SPEC-modeles-emails.md §13.9 (le refus `modele-employe`, ajouté par la sous-tranche
 //       4c : la migration 0059 a posé le `on delete restrict` que le §9.7 annonçait absent)
 // @spec docs/DESIGN_SYSTEM.md §5.39 (la surface) ; docs/SPEC-permissions-rls.md §7 (le refus est
@@ -21,10 +21,10 @@
 // CE MODULE N'OUVRE AUCUNE POLITIQUE ET N'AJOUTE AUCUNE RÈGLE. Il lit `mail_templates` sous la RLS
 // de la migration `0055`, y écrit par les routes REST de cette même table — il n'existe aucune RPC
 // d'écriture, et c'est un choix de la spécification (§2.6) : la règle tient entièrement dans les
-// quatre politiques —, et appelle `public.rendre_modele_email` (`0056`) et
+// quatre politiques —, et appelle `public.render_email_template` (`0056`) et
 // `public.mail_template_variables` (`0057`).
 // @spec CRM-112 (docs/BACKLOG.md) — tranche T5 : la palette lit aussi les champs de l'affaire de l'espace
-//       (`mail_template_variables_espace`, docs/SPEC-champs-communs.md §9 précision T5, décision 842)
+//       (`mail_template_workspace_variables`, docs/SPEC-champs-communs.md §9 précision T5, décision 842)
 //
 // IL NE REND JAMAIS LE MESSAGE DU SERVEUR, et le motif est ici plus étroit que l'INC-193 des
 // identités : le corps d'un refus de contrainte de PostgREST porte le champ `details`, qui contient
@@ -118,7 +118,7 @@ export type VariableModele = { readonly nom: string; readonly libelle: string | 
 
 /**
  * `CRM-112` T5 (docs/SPEC-champs-communs.md §9, précision T5) : les variables de l'espace — les douze natives, puis une par
- * champ de l'affaire actif, sous son libellé — par le guichet `mail_template_variables_espace`. La liste vient de la base
+ * champ de l'affaire actif, sous son libellé — par le guichet `mail_template_workspace_variables`. La liste vient de la base
  * et n'est jamais recopiée ici (§9.3, `docs/DESIGN_SYSTEM.md` §5.39).
  */
 export async function lireVariablesModeleEspace(
@@ -126,7 +126,7 @@ export async function lireVariablesModeleEspace(
 	idWorkspace: string,
 ): Promise<EtatAsync<readonly VariableModele[]>> {
 	try {
-		const reponse = await client.rpc('mail_template_variables_espace', { p_workspace: idWorkspace })
+		const reponse = await client.rpc('mail_template_workspace_variables', { p_workspace: idWorkspace })
 		if (reponse.error !== null) {
 			return enErreur(classerErreur(reponse.status, reponse.error.message))
 		}
@@ -419,7 +419,7 @@ type LigneRattachementPrevisualisation = {
 /**
  * Les rattachements lisibles d'une affaire, du plus ancien au plus récent — §15.4 (`CRM-111` T6.2).
  *
- * L'ORDRE EST CELUI DE LA BASE (`created_at`, puis `id`) : le premier est celui que `rendre_modele_email` rend sans
+ * L'ORDRE EST CELUI DE LA BASE (`created_at`, puis `id`) : le premier est celui que `render_email_template` rend sans
  * rattachement désigné, et c'est sur lui que le sélecteur s'ouvre. La RLS de `card_placements` retranche ce que
  * l'appelant ne lit pas ; aucun filtre n'est recopié ici.
  */
@@ -450,12 +450,12 @@ export async function lireRattachementsPrevisualisation(
 	}
 }
 
-/** Ce que `public.rendre_modele_email` rend — §8.3, les trois colonnes. */
+/** Ce que `public.render_email_template` rend — §8.3, les trois colonnes. */
 export type RenduModeleEmail = {
 	readonly subject: string
 	readonly body_text: string
 	/** Les trous dont la source est nulle, TRIÉS et DÉDOUBLONNÉS par la base (§8.4). */
-	readonly variables_nulles: readonly string[]
+	readonly null_variables: readonly string[]
 }
 
 /**
@@ -491,7 +491,7 @@ export async function rendreModeleEmail(
 	sources: SourcesPrevisualisation,
 ): Promise<EtatAsync<RenduModeleEmail | null>> {
 	try {
-		const reponse = await client.rpc('rendre_modele_email', {
+		const reponse = await client.rpc('render_email_template', {
 			p_template_id: sources.idModele,
 			p_card_id: sources.idAffaire === '' ? (null as never) : sources.idAffaire,
 			p_contact_id: sources.idContact === '' ? (null as never) : sources.idContact,
@@ -512,7 +512,7 @@ export async function rendreModeleEmail(
 			body_text: premiere.body_text,
 			// La base rend `text[]`, jamais `null` — mais un cache de schéma périmé rend une colonne
 			// absente, et un `.length` sur `undefined` ferait planter l'écran (`docs/SPEC-types.md`).
-			variables_nulles: premiere.variables_nulles ?? [],
+			null_variables: premiere.null_variables ?? [],
 		})
 	} catch (cause) {
 		return enErreur(classerErreur(undefined, cause instanceof Error ? cause.message : String(cause)))

@@ -97,7 +97,7 @@ const CLIENT = {
 			return chaine
 		}
 		if (nom === 'inbox_hidden_counts') return Promise.resolve(ok([]))
-		if (nom === 'inbox_arborescence') {
+		if (nom === 'inbox_tree') {
 			etat.appelsArbre.push(args)
 			return Promise.resolve(
 				ok([
@@ -108,7 +108,7 @@ const CLIENT = {
 						channel_name: null,
 						card_id: null,
 						card_title: null,
-						nombre: etat.messages.length,
+						message_count: etat.messages.length,
 						unread_count: 0,
 					},
 				]),

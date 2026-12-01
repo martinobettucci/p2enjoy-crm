@@ -12,7 +12,7 @@
 //       §8 (accessibilité), §10 (aucun texte en dur), §12.6 (débordement signalé)
 // @spec docs/SPEC-webapp.md §6.4 (contrat asynchrone)
 //
-// CET ÉCRAN NE JUGE AUCUN DROIT, IL EN LIT UN. `reel_saisissable` est une colonne de la réponse,
+// CET ÉCRAN NE JUGE AUCUN DROIT, IL EN LIT UN. `is_actual_writable` est une colonne de la réponse,
 // évaluée par la base sous l'identité de l'appelant (§4.8.1) ; `estSaisissable` la lit et se replie
 // vers le REFUS. Rien ici ne déduit un droit d'un rôle, ce que `CLAUDE.md` §10 interdit.
 //

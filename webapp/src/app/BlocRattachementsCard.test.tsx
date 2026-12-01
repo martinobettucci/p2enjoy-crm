@@ -35,15 +35,15 @@ const AUTRE: RattachementDuBloc = {
 	snoozedUntil: '2026-12-01T00:00:00Z',
 }
 
-/** `ecritures` : ce que `channels.ecriture_permise` rend pour chaque channel (§5.59) ; absent, la ligne est inconnue. */
+/** `ecritures` : ce que `channels.is_writable` rend pour chaque channel (§5.59) ; absent, la ligne est inconnue. */
 /** Les channels de l'espace, tels que la liste de « Rattacher » les lit (§5.83). */
 const CHANNELS = [
-	{ id: 'ch-refonte', slug: 'refonte', name: 'Refonte de site', ecriture_permise: true, tracks: { slug: 'studio-web', name: 'Studio web', archived_at: null, deleted_at: null } },
-	{ id: 'ch-grands-comptes', slug: 'grands-comptes', name: 'Grands comptes', ecriture_permise: true, tracks: { slug: 'conseil-ia', name: 'Conseil & IA', archived_at: null, deleted_at: null } },
-	{ id: 'ch-maint', slug: 'maintenance', name: 'Maintenance', ecriture_permise: true, tracks: { slug: 'studio-web', name: 'Studio web', archived_at: null, deleted_at: null } },
-	{ id: 'ch-audit', slug: 'audit', name: 'Audit', ecriture_permise: true, tracks: { slug: 'conseil-ia', name: 'Conseil & IA', archived_at: null, deleted_at: null } },
-	{ id: 'ch-ferme', slug: 'ferme', name: 'Fermé', ecriture_permise: false, tracks: { slug: 'conseil-ia', name: 'Conseil & IA', archived_at: null, deleted_at: null } },
-	{ id: 'ch-vieux', slug: 'vieux', name: 'Vieux', ecriture_permise: true, tracks: { slug: 'ancien', name: 'Ancien', archived_at: '2026-01-01', deleted_at: null } },
+	{ id: 'ch-refonte', slug: 'refonte', name: 'Refonte de site', is_writable: true, tracks: { slug: 'studio-web', name: 'Studio web', archived_at: null, deleted_at: null } },
+	{ id: 'ch-grands-comptes', slug: 'grands-comptes', name: 'Grands comptes', is_writable: true, tracks: { slug: 'conseil-ia', name: 'Conseil & IA', archived_at: null, deleted_at: null } },
+	{ id: 'ch-maint', slug: 'maintenance', name: 'Maintenance', is_writable: true, tracks: { slug: 'studio-web', name: 'Studio web', archived_at: null, deleted_at: null } },
+	{ id: 'ch-audit', slug: 'audit', name: 'Audit', is_writable: true, tracks: { slug: 'conseil-ia', name: 'Conseil & IA', archived_at: null, deleted_at: null } },
+	{ id: 'ch-ferme', slug: 'ferme', name: 'Fermé', is_writable: false, tracks: { slug: 'conseil-ia', name: 'Conseil & IA', archived_at: null, deleted_at: null } },
+	{ id: 'ch-vieux', slug: 'vieux', name: 'Vieux', is_writable: true, tracks: { slug: 'ancien', name: 'Ancien', archived_at: '2026-01-01', deleted_at: null } },
 ]
 
 function client(
@@ -66,7 +66,7 @@ function client(
 							const chaine: Record<string, unknown> = {
 								in: () =>
 									Promise.resolve({
-										data: Object.entries(ecritures).map(([id, ecriture_permise]) => ({ id, ecriture_permise })),
+										data: Object.entries(ecritures).map(([id, is_writable]) => ({ id, is_writable: is_writable })),
 										error: null,
 										status: 200,
 									}),

@@ -66,7 +66,7 @@ test.beforeAll(async ({ request }) => {
 	})
 	expect(c.status(), await c.text()).toBe(201)
 	const idChannel = ((await c.json()) as { id: string }[])[0]!.id
-	const affaire = await rpc(request, ADMIN, 'creer_affaire', { p_channel: idChannel, p_titre: 'Salon du numérique — stand 2027' })
+	const affaire = await rpc(request, ADMIN, 'create_card', { p_channel: idChannel, p_title: 'Salon du numérique — stand 2027' })
 	expect(affaire.status(), await affaire.text()).toBe(200)
 	idAffaire = (await affaire.json()) as string
 })

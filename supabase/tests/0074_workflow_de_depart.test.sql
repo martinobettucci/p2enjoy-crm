@@ -71,12 +71,12 @@ insert into public.workflows (workspace_id, name, scope, is_default, archived_at
 -- =============================================================================================
 
 select ok(
-	not has_function_privilege('anon', 'public.creer_workflow_de_depart(uuid)', 'EXECUTE')
-	and has_function_privilege('authenticated', 'public.creer_workflow_de_depart(uuid)', 'EXECUTE'),
+	not has_function_privilege('anon', 'public.create_starter_workflow(uuid)', 'EXECUTE')
+	and has_function_privilege('authenticated', 'public.create_starter_workflow(uuid)', 'EXECUTE'),
 	'1 — EXECUTE à `authenticated`, refusé à `anon` par le privilège');
 select is(
 	(select prosecdef::text || '|' || array_to_string(proconfig, ',') from pg_proc
-	  where oid = 'public.creer_workflow_de_depart(uuid)'::regprocedure),
+	  where oid = 'public.create_starter_workflow(uuid)'::regprocedure),
 	'false|search_path=""',
 	'2 — SECURITY INVOKER, `search_path` vide : la RLS des tables écrites fait foi');
 
@@ -85,13 +85,13 @@ select is(
 -- =============================================================================================
 
 select pg_temp.endosser(pg_temp.id('LECT'));
-select throws_ok($$ select public.creer_workflow_de_depart(pg_temp.id('N')) $$,
+select throws_ok($$ select public.create_starter_workflow(pg_temp.id('N')) $$,
 	'42501', 'reserve aux administrateurs', '3 — la lectrice est refusée');
 select pg_temp.endosser(pg_temp.id('BIZ'));
-select throws_ok($$ select public.creer_workflow_de_depart(pg_temp.id('N')) $$,
+select throws_ok($$ select public.create_starter_workflow(pg_temp.id('N')) $$,
 	'42501', 'reserve aux administrateurs', '4 — le commercial est refusé');
 select pg_temp.endosser(pg_temp.id('EXPL'));
-select throws_ok($$ select public.creer_workflow_de_depart(pg_temp.id('N')) $$,
+select throws_ok($$ select public.create_starter_workflow(pg_temp.id('N')) $$,
 	'42501', 'reserve aux administrateurs', '5 — sans appartenance ni revendication, refusé');
 reset role;
 select is((select count(*)::int from public.workflows where workspace_id = pg_temp.id('N')), 0,
@@ -102,7 +102,7 @@ select is((select count(*)::int from public.workflows where workspace_id = pg_te
 -- =============================================================================================
 
 select pg_temp.endosser(pg_temp.id('ADM'));
-insert into mesures values ('workflow', public.creer_workflow_de_depart(pg_temp.id('N'))::text);
+insert into mesures values ('workflow', public.create_starter_workflow(pg_temp.id('N'))::text);
 reset role;
 
 select is(
@@ -172,7 +172,7 @@ reset role;
 -- =============================================================================================
 
 select pg_temp.endosser(pg_temp.id('ADM'));
-select throws_ok($$ select public.creer_workflow_de_depart(pg_temp.id('N')) $$,
+select throws_ok($$ select public.create_starter_workflow(pg_temp.id('N')) $$,
 	'P0001', 'workflow existant', '15 — un double clic ne crée pas deux workflows');
 reset role;
 select is((select count(*)::int from public.workflows where workspace_id = pg_temp.id('N')), 1,
@@ -183,7 +183,7 @@ select is((select count(*)::int from public.workflows where workspace_id = pg_te
 -- =============================================================================================
 
 select pg_temp.endosser(pg_temp.id('ADM'));
-select lives_ok($$ select public.creer_workflow_de_depart(pg_temp.id('R')) $$,
+select lives_ok($$ select public.create_starter_workflow(pg_temp.id('R')) $$,
 	'17 — le geste aboutit sur un catalogue qui porte déjà une clé du modèle');
 reset role;
 select is(
@@ -203,7 +203,7 @@ select is((select count(*)::int from public.workflow_nodes_catalog where workspa
 -- =============================================================================================
 
 select pg_temp.endosser(pg_temp.id('ADM'));
-select throws_ok($$ select public.creer_workflow_de_depart(pg_temp.id('Z')) $$,
+select throws_ok($$ select public.create_starter_workflow(pg_temp.id('Z')) $$,
 	'P0001', 'noeud archive : perdu', '21 — un nœud archivé n''est pas réactivé sans le dire');
 reset role;
 select is(
@@ -216,7 +216,7 @@ select is(
 -- =============================================================================================
 
 select pg_temp.endosser(pg_temp.id('ADM'));
-select lives_ok($$ select public.creer_workflow_de_depart(pg_temp.id('D')) $$,
+select lives_ok($$ select public.create_starter_workflow(pg_temp.id('D')) $$,
 	'23 — un défaut archivé ne fait pas échouer le geste');
 reset role;
 select is(
@@ -231,7 +231,7 @@ select is(
 insert into public.workspaces (id, name, slug) values
 	('0c940000-0000-4000-8000-0000000000e5', 'Espace exploitante 0074', 'espace-exploitante-0074');
 select pg_temp.endosser(pg_temp.id('EXPL'), 'true'::jsonb);
-select lives_ok($$ select public.creer_workflow_de_depart('0c940000-0000-4000-8000-0000000000e5'::uuid) $$,
+select lives_ok($$ select public.create_starter_workflow('0c940000-0000-4000-8000-0000000000e5'::uuid) $$,
 	'25 — l''exploitante du domaine, sans appartenance, pose le workflow de départ');
 reset role;
 select is((select count(*)::int from public.workflows where workspace_id = '0c940000-0000-4000-8000-0000000000e5'),
@@ -242,7 +242,7 @@ select is((select count(*)::int from public.workflows where workspace_id = '0c94
 -- =============================================================================================
 
 select pg_temp.endosser(pg_temp.id('ADM'));
-select throws_ok($$ select public.creer_workflow_de_depart('0c940000-0000-4000-8000-0000000000ff'::uuid) $$,
+select throws_ok($$ select public.create_starter_workflow('0c940000-0000-4000-8000-0000000000ff'::uuid) $$,
 	'42501', 'reserve aux administrateurs', '27 — un espace inconnu rend le même refus qu''un espace d''autrui');
 reset role;
 select is((select count(*)::int from public.workflows where workspace_id = '0c940000-0000-4000-8000-0000000000ff'),

@@ -25,7 +25,7 @@ type Ecriture = { readonly action: string; readonly charge: Record<string, unkno
 
 /**
  * Un client dont les lectures filtrent comme `eq(colonne, valeur)` le fait : une colonne qu'une ligne porte doit être égale. Il
- * garde chaque lecture et chaque écriture. `roles` : le rôle rendu par `mon_role_espace` pour chaque espace.
+ * garde chaque lecture et chaque écriture. `roles` : le rôle rendu par `my_workspace_role` pour chaque espace.
  */
 function double({
 	saisies = [] as readonly (Saisie & { workspace_id: string })[],

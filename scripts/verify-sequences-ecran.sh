@@ -78,7 +78,7 @@ nettoyer() {
 	trap - EXIT
 	set +e
 	if [ "$restauration_sql_due" = true ]; then
-		if ! psql_db -f - < "$MIGRATION" >/dev/null 2>&1; then
+		if ! python3 scripts/lib/rejeu_renomme.py "$MIGRATION" | psql_db -f - >/dev/null 2>&1; then
 			printf 'ERREUR : la restauration de secours de %s a échoué.\n' "$MIGRATION" >&2
 			statut=1
 		fi
@@ -160,7 +160,7 @@ degrader_sql() {
 	local avant=$1 apres=$2 nom=$3
 	substituer "$MIGRATION" "$TRAVAIL/degrade.sql" "$avant" "$apres" "$nom" || return 1
 	restauration_sql_due=true
-	if ! psql_db -f - < "$TRAVAIL/degrade.sql" >"$TRAVAIL/degrade.log" 2>&1; then
+	if ! python3 scripts/lib/rejeu_renomme.py "$TRAVAIL/degrade.sql" | psql_db -f - >"$TRAVAIL/degrade.log" 2>&1; then
 		fail "dégradation « $nom » IMPOSSIBLE : le SQL dégradé ne s'applique pas — $(tail -n 1 "$TRAVAIL/degrade.log")"
 		restaurer_sql
 		return 1
@@ -169,7 +169,7 @@ degrader_sql() {
 }
 
 restaurer_sql() {
-	psql_db -f - < "$MIGRATION" >/dev/null 2>&1
+	python3 scripts/lib/rejeu_renomme.py "$MIGRATION" | psql_db -f - >/dev/null 2>&1
 	restauration_sql_due=false
 }
 
@@ -284,21 +284,21 @@ echo "2. La RPC, mesurée dans le CATALOGUE et non relue dans le SQL"
 # juste et la base fausse.
 
 if [ "$(psql_db -c "select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-	where n.nspname = 'public' and p.proname = 'reordonner_paliers_sequence';")" = 1 ]; then
-	ok "public.reordonner_paliers_sequence existe dans la base"
+	where n.nspname = 'public' and p.proname = 'reorder_sequence_steps';")" = 1 ]; then
+	ok "public.reorder_sequence_steps existe dans la base"
 else
-	fail "public.reordonner_paliers_sequence ABSENTE — la migration 62 n'a pas été appliquée"
+	fail "public.reorder_sequence_steps ABSENTE — la migration 62 n'a pas été appliquée"
 fi
 
 if [ "$(psql_db -c "select prosecdef from pg_proc
-	where oid = 'public.reordonner_paliers_sequence(uuid, uuid[])'::regprocedure;")" = f ]; then
+	where oid = 'public.reorder_sequence_steps(uuid, uuid[])'::regprocedure;")" = f ]; then
 	ok "elle est security INVOKER : la RLS de la migration 59 fait tout le tri (§13.1 question 2)"
 else
 	fail "elle est security DEFINER — elle réécrirait la règle d'écriture de la migration 59"
 fi
 
-if [ "$(psql_db -c "select has_function_privilege('anon', 'public.reordonner_paliers_sequence(uuid, uuid[])', 'execute');")" = f ] \
-	&& [ "$(psql_db -c "select has_function_privilege('authenticated', 'public.reordonner_paliers_sequence(uuid, uuid[])', 'execute');")" = t ]; then
+if [ "$(psql_db -c "select has_function_privilege('anon', 'public.reorder_sequence_steps(uuid, uuid[])', 'execute');")" = f ] \
+	&& [ "$(psql_db -c "select has_function_privilege('authenticated', 'public.reorder_sequence_steps(uuid, uuid[])', 'execute');")" = t ]; then
 	ok "les privilèges de la RPC : authenticated exécute, anon NON"
 else
 	fail "les privilèges de la RPC ne sont pas ceux du §13.3"
@@ -316,7 +316,7 @@ fi
 # LA DÉCISION DU §13.2, MESURÉE SUR LE CORPS APPLIQUÉ. Réintroduire `set constraints` ferait croire
 # au lecteur suivant que la contrainte est `initially deferred`, ce qu'elle n'est pas.
 if [ "$(psql_db -c "select regexp_replace(prosrc, '--[^\\n]*', '', 'g') ~* 'set\\s+constraints' from pg_proc
-	where oid = 'public.reordonner_paliers_sequence(uuid, uuid[])'::regprocedure;")" = f ]; then
+	where oid = 'public.reorder_sequence_steps(uuid, uuid[])'::regprocedure;")" = f ]; then
 	ok "le corps de la RPC n'émet AUCUN set constraints — la mesure du §13.2 l'a écarté"
 else
 	fail "la RPC émet un set constraints — inutile, et trompeur sur la nature de la contrainte"
@@ -410,10 +410,10 @@ else
 fi
 
 # LE BLOC D'ARMEMENT NE RECOPIE PAS LA DÉFINITION DE « FIGÉE » (§13.8). C'est le contrôle le plus
-# important de cette section : `public.cards_figees()` porte cette définition une seule fois, et une
+# important de cette section : `public.stale_cards()` porte cette définition une seule fois, et une
 # recopie en TypeScript créerait la seconde définition que le §2.1 de docs/SPEC-relances.md existe
 # pour empêcher — invisible à toute assertion d'interface, puisque les deux coïncideraient au départ.
-if ! code_seul "$BLOC" | grep -qE 'cards_figees|jours_dans_etape|seuil_jours|entered_step_at'; then
+if ! code_seul "$BLOC" | grep -qE 'stale_cards|days_in_step|threshold_days|entered_step_at'; then
 	ok "le bloc d'armement ne recopie AUCUN prédicat de « figée » : la base seule le porte"
 else
 	fail "le bloc recopie la définition de « figée » — seconde source de vérité"
@@ -536,10 +536,13 @@ echo
 echo "7. Dégradations RÉELLES : les preuves savent-elles rougir ?"
 # =================================================================================================
 
+# Les deux motifs ci-dessous sont le texte HISTORIQUE de la migration 62 (l'ancien nom du paramètre y figure) ; le rejeu passe par le filtre du lot 6 (`scripts/lib/rejeu_renomme.py`).
+PALIERS_VIDE='p_paliers is null or cardinality(p_paliers) = 0'  # fonctions-anglais: ancien nom (texte historique de la migration 62)
+PALIERS_DOUBLON='cardinality(p_paliers) <> (select count(distinct u.id) from unnest(p_paliers) as u(id))'  # fonctions-anglais: ancien nom (texte historique de la migration 62)
 # D-A — le refus du tableau VIDE est retiré. Sans lui, un ordre vide reposerait zéro position en
 # rendant `0`, indiscernable du refus de politique (§13.3 refus a).
 eprouver_degradation_sql "le refus du tableau vide est retiré" \
-	"	if p_paliers is null or cardinality(p_paliers) = 0 then
+	"	if ${PALIERS_VIDE} then
 		raise exception 'paliers_requis' using errcode = '23514';
 	end if;" \
 	"	if false then
@@ -549,7 +552,7 @@ eprouver_degradation_sql "le refus du tableau vide est retiré" \
 # D-B — le refus du DOUBLON est retiré. Aucune contrainte de la base ne le verrait : un palier
 # resterait sans position, et un rang serait inoccupé.
 eprouver_degradation_sql "le refus du doublon est retiré" \
-	"	if cardinality(p_paliers) <> (select count(distinct u.id) from unnest(p_paliers) as u(id)) then
+	"	if ${PALIERS_DOUBLON} then
 		raise exception 'paliers_dupliques' using errcode = '23514';
 	end if;" \
 	"	if false then

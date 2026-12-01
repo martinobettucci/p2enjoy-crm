@@ -15,7 +15,7 @@
 // conservation de l'ordre serveur à l'intérieur d'un groupe, et le sort d'une affaire que la
 // seconde lecture ne rapporte pas.
 //
-// L'ÉCRAN NE RECALCULE JAMAIS « FIGÉE ». La règle vit en base, dans `public.cards_figees()`, et
+// L'ÉCRAN NE RECALCULE JAMAIS « FIGÉE ». La règle vit en base, dans `public.stale_cards()`, et
 // c'est tout l'objet du §2.1 : un écran qui la recalculerait devrait télécharger tout le pipeline
 // pour en écarter la quasi-totalité. Le module APPELLE la fonction, il ne la double pas — la moitié
 // TypeScript de la règle, `webapp/src/lib/carte-figee.ts`, sert la pastille du board, qui qualifie
@@ -32,7 +32,7 @@ import type { ClientCrm } from './supabase'
 export { COLONNES_RATTACHEMENT_FIGE } from './colonnes-affaires-figees'
 
 /**
- * Une ligne telle que `public.cards_figees()` la rend — les dix colonnes du §3.1.
+ * Une ligne telle que `public.stale_cards()` la rend — les dix colonnes du §3.1.
  *
  * Ni libellé d'étape, ni nom de dossier : la fonction refuse délibérément de les recopier, « une
  * fonction qui recopierait le libellé dirait demain ce qui était vrai aujourd'hui » (§3.1). C'est
@@ -43,9 +43,9 @@ export type LigneFigeeLue = {
 	readonly channel_id: string
 	readonly title: string
 	readonly step_id: string
-	readonly seuil_jours: number
-	readonly jours_dans_etape: number
-	readonly retard_jours: number
+	readonly threshold_days: number
+	readonly days_in_step: number
+	readonly days_overdue: number
 	/** `CRM-161` T3.a : l'espace de l'affaire, rendu par la règle (mesuré le 2026-11-24, §16.3). */
 	readonly workspace_id: string
 }
@@ -156,8 +156,8 @@ export function apparier(
 		id: figee.card_id,
 		titre: figee.title,
 		idEspace: figee.workspace_id,
-		retardJours: figee.retard_jours,
-		seuilJours: figee.seuil_jours,
+		retardJours: figee.days_overdue,
+		seuilJours: figee.threshold_days,
 		idChannel: figee.channel_id,
 		adresse: base === null ? null : `${base}/cards/${figee.card_id}`,
 		adresseChannel: base,
@@ -175,7 +175,7 @@ export function apparier(
  * deux dossiers distincts d'un même track dans le même bloc — cas que le jeu de démonstration exerce
  * réellement, `studio-web` portant `refonte` et `maintenance` (§10.2.1).
  *
- * L'ORDRE À L'INTÉRIEUR D'UN GROUPE EST CELUI DU SERVEUR, conservé tel quel : `retard_jours desc,
+ * L'ORDRE À L'INTÉRIEUR D'UN GROUPE EST CELUI DU SERVEUR, conservé tel quel : `days_overdue desc,
  * title asc` (§3.4). Le rejouer ici le ferait diverger le jour où la fonction changera — c'est la
  * règle que `decouperEnSections` tient déjà pour « Ma journée ».
  *
@@ -211,9 +211,9 @@ export function regrouperParDossier(affaires: readonly AffaireFigee[]): readonly
 /**
  * Lit les affaires figées de l'appelant, en DEUX requêtes — et le §10.5 dit pourquoi.
  *
- * MESURÉ le 2026-08-24 : `public.cards_figees()` rend un `TABLE(...)`, c'est-à-dire un type
+ * MESURÉ le 2026-08-24 : `public.stale_cards()` rend un `TABLE(...)`, c'est-à-dire un type
  * composite anonyme et non un `SETOF public.cards`. PostgREST ne lui connaît donc aucune clé
- * étrangère, et `rpc/cards_figees?select=…,channels(slug)` rend `PGRST200`. La seconde lecture n'est
+ * étrangère, et `rpc/stale_cards?select=…,channels(slug)` rend `PGRST200`. La seconde lecture n'est
  * pas un pis-aller : c'est la conséquence assumée de deux décisions déjà prises — la règle est en
  * base (§2.1), et la fonction refuse de recopier un libellé (§3.1).
  *
@@ -229,7 +229,7 @@ export async function lireAffairesFigees(
 	client: ClientCrm,
 ): Promise<EtatAsync<readonly AffaireFigee[]>> {
 	try {
-		const regle = await client.rpc('cards_figees')
+		const regle = await client.rpc('stale_cards')
 		if (regle.error !== null) {
 			return enErreur(classerErreur(regle.status, regle.error.message))
 		}

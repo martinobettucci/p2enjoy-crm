@@ -44,11 +44,11 @@ function clientRpc(reponse: {
 }
 
 describe('la lecture des personnes mentionnables (§34.2)', () => {
-	it('appelle la RPC `mentionnables` avec l’identifiant de l’affaire, et RIEN D’AUTRE', async () => {
+	it('appelle la RPC `mentionable_people` avec l’identifiant de l’affaire, et RIEN D’AUTRE', async () => {
 		const { client, appel } = clientRpc({ data: [], error: null, status: 200 })
 		await lireMentionnables(client, 'card-1')
 
-		expect(appel.nom).toBe('mentionnables')
+		expect(appel.nom).toBe('mentionable_people')
 		expect(appel.arguments).toEqual({ card_id: 'card-1' })
 	})
 

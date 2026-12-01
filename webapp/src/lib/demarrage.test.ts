@@ -548,7 +548,7 @@ describe('le workflow de départ — docs/SPEC-workflow-engine.md §7 quater, SP
 	it('appelle la fonction du §7 quater avec l’espace courant, et rend le succès', async () => {
 		const { client: c, appels } = client({ data: 'e0940000-0000-4000-8000-0000000000c9', error: null, status: 200 })
 		expect(await creerWorkflowDeDepart(c, 'e0940000-0000-4000-8000-0000000000c1')).toEqual({ ok: true })
-		expect(appels).toEqual([['creer_workflow_de_depart', { p_workspace: 'e0940000-0000-4000-8000-0000000000c1' }]])
+		expect(appels).toEqual([['create_starter_workflow', { p_workspace: 'e0940000-0000-4000-8000-0000000000c1' }]])
 	})
 
 	it('nomme le refus d’un non-administrateur, lu sur le code et non sur le texte', async () => {

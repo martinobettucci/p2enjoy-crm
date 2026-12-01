@@ -291,7 +291,7 @@ test.describe('CRM-013 — ce que l’unité ne devait PAS changer', () => {
 		try {
 			// `CRM-111` T2.4.5 (décisions 768 et 770) : une affaire naît avec son rattachement. L'insertion DIRECTE d'un
 			// utilisateur, sans rattachement, est refusée par l'invariant à la validation — un utilisateur crée par
-			// `creer_affaire`, qui ne prend pas d'adresse.
+			// `create_card`, qui ne prend pas d'adresse.
 			const directe = await contexte.post(CARDS, {
 				headers: { Prefer: 'return=minimal' },
 				data: { workspace_id: WORKSPACE_SEED, title: 'tst-crm013-insertion', email_local_part: 'c-zzzzzzzz' },

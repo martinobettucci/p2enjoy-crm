@@ -12,7 +12,7 @@
 // @verifies CRM-111 (docs/BACKLOG.md) — tranche T2.3.2 : les colonnes de rattachement s'écrivent sur le rattachement de
 //           l'affaire (docs/SPEC-rattachements.md §3.2, §5)
 // @verifies CRM-111 (docs/BACKLOG.md) — tranche T2.3.3 : `move_card` désigne le rattachement de l'affaire
-// @verifies CRM-111 (docs/BACKLOG.md) — tranche T2.4.5 : l'affaire d'essai naît par `creer_affaire`, dont le `created`
+// @verifies CRM-111 (docs/BACKLOG.md) — tranche T2.4.5 : l'affaire d'essai naît par `create_card`, dont le `created`
 //           porte l'acteur ; archivage et étape se lisent et s'écrivent sur le rattachement (décisions 768, 770)
 //           (docs/SPEC-rattachements.md §5) ; les scénarios nomment l'affaire, `e2e/api/rattachements.ts` donne le rattachement
 //
@@ -56,7 +56,7 @@ const ADMIN = '5eed0000-0000-4000-8000-000000000011'
 const BIZDEV = '5eed0000-0000-4000-8000-000000000012'
 
 /**
- * La card d'essai de ce fichier. `CRM-111` T2.4.5 : elle naît par `creer_affaire`, le seul chemin d'un utilisateur, qui
+ * La card d'essai de ce fichier. `CRM-111` T2.4.5 : elle naît par `create_card`, le seul chemin d'un utilisateur, qui
  * choisit son identifiant ; la valeur initiale, préfixée `f00d` et jamais `5eed` (INC-061 en sens inverse), ne désigne
  * aucune ligne, et le ménage reste sûr si la naissance échoue.
  */
@@ -212,10 +212,10 @@ test.describe('CRM-044 — la mémoire d’une affaire, hors interface', () => {
 	}) => {
 		// La card d'essai naît ici : elle porte le premier scénario d'écriture, et sert aux
 		// suivants. Elle est détruite dans `afterAll`.
-		// `CRM-111` T2.4.5 : par `creer_affaire`, dans le channel, à l'étape initiale de son workflow — la qualification.
-		const creation = await request.post(`${URL_API}/rest/v1/rpc/creer_affaire`, {
+		// `CRM-111` T2.4.5 : par `create_card`, dans le channel, à l'étape initiale de son workflow — la qualification.
+		const creation = await request.post(`${URL_API}/rest/v1/rpc/create_card`, {
 			headers: enTetesAuthentifies(jetonAdmin),
-			data: { p_channel: CHANNEL_GRANDS_COMPTES, p_titre: 'Sonde de timeline' },
+			data: { p_channel: CHANNEL_GRANDS_COMPTES, p_title: 'Sonde de timeline' },
 		})
 		expect(creation.status(), await creation.text()).toBe(200)
 		CARD_ESSAI = (await creation.json()) as string

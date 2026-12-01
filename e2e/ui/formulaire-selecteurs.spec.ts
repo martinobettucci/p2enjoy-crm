@@ -70,7 +70,7 @@ async function selecteurPret(page: Page, cle: string, options: { readonly actif?
 	const selecteur = page.getByTestId(`selecteur-${cle}`)
 	await expect(selecteur).toBeVisible()
 	await expect(selecteur).not.toHaveAttribute('aria-busy', 'true')
-	// INC-392 — « prêt » n'est pas « actif » : le contrôle chargé reste `disabled` ~100 ms de plus, le temps que la lecture d'`ecriture_permise` revienne (mesuré : encore désactivé
+	// INC-392 — « prêt » n'est pas « actif » : le contrôle chargé reste `disabled` ~100 ms de plus, le temps que la lecture d'`is_writable` revienne (mesuré : encore désactivé
 	// à l'instant du « prêt » 6 fois sur 20). `focus()` sur un `select` désactivé est SANS EFFET : un scénario qui agit sur le contrôle demande `actif: true`, et attend ce que le produit
 	// finit par rendre — jamais une durée. Les scénarios qui constatent un contrôle désactivé (la lectrice) ne le demandent pas.
 	if (options.actif === true) await expect(selecteur).toBeEnabled()
@@ -168,13 +168,13 @@ test.describe('sélecteurs de contact et de membre (docs/SPEC-contacts.md §13)'
 		page,
 	}) => {
 		await connecter(page, ADMIN)
-		// LA LECTURE DE LA CAPACITÉ EST RETENUE par le test jusqu'à ce qu'il la libère : aucune durée supposée. C'est la requête de `lireEcriturePermise` — `cards?select=ecriture_permise`.
+		// LA LECTURE DE LA CAPACITÉ EST RETENUE par le test jusqu'à ce qu'il la libère : aucune durée supposée. C'est la requête de `lireEcriturePermise` — `cards?select=is_writable`.
 		let liberer: () => void = () => undefined
 		const retenue = new Promise<void>((resoudre) => {
 			liberer = resoudre
 		})
 		await page.route(
-			(url) => url.pathname.endsWith('/rest/v1/cards') && url.searchParams.get('select') === 'ecriture_permise',
+			(url) => url.pathname.endsWith('/rest/v1/cards') && url.searchParams.get('select') === 'is_writable',
 			async (route) => {
 				await retenue
 				await route.continue()

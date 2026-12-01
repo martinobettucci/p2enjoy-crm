@@ -229,8 +229,8 @@ select set_eq(
 	     and (pg_get_functiondef(p.oid) ~* 'insert\s+into\s+public\.(mail_outbox|card_sequence_enrollments)'
 	          or pg_get_functiondef(p.oid) ~* 'app\.mail_outbox_inserer\s*\(')
 	     and p.proname <> 'mail_outbox_inserer'$$,
-	array['queue_outbound_email', 'armer_sequence_relance'],
-	'34 — seules `queue_outbound_email` et `armer_sequence_relance` écrivent une file pour un jeton de personne');
+	array['queue_outbound_email', 'arm_follow_up_sequence'],
+	'34 — seules `queue_outbound_email` et `arm_follow_up_sequence` écrivent une file pour un jeton de personne');
 
 -- =============================================================================================
 -- 6. Envoyer et écarter depuis l'interface — §3.4, §3.5

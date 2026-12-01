@@ -2,7 +2,7 @@
 # @verifies CRM-063 (docs/BACKLOG.md) — modèles d'emails, TRANCHE 2, sous-tranche 2b : L'ÉCRAN
 # @verifies docs/SPEC-modeles-emails.md §9.1 (où l'écran vit), §9.3 (le guichet des variables et la
 #           mesure qui l'impose), §9.4 (la liste), §9.5 (les sélecteurs sans présélection), §9.6
-#           (ce que `variables_nulles` rend), §9.7 (la confirmation de suppression), §9.8 (le
+#           (ce que `null_variables` rend), §9.7 (la confirmation de suppression), §9.8 (le
 #           dictionnaire fermé des refus), §9.9 (contrat d'API), §9.10 (les preuves exigées)
 # @verifies docs/DESIGN_SYSTEM.md §5.39 (cette surface) ; docs/PROD_MIGRATIONS.md §3 (migration 57)
 # @verifies docs/SPEC-test-harness.md §7.2 (un harnais dégrade réellement et constate la restauration)

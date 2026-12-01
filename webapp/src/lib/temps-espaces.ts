@@ -3,7 +3,7 @@
 //       décision 981 ; docs/SPEC-temps.md §7.1, §7.2 ; docs/DESIGN_SYSTEM.md §5.54, §5.115)
 //
 // CE MODULE NE DÉCIDE AUCUN DROIT (`CLAUDE.md` §10) : il demande à la base le rôle de la personne dans chaque espace lu
-// (`mon_role_espace`), puis les membres de ceux qu'elle administre. La liste n'est qu'une aide d'interface ; qui écrit pour
+// (`my_workspace_role`), puis les membres de ceux qu'elle administre. La liste n'est qu'une aide d'interface ; qui écrit pour
 // qui, et sur quelle cible, c'est `app.saisie_temps_permise` (migration `0087`), et ce que le rapport rend, la RLS.
 
 import { useEffect, useState } from 'react'

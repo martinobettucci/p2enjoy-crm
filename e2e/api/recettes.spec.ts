@@ -1,7 +1,7 @@
 // @verifies CRM-108 (docs/BACKLOG.md) — tranche T5 : les recettes et la rentabilité, hors interface, avec les jetons réels
 // @verifies docs/SPEC-recettes.md §2.3 (la recette réelle ne s'écrit pas directement : 400/23514), §2.4 (la devise
 //           d'une affaire qui porte des recettes ne change pas), §3 (la lectrice lit sans écrire ; écrire est celui qui
-//           écrit l'affaire), §5 (`rentabilite_affaires` : 200 à l'administratrice, 403/42501 au business developer et à
+//           écrit l'affaire), §5 (`card_profitability` : 200 à l'administratrice, 403/42501 au business developer et à
 //           la lectrice), §8 et docs/SPEC-seed.md §21 (le jeu de démonstration)
 // @verifies CLAUDE.md §10 (toute règle d'accès se prouve hors interface, avec le jeton réel du profil)
 //
@@ -12,7 +12,7 @@ import { URL_API, enTetesAuthentifies, enTetesService, jetonDe } from './jetons'
 
 const RECETTES = '/rest/v1/card_revenues'
 const REELS = '/rest/v1/card_revenue_actuals'
-const RENTABILITE = '/rest/v1/rpc/rentabilite_affaires'
+const RENTABILITE = '/rest/v1/rpc/card_profitability'
 /** « Refonte intranet Ville de Lyon » — la lectrice la LIT, le business developer l'ÉCRIT (docs/SPEC-seed.md). */
 const CARD_STUDIO = '5eed0000-0000-4000-8000-0000000000c4'
 const LIGNE_SEED_LOT1 = '5eed0000-0000-4000-8000-0000000000f3'

@@ -166,26 +166,26 @@ const ligneArbre = (partiel: Record<string, unknown>) => ({
 	channel_name: null,
 	card_id: null,
 	card_title: null,
-	nombre: 0,
+	message_count: 0,
 	unread_count: 0,
 	...partiel,
 }) as never
 
 describe('la construction de l’arbre (§18.3 ; CRM-111 T6.1)', () => {
 	it('porte le compte des non classés, et le garde MÊME À ZÉRO', () => {
-		expect(construireArbre([ligneArbre({ nombre: 0 })])).toEqual({
+		expect(construireArbre([ligneArbre({ message_count: 0 })])).toEqual({
 			nonClasses: 0,
 			nonClassesNonLus: 0,
 			affaires: { nombre: 0, nonLus: 0, cards: [] },
 		})
-		expect(construireArbre([ligneArbre({ nombre: 3 })]).nonClasses).toBe(3)
+		expect(construireArbre([ligneArbre({ message_count: 3 })]).nonClasses).toBe(3)
 	})
 
 	it('range les affaires sous le seul nœud « Affaires », sans track ni channel, et en cumule les comptes', () => {
 		const arbre = construireArbre([
-			ligneArbre({ nombre: 1 }),
-			ligneArbre({ card_id: 'c1', card_title: 'Intranet', nombre: 2 }),
-			ligneArbre({ card_id: 'c2', card_title: 'Refonte', nombre: 5 }),
+			ligneArbre({ message_count: 1 }),
+			ligneArbre({ card_id: 'c1', card_title: 'Intranet', message_count: 2 }),
+			ligneArbre({ card_id: 'c2', card_title: 'Refonte', message_count: 5 }),
 		])
 		expect(arbre.nonClasses).toBe(1)
 		expect(arbre.affaires.nombre).toBe(7)
@@ -196,14 +196,14 @@ describe('la construction de l’arbre (§18.3 ; CRM-111 T6.1)', () => {
 	})
 
 	it('ne fabrique aucune branche : sans courrier classé, le nœud « Affaires » est vide', () => {
-		expect(construireArbre([ligneArbre({ nombre: 0 })]).affaires.cards).toEqual([])
+		expect(construireArbre([ligneArbre({ message_count: 0 })]).affaires.cards).toEqual([])
 	})
 
 	it('conserve l’ORDRE rendu par la base, sans le retrier', () => {
 		const arbre = construireArbre([
-			ligneArbre({ nombre: 0 }),
-			ligneArbre({ card_id: 'z', card_title: 'Zèbre', nombre: 1 }),
-			ligneArbre({ card_id: 'a', card_title: 'Alpha', nombre: 1 }),
+			ligneArbre({ message_count: 0 }),
+			ligneArbre({ card_id: 'z', card_title: 'Zèbre', message_count: 1 }),
+			ligneArbre({ card_id: 'a', card_title: 'Alpha', message_count: 1 }),
 		])
 		expect(arbre.affaires.cards.map((card) => card.titre)).toEqual(['Zèbre', 'Alpha'])
 	})
@@ -290,7 +290,7 @@ describe('les lectures', () => {
 	it('demande l’arborescence à la FONCTION, jamais en agrégeant les messages du client', async () => {
 		const { client, appel } = clientEspion({ data: [], error: null, status: 200 })
 		await lireArborescence(client, 'ws-1')
-		expect(appel.rpc).toBe('inbox_arborescence')
+		expect(appel.rpc).toBe('inbox_tree')
 		// `CRM-161` T1 (§35.2) : l'espace est toujours passé — la base n'en rend pas d'autre.
 		expect(appel.arguments).toEqual({ p_workspace_id: 'ws-1', p_only_me: false })
 	})
@@ -492,9 +492,9 @@ describe('l’état de lecture (§18 bis)', () => {
 
 	it('cumule les non lus À CÔTÉ du total, qui reste (décision 716)', () => {
 		const arbre = construireArbre([
-			ligneArbre({ nombre: 2, unread_count: 1 }),
-			ligneArbre({ card_id: 'c1', card_title: 'Refonte', nombre: 3, unread_count: 2 }),
-			ligneArbre({ card_id: 'c2', card_title: 'Support', nombre: 4, unread_count: 0 }),
+			ligneArbre({ message_count: 2, unread_count: 1 }),
+			ligneArbre({ card_id: 'c1', card_title: 'Refonte', message_count: 3, unread_count: 2 }),
+			ligneArbre({ card_id: 'c2', card_title: 'Support', message_count: 4, unread_count: 0 }),
 		])
 		expect([arbre.nonClasses, arbre.nonClassesNonLus]).toEqual([2, 1])
 		expect([arbre.affaires.nombre, arbre.affaires.nonLus]).toEqual([7, 2])

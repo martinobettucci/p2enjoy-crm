@@ -134,7 +134,7 @@ export function resoudrePorteeUrl(
  * Traduit une portée d'adresse en portée du module d'analytique — des slugs vers des identifiants.
  *
  * La restriction, elle, se fait sur `track_id` et `channel_id` : ce sont les colonnes que
- * `public.entonnoir_conversion()` rend (§5.1). Les slugs vivent dans l'adresse parce qu'une adresse
+ * `public.conversion_funnel()` rend (§5.1). Les slugs vivent dans l'adresse parce qu'une adresse
  * se lit et se partage ; les identifiants vivent dans la donnée. La traduction est ici, en un seul
  * endroit, plutôt que répétée à chaque usage.
  *

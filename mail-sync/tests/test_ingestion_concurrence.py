@@ -87,7 +87,7 @@ class Base:
         self._verrou = threading.Lock()
         self.chemin_enregistre = ANCIEN
 
-    def dossiers_a_renommer(self, _account_id):
+    def folders_to_rename(self, _account_id):
         with self._verrou:
             if self.chemin_enregistre == NOUVEAU:
                 return []
@@ -96,7 +96,7 @@ class Base:
                     "entity_type": "track",
                     "entity_id": "t-1",
                     "actual_path": self.chemin_enregistre,
-                    "nouveau_chemin": NOUVEAU,
+                    "new_path": NOUVEAU,
                 }
             ]
 
@@ -121,7 +121,7 @@ class Base:
         # `CRM-127` (§23.2) : la relève allée au bout se date ; le double l'accepte sans rien vérifier ici.
         return "2026-11-02T00:00:00+00:00"
 
-    def messages_a_ranger(self, _account_id):
+    def messages_to_file(self, _account_id):
         return []
 
 

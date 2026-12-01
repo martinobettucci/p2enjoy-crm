@@ -51,7 +51,7 @@ $$;
 -- Les channels écrits par l'appelant, par leurs trois derniers caractères, dans l'ordre.
 create or replace function pg_temp.ecrits() returns text language sql as $$
 	select coalesce(string_agg(right(c.id::text, 3), ',' order by c.id), '')
-	  from public.channels c where c.id::text like '5eed%' and c.ecriture_permise
+	  from public.channels c where c.id::text like '5eed%' and c.is_writable
 $$;
 create or replace function pg_temp.lus() returns text language sql as $$
 	select coalesce(string_agg(right(id::text, 3), ',' order by id), '')
@@ -63,8 +63,8 @@ create or replace function pg_temp.divergences() returns bigint language sql as 
 	-- à plusieurs rattachements (docs/SPEC-seed.md §36), elle se compare à l'UN DE SES channels lisibles — écrire la
 	-- partie commune, c'est écrire au moins un des channels rattachés (docs/SPEC-rattachements.md §4).
 	select count(*) from public.cards k
-	 where k.ecriture_permise is distinct from (
-	       select bool_or(c.ecriture_permise) from public.card_placements p
+	 where k.is_writable is distinct from (
+	       select bool_or(c.is_writable) from public.card_placements p
 	         join public.channels c on c.id = p.channel_id
 	        where p.card_id = k.id)
 $$;
@@ -73,10 +73,10 @@ $$;
 -- 1. La forme
 -- ---------------------------------------------------------------------------------------------
 
-select has_function('public', 'ecriture_permise', array['channels'], 'la colonne calculée des channels existe');
-select has_function('public', 'ecriture_permise', array['cards'], 'la colonne calculée des affaires existe');
+select has_function('public', 'is_writable', array['channels'], 'la colonne calculée des channels existe');
+select has_function('public', 'is_writable', array['cards'], 'la colonne calculée des affaires existe');
 select is((select bool_or(prosecdef) from pg_proc
-            where proname = 'ecriture_permise'
+            where proname = 'is_writable'
               and pg_get_function_identity_arguments(oid) in ('ch channels', 'c cards')),
           false, 'les deux surcharges sont SECURITY INVOKER : en DEFINER, elles répondraient pour postgres');
 
@@ -84,12 +84,12 @@ select is((select bool_or(prosecdef) from pg_proc
 -- 2. Les droits d'exécution
 -- ---------------------------------------------------------------------------------------------
 
-select ok(has_function_privilege('anon', 'public.ecriture_permise(public.channels)', 'execute'),
+select ok(has_function_privilege('anon', 'public.is_writable(public.channels)', 'execute'),
           'anon exécute la colonne des channels : zéro ligne plutôt qu''une erreur de privilège');
-select ok(has_function_privilege('authenticated', 'public.ecriture_permise(public.cards)', 'execute'),
+select ok(has_function_privilege('authenticated', 'public.is_writable(public.cards)', 'execute'),
           'authenticated exécute la colonne des affaires');
 select ok(not exists (select 1 from information_schema.routine_privileges
-                       where routine_schema = 'public' and routine_name = 'ecriture_permise'
+                       where routine_schema = 'public' and routine_name = 'is_writable'
                          and grantee = 'PUBLIC'),
           'public n''exécute aucune des surcharges');
 
@@ -116,7 +116,7 @@ select is(pg_temp.lus(), '031,034,035,036,037,841,041',
           'la lectrice ne lit que sept channels : « Conseil & IA » lui est fermé, sauf « prospection », et …038 est en corbeille');
 select is(pg_temp.ecrits(), '031',
           'la lectrice n''écrit que « prospection », rouvert par un droit fin sous un track fermé — transitivité');
-select is((select c.ecriture_permise from public.channels c where c.id = '5eed0000-0000-4000-8000-000000000032'), null,
+select is((select c.is_writable from public.channels c where c.id = '5eed0000-0000-4000-8000-000000000032'), null,
           'un channel qu''elle ne lit pas n''est pas rendu : la colonne n''apprend rien de plus que la RLS');
 select pg_temp.redevenir_proprietaire();
 
@@ -131,17 +131,17 @@ select pg_temp.redevenir_proprietaire();
 select pg_temp.endosser('5eed0000-0000-4000-8000-000000000012');
 select is(pg_temp.divergences(), 0::bigint, 'business developer : chaque affaire porte la capacité de son channel');
 select ok(exists (select 1 from public.cards k join public.card_placements p on p.card_id = k.id
-                   where p.channel_id = '5eed0000-0000-4000-8000-000000000035' and not k.ecriture_permise),
+                   where p.channel_id = '5eed0000-0000-4000-8000-000000000035' and not k.is_writable),
           'business developer : une affaire de « maintenance » est en lecture seule');
 select pg_temp.redevenir_proprietaire();
 
 select pg_temp.endosser('5eed0000-0000-4000-8000-000000000013');
 select is(pg_temp.divergences(), 0::bigint, 'lectrice : chaque affaire porte la capacité de son channel');
 select ok(exists (select 1 from public.cards k join public.card_placements p on p.card_id = k.id
-                   where p.channel_id = '5eed0000-0000-4000-8000-000000000031' and k.ecriture_permise),
+                   where p.channel_id = '5eed0000-0000-4000-8000-000000000031' and k.is_writable),
           'lectrice : une affaire de « prospection » est modifiable');
 select ok(not exists (select 1 from public.cards k join public.card_placements p on p.card_id = k.id
-                       where p.channel_id <> '5eed0000-0000-4000-8000-000000000031' and k.ecriture_permise),
+                       where p.channel_id <> '5eed0000-0000-4000-8000-000000000031' and k.is_writable),
           'lectrice : aucune autre affaire n''est modifiable');
 select pg_temp.redevenir_proprietaire();
 
@@ -149,13 +149,13 @@ select pg_temp.redevenir_proprietaire();
 -- 6. Les deux capacités de l'espace
 -- ---------------------------------------------------------------------------------------------
 
-select has_function('public', 'administration_permise', array['workspaces'], 'la capacité d''administration existe');
-select has_function('public', 'edition_permise', array['workspaces'], 'la capacité d''édition existe');
-select is((select bool_or(prosecdef) from pg_proc where proname in ('administration_permise', 'edition_permise')),
+select has_function('public', 'is_administrable', array['workspaces'], 'la capacité d''administration existe');
+select has_function('public', 'is_editable', array['workspaces'], 'la capacité d''édition existe');
+select is((select bool_or(prosecdef) from pg_proc where proname in ('is_administrable', 'is_editable')),
           false, 'les deux sont SECURITY INVOKER');
 
 create or replace function pg_temp.capacites() returns text language sql as $$
-	select coalesce(string_agg(w.administration_permise::text || '/' || w.edition_permise::text, ','), '')
+	select coalesce(string_agg(w.is_administrable::text || '/' || w.is_editable::text, ','), '')
 	  from public.workspaces w where w.id = '5eed0000-0000-4000-8000-000000000001'
 $$;
 
@@ -174,13 +174,13 @@ select pg_temp.redevenir_proprietaire();
 -- ---------------------------------------------------------------------------------------------
 
 set local role anon;
-select lives_ok($$ select c.id, c.ecriture_permise from public.channels c $$,
+select lives_ok($$ select c.id, c.is_writable from public.channels c $$,
                 'l''anonyme demande la colonne sans erreur de privilège');
-select is((select count(*) from public.channels c where c.ecriture_permise is not null), 0::bigint,
+select is((select count(*) from public.channels c where c.is_writable is not null), 0::bigint,
           'l''anonyme ne reçoit aucune ligne de channel');
-select is((select count(*) from public.cards k where k.ecriture_permise is not null), 0::bigint,
+select is((select count(*) from public.cards k where k.is_writable is not null), 0::bigint,
           'l''anonyme ne reçoit aucune ligne d''affaire');
-select is((select count(*) from public.workspaces w where w.administration_permise is not null), 0::bigint,
+select is((select count(*) from public.workspaces w where w.is_administrable is not null), 0::bigint,
           'l''anonyme ne reçoit aucune ligne d''espace');
 reset role;
 

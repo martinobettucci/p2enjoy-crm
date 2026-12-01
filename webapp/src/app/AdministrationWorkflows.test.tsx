@@ -281,7 +281,7 @@ type Options = {
 	/** `CRM-112` T3.b : les champs communs de l'espace et leurs exigences (lus seulement avec un espace courant). */
 	readonly champsCommuns?: unknown[]
 	readonly exigencesCommunes?: unknown[]
-	/** Réponse de `previsualiser_exigence` (§7 bis.13). Absente = un couple sans effet. */
+	/** Réponse de `preview_requirement` (§7 bis.13). Absente = un couple sans effet. */
 	readonly previsualisation?: {
 		data: unknown[] | null
 		error: { message: string } | null
@@ -408,7 +408,7 @@ function clientFactice(options: Options = {}): {
 			delete: () => ecriture(table, 'delete', null),
 		}),
 		// L'ÉCRAN APPELLE DEUX FONCTIONS DEPUIS `CRM-032`, et le transport route donc sur le NOM.
-		// `previsualiser_exigence` (§7 bis.13.2) était la seule ; `compare_workflow_with_source`
+		// `preview_requirement` (§7 bis.13.2) était la seule ; `compare_workflow_with_source`
 		// (§4 quater.3) l'a rejointe. Un transport qui rendrait la même réponse aux deux ferait
 		// passer un couple d'effets pour un document de comparaison.
 		rpc: (nom: string, params: Record<string, unknown>) => {
@@ -423,7 +423,7 @@ function clientFactice(options: Options = {}): {
 			}
 			return Promise.resolve(
 				options.previsualisation ?? {
-					data: [{ sur_place: 0, a_l_entree: 0 }],
+					data: [{ in_step: 0, entering: 0 }],
 					error: null,
 					status: 200,
 				},
@@ -1695,12 +1695,12 @@ describe('la prévisualisation des effets (§7 bis.13)', () => {
 
 	it('N’ÉCRIT RIEN sur « Exigé » : elle demande d’abord ce que cela ferait', async () => {
 		const { ecritures, previsualisations } = await viserExige({
-			previsualisation: { data: [{ sur_place: 4, a_l_entree: 0 }], error: null, status: 200 },
+			previsualisation: { data: [{ in_step: 4, entering: 0 }], error: null, status: 200 },
 		})
 		expect(await screen.findByTestId('confirmation-exigence-case')).toBeTruthy()
 		expect(ecritures).toHaveLength(0)
 		expect(previsualisations).toEqual([
-			{ nom: 'previsualiser_exigence', params: { p_field_id: 'c-1', p_step_id: 'e-1' } },
+			{ nom: 'preview_requirement', params: { p_field_id: 'c-1', p_step_id: 'e-1' } },
 		])
 	})
 
@@ -1763,7 +1763,7 @@ describe('la prévisualisation des effets (§7 bis.13)', () => {
 	it('dit les DEUX NOMBRES quand les deux existent, et jamais un seul', async () => {
 		// Mesuré sur le seed pour `date-signature-prevue` × `Perdu` : 1 sur place, 8 à l'entrée.
 		await viserExige({
-			previsualisation: { data: [{ sur_place: 1, a_l_entree: 8 }], error: null, status: 200 },
+			previsualisation: { data: [{ in_step: 1, entering: 8 }], error: null, status: 200 },
 		})
 		const effets = await screen.findByTestId('effets-case')
 		expect(effets.textContent).toContain('1 affaire est déjà à cette étape')
@@ -1772,7 +1772,7 @@ describe('la prévisualisation des effets (§7 bis.13)', () => {
 
 	it('DIT ZÉRO EN TOUTES LETTRES, jamais par un silence', async () => {
 		await viserExige({
-			previsualisation: { data: [{ sur_place: 0, a_l_entree: 0 }], error: null, status: 200 },
+			previsualisation: { data: [{ in_step: 0, entering: 0 }], error: null, status: 200 },
 		})
 		const effets = await screen.findByTestId('effets-case')
 		expect(effets.textContent).toContain('Aucune affaire en cours n’est concernée.')
@@ -1811,7 +1811,7 @@ describe('la prévisualisation des effets (§7 bis.13)', () => {
 		// Sans cela, le champ que validera un administrateur pressé serait le seul dont l'effet
 		// resterait inconnu.
 		const { previsualisations } = monter({
-			previsualisation: { data: [{ sur_place: 0, a_l_entree: 4 }], error: null, status: 200 },
+			previsualisation: { data: [{ in_step: 0, entering: 4 }], error: null, status: 200 },
 		})
 		await attendreEcran()
 		const boutons = await screen.findAllByRole('button', { name: 'Exiger un champ' })

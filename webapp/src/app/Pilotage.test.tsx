@@ -41,7 +41,7 @@ import type { ClientCrm } from '../lib/supabase'
 
 afterEach(cleanup)
 
-/** Une ligne de l'entonnoir, telle que `public.entonnoir_conversion()` la rend. */
+/** Une ligne de l'entonnoir, telle que `public.conversion_funnel()` la rend. */
 const ligne = (partiel: Partial<LigneEntonnoirLue>): LigneEntonnoirLue => ({
 	workspace_id: 'ws1',
 	track_id: 'tr1',
@@ -52,11 +52,11 @@ const ligne = (partiel: Partial<LigneEntonnoirLue>): LigneEntonnoirLue => ({
 	node_kind: 'open',
 	node_position: 1,
 	currency: 'EUR',
-	affaires: 1,
-	affaires_sans_montant: 0,
-	affaires_sans_probabilite: 0,
-	montant: 1000,
-	montant_pondere: 100,
+	cards_count: 1,
+	cards_without_amount: 0,
+	cards_without_probability: 0,
+	amount: 1000,
+	weighted_amount: 100,
 	...partiel,
 })
 
@@ -68,34 +68,34 @@ const ligne = (partiel: Partial<LigneEntonnoirLue>): LigneEntonnoirLue => ({
  * cacher derrière des valeurs inventées pour l'occasion.
  */
 const SEED: readonly LigneEntonnoirLue[] = [
-	ligne({ affaires: 11, affaires_sans_montant: 1, montant: 294200, montant_pondere: 29420 }),
+	ligne({ cards_count: 11, cards_without_amount: 1, amount: 294200, weighted_amount: 29420 }),
 	ligne({
 		node_id: 'n2',
 		node_key: 'relance',
 		node_label: 'Relance',
 		node_position: 2,
 		currency: 'CHF',
-		affaires: 1,
-		montant: 47000,
-		montant_pondere: 9400,
+		cards_count: 1,
+		amount: 47000,
+		weighted_amount: 9400,
 	}),
 	ligne({
 		node_id: 'n2',
 		node_key: 'relance',
 		node_label: 'Relance',
 		node_position: 2,
-		affaires: 8,
-		montant: 284350,
-		montant_pondere: 56870,
+		cards_count: 8,
+		amount: 284350,
+		weighted_amount: 56870,
 	}),
 	ligne({
 		node_id: 'n3',
 		node_key: 'negociation',
 		node_label: 'Négociation',
 		node_position: 3,
-		affaires: 9,
-		montant: 366850,
-		montant_pondere: 230752.5,
+		cards_count: 9,
+		amount: 366850,
+		weighted_amount: 230752.5,
 	}),
 	ligne({
 		node_id: 'n4',
@@ -103,18 +103,18 @@ const SEED: readonly LigneEntonnoirLue[] = [
 		node_label: 'Signature',
 		node_position: 4,
 		currency: 'CHF',
-		affaires: 1,
-		montant: 28000,
-		montant_pondere: 25200,
+		cards_count: 1,
+		amount: 28000,
+		weighted_amount: 25200,
 	}),
 	ligne({
 		node_id: 'n5',
 		node_key: 'realisation',
 		node_label: 'Réalisation',
 		node_position: 5,
-		affaires: 1,
-		montant: 64000,
-		montant_pondere: 64000,
+		cards_count: 1,
+		amount: 64000,
+		weighted_amount: 64000,
 	}),
 	ligne({
 		node_id: 'n6',
@@ -122,9 +122,9 @@ const SEED: readonly LigneEntonnoirLue[] = [
 		node_label: 'Livré',
 		node_kind: 'won',
 		node_position: 6,
-		affaires: 7,
-		montant: 311000,
-		montant_pondere: 311000,
+		cards_count: 7,
+		amount: 311000,
+		weighted_amount: 311000,
 	}),
 	ligne({
 		node_id: 'n7',
@@ -132,9 +132,9 @@ const SEED: readonly LigneEntonnoirLue[] = [
 		node_label: 'Perdu',
 		node_kind: 'lost',
 		node_position: 7,
-		affaires: 1,
-		montant: 31000,
-		montant_pondere: 0,
+		cards_count: 1,
+		amount: 31000,
+		weighted_amount: 0,
 	}),
 ]
 
@@ -199,9 +199,9 @@ const PORTEES: readonly LigneEntonnoirLue[] = [
 	ligne({
 		track_id: 'tr1',
 		channel_id: 'ch-prospection',
-		affaires: 2,
-		montant: 10000,
-		montant_pondere: 1000,
+		cards_count: 2,
+		amount: 10000,
+		weighted_amount: 1000,
 	}),
 	ligne({
 		track_id: 'tr2',
@@ -210,9 +210,9 @@ const PORTEES: readonly LigneEntonnoirLue[] = [
 		node_key: 'negociation',
 		node_label: 'Négociation',
 		node_position: 3,
-		affaires: 1,
-		montant: 72000,
-		montant_pondere: 46800,
+		cards_count: 1,
+		amount: 72000,
+		weighted_amount: 46800,
 	}),
 	ligne({
 		track_id: 'tr1',
@@ -222,9 +222,9 @@ const PORTEES: readonly LigneEntonnoirLue[] = [
 		node_label: 'Livré',
 		node_kind: 'won',
 		node_position: 6,
-		affaires: 1,
-		montant: 210000,
-		montant_pondere: 210000,
+		cards_count: 1,
+		amount: 210000,
+		weighted_amount: 210000,
 	}),
 ]
 
@@ -376,8 +376,8 @@ describe('Pilotage — les deux grandeurs dérivées (§7.1, §7.2)', () => {
 	it('l’accord se fait par CLÉ, jamais par un gabarit paramétré (§10)', async () => {
 		// « 1 gagnées sur 2 décidées » serait faux. Une seule gagnée, une clé distincte.
 		const uneGagnee = [
-			ligne({ node_id: 'n6', node_key: 'livre', node_kind: 'won', node_position: 6, affaires: 1 }),
-			ligne({ node_id: 'n7', node_key: 'perdu', node_kind: 'lost', node_position: 7, affaires: 1 }),
+			ligne({ node_id: 'n6', node_key: 'livre', node_kind: 'won', node_position: 6, cards_count: 1 }),
+			ligne({ node_id: 'n7', node_key: 'perdu', node_kind: 'lost', node_position: 7, cards_count: 1 }),
 		]
 		rendre(<Pilotage client={clientQuiRend({ data: uneGagnee })} />)
 		expect((await screen.findByTestId('pilotage-taux-detail')).textContent).toBe(
@@ -482,7 +482,7 @@ describe('Pilotage — les mentions obligatoires du §7.3', () => {
 	})
 
 	it('n’écrit RIEN quand le compte est nul — « 0 affaire sans montant » ne dit rien', async () => {
-		const complet = SEED.map((l) => ({ ...l, affaires_sans_montant: 0 }))
+		const complet = SEED.map((l) => ({ ...l, cards_without_amount: 0 }))
 		rendre(<Pilotage client={clientQuiRend({ data: complet })} />)
 		await screen.findAllByTestId('pilotage-entonnoir')
 		expect(screen.queryByTestId('pilotage-sans-montant')).toBeNull()
@@ -490,8 +490,8 @@ describe('Pilotage — les mentions obligatoires du §7.3', () => {
 
 	it('les mentions TRAVERSENT les devises — ce sont des affaires, pas de l’argent', async () => {
 		const melange = [
-			ligne({ currency: 'EUR', affaires_sans_probabilite: 2 }),
-			ligne({ currency: 'CHF', affaires_sans_probabilite: 3 }),
+			ligne({ currency: 'EUR', cards_without_probability: 2 }),
+			ligne({ currency: 'CHF', cards_without_probability: 3 }),
 		]
 		rendre(<Pilotage client={clientQuiRend({ data: melange })} />)
 		expect((await screen.findByTestId('pilotage-sans-probabilite')).textContent).toBe(
@@ -559,9 +559,9 @@ describe('Pilotage — le total suit la LECTURE, et l’écran ne compense rien 
 		// 344 892,50 contre 381 042,50. L'écran rend ce que le backend consent, il ne complète pas.
 		const lectrice = SEED.map((l) => {
 			if (l.currency !== 'EUR') return l
-			if (l.node_key === 'prospection') return { ...l, affaires: 10, montant_pondere: 26670 }
-			if (l.node_key === 'relance') return { ...l, affaires: 6, montant_pondere: 47390 }
-			if (l.node_key === 'livre') return { ...l, affaires: 6, montant_pondere: 261000 }
+			if (l.node_key === 'prospection') return { ...l, affaires: 10, weighted_amount: 26670 }
+			if (l.node_key === 'relance') return { ...l, affaires: 6, weighted_amount: 47390 }
+			if (l.node_key === 'livre') return { ...l, affaires: 6, weighted_amount: 261000 }
 			return l
 		})
 		rendre(<Pilotage client={clientQuiRend({ data: lectrice })} />)
@@ -736,7 +736,7 @@ describe('Pilotage — le sélecteur de portée (§8 bis, §5.48 bis)', () => {
 
 	it('un espace de travail SANS aucune ligne n’offre aucun sélecteur', async () => {
 		// Il n'y a alors aucune portion à isoler, et aucune lecture d'arborescence n'a même pu
-		// partir : `entonnoir_conversion()` ne rend aucun `workspace_id` à nommer.
+		// partir : `conversion_funnel()` ne rend aucun `workspace_id` à nommer.
 		rendre(<Pilotage client={clientQuiRend({ data: [] })} />)
 		await screen.findByTestId('etat-vide')
 		expect(screen.queryByTestId('pilotage-selecteur-portee')).toBeNull()
@@ -900,10 +900,10 @@ describe('Pilotage — de tous les espaces (`CRM-161` T3.d, décision 982, §16.
 			...partiel,
 		})
 	const DES_DEUX: readonly LigneEntonnoirLue[] = [
-		ligneP({ affaires: 2, montant: 1000, montant_pondere: 100 }),
-		ligneP({ node_id: 'n6', node_key: 'livre', node_label: 'Livré', node_kind: 'won', node_position: 6, affaires: 1, montant: 500, montant_pondere: 500 }),
-		ligneL({ affaires: 3, montant: 2000, montant_pondere: 400 }),
-		ligneL({ node_id: 'm2', node_key: 'perdu', node_label: 'Perdu', node_kind: 'lost', node_position: 2, affaires: 1, montant: 100, montant_pondere: 0 }),
+		ligneP({ cards_count: 2, amount: 1000, weighted_amount: 100 }),
+		ligneP({ node_id: 'n6', node_key: 'livre', node_label: 'Livré', node_kind: 'won', node_position: 6, cards_count: 1, amount: 500, weighted_amount: 500 }),
+		ligneL({ cards_count: 3, amount: 2000, weighted_amount: 400 }),
+		ligneL({ node_id: 'm2', node_key: 'perdu', node_label: 'Perdu', node_kind: 'lost', node_position: 2, cards_count: 1, amount: 100, weighted_amount: 0 }),
 	]
 	const CATALOGUES: Record<string, readonly unknown[]> = {
 		ws1: [

@@ -150,7 +150,7 @@ def ranger_dans_dossier(
     poursuit sur celui qu'elle croyait ouvert.
     """
 
-    chemin = client_base.chemin_dossier_card(card_id)
+    chemin = client_base.card_folder_path(card_id)
     if chemin is None:
         return False
 
@@ -228,7 +228,7 @@ def reprendre_rangements_manques(
     """
 
     reprises = 0
-    for ligne in client_base.messages_a_ranger(account_id):
+    for ligne in client_base.messages_to_file(account_id):
         if ranger_dans_dossier(
             imap=imap,
             client_base=client_base,
@@ -237,7 +237,7 @@ def reprendre_rangements_manques(
             dossier_source=ligne["folder"],
             uid=int(ligne["uid"]),
         ):
-            client_base.marquer_message_range(ligne["message_id"])
+            client_base.mark_message_filed(ligne["message_id"])
             reprises += 1
         else:
             # UN ÉCHEC N'EST PAS UN SILENCE (§13.7) : la relève suivante retentera, et l'événement
@@ -522,12 +522,12 @@ def _relever_compte(
             # Les parcourir sur une photographie périmée les renommerait une seconde fois, vers un
             # chemin que le serveur ne connaît plus.
             for _tour in range(RENOMMAGES_MAX):
-                divergences = client_base.dossiers_a_renommer(compte.account_id)
+                divergences = client_base.folders_to_rename(compte.account_id)
                 if not divergences:
                     break
                 divergence = divergences[0]
                 nouveau = renommer_dossier(
-                    imap, divergence["actual_path"], divergence["nouveau_chemin"]
+                    imap, divergence["actual_path"], divergence["new_path"]
                 )
                 if nouveau is None:
                     # UN RENOMMAGE REFUSÉ EST DIT, PAS SEULEMENT SUBI. Le tour suivant retomberait
@@ -544,7 +544,7 @@ def _relever_compte(
                     account_id=compte.account_id,
                     entity_type=divergence["entity_type"],
                     entity_id=divergence["entity_id"],
-                    requested_path=divergence["nouveau_chemin"],
+                    requested_path=divergence["new_path"],
                     actual_path=nouveau,
                 )
                 # LE SERVEUR A DÉJÀ DÉPLACÉ LES ENFANTS ; la base l'ignore encore.
@@ -637,7 +637,7 @@ def _relever_compte(
                             # LE FAIT EST FERMÉ ICI, PAS À LA CLASSIFICATION (`CRM-059` §20.5) :
                             # une copie qui échoue doit rester reprenable, et la marquer avant de
                             # savoir si elle a réussi masquerait l'échec à la relève suivante.
-                            client_base.marquer_message_range(message_id)
+                            client_base.mark_message_filed(message_id)
 
                 if client_base.enregistrer_occurrence(
                     message_id=message_id,

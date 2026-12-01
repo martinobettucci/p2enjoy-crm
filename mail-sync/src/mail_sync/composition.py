@@ -39,7 +39,7 @@ class PieceEnvoi:
 
 @dataclass(frozen=True)
 class Envoi:
-    """Ce que la base rend pour composer un message — `public.reserver_envois`."""
+    """Ce que la base rend pour composer un message — `public.claim_outbound_emails`."""
 
     outbox_id: str
     from_address: str

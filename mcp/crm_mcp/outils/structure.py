@@ -1,10 +1,10 @@
 # @spec CRM-133 (docs/BACKLOG.md) — tranche T3 : `crm_workflow_get` rend la surcharge de description de chaque étape et sa
 #       description effective (docs/SPEC-mcp.md §9.2 undecies, révisé ; docs/SPEC-workflow-engine.md §7 sexies.4)
-# @spec CRM-114 (docs/BACKLOG.md) tranche T4 — un résultat `organisation` filtré par `organizations` (décision 666)
+# @spec CRM-114 (docs/BACKLOG.md) tranche T4 — un résultat `organization` filtré par `organizations` (décision 666)
 # @spec CRM-104 (docs/BACKLOG.md) — tranche T1 : la famille `structure` et la recherche globale de référence (décision 656)
 # @spec docs/SPEC-mcp.md §9.2 quater (la liste fixée, les ancres, le genre `workflow`, ce que la tranche ne fait pas), §6.1
 #       (`crm_search`, outil de référence filtré par la matrice), §9.1 (les tables et fonctions de la webapp :
-#       `administration-arborescence.ts`, `recherche.ts`), §9.3 ; docs/SPEC-recherche.md §6 (`recherche_globale`)
+#       `administration-arborescence.ts`, `recherche.ts`), §9.3 ; docs/SPEC-recherche.md §6 (`global_search`)
 # @spec CRM-111 T2.4.2 (docs/BACKLOG.md) — les affaires actives d'un channel sont ses rattachements actifs (docs/SPEC-rattachements.md §5, §11)
 # @spec CRM-134 (docs/BACKLOG.md) tranche T2 — `crm_channel_archive` : archiver ou désarchiver un channel, l'écriture de
 #       Réglages et de la vue, action `supprimer` avec `destructiveHint` (§9.1) ; un état déjà atteint n'est pas réécrit ; zéro
@@ -39,15 +39,15 @@ from crm_mcp.outils.workflows import description_effective
 
 LIMITE_RECHERCHE = 50
 COLONNES_TRACK = "id,name,slug,description,color,icon,position,archived_at"
-COLONNES_CHANNEL = "id,track_id,name,slug,description,workflow_id,position,archived_at,ecriture_permise,workflow:workflows(id,name)"
+COLONNES_CHANNEL = "id,track_id,name,slug,description,workflow_id,position,archived_at,is_writable,workflow:workflows(id,name)"
 
-#: La famille de la matrice qui ouvre chaque genre de résultat de `recherche_globale` (docs/SPEC-mcp.md §9.2 quater).
+#: La famille de la matrice qui ouvre chaque genre de résultat de `global_search` (docs/SPEC-mcp.md §9.2 quater).
 FAMILLE_DU_RESULTAT = {
-    "affaire": "cards",
-    "commentaire": "cards",
+    "card": "cards",
+    "comment": "cards",
     "contact": "contacts",
     # `CRM-114` : la famille distincte des organisations (décision 666, docs/SPEC-mcp.md §9.2 sexies).
-    "organisation": "organizations",
+    "organization": "organizations",
     "message": "mail",
 }
 
@@ -87,7 +87,7 @@ def channel_lu(c: dict[str, Any]) -> dict[str, Any]:
         "position": c.get("position"),
         "archived": c.get("archived_at") is not None,
         # La capacité rendue par la base (`CRM-093`) : ce que la personne peut écrire dans ce channel.
-        "can_write": c.get("ecriture_permise") is True,
+        "can_write": c.get("is_writable") is True,
     }
 
 
@@ -118,13 +118,13 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
         limit: Annotated[int, Field(ge=1, le=LIMITE_RECHERCHE)] = 20,
     ) -> dict[str, Any]:
         appel = appel_courant()
-        reponse = await crm.rpc(appel.jeton, "recherche_globale", {"p_terme": query, "p_limite": limit}, idempotent=True)
+        reponse = await crm.rpc(appel.jeton, "global_search", {"p_term": query, "p_limit": limit}, idempotent=True)
         if not reponse.reussie or not isinstance(reponse.corps, list):
             raise ToolError(f"Le CRM n'a pas pu chercher (HTTP {reponse.statut}).")
         ouvertes: dict[tuple[str, str], bool] = {}
         resultats = []
         for ligne in reponse.corps:
-            famille = FAMILLE_DU_RESULTAT.get(str(ligne.get("objet")))
+            famille = FAMILLE_DU_RESULTAT.get(str(ligne.get("kind")))
             espace = ligne.get("workspace_id")
             if famille is None or not isinstance(espace, str):
                 # Un genre que le contrat ne nomme pas n'est rattaché à aucune famille : il n'est pas rendu.
@@ -134,13 +134,13 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
                 ouvertes[cle] = await moteur.autorise(appel.jeton, espace, famille, "read")
             if ouvertes[cle]:
                 resultats.append({
-                    "kind": ligne["objet"], "id": ligne["id"], "workspace_id": espace, "title": ligne.get("titre"),
-                    "subtitle": ligne.get("sous_titre"), "excerpt": ligne.get("extrait"),
+                    "kind": ligne["kind"], "id": ligne["id"], "workspace_id": espace, "title": ligne.get("title"),
+                    "subtitle": ligne.get("subtitle"), "excerpt": ligne.get("excerpt"),
                 })
         resultat: dict[str, Any] = {"query": query, "results": resultats}
         # `CRM-159` (§31.13.6) : les mails masqués par une pastille cachée, par pastille, là où la matrice ouvre la
         # messagerie — la règle de ses lignes `message`. Un compte illisible ne fait pas échouer la recherche.
-        masques = await crm.rpc(appel.jeton, "search_hidden_mail_counts", {"p_terme": query}, idempotent=True)
+        masques = await crm.rpc(appel.jeton, "search_hidden_mail_counts", {"p_term": query}, idempotent=True)
         if masques.reussie and isinstance(masques.corps, list):
             caches = []
             for ligne in masques.corps:

@@ -5,7 +5,7 @@
 // @spec CRM-157 (docs/BACKLOG.md) tranche T3 — `espaceLu` (docs/SPEC-onboarding.md §11.1)
 // @spec CRM-094 (docs/BACKLOG.md) tranches T2 et T3 — l'espace courant et le rôle que la base y rend,
 //       tenus une fois par la coquille (docs/SPEC-onboarding.md §10.2, §10.3)
-// @spec CRM-092 (docs/BACKLOG.md) tranche T8 — `mon_role_espace`, le rôle que la base applique
+// @spec CRM-092 (docs/BACKLOG.md) tranche T8 — `my_workspace_role`, le rôle que la base applique
 // @spec CRM-093 (docs/BACKLOG.md) tranche T2 — les deux capacités de l'espace, rendues par la base sur sa ligne
 //       (docs/SPEC-droits-interface.md §2.2, §4 ; docs/DESIGN_SYSTEM.md §5.59)
 // @spec CLAUDE.md §10 — ce contexte décide d'un AFFICHAGE, jamais d'un droit : chaque geste garde son

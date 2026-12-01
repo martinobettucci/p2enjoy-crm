@@ -47,7 +47,7 @@ async def test_lecture_abandonnee_apres_la_reprise(caplog):
 async def test_ecriture_jamais_rejouee():
     rejoue = Rejoue(echecs=1)
     with pytest.raises(CrmIndisponible):
-        await _client(rejoue).rpc("jeton-personne", "creer_affaire", {"p_titre": "x"})
+        await _client(rejoue).rpc("jeton-personne", "create_card", {"p_title": "x"})
     assert len(rejoue.requetes) == 1
     with pytest.raises(CrmIndisponible):
         await _client(Rejoue(echecs=1)).rpc_service("mcp_log_call", {})

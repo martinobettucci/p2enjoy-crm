@@ -5,7 +5,7 @@
 // @verifies docs/SPEC-permissions-rls.md §2.1 (les trois rôles), §7 (un refus rend zéro ligne)
 // @verifies docs/JOURNAL.md décision 376
 // @verifies CRM-092 (docs/BACKLOG.md) — tranche T8 ; docs/SPEC-session-sso.md §6.1 bis, point 7 ;
-//           docs/JOURNAL.md décision 597 — le rôle vient de `public.mon_role_espace`
+//           docs/JOURNAL.md décision 597 — le rôle vient de `public.my_workspace_role`
 //
 // Le client est remplacé par un double **fidèle au contrat de PostgREST** : `data`, `error` et
 // `status`. Le contrat réel est éprouvé hors interface par `e2e/ui/commentaires-gestes.spec.ts`,
@@ -96,12 +96,12 @@ describe('lireRoleWorkspace', () => {
 	// LE RÔLE VIENT DE LA FONCTION QUE LA BASE APPLIQUE, JAMAIS DE LA TABLE — décision 597. Lu dans
 	// `workspace_members`, le porteur du rôle de realm `admin` — administrateur par la revendication
 	// de son jeton, sans ligne — n'aurait aucun rôle à l'écran. Une seule requête, sur le workspace.
-	it('demande le rôle à `mon_role_espace`, pour le seul workspace, et à rien d’autre', async () => {
+	it('demande le rôle à `my_workspace_role`, pour le seul workspace, et à rien d’autre', async () => {
 		const rpc = vi.fn(() => Promise.resolve({ data: 'admin', error: null, status: 200 }))
 		const from = vi.fn()
 		await lireRoleWorkspace({ rpc, from } as unknown as ClientCrm, 'ws-1', 'profil-1')
 		expect(rpc).toHaveBeenCalledTimes(1)
-		expect(rpc).toHaveBeenCalledWith('mon_role_espace', { ws: 'ws-1' })
+		expect(rpc).toHaveBeenCalledWith('my_workspace_role', { ws: 'ws-1' })
 		expect(from).not.toHaveBeenCalled()
 	})
 })

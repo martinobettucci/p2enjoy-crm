@@ -196,7 +196,7 @@ test.describe('Ce que la liste rend, et pour qui (§13.4, M19)', () => {
 		const lignes = page.getByTestId('resultat-recherche')
 		await expect(lignes.first()).toHaveAttribute('data-famille', 'message')
 		await expect(lignes.first()).toContainText('Message')
-		await expect(lignes.nth(1)).toHaveAttribute('data-famille', 'organisation')
+		await expect(lignes.nth(1)).toHaveAttribute('data-famille', 'organization')
 		await expect(lignes.nth(1)).toContainText('Organisation')
 		// Le discriminant technique de la base n'atteint JAMAIS l'écran.
 		await expect(page.getByTestId('panneau-recherche')).not.toContainText('affaire ')
@@ -217,7 +217,7 @@ test.describe('Ce que la liste rend, et pour qui (§13.4, M19)', () => {
 		expect(new Set(familles).size).toBeGreaterThan(1)
 		// L'ORDRE VIENT DU SERVEUR et n'est jamais retrié à l'écran (§14.4) : les familles se
 		// mêlent donc, elles ne se regroupent pas.
-		expect(familles).toContain('affaire')
+		expect(familles).toContain('card')
 	})
 })
 
@@ -342,7 +342,7 @@ test.describe('La navigation vers l’objet (§13.4)', () => {
 			.getByTestId('resultat-recherche')
 			.filter({ has: page.getByText('Affaire', { exact: true }) })
 			.first()
-		await expect(affaire).toHaveAttribute('data-famille', 'affaire')
+		await expect(affaire).toHaveAttribute('data-famille', 'card')
 		await expect(affaire).toHaveAttribute('data-atteignable', 'oui')
 		await affaire.click()
 
@@ -367,7 +367,7 @@ test.describe('La navigation vers l’objet (§13.4)', () => {
 		await chercherAuClavier(page, 'gabarit')
 		const lignes = page.getByTestId('resultat-recherche')
 		await expect(lignes).toHaveCount(1)
-		await expect(lignes.first()).toHaveAttribute('data-famille', 'commentaire')
+		await expect(lignes.first()).toHaveAttribute('data-famille', 'comment')
 		await page.keyboard.press('Enter')
 
 		await expect(page).toHaveURL(/\/tracks\/conseil-ia\/grands-comptes\/cards\//)
@@ -483,7 +483,7 @@ test.describe('`CRM-161` T3.b.2 — l’espace de chaque résultat (docs/SPEC-es
 	test('Camille, de deux espaces : deux homonymes, chacun nommant son espace ; aucun filtre', async ({ page }) => {
 		await connecter(page, ADMIN)
 		await chercherAuClavier(page, 'Vertigo Conseil')
-		const organisations = page.getByTestId('resultat-recherche').and(page.locator('[data-famille="organisation"]'))
+		const organisations = page.getByTestId('resultat-recherche').and(page.locator('[data-famille="organization"]'))
 		await expect(organisations).toHaveCount(2)
 		// L'ordre des résultats est celui du rang de la base, pas celui des espaces : seul l'ensemble est garanti.
 		await expect(organisations.getByTestId('resultat-espace')).toHaveCount(2)
@@ -496,7 +496,7 @@ test.describe('`CRM-161` T3.b.2 — l’espace de chaque résultat (docs/SPEC-es
 	test('la lectrice, d’un seul espace : un seul résultat, sans mention', async ({ page }) => {
 		await connecter(page, VIEWER)
 		await chercherAuClavier(page, 'Vertigo Conseil')
-		const organisations = page.getByTestId('resultat-recherche').and(page.locator('[data-famille="organisation"]'))
+		const organisations = page.getByTestId('resultat-recherche').and(page.locator('[data-famille="organization"]'))
 		await expect(organisations).toHaveCount(1)
 		await expect(page.getByTestId('resultat-espace')).toHaveCount(0)
 	})

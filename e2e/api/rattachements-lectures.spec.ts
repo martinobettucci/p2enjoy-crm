@@ -9,7 +9,7 @@
 //
 // Une valeur écrite SANS rattachement — `upsert` sur la clé `(placement_id, field_id)` depuis T2.3.6 — en reçoit un,
 // celui de son affaire ; l'événement `field_changed` qu'elle produit le désigne aussi ; la création, événement de
-// l'affaire, n'en désigne aucun. L'affaire est jetable, créée par `creer_affaire` et retirée par la clé de service. La
+// l'affaire, n'en désigne aucun. L'affaire est jetable, créée par `create_card` et retirée par la clé de service. La
 // lectrice, enfin, ne lit ni l'affaire du seed ni la timeline d'un channel qui lui est fermé.
 
 import { expect, test, type APIRequestContext } from '@playwright/test'
@@ -46,9 +46,9 @@ test.describe('CRM-111 T2.2 — les tables filles désignent le rattachement', (
 		const h = enTetesAuthentifies(await jetonDe(ADMIN))
 		// Une affaire JETABLE, créée par le vrai geste : la timeline d'une affaire du seed est immuable, et une sonde y
 		// laisserait ses événements. Sa suppression par la clé de service emporte valeurs et événements en cascade.
-		const creation = await request.post(rest('rpc/creer_affaire'), {
+		const creation = await request.post(rest('rpc/create_card'), {
 			headers: h,
-			data: { p_channel: CHANNEL_GRANDS_COMPTES, p_titre: 'Sonde T2.2 — valeur par l’API' },
+			data: { p_channel: CHANNEL_GRANDS_COMPTES, p_title: 'Sonde T2.2 — valeur par l’API' },
 		})
 		expect(creation.status(), await creation.text()).toBe(200)
 		const idCard = (await creation.json()) as string

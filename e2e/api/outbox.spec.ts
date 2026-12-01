@@ -2,7 +2,7 @@
 //           vrais jetons — l'auteur annule, un administrateur annule l'envoi d'un collègue, un collègue non administrateur
 //           est refusé, la lectrice ne voit pas l'envoi d'une affaire qu'elle ne lit pas (404) et ne peut rien sur celui
 //           d'une affaire qu'elle lit (403), l'issue incertaine refusée, réessayer un échec et pas un envoi parti,
-//           l'anonyme rien ; la capacité `outbox_gestes_permis` lue sous chaque session
+//           l'anonyme rien ; la capacité `is_manageable` lue sous chaque session
 // @verifies docs/SPEC-mail-subsystem.md §28.2, §28.3, §28.4, §28.11 (ligne « API ») ; docs/SCHEMA.md « Migration `0176` » ;
 //           décision 906 ; CLAUDE.md §10
 //
@@ -74,11 +74,11 @@ test.describe('l’outbox — annuler et réessayer, contrôlés par la base (§
 		const geste = (fonction: string, id: string, entetes: Record<string, string>) =>
 			request.post(`${URL_API}/rest/v1/rpc/${fonction}`, { headers: entetes, data: { p_outbox_id: id } })
 		const capacite = async (id: string, entetes: Record<string, string>) => {
-			const reponse = await request.get(`${URL_API}/rest/v1/mail_outbox?select=outbox_gestes_permis&id=eq.${id}`, {
+			const reponse = await request.get(`${URL_API}/rest/v1/mail_outbox?select=is_manageable&id=eq.${id}`, {
 				headers: entetes,
 			})
 			expect(reponse.status()).toBe(200)
-			return (await reponse.json()) as { outbox_gestes_permis: boolean }[]
+			return (await reponse.json()) as { is_manageable: boolean }[]
 		}
 
 		try {
@@ -88,7 +88,7 @@ test.describe('l’outbox — annuler et réessayer, contrôlés par la base (§
 
 			// L'AUTEUR ANNULE son envoi en file : la date, la ligne annulée par lui, et une ligne `mail_cancelled` au fil.
 			const sien = await poser(DRISS, CARD_ILLISIBLE, 'queued')
-			expect(await capacite(sien, driss)).toEqual([{ outbox_gestes_permis: true }])
+			expect(await capacite(sien, driss)).toEqual([{ is_manageable: true }])
 			const annulation = await geste('cancel_outbound_email', sien, driss)
 			expect(annulation.status(), await annulation.text()).toBe(200)
 			expect(Number.isNaN(Date.parse((await annulation.json()) as string))).toBe(false)
@@ -105,14 +105,14 @@ test.describe('l’outbox — annuler et réessayer, contrôlés par la base (§
 
 			// UN ADMINISTRATEUR ANNULE L'ENVOI D'UN COLLÈGUE (décision 906, Q1).
 			const deDriss = await poser(DRISS, CARD_ILLISIBLE, 'queued')
-			expect(await capacite(deDriss, camille)).toEqual([{ outbox_gestes_permis: true }])
+			expect(await capacite(deDriss, camille)).toEqual([{ is_manageable: true }])
 			const parAdmin = await geste('cancel_outbound_email', deDriss, camille)
 			expect(parAdmin.status(), await parAdmin.text()).toBe(200)
 			expect(await lire(deDriss)).toMatchObject({ status: 'cancelled', cancelled_by: CAMILLE })
 
 			// UN COLLÈGUE NON ADMINISTRATEUR EST REFUSÉ, et l'envoi reste en file.
 			const deCamille = await poser(CAMILLE, CARD_ILLISIBLE, 'queued')
-			expect(await capacite(deCamille, driss)).toEqual([{ outbox_gestes_permis: false }])
+			expect(await capacite(deCamille, driss)).toEqual([{ is_manageable: false }])
 			const refuse = await geste('cancel_outbound_email', deCamille, driss)
 			expect(refuse.status(), await refuse.text()).toBe(403)
 			expect(await refuse.text()).toContain('forbidden')
@@ -127,7 +127,7 @@ test.describe('l’outbox — annuler et réessayer, contrôlés par la base (§
 			expect(invisibleRetry.status()).toBe(404)
 			// …et ne peut rien sur celui d'une affaire qu'elle lit : elle le voit, sa capacité est fausse, la base refuse.
 			const lu = await poser(DRISS, CARD_LUE, 'queued')
-			expect(await capacite(lu, lectrice)).toEqual([{ outbox_gestes_permis: false }])
+			expect(await capacite(lu, lectrice)).toEqual([{ is_manageable: false }])
 			const lectriceRefusee = await geste('cancel_outbound_email', lu, lectrice)
 			expect(lectriceRefusee.status(), await lectriceRefusee.text()).toBe(403)
 			expect((await lire(lu)).status).toBe('queued')

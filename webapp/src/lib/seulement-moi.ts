@@ -3,7 +3,7 @@
 // @spec docs/SPEC-mail-subsystem.md §27.4 (l'écran) ; docs/DESIGN_SYSTEM.md §5.96 ; docs/JOURNAL.md décisions 879 et 902
 // @spec CLAUDE.md §11 (rien n'est stocké sur l'appareil : l'état vit dans l'adresse)
 //
-// LE FILTRE LUI-MÊME EST CALCULÉ PAR LA BASE (`concerns_me`, `inbox_arborescence(p_only_me)`) : ce module ne décide que
+// LE FILTRE LUI-MÊME EST CALCULÉ PAR LA BASE (`concerns_me`, `inbox_tree(p_only_me)`) : ce module ne décide que
 // de le DEMANDER. Ce n'est pas une règle d'accès (§27.1).
 
 import type { ClientCrm } from './supabase'

@@ -1,7 +1,7 @@
 // @verifies CRM-159 (docs/BACKLOG.md) — tranche T1 : les pastilles cachées sur la vraie base, sous les vrais jetons — la
 //           liste de l'inbox (`rpc/inbox_messages`) masque les fils Spam, « Lead » ne montre pas le fil Spam et Lead,
-//           « Spam » le montre ; la mention (`rpc/inbox_hidden_counts`), les compteurs (`rpc/inbox_arborescence`) et la
-//           recherche (`rpc/recherche_globale`, `rpc/search_hidden_mail_counts`) suivent la même règle ; la lectrice qui
+//           « Spam » le montre ; la mention (`rpc/inbox_hidden_counts`), les compteurs (`rpc/inbox_tree`) et la
+//           recherche (`rpc/global_search`, `rpc/search_hidden_mail_counts`) suivent la même règle ; la lectrice qui
 //           écrit le drapeau ne touche aucune ligne, l'administratrice l'écrit
 // @verifies docs/SPEC-mail-subsystem.md §31.13.1 à §31.13.6, §31.13.9 (preuve d'API) ; CLAUDE.md §10, §15
 //
@@ -146,7 +146,7 @@ test('la mention compte les fils masqués, et les compteurs ne les comptent pas'
 	})
 	expect(sousSpam).toEqual([])
 
-	const arbre = await rpc<{ card_id: string | null; nombre: number }[]>(request, jeton, 'inbox_arborescence', {
+	const arbre = await rpc<{ card_id: string | null; message_count: number }[]>(request, jeton, 'inbox_tree', {
 		p_workspace_id: ESPACE,
 		p_only_me: false,
 	})
@@ -156,24 +156,24 @@ test('la mention compte les fils masqués, et les compteurs ne les comptent pas'
 		p_card_id: CARD_C1,
 		p_limit: 200,
 	})
-	expect(dossier?.nombre, 'le dossier compte ce que la liste montre sans filtre').toBe(montres.length)
+	expect(dossier?.message_count, 'le dossier compte ce que la liste montre sans filtre').toBe(montres.length)
 })
 
 test('la recherche n’offre pas les mails masqués, et le dit', async ({ request }) => {
 	if (mails === null || pastilles === null) throw new Error('montage absent')
 	const jeton = await jetonDe(ADMIN)
-	const resultats = await rpc<{ id: string }[]>(request, jeton, 'recherche_globale', { p_terme: MOT, p_limite: 50 })
+	const resultats = await rpc<{ id: string }[]>(request, jeton, 'global_search', { p_term: MOT, p_limit: 50 })
 	expect(resultats.map((r) => r.id)).toEqual([mails.lead])
 	const masques = await rpc<{ label_id: string; mail_count: number }[]>(request, jeton, 'search_hidden_mail_counts', {
-		p_terme: MOT,
+		p_term: MOT,
 	})
 	expect(masques).toMatchObject([{ label_id: pastilles.spam, workspace_id: ESPACE, label_name: 'Spam', mail_count: 2 }])
 })
 
 test('la lectrice ne voit rien de l’affaire : ni résultat, ni compte de mails masqués', async ({ request }) => {
 	const jeton = await jetonDe(LECTRICE)
-	expect(await rpc<unknown[]>(request, jeton, 'recherche_globale', { p_terme: MOT, p_limite: 50 })).toEqual([])
-	expect(await rpc<unknown[]>(request, jeton, 'search_hidden_mail_counts', { p_terme: MOT })).toEqual([])
+	expect(await rpc<unknown[]>(request, jeton, 'global_search', { p_term: MOT, p_limit: 50 })).toEqual([])
+	expect(await rpc<unknown[]>(request, jeton, 'search_hidden_mail_counts', { p_term: MOT })).toEqual([])
 })
 
 test('le drapeau : la lectrice ne touche aucune ligne, l’administratrice l’écrit', async ({ request }) => {

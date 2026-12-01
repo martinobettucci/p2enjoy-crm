@@ -304,7 +304,7 @@ test.describe('dossiers IMAP — l’arborescence vue par un client', () => {
 		)
 		const [compte] = (await comptes.json()) as { id: string }[]
 
-		const cheminReponse = await request.post(`${URL_API}/rest/v1/rpc/chemin_dossier_card`, {
+		const cheminReponse = await request.post(`${URL_API}/rest/v1/rpc/card_folder_path`, {
 			headers: enTetesService(),
 			data: { p_card_id: carte!.id },
 		})
@@ -360,7 +360,7 @@ test.describe('dossiers IMAP — l’arborescence vue par un client', () => {
 			{ headers: enTetesService() },
 		)
 		const [carte] = (await cartes.json()) as { id: string }[]
-		const cheminReponse = await request.post(`${URL_API}/rest/v1/rpc/chemin_dossier_card`, {
+		const cheminReponse = await request.post(`${URL_API}/rest/v1/rpc/card_folder_path`, {
 			headers: enTetesService(),
 			data: { p_card_id: carte!.id },
 		})

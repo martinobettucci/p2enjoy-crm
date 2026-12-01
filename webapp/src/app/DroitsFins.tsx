@@ -7,7 +7,7 @@
 // @spec CLAUDE.md §10 — la matrice ne décide aucun droit : elle pose une ligne, la politique décide, la base recalcule
 //
 // L'ACCÈS EFFECTIF EST RELU APRÈS CHAQUE ÉCRITURE, JAMAIS DÉDUIT : « le plus spécifique gagne » vit dans les fonctions de
-// la RLS, et `acces_effectif_membre` les appelle. Recalculer ici créerait une seconde règle, qui finirait par mentir.
+// la RLS, et `effective_member_access` les appelle. Recalculer ici créerait une seconde règle, qui finirait par mentir.
 
 import { useEffect, useState } from 'react'
 import { SkeletonListe } from '../components/ui/Skeleton'

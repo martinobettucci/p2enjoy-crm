@@ -7,7 +7,7 @@
 // @verifies CRM-144 (docs/BACKLOG.md) — tranche T5 : les deux identités de démonstration de Camille comptées
 //           (docs/SPEC-seed.md §42 ; décision 913)
 // @verifies CRM-139 (docs/BACKLOG.md) — « Seulement moi » hors interface, avec les jetons réels : `concerns_me` et
-//           `inbox_arborescence(p_only_me)` rendent le seul courrier qui concerne l'appelant, par toutes ses identités
+//           `inbox_tree(p_only_me)` rendent le seul courrier qui concerne l'appelant, par toutes ses identités
 //           personnelles ; jamais celui d'une autre personne ; et jamais un message illisible, filtre ou non
 // @verifies docs/SPEC-mail-subsystem.md §27.2, §27.3, §27.6 ; docs/JOURNAL.md décisions 879 et 902 ; CLAUDE.md §10
 //
@@ -117,12 +117,12 @@ async function lus(request: APIRequestContext, jeton: string, filtre: boolean): 
 }
 
 async function arbre(request: APIRequestContext, jeton: string, seulementMoi: boolean) {
-	const reponse = await request.post(`${URL_API}/rest/v1/rpc/inbox_arborescence`, {
+	const reponse = await request.post(`${URL_API}/rest/v1/rpc/inbox_tree`, {
 		headers: enTetesAuthentifies(jeton),
 		data: { p_workspace_id: ESPACE, p_only_me: seulementMoi },
 	})
 	expect(reponse.status()).toBe(200)
-	return (await reponse.json()) as { card_id: string | null; nombre: number }[]
+	return (await reponse.json()) as { card_id: string | null; message_count: number }[]
 }
 
 async function preterIdentite(request: APIRequestContext, idPersonne: string): Promise<void> {
@@ -145,7 +145,7 @@ const tries = (messages: Message[]) => messages.map((m) => m.id).sort()
 
 test.describe.configure({ mode: 'serial' })
 
-test.describe('« Seulement moi » : `concerns_me` et `inbox_arborescence(p_only_me)` par les jetons réels', () => {
+test.describe('« Seulement moi » : `concerns_me` et `inbox_tree(p_only_me)` par les jetons réels', () => {
 	test.afterAll(async ({ request }) => {
 		const retrait = await request.delete(
 			`${URL_API}/rest/v1/mail_outbound_identities?label=eq.${encodeURIComponent(LIBELLE)}`,
@@ -178,15 +178,15 @@ test.describe('« Seulement moi » : `concerns_me` et `inbox_arborescence(p_only
 		const siens = tout.filter((m) => concerneSelon(m, tout, qui))
 		const lignes = await arbre(request, jeton, true)
 		for (const ligne of lignes) {
-			expect(ligne.nombre, `dossier ${ligne.card_id ?? 'non classés'}`).toBe(
+			expect(ligne.message_count, `dossier ${ligne.card_id ?? 'non classés'}`).toBe(
 				siens.filter((m) => m.card_id === ligne.card_id).length,
 			)
 		}
 		// « Non classés » est rendu même à zéro, et une affaire sans courrier qui la concerne n'a pas de ligne.
 		expect(lignes.some((l) => l.card_id === null)).toBe(true)
-		expect(lignes.filter((l) => l.card_id !== null).every((l) => l.nombre > 0)).toBe(true)
+		expect(lignes.filter((l) => l.card_id !== null).every((l) => l.message_count > 0)).toBe(true)
 		// Sans « Seulement moi », l'arborescence d'avant.
-		const avant = await request.post(`${URL_API}/rest/v1/rpc/inbox_arborescence`, {
+		const avant = await request.post(`${URL_API}/rest/v1/rpc/inbox_tree`, {
 			headers: enTetesAuthentifies(jeton),
 			data: { p_workspace_id: ESPACE },
 		})
@@ -207,7 +207,7 @@ test.describe('« Seulement moi » : `concerns_me` et `inbox_arborescence(p_only
 		expect(await filtrePar(LECTRICE.adresse), 'la lectrice n’est pas concernée').toBe(false)
 		// Le dossier de Vertuo, filtre posé, la compte pour Camille : son envoi et cette réponse au moins.
 		const vertuo = (await arbre(request, await jetonDe(CAMILLE.adresse), true)).find((l) => l.card_id === VERTUO)
-		expect(vertuo?.nombre ?? 0).toBeGreaterThanOrEqual(2)
+		expect(vertuo?.message_count ?? 0).toBeGreaterThanOrEqual(2)
 	})
 
 	// RÉVISÉE PAR `CRM-144` T5 (décision 913), non relâchée : l'identité prêtée s'ajoute aux TROIS de Camille (la sienne et
@@ -259,7 +259,7 @@ test.describe('« Seulement moi » : `concerns_me` et `inbox_arborescence(p_only
 	})
 
 	test('l’anonyme n’exécute pas l’arborescence', async ({ request }) => {
-		const reponse = await request.post(`${URL_API}/rest/v1/rpc/inbox_arborescence`, {
+		const reponse = await request.post(`${URL_API}/rest/v1/rpc/inbox_tree`, {
 			headers: enTetesAnonymes(),
 			data: { p_workspace_id: ESPACE, p_only_me: true },
 		})

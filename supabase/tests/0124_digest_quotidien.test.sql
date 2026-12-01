@@ -138,10 +138,10 @@ select is((select status from public.digest_runs where workspace_id = '5eed0000-
 update public.mail_outbox set status = 'cancelled'
  where status = 'queued'
    and id <> (select outbox_id from public.digest_runs where profile_id = :driss and workspace_id = :ws);
-select is((select reply_to from public.reserver_envois(10) where card_id is null), null::text,
+select is((select reply_to from public.claim_outbound_emails(10) where card_id is null), null::text,
 	'18 — la réservation rend le digest sans `Reply-To`');
 select is((select count(*)::int from public.mail_messages m where m.rfc822_message_id = '<digest@crm.test>'), 0, '18 bis — témoin : aucun courrier d''affaire avant le succès');
-select public.marquer_envoi_reussi((select outbox_id from public.digest_runs where profile_id = :driss and workspace_id = :ws),
+select public.mark_outbound_email_sent((select outbox_id from public.digest_runs where profile_id = :driss and workspace_id = :ws),
                                    '<digest@crm.test>');
 select is((select o.status from public.mail_outbox o join public.digest_runs r on r.outbox_id = o.id
             where r.profile_id = :driss and r.workspace_id = :ws)

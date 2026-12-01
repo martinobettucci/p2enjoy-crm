@@ -7,7 +7,7 @@
 //       tableau, une valeur par devise empilée dans chaque cellule, le code devise en élément propre, le taux absent sur
 //       une affaire à plusieurs devises ; docs/DESIGN_SYSTEM.md §5.60 (« UNE VALEUR PAR DEVISE », écart au §5.9)
 //
-// LA CAPACITÉ D'ADMINISTRER L'ESPACE EST LUE D'ABORD (`workspaces.administration_permise`, `CRM-093`), et la fonction
+// LA CAPACITÉ D'ADMINISTRER L'ESPACE EST LUE D'ABORD (`workspaces.is_administrable`, `CRM-093`), et la fonction
 // n'est appelée que si la base la PERMET : un refus `42501` attendu laisserait une erreur réseau 403 dans la console de
 // chaque fiche d'un non-administrateur — défaut trouvé par les campagnes E2E des autres unités (précision de T3,
 // docs/SPEC-recettes.md §6.2). Une capacité refusée, ou illisible, retire le bloc ; un `42501` malgré tout le retire aussi.

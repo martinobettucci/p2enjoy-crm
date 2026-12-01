@@ -92,7 +92,7 @@ select pg_temp.redevenir_proprietaire();
 -- =============================================================================================
 
 select pg_temp.endosser(:driss);
-insert into pg_temp.ctx select 'affaire', public.creer_affaire(:channel, 'ZZ Affaire étiquetée');
+insert into pg_temp.ctx select 'affaire', public.create_card(:channel, 'ZZ Affaire étiquetée');
 select lives_ok($$ insert into public.card_labels (card_id, label_id)
 	select (select valeur from pg_temp.ctx where cle = 'affaire'), (select valeur from pg_temp.ctx where cle = 'prioritaire') $$,
 	'11 — qui écrit l''affaire y pose une étiquette');

@@ -68,7 +68,7 @@ type Options = {
 	readonly enumerations?: readonly Reponse[]
 	readonly ecriture?: Reponse
 	readonly surEcriture?: () => void
-	/** La lecture groupée de la capacité des affaires (`id, ecriture_permise` puis `in`) — CRM-093. */
+	/** La lecture groupée de la capacité des affaires (`id, is_writable` puis `in`) — CRM-093. */
 	readonly ecritures?: Reponse
 	/** La rétention lue en base (`trash_retention_days()`, §8.2) ; 30 jours par défaut, comme la base. */
 	readonly retention?: { data: unknown; error: { message: string } | null; status: number }
@@ -92,8 +92,8 @@ function client({
 		from: (table: string) => ({
 			select: (colonnes: string, options?: unknown) => {
 				const chaine: Record<string, unknown> = {}
-				// Capacité des affaires : elle seule demande `ecriture_permise`.
-				if (colonnes.includes('ecriture_permise')) {
+				// Capacité des affaires : elle seule demande `is_writable`.
+				if (colonnes.includes('is_writable')) {
 					chaine['in'] = () => chaine
 					chaine['then'] = (resoudre: (valeur: unknown) => unknown) => Promise.resolve(ecritures).then(resoudre)
 					return chaine
@@ -415,7 +415,7 @@ describe('Corbeille — la capacité de restaurer, rendue par la base (CRM-093 T
 	it('l’administration refusée éteint la structure et cite son motif ; l’affaire modifiable reste offerte', async () => {
 		render(
 			<FournisseurEspace valeur={{ idWorkspace: 'w', estAdmin: false, capacites: { administration: 'refusee', edition: 'permise' } }}>
-				<Corbeille client={trois({ data: [{ id: 'c-9', ecriture_permise: true }], error: null, status: 200 })} />
+				<Corbeille client={trois({ data: [{ id: 'c-9', is_writable: true }], error: null, status: 200 })} />
 			</FournisseurEspace>,
 		)
 		const motif = await screen.findByTestId('motif-corbeille-structure')
@@ -431,7 +431,7 @@ describe('Corbeille — la capacité de restaurer, rendue par la base (CRM-093 T
 	it('une affaire que la base refuse s’éteint avec le motif des affaires ; la structure administrée reste offerte', async () => {
 		render(
 			<FournisseurEspace valeur={{ idWorkspace: 'w', estAdmin: true, capacites: { administration: 'permise', edition: 'permise' } }}>
-				<Corbeille client={trois({ data: [{ id: 'c-9', ecriture_permise: false }], error: null, status: 200 })} />
+				<Corbeille client={trois({ data: [{ id: 'c-9', is_writable: false }], error: null, status: 200 })} />
 			</FournisseurEspace>,
 		)
 		const motif = await screen.findByTestId('motif-corbeille-affaires')

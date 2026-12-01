@@ -146,12 +146,12 @@ select ok(
 select is(
 	(select array_agg(p.proname::text order by p.proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
 	  where n.nspname in ('public', 'app') and p.prosrc ~ 'app\.raise_http_error\(409, '),
-	array['outbox_refuser_etat', 'reprogrammer_envoi'],
-	'6 — seules `reprogrammer_envoi` (décision 797) et `app.outbox_refuser_etat` (décision 906) lèvent par `app.raise_http_error(409, …)`');
+	array['outbox_refuser_etat', 'reschedule_outbound_email'],
+	'6 — seules `reschedule_outbound_email` (décision 797) et `app.outbox_refuser_etat` (décision 906) lèvent par `app.raise_http_error(409, …)`');
 
 -- 3. Deux refus réels
 select is(
-	pg_temp.refus($$ select public.reprogrammer_envoi('00000000-0000-4000-8000-0000000000ff', 'timeout', 60) $$),
+	pg_temp.refus($$ select public.reschedule_outbound_email('00000000-0000-4000-8000-0000000000ff', 'timeout', 60) $$),
 	array['PGRST', '{"code": "P0002", "message": "outbox_not_reschedulable"}', '{"status": 409, "headers": {}}'],
 	'7 — un envoi absent ou qui n''est plus en cours ne se reprogramme pas : 409');
 

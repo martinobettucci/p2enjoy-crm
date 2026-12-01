@@ -69,8 +69,8 @@ nettoyer() {
 	# `SECURITY DEFINER` par un harnais interrompu serait une FUITE persistante, invisible à
 	# `git diff`. La migration est rejouée sans condition.
 	if [ "$migration_degradee" = true ]; then
-		docker exec -i "$DB_CONTAINER" psql -U postgres -d postgres -q -v ON_ERROR_STOP=1 \
-			<"$MIGRATION" >/dev/null 2>&1
+		python3 scripts/lib/rejeu_renomme.py "$MIGRATION" | docker exec -i "$DB_CONTAINER" psql -U postgres -d postgres -q -v ON_ERROR_STOP=1 \
+			 >/dev/null 2>&1
 		printf 'restauration de secours : la migration 0066 a été rejouée.\n' >&2
 	fi
 	rm -rf -- "$TRAVAIL"
@@ -180,8 +180,8 @@ eprouver_base() {
 		    sys.exit(f"motif absent ou ambigu ({texte.count(avant)} occurrence(s))")
 		io.open(cible, 'w', encoding='utf-8').write(texte.replace(avant, apres))
 	PY
-	if ! docker exec -i "$DB_CONTAINER" psql -U postgres -d postgres -q -v ON_ERROR_STOP=1 \
-		<"$copie" >"$TRAVAIL/degradation.log" 2>&1; then
+	if ! python3 scripts/lib/rejeu_renomme.py "$copie" | docker exec -i "$DB_CONTAINER" psql -U postgres -d postgres -q -v ON_ERROR_STOP=1 \
+		 >"$TRAVAIL/degradation.log" 2>&1; then
 		fail "dégradation « $nom » REFUSÉE par psql : le produit est intact, rien n'a été éprouvé"
 		return 0
 	fi
@@ -191,8 +191,8 @@ eprouver_base() {
 	else
 		ok "dégradation « $nom » : la suite pgTAP rougit, comme elle doit"
 	fi
-	docker exec -i "$DB_CONTAINER" psql -U postgres -d postgres -q -v ON_ERROR_STOP=1 \
-		<"$MIGRATION" >/dev/null 2>&1
+	python3 scripts/lib/rejeu_renomme.py "$MIGRATION" | docker exec -i "$DB_CONTAINER" psql -U postgres -d postgres -q -v ON_ERROR_STOP=1 \
+		 >/dev/null 2>&1
 	migration_degradee=false
 }
 
@@ -249,7 +249,7 @@ absent "la SURFACE n'interroge AUCUNE table d'appartenance" "$SURFACE" \
 contient "la SURFACE passe par le module, jamais par une requête à elle" "$SURFACE" \
 	'lireMentionnables,'
 contient "la lecture passe par la RPC, jamais par une table" "$MODULE" \
-	"client.rpc('mentionnables', { card_id: idCard })"
+	"client.rpc('mentionable_people', { card_id: idCard })"
 
 # =================================================================================================
 echo "3. La forme de la fonction, mesurée en base — §34.2 et §34.4"
@@ -257,17 +257,17 @@ echo "3. La forme de la fonction, mesurée en base — §34.2 et §34.4"
 
 mesurer "la fonction existe" \
 	"select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-	  where n.nspname = 'public' and p.proname = 'mentionnables';" 1
+	  where n.nspname = 'public' and p.proname = 'mentionable_people';" 1
 mesurer "elle est SECURITY INVOKER, jamais DEFINER" \
 	"select prosecdef from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-	  where n.nspname = 'public' and p.proname = 'mentionnables';" f
+	  where n.nspname = 'public' and p.proname = 'mentionable_people';" f
 mesurer "elle est STABLE : PostgREST n'expose en lecture que le non-volatile" \
 	"select provolatile from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-	  where n.nspname = 'public' and p.proname = 'mentionnables';" s
+	  where n.nspname = 'public' and p.proname = 'mentionable_people';" s
 mesurer "anon N'A PAS execute — révoqué NOMMÉMENT (leçon de la migration 53)" \
-	"select has_function_privilege('anon', 'public.mentionnables(uuid)', 'EXECUTE');" f
+	"select has_function_privilege('anon', 'public.mentionable_people(uuid)', 'EXECUTE');" f
 mesurer "authenticated A execute : c'est le rôle sous lequel l'écran appelle" \
-	"select has_function_privilege('authenticated', 'public.mentionnables(uuid)', 'EXECUTE');" t
+	"select has_function_privilege('authenticated', 'public.mentionable_people(uuid)', 'EXECUTE');" t
 
 # =================================================================================================
 echo "4. Ce que la fonction rend, sur le croisement du seed — §32 M1, §37"
@@ -285,20 +285,20 @@ mesurer "sur « Maintenance », la MÊME lectrice EST éligible (M1)" \
 mesurer "sous l'administratrice, « Grands comptes » n'offre QU'UNE personne" \
 	"set local role authenticated;
 	 set local request.jwt.claims to '{\"sub\":\"5eed0000-0000-4000-8000-000000000011\"}';
-	 select count(*) from public.mentionnables('5eed0000-0000-4000-8000-0000000000c1');" 1
+	 select count(*) from public.mentionable_people('5eed0000-0000-4000-8000-0000000000c1');" 1
 mesurer "sous l'administratrice, « Maintenance » en offre DEUX" \
 	"set local role authenticated;
 	 set local request.jwt.claims to '{\"sub\":\"5eed0000-0000-4000-8000-000000000011\"}';
-	 select count(*) from public.mentionnables('5eed0000-0000-4000-8000-0000000000c5');" 2
+	 select count(*) from public.mentionable_people('5eed0000-0000-4000-8000-0000000000c5');" 2
 mesurer "l'appelante n'est JAMAIS dans sa propre liste (§34.3)" \
 	"set local role authenticated;
 	 set local request.jwt.claims to '{\"sub\":\"5eed0000-0000-4000-8000-000000000011\"}';
-	 select count(*) from public.mentionnables('5eed0000-0000-4000-8000-0000000000c5')
+	 select count(*) from public.mentionable_people('5eed0000-0000-4000-8000-0000000000c5')
 	  where profile_id = '5eed0000-0000-4000-8000-000000000011';" 0
 mesurer "sous la lectrice, une affaire fermée rend ZÉRO LIGNE et aucune erreur (M8)" \
 	"set local role authenticated;
 	 set local request.jwt.claims to '{\"sub\":\"5eed0000-0000-4000-8000-000000000013\"}';
-	 select count(*) from public.mentionnables('5eed0000-0000-4000-8000-0000000000c1');" 0
+	 select count(*) from public.mentionable_people('5eed0000-0000-4000-8000-0000000000c1');" 0
 
 # =================================================================================================
 echo "5. La forme de l'émission — §35"
@@ -330,6 +330,8 @@ eprouver_base "la fonction SECURITY INVOKER (§34.2)" \
 	'security invoker' \
 	'security definer'
 
+REVOKE_HISTORIQUE='revoke all on function public.mentionnables(uuid) from public, anon;'  # fonctions-anglais: ancien nom (texte historique de la migration 66, rejoué à travers rejeu_renomme.py)
+GRANT_HISTORIQUE='grant execute on function public.mentionnables(uuid) to anon;'  # fonctions-anglais: ancien nom (texte historique de la migration 66, rejoué à travers rejeu_renomme.py)
 # D-B — `anon` RETROUVE `execute`. C'est le défaut que la migration 53 a payé : `pg_default_acl`
 # accorde `execute` à `anon` sur toute fonction neuve de `public`, et `revoke … from public` ne lui
 # retire rien, `public` étant le pseudo-rôle.
@@ -344,8 +346,8 @@ eprouver_base "la fonction SECURITY INVOKER (§34.2)" \
 # CE QUE CE FAIT DIT DU CONTRAT DE DÉPLOIEMENT : sur une base où la fonction existe déjà, corriger
 # une ACL fautive demande un `revoke` explicite, jamais un simple rejeu de la migration corrigée.
 eprouver_base "la révocation NOMMÉE d'anon (§34.4)" \
-	'revoke all on function public.mentionnables(uuid) from public, anon;' \
-	'grant execute on function public.mentionnables(uuid) to anon;'
+	"$REVOKE_HISTORIQUE" \
+	"$GRANT_HISTORIQUE"
 
 # D-C — L'APPELANT REVIENT DANS SA PROPRE LISTE. La fonction rend une personne de plus, dont la
 # mention serait acceptée et ne produirait AUCUNE notification (§14.3) : le geste le plus silencieux
@@ -372,7 +374,7 @@ eprouver_surface "l'émission UNE PAR UNE (§35.2)" \
 	"$MODULE" \
 	'	const issues: IssueMention[] = []
 	for (const personne of personnes) {
-		issues.push(await poserUneMention(client, idCommentaire, idWorkspace, personne))
+		issues.push(await poserUneMention(client, idCommentaire, idWorkspace, personne, table))
 	}
 	return issues' \
 	'	const groupe = personnes.map((personne) => ({
@@ -380,7 +382,7 @@ eprouver_surface "l'émission UNE PAR UNE (§35.2)" \
 		profile_id: personne.id,
 		workspace_id: idWorkspace,
 	}))
-	const reponse = await client.from("card_comment_mentions").insert(groupe)
+	const reponse = await client.from(table).insert(groupe as never)
 	return personnes.map((personne) =>
 		reponse.error === null
 			? ({ personne, statut: "posee" } as IssueMention)
@@ -426,9 +428,9 @@ done
 # dégradation appliquée en base ne laisse AUCUNE trace dans `git diff`.
 mesurer "après restauration : la fonction est de nouveau SECURITY INVOKER" \
 	"select prosecdef from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-	  where n.nspname = 'public' and p.proname = 'mentionnables';" f
+	  where n.nspname = 'public' and p.proname = 'mentionable_people';" f
 mesurer "après restauration : anon n'a de nouveau AUCUN privilège d'exécution" \
-	"select has_function_privilege('anon', 'public.mentionnables(uuid)', 'EXECUTE');" f
+	"select has_function_privilege('anon', 'public.mentionable_people(uuid)', 'EXECUTE');" f
 
 if suite_sql_verte; then
 	ok "après restauration : la suite pgTAP est VERTE — la base est rendue"
@@ -448,8 +450,10 @@ echo "9. Le seed est intact — §38"
 
 mesurer "cinq commentaires" "select count(*) from public.card_comments;" 5
 mesurer "deux mentions" "select count(*) from public.card_comment_mentions;" 2
-mesurer "deux notifications, toutes deux non lues" \
-	"select count(*) from public.notifications where read_at is null;" 2
+# `INC-400` (décision 1158) : le seed livre QUATRE notifications — les deux des mentions d'affaire (`CRM-064`), une mention d'organisation
+# (`CRM-153`) et un `mail_transfer` (`CRM-156`) ; ce contrôle garde la propriété de SON unité : les deux mentions d'affaire en ont produit deux.
+mesurer "deux notifications des mentions d'affaire, toutes deux non lues" \
+	"select count(*) from public.notifications where type = 'mention' and subject_card_id is not null and read_at is null;" 2
 
 echo
 if [ "$anomalies" -eq 0 ]; then

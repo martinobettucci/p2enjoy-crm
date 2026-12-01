@@ -14,7 +14,7 @@
 #           connexion LeLabs et l'échangeur de session, plus par GoTrue
 # @verifies CRM-111 T2.4.4 (docs/BACKLOG.md) — les colonnes de rattachement se lisent et s'écrivent sur card_placements
 #           (docs/SPEC-rattachements.md §3.2, §5)
-# @verifies CRM-111 T2.4.5 (docs/BACKLOG.md) — un utilisateur crée par `creer_affaire` ; la clé de service pose l'affaire
+# @verifies CRM-111 T2.4.5 (docs/BACKLOG.md) — un utilisateur crée par `create_card` ; la clé de service pose l'affaire
 #           puis son rattachement ; les clés, la politique de mise à jour et leurs dégradations sont celles du
 #           rattachement (docs/SPEC-rattachements.md §3.1, §3.2, §4 ; décisions 746, 768, 770)
 #
@@ -199,14 +199,14 @@ jeton_de() {
 	sso_jeton_interne "$API" "$ANON_KEY" "$1" 2>/dev/null || true
 }
 
-# `CRM-111` T2.4.5 (décision 768) : un utilisateur crée une affaire par `creer_affaire`, dans un channel, à l'étape
+# `CRM-111` T2.4.5 (décision 768) : un utilisateur crée une affaire par `create_card`, dans un channel, à l'étape
 # initiale de son workflow ; la fonction rend l'identifiant (`200`), ou `403` à qui n'écrit pas le channel.
 creer() {
 	local jeton=$1 titre=$2 channel=${3:-$CH_GRANDS_COMPTES}
-	http POST "$API/rest/v1/rpc/creer_affaire" \
+	http POST "$API/rest/v1/rpc/create_card" \
 		-H "apikey: $ANON_KEY" -H "Authorization: Bearer $jeton" \
 		-H 'Content-Type: application/json' \
-		-d "$(jq -nc --arg c "$channel" --arg t "$titre" '{p_channel: $c, p_titre: $t}')"
+		-d "$(jq -nc --arg c "$channel" --arg t "$titre" '{p_channel: $c, p_title: $t}')"
 }
 
 adresse_de() {
@@ -214,7 +214,7 @@ adresse_de() {
 }
 
 # La clé de service pose une affaire PUIS son rattachement (décisions 746 et 770) : le chemin des fixtures qui
-# choisissent ce que `creer_affaire` ne laisse pas choisir — l'étape, le workflow, l'adresse. Rend le code de la
+# choisissent ce que `create_card` ne laisse pas choisir — l'étape, le workflow, l'adresse. Rend le code de la
 # première écriture refusée, ou `201` ; le corps est celui de cette écriture. Un rattachement refusé retire l'affaire.
 poser_service() {
 	local charge=$1 id code
@@ -355,7 +355,7 @@ T_VIEWER=$(jeton_de "$MAIL_VIEWER")
 
 code=$(creer "$T_ADMIN" 'tst-crm040-une')
 adresse_une=$(adresse_de 'tst-crm040-une')
-[ "$code" = "200" ] && ok "l'administratrice crée une card par \`creer_affaire\` (ligne a du §8.1)" \
+[ "$code" = "200" ] && ok "l'administratrice crée une card par \`create_card\` (ligne a du §8.1)" \
 	|| fail "création refusée : $code"
 printf '%s' "$adresse_une" | grep -Eq '^c-[0-9abcdefghjkmnpqrstvwxyz]{8}$' \
 	&& ok "l'adresse générée a la forme \`c-<8 base32 Crockford>\` : « $adresse_une »" \
@@ -367,7 +367,7 @@ adresse_deux=$(adresse_de 'tst-crm040-deux')
 	&& ok "deux cards portent deux adresses différentes (ligne b)" \
 	|| fail "deux cards partagent la même adresse : « $adresse_une »"
 
-# `creer_affaire` ne prend pas d'adresse : c'est la clé de service, qui écrit la colonne, qui la propose — et le
+# `create_card` ne prend pas d'adresse : c'est la clé de service, qui écrit la colonne, qui la propose — et le
 # déclencheur la remplace quand même, sans juger l'appelant.
 charge=$(carte_json 'tst-crm040-imposee' | jq -c '. + {email_local_part: "c-00000000"}')
 code=$(poser_service "$charge")
@@ -437,7 +437,7 @@ code=$(creer "$T_BIZDEV" 'tst-crm040-bizdev-maint' "$CH_MAINTENANCE")
 	&& ok "…et il est refusé dans \`maintenance\`, où un droit fin le met en lecture seule (ligne l)" \
 	|| fail "création dans maintenance par le business developer : $code, attendu 403"
 
-# `CRM-111` T2.4.5 (décision 768) : `creer_affaire` lit le channel avant d'éprouver l'écriture. Le refus d'écriture
+# `CRM-111` T2.4.5 (décision 768) : `create_card` lit le channel avant d'éprouver l'écriture. Le refus d'écriture
 # s'éprouve donc là où le `viewer` LIT — `maintenance` — et le channel qu'il ne lit pas reste introuvable, sans rien
 # révéler de son existence (`P0002`, que PostgREST rend en 500 : le refus se lit à son message).
 code=$(creer "$T_VIEWER" 'tst-crm040-viewer' "$CH_MAINTENANCE")

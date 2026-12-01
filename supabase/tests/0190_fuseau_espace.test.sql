@@ -170,7 +170,7 @@ values ('c0000000-0000-4000-8000-0000000000e1', '5eed0000-0000-4000-8000-0000000
 
 create or replace function pg_temp.rendre()
 returns text language sql stable as $$
-	select r.body_text from public.rendre_modele_email('c0000000-0000-4000-8000-0000000000e1',
+	select r.body_text from public.render_email_template('c0000000-0000-4000-8000-0000000000e1',
 	                                                    '5eed0000-0000-4000-8000-0000000000c2') r;
 $$;
 create or replace function pg_temp.poser(instant timestamptz, fuseau text)
@@ -245,8 +245,8 @@ select is(app.card_common_field_texte('datetime', '{}'::jsonb, '"2026-07-15T09:0
 select ok(
 	(select not p.prosecdef and p.provolatile = 's'
 	   from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-	  where n.nspname = 'public' and p.proname = 'rendre_modele_email'),
-	'INC-216 — rendre_modele_email reste security invoker et stable : la RLS s''applique au rendu comme avant');
+	  where n.nspname = 'public' and p.proname = 'render_email_template'),
+	'INC-216 — render_email_template reste security invoker et stable : la RLS s''applique au rendu comme avant');
 
 -- Le défaut d'un espace NEUF reste Paris : le seul espace de la suite que personne n'a réglé.
 select is(

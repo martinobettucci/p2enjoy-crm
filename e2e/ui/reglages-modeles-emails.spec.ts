@@ -2,7 +2,7 @@
 // @verifies CRM-063 (docs/BACKLOG.md) — modèles d'emails, tranche 2, sous-tranche 2b : L'ÉCRAN
 // @verifies docs/SPEC-modeles-emails.md §9.1 (la place de l'écran dans l'index des réglages),
 //           §9.3 (la palette et l'insertion d'un trou), §9.4 (la liste), §9.5 (les trois
-//           sélecteurs sans présélection), §9.6 (ce que `variables_nulles` rend), §9.7 (la
+//           sélecteurs sans présélection), §9.6 (ce que `null_variables` rend), §9.7 (la
 //           confirmation de suppression), §9.8 (le refus est une phrase du produit)
 // @verifies docs/DESIGN_SYSTEM.md §5.39 (cette surface), §7 (paliers) ; CLAUDE.md §16
 // @verifies CRM-092 (docs/BACKLOG.md), docs/SPEC-session-sso.md §13 — connexion par la vraie page du
@@ -265,7 +265,7 @@ test.describe('administration des modèles d’emails (docs/SPEC-modeles-emails.
 		// LE FORMATAGE DU §8.6, mesuré : ni séparateur de milliers, ni symbole de devise.
 		await expect(page.getByTestId('rendu-corps')).toContainText('125000.00 EUR')
 
-		// `variables_nulles` EST UN `role="status"` ET NON UN `role="alert"` : la prévisualisation a
+		// `null_variables` EST UN `role="status"` ET NON UN `role="alert"` : la prévisualisation a
 		// RÉUSSI (§9.6).
 		//
 		// L'ATTENDU EST UNE MESURE, ET LA PREMIÈRE ÉCRITURE DE CETTE ASSERTION ÉTAIT FAUSSE. Elle

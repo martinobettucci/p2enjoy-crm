@@ -51,8 +51,8 @@ test.afterAll(() => libererLaBoucle())
 
 const INSCRIPTIONS = '/rest/v1/card_sequence_enrollments'
 const SEQUENCES = '/rest/v1/mail_sequences'
-const RPC_ARMER = '/rest/v1/rpc/armer_sequence_relance'
-const RPC_INTERROMPRE = '/rest/v1/rpc/interrompre_sequence_relance'
+const RPC_ARMER = '/rest/v1/rpc/arm_follow_up_sequence'
+const RPC_INTERROMPRE = '/rest/v1/rpc/stop_follow_up_sequence'
 const IDENTITES = '/rest/v1/mail_outbound_identities'
 
 /** Identifiants du seed — `docs/SPEC-seed.md` §2.3, `docs/SPEC-modeles-emails.md` §11.9. */
@@ -61,7 +61,7 @@ const WORKSPACE = '5eed0000-0000-4000-8000-000000000001'
 const SEQUENCE_SEED = '5e900000-0000-4000-8000-000000000001'
 
 /**
- * Deux affaires FIGÉES du seed, au sens de `public.cards_figees()`.
+ * Deux affaires FIGÉES du seed, au sens de `public.stale_cards()`.
  *
  * Elles ne sont pas choisies au hasard : le seed les antidate, et
  * `supabase/tests/0051_cards_figees.test.sql` les tient. Le premier scénario CONSTATE qu'elles le
@@ -168,7 +168,7 @@ async function retirerInscription(
  * démarrage suivant de la pile.
  *
  * LA FERMETURE EST CONSERVÉE, ET ELLE N'EST PAS REDONDANTE AVEC LE RETRAIT : c'est elle qui exerce
- * `interrompre_sequence_relance`, donc le chemin du produit. Le retrait, lui, ne range que le
+ * `stop_follow_up_sequence`, donc le chemin du produit. Le retrait, lui, ne range que le
  * résidu d'INC-221, et il n'est le chemin de personne.
  */
 async function avecInscription(
@@ -201,11 +201,11 @@ test.describe("l'armement des séquences, par la vraie route (docs/SPEC-modeles-
 	test('0 — MONTAGE : les deux affaires d’essai sont bien FIGÉES', async ({ request }) => {
 		// Un montage SUPPOSÉ ferait tomber les refus suivants pour la mauvaise raison : `card_not_stalled`
 		// est le sixième refus, et il masquerait tous ceux qui le suivent.
-		const reponse = await request.post('/rest/v1/rpc/cards_figees', {
+		const reponse = await request.post('/rest/v1/rpc/stale_cards', {
 			headers: enTetesAuthentifies(jetonAdmin),
 			data: {},
 		})
-		expect(reponse.status(), 'appel de `cards_figees` par la route').toBe(200)
+		expect(reponse.status(), 'appel de `stale_cards` par la route').toBe(200)
 		const figees = (await reponse.json()) as { card_id: string }[]
 		const ids = figees.map((f) => f.card_id)
 		expect(ids, "l'affaire d'essai principale est figée").toContain(CARD_FIGEE)
@@ -315,9 +315,9 @@ test.describe("l'armement des séquences, par la vraie route (docs/SPEC-modeles-
 	// -------------------------------------------------------------------------------------------
 
 	test('9 — armer une affaire NON figée rend `400 / card_not_stalled`', async ({ request }) => {
-		// L'affaire est choisie par la NÉGATION de `cards_figees()` : coder un identifiant en dur
+		// L'affaire est choisie par la NÉGATION de `stale_cards()` : coder un identifiant en dur
 		// ferait rougir la suite le jour où le seed vieillirait cette affaire-là.
-		const figees = await request.post('/rest/v1/rpc/cards_figees', {
+		const figees = await request.post('/rest/v1/rpc/stale_cards', {
 			headers: enTetesAuthentifies(jetonAdmin),
 			data: {},
 		})

@@ -41,10 +41,10 @@ class FauxClient:
         self.panne_stockage = panne_stockage
         self.journal: list[Any] = []
 
-    def reprendre_envois_orphelins(self) -> int:
+    def resume_orphaned_outbound_emails(self) -> int:
         return 0
 
-    def reserver_envois(self, _limite: int) -> list[dict[str, Any]]:
+    def claim_outbound_emails(self, _limite: int) -> list[dict[str, Any]]:
         return [self.ligne]
 
     def read_outbound_credentials(self, _identite: str) -> OutboundCredentials:
@@ -61,14 +61,14 @@ class FauxClient:
     def deposer_objet(self, chemin: str, contenu: bytes, mime: str) -> None:
         self.journal.append(("depot", chemin, contenu, mime))
 
-    def marquer_envoi_reussi(self, outbox_id: str, identifiant: str, references: list[str], pieces: list[Any]) -> str:
+    def mark_outbound_email_sent(self, outbox_id: str, identifiant: str, references: list[str], pieces: list[Any]) -> str:
         self.journal.append(("reussi", outbox_id, pieces))
         return "m1"
 
-    def marquer_envoi_echoue(self, outbox_id: str, code: str) -> None:
+    def mark_outbound_email_failed(self, outbox_id: str, code: str) -> None:
         self.journal.append(("echoue", outbox_id, code))
 
-    def reprogrammer_envoi(self, outbox_id: str, code: str, delai: int) -> int:
+    def reschedule_outbound_email(self, outbox_id: str, code: str, delai: int) -> int:
         self.journal.append(("reprogramme", outbox_id, code))
         return 1
 

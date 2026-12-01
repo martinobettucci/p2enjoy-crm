@@ -71,7 +71,7 @@ test.describe('CRM-081 — la mise en sommeil, hors interface', () => {
 			[CARD_LUE, CHANNEL_MAINTENANCE],
 		] as const) {
 			// `CRM-111` T2.4.5 : la clé de service pose l'affaire, puis son rattachement — le chemin d'un utilisateur,
-			// `creer_affaire`, ne choisit pas l'identifiant que ce fichier fixe (décisions 746, 768).
+			// `create_card`, ne choisit pas l'identifiant que ce fichier fixe (décisions 746, 768).
 			const creation = await posterAffaire(request, `${URL_API}${CARDS}`, {
 				headers: { ...enTetesService(), Prefer: 'return=representation' },
 				data: {

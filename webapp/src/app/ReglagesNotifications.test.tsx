@@ -138,7 +138,7 @@ describe('l’écran des préférences de notification (§5.45)', () => {
 		await waitFor(() => expect((case_ as HTMLInputElement).checked).toBe(false))
 		expect(screen.queryByRole('button', { name: /Enregistrer/i })).toBeNull()
 		expect(rpcs).toHaveLength(1)
-		expect(rpcs[0]?.nom).toBe('definir_preference_notification')
+		expect(rpcs[0]?.nom).toBe('set_notification_preference')
 		expect(rpcs[0]?.arguments).toEqual({ p_type: 'mention', p_in_app: false })
 	})
 

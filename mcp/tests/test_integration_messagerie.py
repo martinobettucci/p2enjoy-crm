@@ -11,7 +11,7 @@
 #           cache l'affaire, refusée ; docs/SPEC-pieces-jointes.md §6 ; décisions 788 et 789
 # @verifies CRM-128 (docs/BACKLOG.md) — tranche T3 : préparer ne fait rien partir (le mail préparé en base, aucune ligne en
 #           file), lister et écarter, la personne seule ; et, EN CONTOURNANT LE CATALOGUE, le jeton frappé par le code du
-#           connecteur refusé par la base sur `queue_outbound_email`, `send_email_draft` et `armer_sequence_relance`
+#           connecteur refusé par la base sur `queue_outbound_email`, `send_email_draft` et `arm_follow_up_sequence`
 #           (`review_required`, rien d'écrit) ; docs/SPEC-mails-prepares.md §4.2, §5, §8 ; décision 829 ; CLAUDE.md §10
 # @verifies CRM-137 (docs/BACKLOG.md) — les deux outils du classement, `crm_mail_classification_candidates` et
 #           `crm_mail_classify` : succès et journal, refus par la matrice, refus par le CRM malgré la matrice ouverte ;
@@ -182,7 +182,7 @@ async def test_le_catalogue_contourne_le_jeton_du_connecteur_n_envoie_rien():
                                  "p_subject": "Contournement", "p_body_text": CORPS},
         "send_email_draft": {"p_draft_id": brouillon, "p_identity_id": identite["id"],
                              "p_to": ["client@exterieur.test"], "p_body_text": CORPS},
-        "armer_sequence_relance": {"p_placement": placement, "p_sequence_id": SEQUENCE, "p_identity_id": identite["id"]},
+        "arm_follow_up_sequence": {"p_placement": placement, "p_sequence_id": SEQUENCE, "p_identity_id": identite["id"]},
     }
     try:
         async with httpx2.AsyncClient(timeout=10) as http:
@@ -483,7 +483,7 @@ async def test_driss_prepare_un_mail_avec_deux_pieces_deposees_sous_son_jeton_et
         assert sorted(p["filename"] for p in brouillon["attachments"]) == ["Devis revise.pdf", "annexe.txt"]
         # DÉPOSÉES SOUS LE JETON DE DRISS : dans SON préfixe, et il en est le propriétaire en base.
         assert all(c.startswith(f"{ESPACE}/{DRISS[1]}/") for c in chemins)
-        objets = (await _service("POST", "/rpc/depots_envoi_abandonnes", json={"p_age": "-1 minute"})).json()
+        objets = (await _service("POST", "/rpc/abandoned_outbound_uploads", json={"p_age": "-1 minute"})).json()
         assert not set(chemins) & {o.get("name") for o in objets}, "un mail préparé en attente garde ses dépôts"
         await _rien_en_file(CARD)
     finally:

@@ -1,5 +1,5 @@
 // @spec CRM-108 (docs/BACKLOG.md) — tranche T3 : l'onglet « À saisir » de l'écran « Rentabilité »
-// @spec docs/SPEC-recettes.md §6.4 (les lignes de recette non soldées que l'appelant lit ; `recette_saisissable` rendue
+// @spec docs/SPEC-recettes.md §6.4 (les lignes de recette non soldées que l'appelant lit ; `is_writable` rendue
 //       par la base ; `Entrée` ajoute le réel du jour et mène à la ligne suivante ; la ligne enregistrée reste en place ;
 //       zéro est une valeur, vide n'en est pas une ; ancienneté neutre ; « Toutes les recettes réelles sont saisies. »)
 // @spec docs/DESIGN_SYSTEM.md §5.60 (la table du §5.31 bis sans budget ni occurrence), §5.31 (clavier, ligne en place,

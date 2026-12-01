@@ -17,8 +17,8 @@
 //
 // CE MODULE N'OUVRE AUCUNE POLITIQUE ET N'AJOUTE AUCUNE RÈGLE. Il lit et écrit `mail_sequences` et
 // `mail_sequence_steps` sous la RLS de la migration `0059`, lit `mail_templates` sous celle de la
-// `0055`, appelle `public.reordonner_paliers_sequence` (`0062`), et
-// `public.armer_sequence_relance` / `public.interrompre_sequence_relance` (`0060`).
+// `0055`, appelle `public.reorder_sequence_steps` (`0062`), et
+// `public.arm_follow_up_sequence` / `public.stop_follow_up_sequence` (`0060`).
 //
 // IL NE REND JAMAIS LE MESSAGE DU SERVEUR (§13.7). Un refus est CLASSÉ en une issue d'un
 // dictionnaire fermé, sur des identifiants STABLES — les noms de contrainte, versionnés par la
@@ -530,9 +530,9 @@ export async function reordonnerPaliers(
 	ordre: readonly string[],
 ): Promise<IssueReordonnancement> {
 	try {
-		const reponse = await client.rpc('reordonner_paliers_sequence', {
+		const reponse = await client.rpc('reorder_sequence_steps', {
 			p_sequence_id: idSequence,
-			p_paliers: ordre as string[],
+			p_steps: ordre as string[],
 		})
 		if (reponse.error !== null) {
 			const issue = classerEcritureSequence(reponse.status, reponse.error.message)
@@ -680,7 +680,7 @@ export type IssueArmement =
  * trompeuse que `CLAUDE.md` §18 proscrit ; c'est exactement la distinction que `classerRefusEnvoi`
  * fait déjà pour le quota (`CRM-058`).
  *
- * LES MESSAGES SONT ICI DES IDENTIFIANTS, PAS DE LA PROSE : `armer_sequence_relance` lève ses huit
+ * LES MESSAGES SONT ICI DES IDENTIFIANTS, PAS DE LA PROSE : `arm_follow_up_sequence` lève ses huit
  * refus avec un `message` qui est un nom — `card_not_stalled`, `sequence_empty` —, versionné par la
  * migration `0060` et mesuré par `e2e/api/armement-sequences.spec.ts`.
  */
@@ -710,7 +710,7 @@ export function classerArmement(
  * Arme une séquence sur une affaire — §13.8.
  *
  * L'ÉCRAN NE VÉRIFIE PAS QUE L'AFFAIRE EST FIGÉE, et c'est la décision du §13.8 :
- * `public.cards_figees()` porte cette définition, une seule fois, et la recopier ici en créerait une
+ * `public.stale_cards()` porte cette définition, une seule fois, et la recopier ici en créerait une
  * seconde. Le rédacteur arme, la base refuse en `card_not_stalled`, et le refus est traduit.
  */
 export async function armerSequence(
@@ -721,7 +721,7 @@ export async function armerSequence(
 ): Promise<IssueArmement> {
 	try {
 		// `CRM-111` T2.3.5 : la cadence s'inscrit au rattachement (docs/SPEC-rattachements.md §7).
-		const reponse = await client.rpc('armer_sequence_relance', {
+		const reponse = await client.rpc('arm_follow_up_sequence', {
 			p_placement: idRattachement,
 			p_sequence_id: idSequence,
 			p_identity_id: idIdentite,
@@ -754,7 +754,7 @@ export type IssueInterruption =
 /**
  * Interrompt une inscription — §13.8.
  *
- * `204` NE DIT PAS QU'UNE LIGNE A ÉTÉ FERMÉE. `interrompre_sequence_relance` est IDEMPOTENTE
+ * `204` NE DIT PAS QU'UNE LIGNE A ÉTÉ FERMÉE. `stop_follow_up_sequence` est IDEMPOTENTE
  * (§12.4) : fermer une inscription déjà fermée ne lève rien et n'écrit rien, et le même `204`
  * couvre les deux cas. C'est pourquoi cette fonction ne conclut PAS au succès et laisse l'appelant
  * RELIRE — la règle du §9.7, appliquée à une RPC plutôt qu'à un `DELETE`.
@@ -767,7 +767,7 @@ export async function interrompreSequence(
 	idInscription: string,
 ): Promise<IssueInterruption> {
 	try {
-		const reponse = await client.rpc('interrompre_sequence_relance', {
+		const reponse = await client.rpc('stop_follow_up_sequence', {
 			p_enrollment_id: idInscription,
 		})
 		if (reponse.error === null) return 'interrompue'

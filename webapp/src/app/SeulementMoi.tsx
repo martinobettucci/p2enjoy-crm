@@ -4,7 +4,7 @@
 //       dû à un filtre porte son geste), §8 (un état désactivé explique pourquoi) ; docs/SPEC-mail-subsystem.md §27.4 ;
 //       docs/JOURNAL.md décisions 879 et 902
 //
-// CE COMPOSANT NE FILTRE RIEN : la base le fait (`concerns_me`, `inbox_arborescence(p_only_me)`). Il rend la case et
+// CE COMPOSANT NE FILTRE RIEN : la base le fait (`concerns_me`, `inbox_tree(p_only_me)`). Il rend la case et
 // rapporte le geste ; l'adresse garde l'état (`seulement-moi.ts`).
 
 // `CRM-161` T2.a (docs/SPEC-espace-courant.md §15.3) : les liens et la navigation de cet écran d'un espace mènent dans

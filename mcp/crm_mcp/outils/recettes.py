@@ -1,6 +1,6 @@
 # @spec CRM-108 (docs/BACKLOG.md) — tranche T4 : les huit outils de la famille `recettes`
 # @spec docs/SPEC-recettes.md §2 (lignes, réels, réel dérivé, soldée, devise de l'affaire), §4 (la règle de rentabilité,
-#       appliquée par `crm_mcp/rentabilite.py`), §5 (`rentabilite_affaires`, réservée aux administrateurs), §6.4 (« à
+#       appliquée par `crm_mcp/rentabilite.py`), §5 (`card_profitability`, réservée aux administrateurs), §6.4 (« à
 #       saisir »), §7 (catalogue, ancres, cases `aussi`, aucun outil de suppression) ; docs/SPEC-mcp.md §9.1 (déclaration,
 #       `readOnlyHint`, aucun chemin parallèle), §9.3 (JSON structuré, `limit` ≤ 100, refus traduits)
 # @spec CRM-126 (docs/BACKLOG.md) — tranche T2 : `crm_profitability_report` en balance par devise — docs/SPEC-recettes.md
@@ -14,7 +14,7 @@
 #       `crm_denied` (docs/SPEC-mcp.md §9.3, décision 933)
 """Recettes d'une affaire et rentabilité, sous l'identité de la personne.
 
-Les mêmes tables et la même fonction que la webapp (`card_revenues`, `card_revenue_actuals`, `rentabilite_affaires`) ;
+Les mêmes tables et la même fonction que la webapp (`card_revenues`, `card_revenue_actuals`, `card_profitability`) ;
 la base tient le réel dérivé, la ligne soldée figée, la devise verrouillée et la garde des administrateurs.
 """
 
@@ -80,24 +80,24 @@ def _date(valeur: str | None, nom: str) -> str | None:
 
 
 def _montants(ligne: dict[str, Any]) -> dict[str, Any]:
-    """Une ligne de `rentabilite_affaires`, aux noms de la règle partagée (`tests/rentabilite_cas.json`)."""
+    """Une ligne de `card_profitability`, aux noms de la règle partagée (`tests/rentabilite_cas.json`)."""
 
     def n(cle: str) -> float | None:
         v = ligne.get(cle)
         return None if v is None else float(v)
 
     return {
-        "recettesPrevues": n("recettes_prevues"),
-        "recettesReelles": n("recettes_reelles"),
-        "lignesRecette": int(ligne.get("lignes_recette") or 0),
-        "lignesRecetteSansReel": int(ligne.get("lignes_recette_sans_reel") or 0),
-        "coutsPrevus": n("couts_prevus"),
-        "coutsReels": n("couts_reels"),
-        "lignesCout": int(ligne.get("lignes_cout") or 0),
-        "lignesCoutSansReel": int(ligne.get("lignes_cout_sans_reel") or 0),
-        "personnel": n("personnel"),
+        "recettesPrevues": n("planned_revenues"),
+        "recettesReelles": n("actual_revenues"),
+        "lignesRecette": int(ligne.get("revenue_lines") or 0),
+        "lignesRecetteSansReel": int(ligne.get("revenue_lines_without_actual") or 0),
+        "coutsPrevus": n("planned_costs"),
+        "coutsReels": n("actual_costs"),
+        "lignesCout": int(ligne.get("cost_lines") or 0),
+        "lignesCoutSansReel": int(ligne.get("cost_lines_without_actual") or 0),
+        "personnel": n("staff_cost"),
         "minutes": int(ligne.get("minutes") or 0),
-        "minutesNonValorisees": int(ligne.get("minutes_non_valorisees") or 0),
+        "minutesNonValorisees": int(ligne.get("unvalued_minutes") or 0),
     }
 
 
@@ -205,7 +205,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
                 "settled_at": "is.null",
                 "cards.deleted_at": "is.null",
                 "cards.workspace_id": f"eq.{appel.espace}",
-                "select": "id,label,estimated_amount,actual_amount,created_at,recette_saisissable,"
+                "select": "id,label,estimated_amount,actual_amount,created_at,is_writable,"
                 "cards!inner(id,title,currency,workspace_id,deleted_at)",
                 "order": "created_at.asc,label.asc",
             },
@@ -219,7 +219,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
                 "estimated_amount": l["estimated_amount"],
                 "already_entered": l["actual_amount"],
                 "created_at": l["created_at"],
-                "you_can_enter": l.get("recette_saisissable") is True,
+                "you_can_enter": l.get("is_writable") is True,
                 "card": {"id": l["cards"]["id"], "title": l["cards"]["title"]},
                 "currency": l["cards"]["currency"],
             }
@@ -251,10 +251,10 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
             raise RefusArgument("state must be one of all, won, open, lost.")
         arguments = {
             k: v
-            for k, v in (("p_debut", _date(date_from, "date_from")), ("p_fin", _date(date_to, "date_to")))
+            for k, v in (("p_from", _date(date_from, "date_from")), ("p_to", _date(date_to, "date_to")))
             if v is not None
         }
-        reponse = await crm.rpc(appel.jeton, "rentabilite_affaires", arguments, idempotent=True)
+        reponse = await crm.rpc(appel.jeton, "card_profitability", arguments, idempotent=True)
         if not reponse.reussie or not isinstance(reponse.corps, list):
             raise _refus(reponse, "workspace", workspace)
         lignes = [
@@ -283,7 +283,7 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm) -> None:
                     "track_id": l["track_id"],
                     "channel_id": l["channel_id"],
                     "state": l["node_kind"],
-                    "archived": l.get("archivee") is True,
+                    "archived": l.get("is_archived") is True,
                     "currency": l["currency"],
                     "multi_currency": mixte,
                     "shared": l.get("shared") is True,

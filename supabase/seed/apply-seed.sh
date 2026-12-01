@@ -617,7 +617,7 @@ CARDS=(
 #     et l'étape `perdu` exige `motif-perte`. Une card posée là sans sa valeur décrirait un
 #     franchissement que `move_card` aurait REFUSÉ — la trace fabriquée que CLAUDE.md §8 proscrit.
 #     Les deux portent déjà leur card de démonstration, `…0cc` et `…0ce`, avec leurs valeurs ;
-#   * `signature` : le seed y démontre, et lui seul, que `previsualiser_exigence` rend ZÉRO affaire
+#   * `signature` : le seed y démontre, et lui seul, que `preview_requirement` rend ZÉRO affaire
 #     « sur place » quand elle en rend plusieurs « à l'entrée » — l'inversion exacte du compte de
 #     `Prospection`, qui est le fait justifiant l'écran de prévisualisation
 #     (`supabase/tests/0034_previsualisation_exigence.test.sql`, assertions 5 et 6). Y poser du
@@ -2806,7 +2806,7 @@ psql_seed -c "update public.card_placements p set entered_step_at = now() - inte
 #
 # CE QUE LES QUATRE DÉMONTRENT ENSEMBLE, ET AUCUN DE CES NOMBRES N'EST DÉCORATIF (§10.2.1) :
 #
-#   * QUATRE RETARDS DEUX À DEUX DISTINCTS — 35, 18, 16, 7 — donc l'ordre `retard_jours desc` du
+#   * QUATRE RETARDS DEUX À DEUX DISTINCTS — 35, 18, 16, 7 — donc l'ordre `days_overdue desc` du
 #     §3.4 est TOTAL sur ce jeu : deux applications rendent la même suite, et une preuve peut
 #     asserter la suite entière plutôt qu'un ensemble. Le départage par `title` reste écrit dans la
 #     fonction et n'est simplement pas exercé — préférable : une preuve qui dépendrait d'une égalité
@@ -2815,7 +2815,7 @@ psql_seed -c "update public.card_placements p set entered_step_at = now() - inte
 #     DEUX — le seul cas où un track a plus d'un dossier figé, et donc le seul qui prouve qu'on
 #     regroupe par channel et non par track ;
 #   * TROIS SEUILS DIFFÉRENTS — 5, 7, 14 — donc la ligne rend une donnée qui varie, et une preuve
-#     ne peut pas confondre `seuil_jours` avec une constante ;
+#     ne peut pas confondre `threshold_days` avec une constante ;
 #   * TROIS PROFILS, TROIS VUES : l'admin et le business developer en lisent QUATRE, la lectrice
 #     TROIS — `…0c3` vit dans `grands-comptes`, dont le track lui est fermé (`CRM-012`). Le refus
 #     se mesure désormais comme une LIGNE MANQUANTE DANS UNE LISTE PEUPLÉE, forme bien plus stricte
@@ -2852,8 +2852,8 @@ au_dela=$(psql_seed -c "
 # LA SUITE EST ASSÉRÉE ENTIÈRE, ET PAS SEULEMENT SON COMPTE. Un compte de quatre serait vert même
 # si les quatre étaient les mauvaises, ou dans le mauvais ordre — or c'est l'ORDRE que l'écran
 # rend, et c'est lui qui doit être tenu par le jeu (§10.2.1 point 1).
-suite=$(psql_seed -c "select string_agg(retard_jours::text, ',' order by retard_jours desc)
-                        from public.cards_figees();")
+suite=$(psql_seed -c "select string_agg(days_overdue::text, ',' order by days_overdue desc)
+                        from public.stale_cards();")
 [ "$suite" = "35,18,16,7" ] || die "ancienneté : les retards du jeu sont « $suite » au lieu de
         « 35,18,16,7 » — l'ordre total du §10.2.1 n'est pas tenu."
 
@@ -2954,7 +2954,7 @@ CORRESPONDANT=$(env_get "$ENV_FILE" MAIL_DEV_CORRESPONDENT_ADDRESS)
         n'aurait aucun écran où se montrer (docs/SPEC-contacts.md §8.8.8)."
 # L'AFFAIRE QUE LA RÈGLE 3 DOIT DÉSIGNER, et elle n'est pas choisie ici : c'est la seule affaire
 # ACTIVE de Léo Marchand (§11, garde « exactement UNE card »). Le seed la nomme pour VÉRIFIER la
-# suggestion, jamais pour l'écrire — c'est classer_message_automatiquement qui écrit, ou personne.
+# suggestion, jamais pour l'écrire — c'est auto_classify_message qui écrit, ou personne.
 CARD_SUGGEREE=5eed0000-0000-4000-8000-0000000000c2
 # LE TROISIÈME MESSAGE EST UNE RÉPONSE, ET IL EXISTE POUR LE GROUPEMENT — CRM-081 tranche 2 f,
 # docs/SPEC-cards.md §16.16.8. MESURÉ le 2026-08-19 : les deux messages ci-dessus portent des clés
@@ -3145,7 +3145,7 @@ non_classe=$(echo "$etat_courrier" | jq -r --arg m "<$MSGID_NON_CLASSE>" \
 	'.[] | select(.rfc822_message_id == $m) | .classification')
 [ "$classe" = "$CARD_COURRIER" ] || die "le message adressé à la card ${CARD_COURRIER: -2} n a pas
         été classé par la règle 1 : card_id = « $classe ». Le seed ne force RIEN en base — c est
-        classer_message_automatiquement qui écrit, ou personne."
+        auto_classify_message qui écrit, ou personne."
 [ "$non_classe" = unclassified ] || die "le message adressé à la seule boîte système est « $non_classe »
         au lieu de « unclassified » : le panneau des non classés serait vide."
 # LE FIL EST VÉRIFIÉ, ET NON SUPPOSÉ — CRM-081 tranche 2 f, docs/SPEC-cards.md §16.16.8.
@@ -4055,7 +4055,7 @@ info "  Camille Aubert : $retard en retard, $aujourdhui aujourd'hui, $avenir à 
 #
 # LE TROISIÈME ET DERNIER NIVEAU DE LA RÉSOLUTION. Le catalogue (section 5) donne 50 % à
 # `negociation` ; l'étape du workflow par défaut (section 6) porte 65 % ; il manquait l'affaire.
-# Sans elle, `public.entonnoir_conversion()` n'exercerait jamais le niveau le plus spécifique sur
+# Sans elle, `public.conversion_funnel()` n'exercerait jamais le niveau le plus spécifique sur
 # les données de développement, et `CLAUDE.md` §8 exige qu'une règle métier neuve soit démontrable
 # sur le seed, non sur des valeurs qu'une preuve écrit puis retire.
 #
@@ -4746,7 +4746,7 @@ fi
 # LA POPULATION DE L'ONGLET « À SAISIR » DU §4.8, ET LE DROIT D'ÉCRITURE QUE LA BASE EN REND.
 # Ajouté le 2026-08-20 par `CRM-086` tranche 6a. Le contrôle vérifie la lecture EXACTE que l'onglet
 # émet — `settled_at is null` depuis `CRM-099` (`actual_cost is null` avant lui), plus la colonne calculée
-# `reel_saisissable` de la migration 52 — avec
+# `is_actual_writable` de la migration 52 — avec
 # les jetons réels des deux profils, et il porte sur les deux propriétés qu'aucun modèle ne donne :
 #
 #   1. LA LIGNE D'UN BUDGET CLÔTURÉ EST BIEN LÀ. C'est ce que la Definition of Done de `CRM-086`
@@ -4758,7 +4758,7 @@ fi
 #      developer écrit ces affaires et reçoit « true » ; la lectrice reçoit « false » sur la seule
 #      ligne qu'elle lit. Une fonction posée par erreur en `SECURITY DEFINER` rendrait « true » aux
 #      deux — c'est le seul défaut que la migration 52 peut introduire, et il se voit ici.
-A_SAISIR_SELECT='id,created_at,reel_saisissable,budgets!inner(name,closed_at,stale_after_days)'
+A_SAISIR_SELECT='id,created_at,is_actual_writable,budgets!inner(name,closed_at,stale_after_days)'
 
 a_saisir_bizdev=$(curl -s -G "$API/rest/v1/card_costs" \
 	--data-urlencode "select=$A_SAISIR_SELECT" --data-urlencode 'settled_at=is.null' \
@@ -4778,9 +4778,9 @@ clos_present=$(printf '%s' "$a_saisir_bizdev" \
         viderait l'onglet de son usage » (docs/SPEC-costs.md §4.8). Il en liste « ${clos_present:-0} »."
 
 non_saisissables=$(printf '%s' "$a_saisir_bizdev" \
-	| jq -r '[.[] | select(.reel_saisissable != true)] | length')
+	| jq -r '[.[] | select(.is_actual_writable != true)] | length')
 [ "${non_saisissables:-0}" -eq 0 ] || die "le business developer ÉCRIT ces trois affaires : la
-        colonne calculée « reel_saisissable » de la migration 52 doit rendre « true » sur chacune
+        colonne calculée « is_actual_writable » de la migration 52 doit rendre « true » sur chacune
         (docs/SPEC-costs.md §4.8.1). Elle rend autre chose sur « ${non_saisissables:-0} » d'entre
         elles."
 
@@ -4789,11 +4789,11 @@ a_saisir_viewer=$(curl -s -G "$API/rest/v1/card_costs" \
 	-H "apikey: $ANON_KEY" -H "Authorization: Bearer $JETON_VIEWER")
 
 saisissables_viewer=$(printf '%s' "$a_saisir_viewer" \
-	| jq -r '[.[] | select(.reel_saisissable == true)] | length')
-[ "${saisissables_viewer:-0}" -eq 0 ] || die "la lectrice n'écrit AUCUNE affaire : « reel_saisissable »
+	| jq -r '[.[] | select(.is_actual_writable == true)] | length')
+[ "${saisissables_viewer:-0}" -eq 0 ] || die "la lectrice n'écrit AUCUNE affaire : « is_actual_writable »
         doit rendre « false » sur toutes les lignes qu'elle lit (docs/SPEC-costs.md §4.8.1). Elle en
         obtient « ${saisissables_viewer:-0} » à « true », ce qui signifie que
-        « public.reel_saisissable » a été posée en SECURITY DEFINER et répond pour le propriétaire de
+        « public.is_actual_writable » a été posée en SECURITY DEFINER et répond pour le propriétaire de
         la fonction au lieu de l'appelant — l'onglet rendrait alors des champs de saisie dont chaque
         envoi serait refusé (docs/PROD_MIGRATIONS.md §3, migration 52)."
 
@@ -4826,7 +4826,7 @@ etats_seuil=$(printf '%s' "$a_saisir_bizdev" | jq -r '
 
 info "Vérifié avec les jetons réels : 0 ligne pour la lectrice sur une affaire qu'elle LIT,
       400/23514 à l'insertion sur un budget clos, 201 à la saisie d'un réel sur ce même budget,
-      4 lignes non soldées pour le bizdev dont 2 sur un budget clos, « reel_saisissable » vrai
+      4 lignes non soldées pour le bizdev dont 2 sur un budget clos, « is_actual_writable » vrai
       pour lui et faux pour la lectrice, et les TROIS états du seuil d'ancienneté présents"
 
 info "Budgets : ${#BUDGETS_SEED[@]} dont 1 récurrent à ${#OCCURRENCES_SEED[@]} occurrences, 1 clôturé,
@@ -5312,13 +5312,13 @@ done
 
 # LE CONSTAT, sous les jetons réels : l'administratrice lit la rentabilité des cinq affaires, le business developer en
 # est refusé en 42501 (docs/SPEC-recettes.md §3, §5).
-code=$(api_jeton "$JETON_ADMIN_RECETTES" POST /rest/v1/rpc/rentabilite_affaires -d '{}')
+code=$(api_jeton "$JETON_ADMIN_RECETTES" POST /rest/v1/rpc/card_profitability -d '{}')
 attendu "$code" "rentabilité lue par l'administratrice" 200
 for card in 0cd 0c4 0cc 0c7 0cb; do
 	[ "$(jq -r --arg c "5eed0000-0000-4000-8000-000000000$card" '[.[] | select(.card_id == $c)] | length' "$CORPS")" -ge 1 ] \
 		|| die "la rentabilité ne rend pas l'affaire …$card (docs/SPEC-seed.md §21.1)."
 done
-code=$(api_jeton "$JETON_BIZDEV_RECETTES" POST /rest/v1/rpc/rentabilite_affaires -d '{}')
+code=$(api_jeton "$JETON_BIZDEV_RECETTES" POST /rest/v1/rpc/card_profitability -d '{}')
 attendu "$code" "rentabilité refusée au business developer" 403
 
 # LA MATRICE DU CONNECTEUR, par la vraie fonction et sous le jeton de la superadministratrice (§8 unvicies) : le
@@ -5462,7 +5462,7 @@ info "Activités : ${#ACTIVITES_SEED[@]} sur 2 affaires — appel, réunion, vis
 #       docs/SPEC-seed.md §28)
 #
 # LE VRAI CHEMIN (§28.2) : la structure est écrite sous le jeton de l'administratrice, comme l'éditeur de workflows ; les
-# affaires naissent par `creer_affaire` et avancent par `move_card` sous le jeton de Driss ; les points d'étape sont
+# affaires naissent par `create_card` et avancent par `move_card` sous le jeton de Driss ; les points d'étape sont
 # ajoutés par le déclencheur de la base à l'entrée dans l'étape, JAMAIS insérés ici.
 CK_PREFIXE='5eed0000-0000-4000-8000-0000000c68'
 CK_WORKFLOW="${CK_PREFIXE}01"
@@ -5532,7 +5532,7 @@ ck_affaire() { # $1 = titre
 	CK_RATTACHEMENT=$(jq -r '.[0].id // empty' "$CORPS")
 	CK_NOUVELLE=non
 	[ -n "$CK_RATTACHEMENT" ] && return 0
-	code=$(api_jeton "$JETON_BIZDEV_CK" POST /rest/v1/rpc/creer_affaire -d "$(jq -nc --arg c "$CK_CHANNEL" --arg t "$1" '{p_channel: $c, p_titre: $t}')")
+	code=$(api_jeton "$JETON_BIZDEV_CK" POST /rest/v1/rpc/create_card -d "$(jq -nc --arg c "$CK_CHANNEL" --arg t "$1" '{p_channel: $c, p_title: $t}')")
 	attendu "$code" "création de l'affaire « $1 »" 200
 	code=$(api GET "/rest/v1/card_placements?select=id&card_id=eq.$(jq -r '.' "$CORPS")")
 	attendu "$code" "rattachement de l'affaire « $1 »" 200
@@ -5983,7 +5983,7 @@ info "Webhooks : trois, dont un limité à « Refonte » et un désactivé ; rem
 
 # --- Les rattachements multiples — CRM-111 T8, docs/SPEC-seed.md §36 -------------------------------------------------------
 # @spec CRM-111 (docs/BACKLOG.md) — tranche T8.1 ; docs/SPEC-rattachements.md §12 (les cinq situations), §5 (les gestes)
-# PAR LES VRAIES FONCTIONS (CLAUDE.md §8) : `creer_affaire`, `attach_card`, `move_card`, `snooze_card`, et les écritures
+# PAR LES VRAIES FONCTIONS (CLAUDE.md §8) : `create_card`, `attach_card`, `move_card`, `snooze_card`, et les écritures
 # REST de la fiche (en-tête, formulaire, archivage), sous les jetons des personnes qui les font. Convergence par
 # présence : une affaire est retrouvée par son titre dans son channel de naissance, un rattachement par son channel, et un
 # geste n'est rejoué que si l'état n'est pas encore celui du §36.1.
@@ -6014,7 +6014,7 @@ rm_affaire() { # $1 = jeton, $2 = channel de naissance, $3 = titre
 	attendu "$code" "lecture de l'affaire « $3 »" 200
 	RM_AFFAIRE=$(jq -r '.[0].card_id // empty' "$CORPS")
 	[ -n "$RM_AFFAIRE" ] && return 0
-	code=$(api_jeton "$1" POST /rest/v1/rpc/creer_affaire -d "$(jq -nc --arg c "$2" --arg t "$3" '{p_channel: $c, p_titre: $t}')")
+	code=$(api_jeton "$1" POST /rest/v1/rpc/create_card -d "$(jq -nc --arg c "$2" --arg t "$3" '{p_channel: $c, p_title: $t}')")
 	attendu "$code" "création de l'affaire « $3 »" 200
 	RM_AFFAIRE=$(jq -r '.' "$CORPS")
 }
@@ -7040,7 +7040,7 @@ LUMEN_COMPTE=$(psql_seed -c "select id from public.mail_inbound_accounts where w
 
 # La structure : le workflow de départ, le track, le channel, l'affaire.
 if [ -z "$(psql_seed -c "select id from public.workflows where workspace_id = '$LUMEN_ID' limit 1")" ]; then
-	attendu "$(api_jeton "$JETON_LUMEN" POST /rest/v1/rpc/creer_workflow_de_depart -d "$(jq -nc --arg w "$LUMEN_ID" '{p_workspace: $w}')")" \
+	attendu "$(api_jeton "$JETON_LUMEN" POST /rest/v1/rpc/create_starter_workflow -d "$(jq -nc --arg w "$LUMEN_ID" '{p_workspace: $w}')")" \
 		"workflow de départ de « Studio Lumen » (§55)" 200
 fi
 LUMEN_WORKFLOW=$(psql_seed -c "select id from public.workflows where workspace_id = '$LUMEN_ID' order by is_default desc, created_at limit 1")
@@ -7058,8 +7058,8 @@ if [ -z "$(psql_seed -c "select id from public.channels where track_id = '$LUMEN
 fi
 LUMEN_CHANNEL=$(psql_seed -c "select id from public.channels where track_id = '$LUMEN_TRACK' and slug = 'tournages'")
 if [ -z "$(psql_seed -c "select id from public.cards where workspace_id = '$LUMEN_ID' and title = 'Clip — Maison Arlo'")" ]; then
-	attendu "$(api_jeton "$JETON_LUMEN" POST /rest/v1/rpc/creer_affaire \
-		-d "$(jq -nc --arg c "$LUMEN_CHANNEL" '{p_channel: $c, p_titre: "Clip — Maison Arlo", p_template: null}')")" \
+	attendu "$(api_jeton "$JETON_LUMEN" POST /rest/v1/rpc/create_card \
+		-d "$(jq -nc --arg c "$LUMEN_CHANNEL" '{p_channel: $c, p_title: "Clip — Maison Arlo", p_template: null}')")" \
 		"affaire « Clip — Maison Arlo » (§55)" 200
 fi
 LUMEN_AFFAIRE=$(psql_seed -c "select id from public.cards where workspace_id = '$LUMEN_ID' and title = 'Clip — Maison Arlo'")
@@ -7254,7 +7254,7 @@ info "Fuseaux : « Studio Lumen » à America/Montreal, l'espace principal à Eu
 # @spec docs/SPEC-couloirs.md §5.2 et §5.4 (les fonctions et leurs droits), §8 (qui écrit)
 #
 # LE VRAI CHEMIN (§59.2) : le channel et les couloirs de règle s'écrivent sous le jeton de l'administratrice, par les FONCTIONS de la base
-# (`lane_create`, `lane_import`), comme l'application les emploie ; les affaires naissent par `creer_affaire` et avancent par `move_card`
+# (`lane_create`, `lane_import`), comme l'application les emploie ; les affaires naissent par `create_card` et avancent par `move_card`
 # sous le jeton de Driss, qui pose aussi les affectations du couloir manuel (`lane_place`) et l'état replié (`lane_set_collapsed`).
 # RIEN n'est inséré dans `lanes`, `channel_lanes` ni `lane_members` à la main. Les étiquettes sont celles du §30.
 CL_CHANNEL='5eed0000-0000-4000-8000-0000000c7041'
@@ -7290,7 +7290,7 @@ cl_affaire() { # $1 = titre
 	CL_CARTE=$(jq -r '.[0].card_id // empty' "$CORPS")
 	CL_NOUVELLE=non
 	[ -n "$CL_RATTACHEMENT" ] && return 0
-	code=$(api_jeton "$JETON_BIZDEV_CL" POST /rest/v1/rpc/creer_affaire -d "$(jq -nc --arg c "$CL_CHANNEL" --arg t "$1" '{p_channel: $c, p_titre: $t}')")
+	code=$(api_jeton "$JETON_BIZDEV_CL" POST /rest/v1/rpc/create_card -d "$(jq -nc --arg c "$CL_CHANNEL" --arg t "$1" '{p_channel: $c, p_title: $t}')")
 	attendu "$code" "création de l'affaire « $1 »" 200
 	CL_CARTE=$(jq -r '.' "$CORPS")
 	code=$(api GET "/rest/v1/card_placements?select=id&card_id=eq.$CL_CARTE")
@@ -7457,5 +7457,5 @@ par_etape=$(jq -r --arg p "$ETAPE_PROSPECT_GLOBAL" --arg r "$ETAPE_RELANCE" --ar
 	'[ (map(select(.current_step_id == $p))|length), (map(select(.current_step_id == $r))|length), (map(select(.current_step_id == $n))|length), (map(select(.current_step_id == $z))|length), length ] | map(tostring) | join(",")' "$CORPS")
 [ "$par_etape" = "3,3,3,1,10" ] || die "les affaires du channel « Couloirs » doivent être 3 en Prospection, 3 en Relance, 3 en Négociation, 1 en Réalisation en cours (§59.1) : $par_etape"
 printf '  %-36s %s\n' 'Couloirs' "4 couloirs (1 manuel, 3 par règle dont 1 de track importé, 1 replié et vide), 10 affaires : $repartition"
-info "Couloirs : un channel de démonstration à soi, dix affaires par creer_affaire et move_card, quatre couloirs par les fonctions de la base
+info "Couloirs : un channel de démonstration à soi, dix affaires par create_card et move_card, quatre couloirs par les fonctions de la base
       (répartition 2 / 3 / 1 / 0 / 4 hors couloir) — docs/SPEC-seed.md §59"

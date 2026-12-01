@@ -107,10 +107,10 @@ describe('lireLignesRentabilite', () => {
 	it('convertit les colonnes de la fonction, nombres en texte compris, et garde « nul n’est pas zéro »', () => {
 		const { lignes, ecartees } = lireLignesRentabilite([
 			{
-				workspace_id: 'w', track_id: 't1', channel_id: 'c1', card_id: 'a1', node_kind: 'won', archivee: true,
-				currency: 'EUR', recettes_prevues: '21500.00', recettes_reelles: null, lignes_recette: 2,
-				lignes_recette_sans_reel: 1, couts_prevus: 450, couts_reels: null, lignes_cout: 1, lignes_cout_sans_reel: 1,
-				personnel: '4800.50', minutes: 4200, minutes_non_valorisees: 0,
+				workspace_id: 'w', track_id: 't1', channel_id: 'c1', card_id: 'a1', node_kind: 'won', is_archived: true,
+				currency: 'EUR', planned_revenues: '21500.00', actual_revenues: null, revenue_lines: 2,
+				revenue_lines_without_actual: 1, planned_costs: 450, actual_costs: null, cost_lines: 1, cost_lines_without_actual: 1,
+				staff_cost: '4800.50', minutes: 4200, unvalued_minutes: 0,
 			},
 		])
 		expect(ecartees).toBe(0)
