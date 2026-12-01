@@ -436,7 +436,7 @@ Caddy : un compte créé, 40 connexions et 200 lectures REST — **240 réponses
 | `minio` | 219 Mio | 225 Mio | 448 Mio |
 | `kong` (un processus) | 81 Mio | 84 Mio | 256 Mio |
 | `rest` | 45 Mio | 45 Mio | 128 Mio |
-| `mail-sync` | 43 Mio | 42 Mio | 256 Mio |
+| `mail-sync` | 43 Mio | 42 Mio | 512 Mio (`INC-393`, décision 1107 : relevé de 256 — la formule `socle 55 Mio + 10 × la borne d'un message de 40 Mio` donne 455 Mio ; mesuré le 2026-12-01 sur un exemplaire à 512 Mio : pointe 348 Mio pour un message à pièce de 34,2 Mio annoncés, 380 Mio pour un corps de texte de 37,5 Mio ; `docs/SPEC-mail-subsystem.md` §38.8) |
 | `mcp` (`CRM-102`, profil `mcp`) | — | — | 256 Mio, **provisoire** : le plafond de `mail-sync`, son voisin Python, en attendant la mesure dans la cellule au premier allumage ; absent tant que `CRM_MCP_HOTE` n'est pas posée |
 | `functions` | 23 Mio | 23 Mio | 256 Mio |
 | `caddy` | 13 Mio | 15 Mio | 128 Mio |

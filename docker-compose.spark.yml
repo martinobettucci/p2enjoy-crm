@@ -169,8 +169,11 @@ services:
     mem_limit: 128m
   functions:
     mem_limit: 256m
+  # `INC-393` (docs/SPEC-mail-subsystem.md §38.8) : 512 Mio, et non 256. La formule est `plafond ≥ socle (55 Mio) + 10 × la borne d'un message (`MAIL_MAX_MESSAGE_MB`, 40)` = 455 Mio ; MESURÉ le 2026-12-01
+  # sur un exemplaire à 512 Mio : un message à pièce de 34,2 Mio annoncés → pointe 348 Mio, un corps de texte de 37,5 Mio → 380 Mio. Le MÊME plafond est posé en développement (`docker-compose.dev.yml`) : un garde de
+  # sources (`webapp/src/lib/plafond-mail-sync.test.ts`) refuse tout écart. Le plafond ne s'applique qu'à la CRÉATION du conteneur : `up -d --build --no-deps mail-sync` (docs/PROD_MIGRATIONS.md §2.98).
   mail-sync:
-    mem_limit: 256m
+    mem_limit: 512m
 
   # @spec CRM-102 (docs/BACKLOG.md), docs/SPEC-mcp.md §2.1 — sous le profil `mcp`, allumé par `CRM_MCP_HOTE`. Plafond
   # provisoire, celui de `mail-sync`, son voisin Python : à chiffrer au §8 de docs/SPEC-deploiement-spark.md après

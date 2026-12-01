@@ -459,6 +459,9 @@ services:
 
   mail-sync:
     restart: "no"
+    # `INC-393` (docs/SPEC-mail-subsystem.md §38.8) : le MÊME plafond que la cellule (`docker-compose.spark.yml`) — sans lui, le développement ne prouverait rien du plafond que la production applique, et un message
+    # trop gros pour lui passerait ici sans être tué. Un garde de sources (`webapp/src/lib/plafond-mail-sync.test.ts`) refuse tout écart entre les deux.
+    mem_limit: 512m
 
   migrations-runner:
     restart: "no"
