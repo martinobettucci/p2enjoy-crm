@@ -13,7 +13,7 @@ d'exécuter le code attendu.
 
 ## [Non publié]
 
-_Rien à publier pour le moment._
+- **`INC-397` : `scripts/verify-mcp.sh` cite chaque test en échec de l'intégration du connecteur** (décisions 1115 et 1117, `docs/SPEC-test-harness.md` §3.29). Un échec ne se résume plus aux deux derniers noms et au bilan (« 15 failed, 109 passed » sans les treize autres) : tous les tests en échec sont cités (quarante au plus, puis « et N autres »), avec le chemin du journal de chaque passage, désormais gardé (`scripts/lib/citer-echecs-pytest.sh`). Un harnais seulement ; la cause des quinze échecs de la campagne du 2026-12-01 reste à instruire.
 
 ## [Publié]
 

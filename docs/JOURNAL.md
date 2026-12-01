@@ -43598,3 +43598,11 @@ contrôles, aucune anomalie**. **Pas de campagne complète** : aucun code de pro
 **Exécutée** le 2026-12-01 au matin à la révision `889d76af` (le verrou et la décision) : `pg_dump` `avant-5c-20261201T055333Z.dump`
 (3 766 entrées) ; le runner : « registre de 211 fichier(s) ; 0 à appliquer », sans refus ; registre 211, ancien nom absent ;
 `verifier.sh` 35/36 (`realtime`). Le constat s'achève avec la `0215`.
+
+### décision 1117 — `INC-397` (a) : l'échec d'intégration du connecteur se cite en entier, rouge avant et vert après ; la cause des quinze échecs reste à nommer
+
+*2026-12-01, session d5b44a2d (p2enjoy-crm-30), suite de la décision 1115 (correction spécifiée avant le code, `e648c73d1`).*
+- **Fait.** `scripts/lib/citer-echecs-pytest.sh` (nouveau) et `scripts/verify-mcp.sh` : les trois échecs d'intégration citent chaque test (quarante au plus, « et N autres »), le bilan (dernière ligne de `pytest`) et le chemin du journal gardé de chaque passage (`…-integration-{direct,caddy,restauration}.log`). Le « reste rouge après restauration » ne citait rien non plus : corrigé avec le reste.
+- **Vérifications.** `webapp/src/lib/verify-mcp-citation.test.ts` : **8 rouges sur 8** avant (bibliothèque absente ; `tail -n 3` ; aucun journal gardé), **10 verts** après ; la bibliothèque lit aussi un VRAI journal de `pytest -q` rouge, produit par l'image `crm-mcp:dev` (deux échecs sur trois) ; typecheck du projet de tests propre ; `scripts/verify-mcp.sh` rejoué ENTIER sous verrou de campagne (`30-inc397-verify-mcp`), base reconstruite par la tranche 5c : **136 contrôles, aucune anomalie** (intégration 124 verts en direct puis à travers Caddy, trois journaux gardés). **Non rejoué ici** : l'état d'après `e2e:ui`, donc ni `INC-378` ni les quinze échecs : c'est (b).
+- **Reste.** (b) l'instruction de la cause : remise à zéro, `e2e:ui` entier, puis l'intégration seule, sous un verrou long (≈ 1 h) à convenir avec la session de livraison ; nommer les quinze, dire pour chacun s'il lit l'état du jeu (H1), la date (H2) ou autre chose (H3). `INC-397` reste `[@]`.
+- **Connecteur MCP** : sans objet.

@@ -21,6 +21,8 @@
 #           (docs/SPEC-mcp.md §9.3, décision 933)
 # @verifies CRM-165 (docs/BACKLOG.md) — tranche T2 : la traçabilité accepte les modules des consignes de la plateforme, et
 #           l'intégration rejoue leur assemblage au socle (docs/SPEC-mcp.md §18.4, décisions 980 et 983)
+# @verifies INC-397 (docs/BACKLOG.md « INC-397 ») — un échec d'intégration cite CHAQUE test en échec et le chemin du journal gardé de chaque passage
+#           (docs/SPEC-test-harness.md §3.29 ; docs/INCONSISTENCY_REPORT.md INC-397 ; docs/JOURNAL.md décisions 1115 et 1117)
 #
 # Rejoue les preuves du connecteur sur la pile de développement, puis DÉGRADE réellement le code, la base et l'aiguillage,
 # et exige que les preuves rougissent, avant de restaurer et de CONSTATER la restauration.
@@ -58,6 +60,9 @@ source scripts/lib/conteneur.sh
 source scripts/lib/borne.sh # INC-367 : la construction de l'image est bornée
 # shellcheck source=scripts/lib/node.sh
 source scripts/lib/node.sh
+# INC-397 (docs/SPEC-test-harness.md §3.29) : un échec d'intégration cite chaque test en échec, pas les deux derniers
+# shellcheck source=scripts/lib/citer-echecs-pytest.sh
+source scripts/lib/citer-echecs-pytest.sh
 node_toolchain_prepare "$PWD/.nvmrc" || exit 1
 
 RAPIDE=false
@@ -203,11 +208,22 @@ else
 fi
 
 titre '5. Intégration contre le vrai Keycloak et la vraie base'
-integration http://mcp:8080 && ok "en direct : $(tail -n 1 "$TRAVAIL/integration.log")" \
-	|| fail "en direct : $(grep -E 'FAILED|passed|failed' "$TRAVAIL/integration.log" | tail -n 3 | tr '\n' ' ')"
+# INC-397 : le journal de CHAQUE passage est gardé sous un nom distinct (le répertoire de travail est retiré à la sortie, et le second passage
+# réécrirait le premier), et un échec cite chaque test en échec puis le chemin du journal.
+JOURNAL_DIRECT="${P2ENJOY_TMP:-/tmp}/p2enjoy-verify-mcp-integration-direct.log"
+JOURNAL_CADDY="${P2ENJOY_TMP:-/tmp}/p2enjoy-verify-mcp-integration-caddy.log"
+garder_journal() { # garder_journal <chemin> : copie le journal du dernier passage d'intégration
+	mkdir -p "$(dirname "$1")" && cp "$TRAVAIL/integration.log" "$1" 2>/dev/null || true
+}
+integration http://mcp:8080 && passage_vert=1 || passage_vert=0
+garder_journal "$JOURNAL_DIRECT"
+[ "$passage_vert" = 1 ] && ok "en direct : $(tail -n 1 "$JOURNAL_DIRECT")" \
+	|| fail "en direct : $(citer_echecs_pytest "$JOURNAL_DIRECT") — journal gardé : $JOURNAL_DIRECT"
 if caddy_de_la_cellule "$HOTE_CADDY"; then
-	integration "http://$HOTE_CADDY:8080" && ok "à travers le Caddy de la cellule, par l’hôte du connecteur : $(tail -n 1 "$TRAVAIL/integration.log")" \
-		|| fail "à travers Caddy : $(grep -E 'FAILED|passed|failed' "$TRAVAIL/integration.log" | tail -n 3 | tr '\n' ' ')"
+	integration "http://$HOTE_CADDY:8080" && passage_vert=1 || passage_vert=0
+	garder_journal "$JOURNAL_CADDY"
+	[ "$passage_vert" = 1 ] && ok "à travers le Caddy de la cellule, par l’hôte du connecteur : $(tail -n 1 "$JOURNAL_CADDY")" \
+		|| fail "à travers Caddy : $(citer_echecs_pytest "$JOURNAL_CADDY") — journal gardé : $JOURNAL_CADDY"
 	statut=$(docker run --rm --network "$RESEAU" "$IMAGE" python -c "import httpx2; print(httpx2.get('http://$HOTE_CADDY:8080/.well-known/oauth-authorization-server', headers={'Host': 'crm.exemple.test'}).status_code)")
 	[ "$statut" = 404 ] && ok 'sur l’hôte de l’application, les métadonnées OAuth restent un 404 (décision 589)' \
 		|| fail "l’hôte de l’application rend $statut pour les métadonnées OAuth, 404 attendu"
@@ -252,8 +268,10 @@ fi
 psql_base -c "grant execute on function $SIGNATURE_ETAT to service_role" >/dev/null
 [ "$AVANT" = "$(empreinte)" ] && ok "restauration constatée : empreinte des fonctions mcp_* identique ($AVANT)" \
 	|| fail 'la restauration n’a pas rendu les privilèges d’avant'
-integration http://mcp:8080 -k superadministratrice && ok 'l’intégration est verte après restauration' \
-	|| fail 'l’intégration reste rouge après restauration'
+integration http://mcp:8080 -k superadministratrice && passage_vert=1 || passage_vert=0
+garder_journal "${P2ENJOY_TMP:-/tmp}/p2enjoy-verify-mcp-integration-restauration.log"
+[ "$passage_vert" = 1 ] && ok 'l’intégration est verte après restauration' \
+	|| fail "l’intégration reste rouge après restauration : $(citer_echecs_pytest "${P2ENJOY_TMP:-/tmp}/p2enjoy-verify-mcp-integration-restauration.log") — journal gardé : ${P2ENJOY_TMP:-/tmp}/p2enjoy-verify-mcp-integration-restauration.log"
 
 # c. L'aiguillage : un Caddy sans hôte du connecteur ne doit plus rien lui relayer.
 if caddy_de_la_cellule ""; then
