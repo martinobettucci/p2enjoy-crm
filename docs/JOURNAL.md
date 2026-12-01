@@ -43727,3 +43727,10 @@ d'INC-286 et au backlog, après le lot O.
 **(5) Connecteur MCP** (les deux questions de `CLAUDE.md`) : **renommage pur**, ni fonctionnalité ni famille nouvelles ; ce que les
 assistants lisent ne change pas.
 **Ordre** : après le lot 7 bis ; O1 porte la `0219`.
+
+### décision 1133 — `INC-286` lot 7 ter (Lot O) : les réponses du responsable (décision 1132) mises en œuvre ; le relevé du journal du `mcp` corrigé (23 événements, pas 18) ; le lot 7 quater inscrit
+
+*2026-12-01, session d5b44a2d (p2enjoy-crm-30), après la décision 1132 (session de livraison). Documents d'abord (`CLAUDE.md` §5).*
+- **Fait.** `docs/SPEC-codes-erreur-anglais-suite.md` §5 porte les réponses (O2 le protocole entier ; O3 motifs et événements ; `mail-sync` hors lot ; noms à la session ; connecteur MCP : renommage pur) ; le plan d'`INC-286` (ligne 7 ter précisée, **ligne 7 quater inscrite**) et le backlog (Lot O précisé, **Lot P inscrit**).
+- **Correction de mon propre relevé, dite.** La session de livraison a relevé que le contrat de déploiement cite `"evenement": "protocole_erreur"` — un événement que mon relevé des « dix-huit événements » n'avait pas : j'avais compté les appels `journal.<niveau>("nom", …)` par motif de texte, pas par l'arbre syntaxique, et j'ai manqué le second émetteur (`journal_protocole.py`) et la ligne `outil` du journal d'audit. **Le balayage par l'arbre syntaxique de `mcp/crm_mcp` trouve 23 événements, 3 clés de ligne françaises (`horodatage`, `niveau`, `evenement`) et 18 clés de champs** ; deux lignes du contrat (§ du connecteur) citent le journal, pas une. **L'extension au-delà de ce que le responsable a retenu est signalée comme telle (question 2 bis)** et la spécification dit ce que le lot fait sans elle.
+- **Lot 7 quater** : les journaux de `mail-sync`, inscrits ; spécification en suite (`docs/SPEC-journaux-mail-sync-anglais.md`).

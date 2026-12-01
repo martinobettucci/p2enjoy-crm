@@ -2,7 +2,7 @@
 
 *Écrite le 2026-12-01 par la session `p2enjoy-crm-30` (d5b44a2d), **avant tout code** (`CLAUDE.md` §5), à la demande de la session de livraison (c2). Unité : `docs/BACKLOG.md` « Lot O — `INC-286` lot 7 ter ».
 Documents liés : `docs/DAT.md` §12 bis (règles 5, 9 et 10), `docs/SPEC-codes-erreur-anglais.md` (le lot 7, qui renvoie ici la famille C et le hors-catalogue), `docs/SPEC-session-sso.md` §17.2 et §17.10 (le lot 5, qui laisse
-« les codes de refus que la webapp lit » français pour ce lot), `docs/SPEC-colonnes-anglais.md` (le lot 7 bis, migration `0218`), `docs/JOURNAL.md` décisions 1076 (jamais un domaine à demi converti), 1119 (le lot 7 ter inscrit), 1131 (cette spécification).*
+« les codes de refus que la webapp lit » français pour ce lot), `docs/SPEC-colonnes-anglais.md` (le lot 7 bis, migration `0218`), `docs/JOURNAL.md` décisions 1076 (jamais un domaine à demi converti), 1119 (le lot 7 ter inscrit), 1131 (cette spécification), **1132 (les réponses du responsable, §5), 1133 (leur mise en œuvre et la correction du relevé de O3, §2.3)**.*
 
 ## 1. Ce que le lot fait, et ce qu'il ne fait pas
 
@@ -66,18 +66,25 @@ La fonction `session` (l'échangeur de session du SSO ; `docs/SPEC-session-sso.m
 
 Consommateurs : **37 fichiers** pour les seuls codes et événements (webapp 20, supabase 10, e2e 3, scripts 2, `mcp` 2), plus les fichiers des gestes et des clés de corps (client de la webapp, `e2e/api/sso.ts`, les trois scripts).
 
-### 2.3 O3 — le service `mcp` : des motifs de verdict et des événements de journal
+### 2.3 O3 — le service `mcp` : le motif de verdict et le JOURNAL du connecteur
 
-Le service `mcp` ne rend **aucun** de ces noms à l'assistant (les symboles que l'assistant lit sont déjà anglais : `occurrence_required`, `already_attached`…) ; ils sont **internes** : cinq **motifs de verdict** de l'admission (`autorisation.py`) et **dix-huit événements de journal**, plus leurs clés (`motif`,
-`outil`, `statut`).
+**Relevé CORRIGÉ le 2026-12-01 (décision 1133).** La première version de cette spécification comptait « dix-huit événements » ; un balayage de l'arbre syntaxique de `mcp/crm_mcp` (premier argument de chaque appel de journal et clés de chaque `extra={…}`) en trouve **vingt-trois**, plus le **format de la ligne** et dix-huit clés de champs : le journal du
+connecteur est UN format JSON (`journalisation.py` : `{"horodatage", "niveau", "source", "evenement", …}`) et la seconde source de lignes, `journal_protocole.py` (`protocole_erreur`, `protocole_exception`), n'avait pas été vue. **Ce qui est étendu ici par rapport à ce que le responsable a retenu (décision 1132 : « les 5 motifs de verdict et les 18 événements »)** : les quatre événements de plus, les trois clés de la ligne et les dix-huit clés de champs
+— **le même journal, le même contrat : le convertir à moitié laisserait une ligne `{"evenement": "protocol_error", "duree_ms": 12}`** (règle 10). **À confirmer par le responsable** (question 2 bis) ; sans confirmation, le lot ne convertit que les motifs et les dix-huit événements de la liste d'origine, et le dit.
 
-| Famille | Noms actuels (par nombre de fichiers) | Proposé |
+Le service `mcp` ne rend **aucun** de ces noms à l'assistant (les symboles que l'assistant lit sont déjà anglais : `occurrence_required`, `already_attached`…) ; ils sont **internes**.
+
+| Famille | Actuel | Proposé |
 |---|---|---|
-| Motifs de verdict | `jeton_invalide`, `verification_absente`, `adresse_non_verifiee`, `droits_absents`, `registre_indisponible` | `token_invalid`, `verification_missing`, `address_unverified`, `permissions_missing`, `registry_unavailable` |
-| Événements de journal | `jeton_refuse`, `echange_refuse`, `connexion_refusee`, `connexion_acceptee`, `connexion_longue_demandee`, `case_connexion_longue_absente`, `renouvellement_rejeu_refuse`, `debit_oauth_depasse`, `journal_refuse`, `journal_indisponible`, `registre_indisponible`, `prompts_indisponibles`, `consignes_plateforme_indisponibles`, `crm_injoignable`, `socle_publie`, `socle_non_publie`, `etat_purge`, `etat_purge_echec` | `token_rejected`, `exchange_refused`, `connection_refused`, `connection_accepted`, `long_connection_requested`, `long_connection_grant_missing`, `renewal_replay_refused`, `oauth_rate_exceeded`, `audit_log_refused`, `audit_log_unavailable`, `registry_unavailable`, `prompts_unavailable`, `platform_instructions_unavailable`, `crm_unreachable`, `base_published`, `base_not_published`, `state_purged`, `state_purge_failed` |
-| Clés de journal | `motif`, `outil`, `statut` | `reason`, `tool`, `status` |
+| Motifs de verdict (5) | `jeton_invalide`, `verification_absente`, `adresse_non_verifiee`, `droits_absents`, `registre_indisponible` | `token_invalid`, `verification_missing`, `address_unverified`, `permissions_missing`, `registry_unavailable` |
+| Événements — la liste d'origine (18) | `jeton_refuse`, `echange_refuse`, `connexion_refusee`, `connexion_acceptee`, `connexion_longue_demandee`, `case_connexion_longue_absente`, `renouvellement_rejeu_refuse`, `debit_oauth_depasse`, `journal_refuse`, `journal_indisponible`, `registre_indisponible`, `prompts_indisponibles`, `consignes_plateforme_indisponibles`, `crm_injoignable`, `socle_publie`, `socle_non_publie`, `etat_purge`, `etat_purge_echec` | `token_rejected`, `exchange_refused`, `connection_refused`, `connection_accepted`, `long_connection_requested`, `long_connection_grant_missing`, `renewal_replay_refused`, `oauth_rate_exceeded`, `audit_log_refused`, `audit_log_unavailable`, `registry_unavailable`, `prompts_unavailable`, `platform_instructions_unavailable`, `crm_unreachable`, `base_published`, `base_not_published`, `state_purged`, `state_purge_failed` |
+| Événements — **ajoutés par le relevé corrigé** (4) | `protocole_erreur`, `protocole_exception`, `renouvellement_rejoue`, `outil` (la ligne de chaque appel d'outil) | `protocol_error`, `protocol_exception`, `renewal_replayed`, `tool_call` (`prompt` reste : un mot anglais) |
+| Clés de la ligne JSON (3) | `horodatage`, `niveau`, `evenement` (`source` et `exception` restent) | `timestamp`, `level`, `event` |
+| Clés de champs (18) | `adresse`, `chemin`, `delai_ms`, `duree_ms`, `erreur`, `erreur_oauth`, `espace`, `issue`, `longueur`, `methode`, `methode_http`, `motif`, `octets`, `outil`, `raison`, `statut`, `sujet`, `tentative` | `address`, `path`, `delay_ms`, `duration_ms`, `error`, `oauth_error`, `workspace`, `outcome`, `length`, `method`, `http_method`, `reason`, `bytes`, `tool`, `reason` (**`motif` et `raison` disent la même chose : une seule clé `reason`**), `status`, `subject`, `attempt` |
 
-Consommateurs : **20 fichiers** (`mcp/crm_mcp` 8, `mcp/tests` 3, `supabase/functions/session` 5, `webapp/src/lib` 2, un script, un `e2e/api`) — le recoupement avec O2 est `jeton_refuse` et `adresse_non_verifiee`, que les deux services emploient.
+**Les deux lignes du contrat de déploiement qui citent le journal du connecteur** (`docs/PROD_MIGRATIONS.md`, §2 du connecteur : `grep -c '"evenement": "protocole_erreur"'` et la ligne `"evenement": "socle_publie"`) sont **mises à jour avec le lot** (`"event": "protocol_error"`, `"event": "base_published"`) — elles sont les seules à citer un événement ; aucune supervision de production n'en cherche (vérifié par la session de livraison).
+
+Consommateurs : **20 fichiers** pour les événements et les motifs (`mcp/crm_mcp` 8, `mcp/tests` 3, `supabase/functions/session` 5, `webapp/src/lib` 2, un script, un `e2e/api`) ; **les tests de format** (`mcp/tests/test_journal_protocole.py`, `test_journalisation`) et `journalisation.py` pour la ligne et les clés ; le recoupement avec O2 est `jeton_refuse` et `adresse_non_verifiee`, que les deux services emploient.
 
 ### 2.4 Ce que le relevé laisse, et le dit
 
@@ -107,16 +114,14 @@ Consommateurs : **20 fichiers** (`mcp/crm_mcp` 8, `mcp/tests` 3, `supabase/funct
 5. **Fenêtre sur la pile réelle** : la migration (O1), la fonction `session` redémarrée et la webapp reconstruite (O2), `verify-migrations`, `test:sql`, `e2e:api`, `e2e:ui` des écrans de connexion et de coûts, `verify-mcp`.
 6. **Rejeu et inverse** (O1) sur copie jetable (catalogue identique après l'inverse).
 
-## 5. Questions au responsable (la spécification ne les tranche pas seule ; elles passent par la session de livraison)
+## 5. Les réponses du responsable (décision 1132, 2026-12-01) — les questions posées par la décision 1131
 
-1. **Périmètre de O2 (la fonction edge `session`).** (a) *Les dix codes seuls* — ce que le lot 5 a annoncé (la correspondance de trois lignes disparaît) ; (b) **(a) + les clés de corps et les valeurs** (`erreur`, `adresse`, `jeton`, `expire_a`, `identite`, `nom`, `verificateur`, `absente`, `fermee`) ; (c) **(b) + les trois gestes
-   (`ouvrir`, `prolonger`, `fermer` → `open`, `renew`, `close`) et le journal de la fonction** (six événements, deux raisons, `duree_ms`). **Recommandation : (c)** — c'est UN contrat (une fonction et un client) : la règle 10 interdit de le convertir à moitié, et le surcoût de (c) sur (a) est mécanique ; **le coût est une fenêtre
-   de livraison où la fonction et la webapp partent ensemble** (a)(b)(c) l'exigent tous.
-2. **Périmètre de O3 (le service `mcp`).** (a) *Les cinq motifs de verdict seuls* ; (b) **(a) + les dix-huit événements de journal et leurs trois clés** — **recommandé** : ce sont des noms que l'on lit dans les journaux d'exploitation ; aucune supervision de la production n'est documentée comme les cherchant (à confirmer par la session de livraison).
-3. **Les journaux de `mail-sync`** (une dizaine d'événements français) : (a) **hors de ce lot, un lot 7 quater « journaux de `mail-sync` » à inscrire** — recommandé : un autre domaine, une autre image ; (b) dans ce lot, comme O4.
-4. **O1** (la famille C, la `0219`) : **retenu d'office par la décision 1119** ; une seule question : les quinze codes proposés (§2.1) conviennent-ils ? (le responsable peut en changer un avant la fenêtre, comme aux lots 6, 7 et 7 bis).
-5. **Les noms** de O2 et O3 : la session les choisit (§2.2 et §2.3) ; le responsable peut en changer un avant la fenêtre.
-6. **Connecteur MCP** : renommage pur, ni fonctionnalité ni famille (§3).
+1. **O2 : le protocole de session entier — (c).** Les dix codes de refus (et le retrait de la correspondance de frontière du lot 5), les clés et valeurs de corps, les trois segments de route, les six événements de journal : un seul contrat ; la fonction et la webapp partent dans la même fenêtre.
+2. **O3 : les cinq motifs de verdict et les dix-huit événements de journal.** Aucune supervision de production ne les cherche (relevé par la session de livraison) ; seule la vérification de livraison du contrat citée en §2.3 en cite un, mise à jour avec le lot. **2 bis (nouvelle, décision 1133) : le relevé corrigé de §2.3 ajoute quatre événements, trois clés de la ligne et dix-huit clés de champs : à confirmer par le responsable** — recommandé, pour ne pas laisser un journal à moitié converti.
+3. **Les journaux de `mail-sync` : hors du lot**, un **lot 7 quater** (`docs/BACKLOG.md` « Lot P »), inscrit au plan d'`INC-286` ; il suit le lot O ; sa spécification est `docs/SPEC-journaux-mail-sync-anglais.md`.
+4. **Les noms** de O1, O2 et O3 : la session les choisit (§2.1, §2.2, §2.3) ; le responsable peut en changer un avant la fenêtre.
+5. **Connecteur MCP** (les deux questions de `CLAUDE.md`) : **renommage pur**, ni fonctionnalité ni famille nouvelles ; ce que les assistants lisent ne change pas.
+6. **Ordre** : après le lot 7 bis ; **O1 porte la `0219`** ; le code se prépare hors de l'arbre (§6).
 
 ## 6. Ordre, tranches, dépendances
 
