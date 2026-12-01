@@ -1,0 +1,85 @@
+# Spécification — `INC-286` lot 7 quater : les journaux de `mail-sync` en anglais
+
+*Écrite le 2026-12-01 par la session `p2enjoy-crm-30` (d5b44a2d), **avant tout code** (`CLAUDE.md` §5), à la demande de la session de livraison (c2). Unité : `docs/BACKLOG.md` « Lot P — `INC-286` lot 7 quater ». Documents liés : `docs/DAT.md` §12 bis (règle 10 : « journaux » fait partie d'un lot de conversion) et §14 (journaux JSON sans donnée sensible),
+`docs/SPEC-codes-erreur-anglais-suite.md` (le lot 7 ter, qui renvoie ici les journaux de `mail-sync`, décision 1132), `docs/SPEC-mail-subsystem.md` §12.5 et §24.2 (le journal et ses champs admis), `docs/JOURNAL.md` décisions 1076, 1132, 1134 (cette spécification).*
+
+## 1. Ce que le lot fait, et ce qu'il ne fait pas
+
+`mail-sync` (le service Python de relève et d'envoi des e-mails) écrit un **journal JSON** : une ligne par événement, `{"timestamp", "level", "service", "event", …champs}`. **Les quatre clés de la ligne sont déjà anglaises** ; en revanche **vingt événements sur quarante-sept** portent un nom français, et **vingt-neuf clés de champs**
+aussi. Ce journal est lu par des preuves (`e2e/mail` attend `'"veille_desactivee"'` dans `docker logs`, vérifie `piece_en_echec`) et cité par le contrat de déploiement : c'est un contrat (règle 10 : « journaux »). Le lot est **sans migration** : l'image `mail-sync`.
+
+**Hors de ce lot** : le journal du service `mcp` et celui de la fonction `session` (lot 7 ter, O2 et O3) ; les codes d'erreur de `mail-sync` rendus à la base ou à l'API (déjà anglais : `auth_failed`, `tls_failed`, `account_not_found`…) ; les textes affichés.
+
+## 2. Le relevé (mesuré le 2026-12-01 sur les sources de `mail-sync/src`)
+
+**Méthode.** Un balayage de l'**arbre syntaxique** de chaque module (les appels `log_event(logger, niveau, "<événement>", **champs)`, `journal("<événement>", **détails)` de `corbeille.py`, les appels de journal directs) : **47 événements** et **61 clés de champs** ; plus la liste `SAFE_FIELDS` du formateur
+(`structured_logging.py`), qui est la liste fermée des champs que la ligne laisse sortir. Un champ absent de cette liste ne sort pas : **la liste est un contrat**, renommer un champ sans la mettre à jour le fait disparaître du journal en silence — c'est la garde de clôture qui le dit (§4). Aucune VALEUR de champ n'est un littéral français
+(relu : les valeurs sont des identifiants internes, des entiers, des noms de classes d'exception, ou des codes déjà anglais).
+
+### 2.1 Les vingt événements français
+
+| Actuel | Émis par | Proposé |
+|---|---|---|
+| `corbeille_deplacement`, `corbeille_deplacements_echoues`, `corbeille_passe_echouee`, `corbeille_purge`, `corbeille_purge_echouee` | `corbeille.py`, `app.py` | `trash_move`, `trash_moves_failed`, `trash_pass_failed`, `trash_purge`, `trash_purge_failed` |
+| `extraction_demarree`, `extraction_lot_echoue`, `extraction_lot_termine` | `extraction.py` | `extraction_started`, `extraction_batch_failed`, `extraction_batch_finished` |
+| `piece_en_echec` | `ingestion.py` | `attachment_failed` |
+| `rangement_repris_echoue` | `ingestion.py` | `filing_retry_failed` |
+| `releve_echec_non_ecrit` | `ingestion.py` | `poll_failure_not_recorded` |
+| `reprise_antivirus_demarree`, `reprise_antivirus_echouee`, `reprise_antivirus_infectee`, `reprise_antivirus_lot` | `reprise.py`, `app.py` | `antivirus_resume_started`, `antivirus_resume_failed`, `antivirus_resume_infected`, `antivirus_resume_batch` |
+| `veille_compte_echoue`, `veille_demarree`, `veille_desactivee`, `veille_source_indisponible`, `veille_tour_termine` | `veille.py` | `watch_account_failed`, `watch_started`, `watch_disabled`, `watch_source_unavailable`, `watch_round_finished` |
+
+*Les vingt-sept autres événements sont anglais (`attachment_text_*`, `inbound_*`, `outbound_*`, `outbox_*`, `message_too_large`, `request_completed`, `service_started`…) : rien à convertir. Les mots du domaine suivent ceux des lots précédents : `veille` = la veille IMAP (`watch`, comme `watch_folders`), `relève` = `poll`, `pièce` = `attachment`, `rangement` = `filing`.*
+
+### 2.2 Les vingt-neuf clés de champs
+
+| Actuel | Proposé | Actuel | Proposé |
+|---|---|---|---|
+| `analysees` | `analysed` | `panne` | `failure` |
+| `saines` | `clean` | `prises` | `claimed` |
+| `infectees` | `infected` | `purges` | `purged` |
+| `restantes`, `restees` | `remaining` (**une seule clé : même notion**) | `releves` | `polls` |
+| `echecs` | `failures` | `reprises` | `resumed` |
+| `echouees`, `echoues` | `failed` (**la clé existe déjà dans `SAFE_FIELDS`** ; à vérifier : jamais deux dans un même événement) | `refus_consecutifs` | `consecutive_refusals` |
+| `erreur` | `error` (**existe déjà** : fusion) | `rang` | `position` |
+| `espaces` | `workspaces` | `statut` | `status` |
+| `etape` | `step` | `taille_mio` | `size_mib` |
+| `extraites` | `extracted` | `limite_mio` | `limit_mib` |
+| `ignores` | `ignored` | `non_reconnues` | `unrecognised` |
+| `intervalle_secondes` | `interval_seconds` | `objets` | `objects` |
+| `issue` | `outcome` | `vides` | `empty` |
+| `motif` | `reason` (**existe déjà** : fusion) | | |
+
+**Deux fusions de notions identiques** (`restantes` et `restees`, `erreur` et `error`, `motif` et `reason`, `echouees` et `echoues` avec `failed`) : la règle 10 interdit deux noms pour un même mot ; **chaque fusion est vérifiée en T1** (aucun événement ne porte les deux clés à la fois), sinon les deux noms restent distincts et nommés.
+
+### 2.3 Consommateurs
+
+**22 fichiers** pour les événements : `mail-sync/src/mail_sync` 8, `mail-sync/tests` 7, `e2e/mail` 6 (les specs qui attendent `"veille_desactivee"` ou `piece_en_echec` dans `docker logs`), un commentaire de `docker-compose.yml` ; les documents (`docs/SPEC-mail-subsystem.md`, `docs/SPEC-pieces-jointes.md`, `docs/DAT.md` §14) et **les lignes du contrat de déploiement qui citent ces événements**
+(`docs/PROD_MIGRATIONS.md` : `veille_compte_echoue`, `reprise_antivirus_demarree`, `reprise_antivirus_lot`, `releve_echec_non_ecrit`…), **mises à jour avec le lot**, comme pour le journal du `mcp`. **Aucune supervision de production** ne les cherche (relevé de la session de livraison pour le `mcp` ; **à confirmer pour `mail-sync`**, question 2).
+
+## 3. Mécanisme
+
+**Sans migration.** Le code de `mail-sync` (les noms d'événements, les clés de champs passées aux appels, `SAFE_FIELDS`), ses tests (`pytest`), les specs `e2e/mail`, les documents ; **l'image `mail-sync` est reconstruite et le service redémarré** : aucune donnée, aucun cookie, aucune session. Le seul effet d'une fenêtre est qu'une ligne de journal écrite avant le redémarrage porte
+l'ancien nom (un journal d'avant n'est jamais réécrit). **Connecteur MCP** (les deux questions de `CLAUDE.md`) : **sans objet** — un service de messagerie, aucun outil ; aucune famille de la matrice.
+
+## 4. Preuves attendues (rouge avant, vert après)
+
+1. **Garde de clôture par balayage** (comme `scripts/verify-codes-erreur-anglais.sh`) : aucun ancien événement ni ancienne clé dans `mail-sync/`, `e2e/mail/` ni les scripts ; **un champ passé à un appel mais absent de `SAFE_FIELDS` fait rougir** (une clé renommée d'un côté seulement disparaîtrait du journal en silence) ; rouge sur la révision d'avant.
+2. **`pytest`** : chaque événement est émis sous son nom nouveau, avec ses champs sous leurs noms nouveaux (capture du journal) ; la liste `SAFE_FIELDS` ne laisse sortir aucun ancien nom.
+3. **`e2e/mail`** : les specs qui lisent `docker logs` cherchent les noms nouveaux et passent **contre les vrais serveurs de messagerie**.
+4. **Fenêtre sur la pile réelle** : l'image reconstruite, `e2e:mail`, `verify-*` de la messagerie.
+
+## 5. Questions au responsable (elles passent par la session de livraison)
+
+1. **Périmètre.** (a) *Les vingt événements seuls* ; (b) **(a) + les vingt-neuf clés de champs** — **recommandé** : sans elles une ligne dirait `{"event": "watch_disabled", "intervalle_secondes": 60}`, un journal à moitié converti (règle 10, comme le journal du `mcp` en O3).
+2. **Supervision.** Confirmer qu'aucune supervision ni aucune alerte de production ne cherche ces événements dans les journaux de `mail-sync` (le relevé du lot 7 ter l'a établi pour le `mcp` seulement).
+3. **Les noms** (§2.1, §2.2) : la session les choisit ; le responsable peut en changer un avant la fenêtre.
+4. **Connecteur MCP** : sans objet (§3).
+
+## 6. Ordre, tranches, dépendances
+
+* **Ordre** : après le lot 7 ter (Lot O) ; **sans migration**, donc sans numéro à prendre. Code préparé hors de l'arbre, posé après la livraison du lot O.
+* **T1** — le relevé refait (arbre syntaxique, toutes les valeurs), la table arrêtée, la garde **rouge** ; **T2** — le code, les tests, les specs `e2e/mail`, l'image, la fenêtre ; **T3** — les documents et le contrat de déploiement.
+
+## 7. Ce que cette spécification ne prouve pas
+
+Que le relevé soit complet pour les modules ajoutés depuis ce relevé (T1 le refait) ; qu'aucune supervision ne cherche ces noms (question 2).
