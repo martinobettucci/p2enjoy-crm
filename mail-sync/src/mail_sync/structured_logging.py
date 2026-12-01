@@ -4,6 +4,7 @@
 #       (docs/SPEC-mail-subsystem.md §24.2, docs/DAT.md §14 ; INC-349, décisions 873 et 874)
 # @spec CRM-143 (docs/BACKLOG.md) — tranche T2 : les compteurs de la reprise (docs/SPEC-pieces-jointes.md §17.5)
 # @spec CRM-158 (docs/BACKLOG.md) — les compteurs de l'envoi et le retard de la file (docs/SPEC-mail-subsystem.md §34.5, §34.6)
+# @spec INC-393 (docs/BACKLOG.md « Correctifs — INC-393 et INC-394 ») — `SAFE_FIELDS` admet `taille_mio` et `limite_mio` : l'événement `message_too_large` (docs/SPEC-mail-subsystem.md §38.5 ; décision 1107)
 # @spec INC-383 (docs/BACKLOG.md « Correctifs — INC-383, INC-384 et les harnais longs ») — `SAFE_FIELDS` admet `message_id`, `rang` et `restantes` : l'événement `piece_en_echec` (docs/SPEC-mail-subsystem.md §37.5)
 
 from __future__ import annotations
@@ -63,6 +64,10 @@ SAFE_FIELDS: Final = (
     "message_id",
     "rang",
     "restantes",
+    # `INC-393` (docs/SPEC-mail-subsystem.md §38.5) : un message annoncé au-dessus de la borne se journalise par son identifiant interne (`message_id`) et DEUX NOMBRES — sa taille annoncée et la borne, en Mio. Sûrs PAR CONSTRUCTION :
+    # des nombres, jamais l'objet, l'expéditeur, un dossier ni le contenu. Ces deux clés étaient passées à `log_event` SANS figurer ici : le journal réel les perdait en silence (la même classe qu'INC-399).
+    "taille_mio",
+    "limite_mio",
 )
 
 
