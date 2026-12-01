@@ -43766,3 +43766,12 @@ objet — service de messagerie, aucun outil, aucune famille. **Ordre** : après
 ### décision 1137 — `INC-398` : le harnais d'ingestion jugeait la position, l'ordre et un nombre figé — rendu à la propriété
 
 *2026-12-01, session `p2enjoy-crm-dd`, sur la liste de la session de livraison.* **Fait** : `en_tete()` (les lignes de commentaire du début d'un fichier) pour la traçabilité `@spec CRM-054` et `@verifies CRM-054` ; les deux membres de la fonction cherchés séparément ; le compte des comptes seedés comparé au nombre de ceux qui surveillent les deux dossiers. **Preuve** : 39 contrôles, aucune anomalie (les trois rouges d'avant sont verts ; pgTAP 26, API 4, mail 5 scénarios et les cinq dégradations vues le restent). **Rejeté** : retirer l'un des trois contrôles ; remonter les lignes `@spec CRM-054` des fichiers pour contenter `head -3` (la traçabilité n'a pas d'ordre). **Suite** : `INC-396`, puis `INC-392`.
+
+### décision 1138 — INC-286 lot O : `configuration_absente` entre au lot (réponse du responsable)
+
+*2026-12-01, session 4522fa9c (p2enjoy-crm-c2, session de livraison), qui relaie au responsable le relevé de la session
+`p2enjoy-crm-30` (préparation du lot O, décision 1136).* `configuration_absente`, détail d'erreur LOCAL et français de la webapp
+(client Supabase non configuré ; six fichiers : candidats-classement, envoi, inbox, mails-prepares, outbox, sante), n'appartenait à
+aucun lot du plan d'INC-286. **Réponse du responsable : il entre au lot O**, converti avec les autres codes de la webapp et des
+fonctions edge (nom choisi par la session, par exemple `missing_configuration`) ; sans migration. Connecteur MCP : sans objet
+(détail local de la webapp).
