@@ -2,7 +2,7 @@
 
 *Écrite le 2026-11-30, avant le code, par la session `p2enjoy-crm-06` (4891a451), après la livraison du lot 4 (décision 1094). Unité : `docs/BACKLOG.md`, **Lot L**. Plan : `docs/INCONSISTENCY_REPORT.md` INC-286, ligne 6. Règles : `docs/DAT.md` §12 bis (règles 2, 3 et 10). Précédents : lot 1 (`docs/SPEC-mcp.md`), lot 2 (`docs/SPEC-plateforme.md`), lot 3 (`docs/SPEC-temps.md` §12), lot 4 (`docs/SPEC-ia.md` §18).*
 
-> **Statut : spécifiée — le code commence (T1).** Les noms de la §3 sont **retenus par le responsable, sans relecture préalable** (2026-12-01, décision 1107) ; il peut encore **en changer un avant la fenêtre de livraison** : la table de correspondances est donc une **source unique** (§9, T1), et un renommage de dernière minute ne touche qu'elle. **La migration est la `0215`** (la `0214` du lot 5 est au dépôt).
+> **Statut : spécifiée — le code est écrit hors de l'arbre, la migration est la `0216` ; le relevé complet du T1 a ajouté quatre éléments à la liste (§10).** Les noms de la §3 sont **retenus par le responsable, sans relecture préalable** (2026-12-01, décision 1107) ; il peut encore **en changer un avant la fenêtre de livraison** : la table de correspondances est donc une **source unique** (§9, T1), et un renommage de dernière minute ne touche qu'elle. **La migration est la `0215`** (la `0214` du lot 5 est au dépôt).
 
 ## 1. Ce que l'unité fait, et ce qu'elle ne fait pas
 
@@ -96,9 +96,9 @@ Trente-six noms de fonctions publiques françaises ou mixtes, dont **quatre surc
 
 *Les valeurs de `acces_pose` et `acces_effectif`, et le contenu de `kind` de `effective_member_access`, sont relevés **dans le corps** à la première tranche (le relevé des littéraux n'en trouve pas de français : à confirmer sur les données, §6).*
 
-## 4. La migration `0215` — le dessin
+## 4. La migration `0216` — le dessin
 
-**Numéro** : le suivant de la `0214` du lot 5, posé **après son push et après synchronisation** (jamais avant). **Une transaction**, **rejouable** (garde d'ensemble R3, `docs/SPEC-test-harness.md` §3.24), **inverse hors du runner**, conformément au modèle du lot 4 :
+**Numéro** : **`0216`** (la `0215` est celle d'`INC-393`, poussée par `dd` le 2026-12-01 ; la `0217` est celle du lot 7) — posé **après synchronisation** (jamais avant). **Une transaction**, **rejouable** (garde d'ensemble R3, `docs/SPEC-test-harness.md` §3.24), **inverse hors du runner**, conformément au modèle du lot 4 :
 1. **Relève et refus** : les valeurs de `kind` et les clés inconnues lèvent `inc286_valeur_inconnue` (le même refus franc).
 2. **Fonctions** : `alter function … rename to …` quand seul le **nom** change (les dépendants — politiques, colonnes calculées, vues — suivent) ; **drop + create** avec **reprise des privilèges relevés au catalogue** quand un **paramètre** ou une **colonne rendue** change (PostgreSQL refuse `create or replace` qui change un nom de paramètre ou de colonne rendue). Chaque fonction repose son **commentaire**.
 3. **Colonnes calculées** : la fonction est renommée ; la surcharge `(cards)` → `is_writable(cards)` est la **même signature** que les trois autres : relevé des dépendances (`pg_depend`) à la première tranche.
@@ -150,3 +150,20 @@ La leçon du lot 4 : **un convertisseur par noms ne voit ni une URL, ni une vale
 | **T1** | Le **relevé complet au catalogue et au code** (le balayage de §5 ; le tableau de toutes les occurrences) ; la table de correspondances en **source unique** (`scripts/lib/…-noms.txt`) ; la **garde de clôture rouge** sur l'ancien état ; la migration `0215` et son inverse, **répétées sur copie jetable** (privilèges, commentaires, rejeu, inverse identique) ; le pgTAP du lot, rouge avant. |
 | **T2** | Les consommateurs : `mail-sync`, `mcp`, la webapp (appels, `select=`, types générés), les fonctions edge, le seed, les scripts, les tests ; les types régénérés ; la **fenêtre sur la pile réelle** (§6) ; la garde **verte**. |
 | **T3** | Les documents vivants, le contrat de déploiement (**un geste de production** : sauvegarde, migration, **images `mail-sync` et `mcp` recréées**, fonctions edge, webapp, constat), le changelog, le backlog. |
+
+## 10. Le relevé complet du T1 — ce que la liste de la §2 n'avait pas nommé (2026-12-01)
+
+Le **relevé complet** que la première tranche prescrit (catalogue **après** migration : *tous* les noms de fonctions publiques, *tous* leurs paramètres et *toutes* leurs colonnes rendues) a trouvé **quatre éléments français que le relevé par nom de fonction n'avait pas vus**. Aucun mélange n'est toléré dans le domaine (décisions 1076 et 1077, règle 10) : ils entrent dans **le même lot**, sous les mêmes règles, et la garde de clôture les nomme.
+
+| Élément | Avant | Après | Pourquoi |
+|---|---|---|---|
+| **Fonction** | `inbox_arborescence(p_workspace_id, p_only_me)` | `inbox_tree(p_workspace_id, p_only_me)` | `arborescence` est un mot français ; la fonction rend le **dossier** de l'inbox par affaire (« arbre ») ; ses voisines sont `inbox_messages`, `inbox_hidden_counts`, `inbox_bulk_*` |
+| **Colonne rendue** de cette fonction | `nombre` | `message_count` | le compte de messages du dossier ; `unread_count` (déjà anglais) est son voisin, `message_count` existe déjà ailleurs dans le contrat |
+| **Paramètre** | `search_hidden_mail_counts(p_terme)` | `search_hidden_mail_counts(p_term)` | **le nom de la fonction est déjà anglais**, son paramètre est resté français — le **même mot** que `global_search(p_term)` ; la migration la recrée sous le **même nom** (`drop` puis `create` : PostgreSQL refuse `create or replace` qui change un nom de paramètre) |
+| **Valeur** de `global_search.kind` | `commentaire` | `comment` | la colonne rend **cinq** valeurs et la §3.3 n'en nommait que trois : `affaire`→`card`, `contact`→`contact`, `organisation`→`organization`, **`commentaire`→`comment`**, `message`→`message` (identique) ; **une colonne ne mélange pas deux langues** |
+
+**Fonctions appelantes reprises au corps** : à la liste des sept s'ajoute `public.inbox_unread_by_workspace(boolean)` (elle appelle `inbox_arborescence`) — **huit** reprises ; et **trois commentaires** de fonctions hors lot qui citaient un ancien nom (`app.relancer_cards_figees`, `search_hidden_mail_counts`, `inbox_unread_by_workspace`) sont reposés au nom nouveau (les corps de `app.relancer_cards_figees` et de `search_hidden_mail_counts` ne changent pas ou changent par leur paramètre). **Quarante-deux signatures** sont donc recréées (quarante et une renommées, une au nom inchangé).
+
+**Ce qui reste français, par décision de cette spécification** : les **clés `seuil_jours` et `retard_jours`** de la **charge** des événements `stalled` (une **donnée stockée**, écrite par `app.relancer_cards_figees` et lue par la webapp et le connecteur MCP) : les convertir est une **migration de données**, hors de ce lot ; **relevées** pour le lot de données (§7).
+
+**Le connecteur MCP** : les **valeurs** que l'outil de recherche rend (`kind` : `card`, `comment`, `organization`…) suivent celles de la base — une **conséquence du renommage**, pas une fonctionnalité ; elle est notée dans `docs/SPEC-mcp.md` (§9.2) et dans le contrat de déploiement (**l'image `mcp` est recréée dans la même fenêtre**).
