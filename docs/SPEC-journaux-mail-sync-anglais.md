@@ -1,7 +1,7 @@
 # Spécification — `INC-286` lot 7 quater : les journaux de `mail-sync` en anglais
 
 *Écrite le 2026-12-01 par la session `p2enjoy-crm-30` (d5b44a2d), **avant tout code** (`CLAUDE.md` §5), à la demande de la session de livraison (c2). Unité : `docs/BACKLOG.md` « Lot P — `INC-286` lot 7 quater ». Documents liés : `docs/DAT.md` §12 bis (règle 10 : « journaux » fait partie d'un lot de conversion) et §14 (journaux JSON sans donnée sensible),
-`docs/SPEC-codes-erreur-anglais-suite.md` (le lot 7 ter, qui renvoie ici les journaux de `mail-sync`, décision 1132), `docs/SPEC-mail-subsystem.md` §12.5 et §24.2 (le journal et ses champs admis), `docs/JOURNAL.md` décisions 1076, 1132, 1134 (cette spécification), **1135 (les réponses du responsable, §5), 1136 (leur mise en œuvre)**.*
+`docs/SPEC-codes-erreur-anglais-suite.md` (le lot 7 ter, qui renvoie ici les journaux de `mail-sync`, décision 1132), `docs/SPEC-mail-subsystem.md` §12.5 et §24.2 (le journal et ses champs admis), `docs/JOURNAL.md` décisions 1076, 1132, 1134 (cette spécification), **1135 et 1141 (les réponses du responsable, §5), 1136 et 1142 (leur mise en œuvre)**.*
 
 ## 1. Ce que le lot fait, et ce qu'il ne fait pas
 
@@ -49,7 +49,7 @@ aussi. Ce journal est lu par des preuves (`e2e/mail` attend `'"veille_desactivee
 | `issue` | `outcome` | `vides` | `empty` |
 | `motif` | `reason` (**existe déjà** : fusion) | | |
 
-**Deux conséquences que la préparation du code a mesurées (décision 1140).** (1) **Vingt-neuf clés passées aux appels ne sont JAMAIS écrites** : elles ne figurent pas dans `SAFE_FIELDS` (preuve exécutée : `log_event(…, 'corbeille_purge', purges=1, objets=2, echoues=0, panne='X')` ne rend que `panne`) ; ce défaut, qui touche aussi des clés déjà anglaises, est ouvert à part (`INC-399`) ; le lot 7 quater **renomme** les clés passées, **n'ajoute aucun champ** à la liste, et sa garde nomme comme « non émis connus » les **vingt-quatre** qui le restent après le lot (cinq noms — `echouees`, `echoues`, `erreur`, `motif` et la fusion `statut`/`status` — se rejoignent ou commencent à écrire, ci-dessous). (2) **Trois fusions font commencer l'écriture** de champs que la liste admet déjà sous leur nom anglais : `echouees` et `echoues` → `failed` (des entiers), `erreur` → `error` (un NOM de classe d'exception, `type(erreur).__name__`), `motif` → `reason` (un code d'un vocabulaire fermé : `account_not_found`, les motifs réseau) — des valeurs sûres par construction, qui sortent désormais sur `trash_purge`, `trash_pass_failed`, `extraction_batch_failed`, `extraction_batch_finished` et `trash_move`. **Si le responsable refuse cette écriture nouvelle**, ces cinq clés prennent un nom distinct (`purge_failed`, `error_name`, `move_reason`) et rien n'est émis de plus.
+**Deux conséquences que la préparation du code a mesurées (décision 1140).** (1) **Vingt-neuf clés passées aux appels ne sont JAMAIS écrites** : elles ne figurent pas dans `SAFE_FIELDS` (preuve exécutée : `log_event(…, 'corbeille_purge', purges=1, objets=2, echoues=0, panne='X')` ne rend que `panne`) ; ce défaut, qui touche aussi des clés déjà anglaises, est ouvert à part (`INC-399`) ; le lot 7 quater **renomme** les clés passées, **n'ajoute aucun champ** à la liste, et sa garde nomme comme « non émis connus » les **vingt-quatre** qui le restent après le lot (cinq noms — `echouees`, `echoues`, `erreur`, `motif` et la fusion `statut`/`status` — se rejoignent ou commencent à écrire, ci-dessous). (2) **Trois fusions font commencer l'écriture** de champs que la liste admet déjà sous leur nom anglais : `echouees` et `echoues` → `failed` (des entiers), `erreur` → `error` (un NOM de classe d'exception, `type(erreur).__name__`), `motif` → `reason` (un code d'un vocabulaire fermé : `account_not_found`, les motifs réseau) — des valeurs sûres par construction, qui sortent désormais sur `trash_purge`, `trash_pass_failed`, `extraction_batch_failed`, `extraction_batch_finished` et `trash_move`. **Acceptées par le responsable (décision 1141, 2026-12-01) : les trois fusions (`failed`, `error`, `reason`) tiennent, et les cinq champs qui commencent à s'écrire sont assumés** (l'alternative des noms distincts est abandonnée).
 
 **Deux fusions de notions identiques** (`restantes` et `restees`, `erreur` et `error`, `motif` et `reason`, `echouees` et `echoues` avec `failed`) : la règle 10 interdit deux noms pour un même mot ; **chaque fusion est vérifiée en T1** (aucun événement ne porte les deux clés à la fois), sinon les deux noms restent distincts et nommés.
 
@@ -77,6 +77,8 @@ l'ancien nom (un journal d'avant n'est jamais réécrit). **Connecteur MCP** (le
 3. **Les noms** (§2.1, §2.2) : la session les choisit ; le responsable peut en changer un avant la fenêtre.
 4. **Connecteur MCP : sans objet** (§3).
 5. **Ordre** : M → N → O → P (décision 1135) ; sans migration ; le code se prépare hors de l'arbre.
+6. **Les trois fusions et les cinq champs qui commencent à s'écrire : acceptés** (décision 1141, 2026-12-01).
+7. **`INC-399`** (les vingt-quatre clés jamais écrites) est confiée à **dd, APRÈS le lot P, en livraison à part** (décision 1141) : le lot P ne la corrige pas — sa garde nomme les vingt-quatre qui restent.
 
 ## 6. Ordre, tranches, dépendances
 

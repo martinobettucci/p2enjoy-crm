@@ -43799,3 +43799,9 @@ journal de `mail-sync` (des entiers, un nom de classe d'exception, un code d'un 
 **(2) INC-399** (le formateur n'écrit que `SAFE_FIELDS` : 29 clés passées aux appels ne sont jamais écrites) : un défaut du produit,
 **confié à la session harnais (`p2enjoy-crm-dd`), après le lot P** (les noms de clés y sont définitifs) : chaque clé ajoutée à la
 liste est jugée sûre (aucune donnée personnelle, aucun contenu), avec sa preuve ; livraison à part.
+
+### décision 1142 — `INC-286` lot 7 quater (Lot P) : les réponses du responsable (décision 1141) mises en œuvre — les trois fusions acceptées, `INC-399` à `dd` après P
+
+*2026-12-01, session d5b44a2d (p2enjoy-crm-30), après la décision 1141 (session de livraison). Documents d'abord (`CLAUDE.md` §5).*
+- **Fait.** `docs/SPEC-journaux-mail-sync-anglais.md` §2.2 et §5 : **les trois fusions (`echouees`/`echoues` → `failed`, `erreur` → `error`, `motif` → `reason`) sont acceptées** et les cinq champs qui commencent à s'écrire sont assumés ; l'alternative des noms distincts est retirée. `docs/INCONSISTENCY_REPORT.md` INC-399 : porteuse **`dd`, après le lot P, en livraison à part** ; le lot P ne la corrige pas, sa garde nomme les vingt-quatre clés qui restent non écrites.
+- **Suite.** Aucun changement de code : la préparation du lot P (décision 1140) est celle qui avait été retenue ; pose M → N → O → P.
