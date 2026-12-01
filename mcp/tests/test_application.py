@@ -1,3 +1,4 @@
+# @verifies INC-393 (docs/BACKLOG.md « Correctifs — INC-393 et INC-394 ») — tranche T4 : les consignes au modèle disent qu'un message dont `body_skip_reason` n'est pas nul n'a pas été importé, qu'il n'est pas vide (docs/SPEC-mcp.md §9.2 ; décision 1111)
 # @spec CRM-102 (docs/BACKLOG.md) — tranche T2 : preuves unitaires de l'assemblage et des sondes
 # @verifies CRM-102 T2 — docs/SPEC-mcp.md §11 (`/pret` : découverte OIDC et `rest` à travers Kong, contrôle en défaut
 #           nommé), §2 (consignes au modèle : point de départ `crm_workspace_list`, refus uniforme, pagination)
@@ -71,6 +72,9 @@ def test_consignes_au_modele():
     assert "crm_workspace_list" in INSTRUCTIONS
     assert "Introuvable ou hors de votre périmètre" in INSTRUCTIONS
     assert "limit (max 100) and offset" in INSTRUCTIONS
+    # `INC-393` T4 (docs/SPEC-mcp.md §9.2) : un message dont `body_skip_reason` n'est pas nul n'a PAS été importé — ce n'est pas un message vide.
+    assert "body_skip_reason" in INSTRUCTIONS
+    assert "not an empty email" in INSTRUCTIONS
 
 
 async def test_les_chemins_de_l_administration_redirigent_vers_la_webapp():

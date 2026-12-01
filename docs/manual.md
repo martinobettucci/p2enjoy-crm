@@ -7562,7 +7562,7 @@ L'assistant ne voit que les outils que vos droits ouvrent : un outil fermé n'ap
     pu analyser**, il ne la lit que si vous le lui demandez après qu'il vous a prévenu du risque : votre confirmation est
     alors enregistrée, comme celle que vous donnez à l'écran avant de télécharger une telle pièce ([chapitre 12.2](#l-inbox-lire-et-trier-le-courrier-recu)).
     Une pièce reconnue dangereuse, en cours d'analyse ou trop volumineuse ne se lit jamais. Quand
-    l'expéditeur n'a écrit qu'en HTML, l'assistant en reçoit le texte, et il le sait ; l'écran, lui, montre la mise en forme. Chaque email dit
+    l'expéditeur n'a écrit qu'en HTML, l'assistant en reçoit le texte, et il le sait ; l'écran, lui, montre la mise en forme. **Un email trop volumineux**, que le CRM n'a pas importé en entier ([chapitre 12.2](#l-inbox-lire-et-trier-le-courrier-recu)), est lu pour ce qu'il est : l'assistant en reçoit les en-têtes et la taille annoncée, sans texte ni pièce jointe, **et il sait qu'il n'est pas vide** — il vous conseille de l'ouvrir dans la boîte d'où il vient. Chaque email dit
     aussi s'il est **lu ou non lu pour vous** ([chapitre 12.2](#l-inbox-lire-et-trier-le-courrier-recu)) ; le lire par l'assistant ne le marque pas lu :
     seul l'outil qui marque lu ou non lu, ci-dessous, change cet état. Sur votre demande, l'assistant peut ne lister que les emails **qui vous concernent**, comme la case
     de l'inbox ([chapitre 12.2](#l-inbox-lire-et-trier-le-courrier-recu)) ; sinon, il lit le courrier entier de l'affaire ;

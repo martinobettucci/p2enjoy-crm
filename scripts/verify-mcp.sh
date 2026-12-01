@@ -15,6 +15,8 @@
 #           corbeille d'un message (docs/SPEC-mcp.md §9.2, CRM-138 ; docs/SPEC-mail-subsystem.md §29.8)
 # @verifies CRM-141 (docs/BACKLOG.md) — tranche T5 : l'intégration rejoue les deux outils des pastilles d'un mail et
 #           `crm_mail_get` révisé (docs/SPEC-mcp.md §9.2 duovicies)
+# @verifies INC-393 (docs/BACKLOG.md « Correctifs — INC-393 et INC-394 ») — tranche T4 : l'intégration rejoue `test_integration_messagerie_trop_volumineux.py` — `crm_card_mail_list` et `crm_mail_get`
+#           rendent `body_skip_reason` et `raw_size_bytes` (docs/SPEC-mcp.md §9.2 ; docs/SPEC-mail-subsystem.md §38.9 ; décision 1111)
 # @verifies CRM-149 (docs/BACKLOG.md) — tranche T2 : l'intégration rejoue `prompts/list` et `prompts/get` ; le registre fermé
 #           se mesure sur ses trois tables nommées, `mcp_prompts` ayant ses politiques (docs/SPEC-mcp.md §17.5, §17.9)
 # @verifies CRM-150 (docs/BACKLOG.md) — tranche T1 : l'intégration rejoue l'issue d'audit de chaque refus d'un déplacement
@@ -129,7 +131,7 @@ integration() { # integration <url du connecteur> [arguments pytest…]
 	local url=$1
 	shift
 	docker run --rm --network "$RESEAU" --env-file "$ENV_INTEGRATION" -e CRM_MCP_URL="$url" "$IMAGE" \
-		python -m pytest -q -p no:cacheprovider tests/test_integration_oauth.py tests/test_integration_recettes.py tests/test_integration_affaires.py tests/test_integration_affaires_ecriture.py tests/test_integration_affaires_checklists.py tests/test_integration_affaires_etiquettes.py tests/test_integration_champs_communs.py tests/test_integration_vues.py tests/test_integration_structure.py tests/test_integration_couloirs.py tests/test_integration_contacts.py tests/test_integration_organisations.py tests/test_integration_budgets.py tests/test_integration_temps.py tests/test_integration_objectifs.py tests/test_integration_messagerie.py tests/test_integration_workflows.py tests/test_integration_droits_fins.py tests/test_integration_outbox.py tests/test_integration_messagerie_corbeille.py tests/test_integration_messagerie_pastilles.py tests/test_integration_prompts.py tests/test_integration_affaires_deplacement.py tests/test_integration_consignes.py tests/test_integration_espace_courant.py "$@" >"$TRAVAIL/integration.log" 2>&1
+		python -m pytest -q -p no:cacheprovider tests/test_integration_oauth.py tests/test_integration_recettes.py tests/test_integration_affaires.py tests/test_integration_affaires_ecriture.py tests/test_integration_affaires_checklists.py tests/test_integration_affaires_etiquettes.py tests/test_integration_champs_communs.py tests/test_integration_vues.py tests/test_integration_structure.py tests/test_integration_couloirs.py tests/test_integration_contacts.py tests/test_integration_organisations.py tests/test_integration_budgets.py tests/test_integration_temps.py tests/test_integration_objectifs.py tests/test_integration_messagerie.py tests/test_integration_workflows.py tests/test_integration_droits_fins.py tests/test_integration_outbox.py tests/test_integration_messagerie_corbeille.py tests/test_integration_messagerie_pastilles.py tests/test_integration_messagerie_trop_volumineux.py tests/test_integration_prompts.py tests/test_integration_affaires_deplacement.py tests/test_integration_consignes.py tests/test_integration_espace_courant.py "$@" >"$TRAVAIL/integration.log" 2>&1
 }
 caddy_de_la_cellule() { # caddy_de_la_cellule [hôte du connecteur]
 	docker rm -f "$CADDY" >/dev/null 2>&1 || true

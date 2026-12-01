@@ -29,6 +29,9 @@
 # @verifies CRM-139 (docs/BACKLOG.md) — `only_me` sur `crm_card_mail_list` : faux par défaut, vrai il demande la
 #           colonne calculée `concerns_me` à la base, et sans identité personnelle la réponse vide le dit ;
 #           docs/SPEC-mcp.md §9.2 duodevicies ; docs/SPEC-mail-subsystem.md §27.2 ; décision 902
+# @verifies INC-393 (docs/BACKLOG.md « Correctifs — INC-393 et INC-394 ») — tranche T4 : `crm_card_mail_list` et `crm_mail_get` rendent `body_skip_reason` et `raw_size_bytes` — un message trop
+#           volumineux n'a ni extrait, ni corps, ni pièce, et la raison le dit ; un message ordinaire rend `null` pour les deux ; les deux colonnes sont demandées à la base (famille `mail`, action `read`, aucune case nouvelle) ;
+#           docs/SPEC-mcp.md §9.2 « Un message trop volumineux se lit sans corps » ; docs/SPEC-mail-subsystem.md §38.9 ; décision 1111
 # @verifies CRM-161 (docs/BACKLOG.md) — tranche T4 : le lien de relecture porte le slug de l'espace
 #           (`{origine}/<slug>/inbox?brouillon=…`), lu sous le jeton de la personne AVANT `prepare_email` ; un slug illisible
 #           refuse sans rien préparer ; docs/SPEC-espace-courant.md §17.3 ; docs/SPEC-mcp.md §9.2 « L'espace courant » ;
@@ -67,6 +70,8 @@ AUTRE_CARD = "a0000000-0000-4000-8000-0000000000c2"
 MESSAGE_TEXTE = "a0000000-0000-4000-8000-0000000000e1"
 MESSAGE_HTML = "a0000000-0000-4000-8000-0000000000e2"
 MESSAGE_AILLEURS = "a0000000-0000-4000-8000-0000000000e3"
+#: `INC-393` T4 : un message annoncé au-dessus de la borne d'import — seuls ses en-têtes sont gardés.
+MESSAGE_GROS = "a0000000-0000-4000-8000-0000000000e4"
 OUTILS = {"crm_card_mail_list", "crm_mail_get", "crm_mail_prepare", "crm_mail_draft_list", "crm_mail_draft_discard",
           "crm_mail_attachment_get", "crm_mail_classification_candidates", "crm_mail_classify"}
 WEBAPP = "https://crm.exemple.test"
@@ -142,6 +147,11 @@ class CrmMessagerie(CrmSimule):
              "direction": "inbound", "sent_at": None, "received_at": "2026-10-03T10:00:00Z",
              "from_address": "x@exemple.test", "from_name": None, "to_addresses": [], "cc_addresses": [],
              "subject": "Autre", "body_text": "autre", "body_html": None, "mail_attachments": []},
+            {"id": MESSAGE_GROS, "workspace_id": ESPACE_A, "card_id": AUTRE_CARD, "classification": "manual",
+             "direction": "inbound", "sent_at": None, "received_at": "2026-10-04T10:00:00Z",
+             "from_address": "archives@exemple.test", "from_name": "Archives", "to_addresses": ["c2@atelier.test"],
+             "cc_addresses": [], "subject": "Export complet de la boîte", "body_text": None, "body_html": None,
+             "body_skip_reason": "too_large", "raw_size_bytes": 43_557_732, "mail_attachments": [], "is_read": False},
         ]
 
     def pieces(self) -> list[dict[str, Any]]:
@@ -390,6 +400,39 @@ async def test_le_fil_dans_l_ordre_avec_extrait_et_nombre_de_pieces(monde: Monde
     # `CRM-143` T5 : la raison et la réception de la pièce, d'où son statut précis.
     assert "mail_attachments(id,filename,mime_type,size_bytes,av_status,av_skip_reason,created_at)" in lecture["select"]
     assert "storage_path" not in lecture["select"]
+
+
+async def test_un_message_trop_volumineux_se_lit_sans_corps_et_la_raison_le_dit(monde: Monde) -> None:
+    lu = await monde.appel("crm_mail_get", {"message_id": MESSAGE_GROS})
+    assert (lu["body_skip_reason"], lu["raw_size_bytes"]) == ("too_large", 43_557_732)
+    # SES EN-TÊTES SE RENDENT COMME CEUX DE TOUT MESSAGE ; ni corps, ni HTML, ni pièce — et ce zéro ne dit pas « aucune pièce » : c'est `body_skip_reason` qui dit pourquoi il n'y a rien.
+    assert (lu["subject"], lu["from"]["address"], lu["to"]) == ("Export complet de la boîte", "archives@exemple.test", ["c2@atelier.test"])
+    assert (lu["body"], lu["body_from_html"], lu["attachments"]) == ("", False, [])
+    lecture = next(p for n, p in monde.simule.lectures if n == "mail_messages" and p.get("id") == f"eq.{MESSAGE_GROS}" and "body_text" in p.get("select", ""))
+    assert "body_skip_reason,raw_size_bytes" in lecture["select"]
+
+
+async def test_le_fil_rend_la_raison_d_un_message_trop_volumineux_et_null_pour_les_autres(monde: Monde) -> None:
+    fil = await monde.appel("crm_card_mail_list", {"card_id": AUTRE_CARD})
+    par_id = {m["id"]: m for m in fil["messages"]}
+    gros = par_id[MESSAGE_GROS]
+    assert (gros["body_skip_reason"], gros["raw_size_bytes"], gros["excerpt"], gros["attachments"]) == ("too_large", 43_557_732, "", [])
+    ordinaire = par_id[MESSAGE_AILLEURS]
+    assert (ordinaire["body_skip_reason"], ordinaire["raw_size_bytes"]) == (None, None)
+    lecture = next(p for n, p in monde.simule.lectures if n == "mail_messages" and "order" in p)
+    assert "body_skip_reason,raw_size_bytes" in lecture["select"]
+
+
+async def test_un_message_ordinaire_rend_null_pour_la_raison_et_la_taille(monde: Monde) -> None:
+    lu = await monde.appel("crm_mail_get", {"message_id": MESSAGE_TEXTE})
+    assert (lu["body_skip_reason"], lu["raw_size_bytes"]) == (None, None)
+
+
+async def test_les_descriptions_des_deux_outils_disent_ce_qu_est_un_message_trop_volumineux(monde: Monde) -> None:
+    outils = await monde.outils()
+    for nom in ("crm_card_mail_list", "crm_mail_get"):
+        assert "body_skip_reason" in (outils[nom].description or ""), nom
+        assert "not an empty email" in (outils[nom].description or ""), nom
 
 
 async def test_un_message_rend_son_corps_affichable_jamais_le_html(monde: Monde) -> None:

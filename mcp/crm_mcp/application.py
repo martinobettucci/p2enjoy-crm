@@ -1,3 +1,4 @@
+# @spec INC-393 (docs/BACKLOG.md « Correctifs — INC-393 et INC-394 ») — tranche T4 : une ligne des consignes au modèle sur un message dont le corps n'a pas été importé (docs/SPEC-mcp.md §9.2 ; décision 1111)
 # @spec CRM-102 (docs/BACKLOG.md) — tranche T2 : l'assemblage du connecteur
 # @spec CRM-071 (docs/BACKLOG.md) tranche T3 — les vues sauvegardées enregistrées (docs/SPEC-mcp.md §9.2 quattuordecies)
 # @spec CRM-102 tranche T3 — docs/DESIGN_SYSTEM.md §5.57 (l’icône du serveur, monogramme du CRM, sur la page de consentement)
@@ -115,6 +116,8 @@ you see and change exactly what you could in the CRM web app, never more.
   crm_card_list by them. Administrators define them in the CRM, never through the connector.
 - Email: read crm_card_mail_list (then crm_mail_get) before replying. The connector never sends an email:
   crm_mail_prepare leaves it for the person to review and send in the CRM; give them its review_url.
+- An email whose body_skip_reason is not null (too_large) was NOT imported by the CRM: only its headers were kept, so
+  its text and attachments are missing. It is not an empty email: say so, and advise opening it in the mailbox it came from.
 - Outbox: crm_mail_outbox_list shows queued, sent and failed emails. crm_mail_outbox_cancel is irreversible: confirm
   first. crm_mail_outbox_retry sends the failed email again: say so before calling.
 - Inbox: crm_mail_set_read marks an email read or unread for the person; crm_mail_snooze puts it to sleep until a date

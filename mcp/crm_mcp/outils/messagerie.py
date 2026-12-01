@@ -1,3 +1,4 @@
+# @spec INC-393 (docs/BACKLOG.md « Correctifs — INC-393 et INC-394 ») — tranche T4 : `body_skip_reason` et `raw_size_bytes` rendus par `crm_card_mail_list` et `crm_mail_get`, famille `mail` action `read` (docs/SPEC-mcp.md §9.2 ; docs/SPEC-mail-subsystem.md §38.9 ; décisions 1107 et 1111)
 # @spec CRM-104 (docs/BACKLOG.md) — tranche T7 : les trois outils de la famille `messagerie` (décisions 676 et 684)
 # @spec docs/SPEC-mcp.md §9.2 decies (la liste et ses précisions : corps affichable, nombre de pièces jointes, identité
 #       désignée par son adresse, réponse limitée à l'affaire, refus nommés, ancre `message`), §9.1 (la file de l'écran,
@@ -85,7 +86,9 @@ LONGUEUR_EXTRAIT = 280
 DESTINATAIRES_MAX = 50
 COLONNES_FIL = (
     "id,direction,sent_at,received_at,from_address,from_name,to_addresses,cc_addresses,subject,body_text,body_html,"
-    "mail_attachments(id,filename,mime_type,size_bytes,av_status,av_skip_reason,created_at),is_read"
+    "mail_attachments(id,filename,mime_type,size_bytes,av_status,av_skip_reason,created_at),is_read,"
+    # `INC-393` (docs/SPEC-mcp.md §9.2) : pourquoi le corps manque, et la taille annoncée du message non lu.
+    "body_skip_reason,raw_size_bytes"
 )
 #: La borne d'une pièce rendue au connecteur (décision 789 : tout fichier sain jusqu'à 25 Mo).
 PIECE_MAX_OCTETS = 25 * 1024 * 1024
@@ -269,6 +272,10 @@ def message_lu(m: dict[str, Any]) -> dict[str, Any]:
         "subject": m.get("subject"),
         "excerpt": extrait(corps),
         "attachments": pieces(m),
+        # `INC-393` (docs/SPEC-mcp.md §9.2, docs/SPEC-mail-subsystem.md §38.9) : `too_large` pour un message que le CRM n'a PAS importé — seuls ses en-têtes sont gardés : ni extrait, ni corps, ni pièce, et ce vide ne veut
+        # pas dire « message vide » ni « aucune pièce ». `None` pour un message lu en entier. La taille est celle ANNONCÉE par le serveur de messagerie. Les deux colonnes sont rendues telles que la base les garde.
+        "body_skip_reason": m.get("body_skip_reason"),
+        "raw_size_bytes": m.get("raw_size_bytes"),
         # L'état lu DE LA PERSONNE que le connecteur représente (`is_read`, §18 bis.5). Le lire n'écrit rien : seul l'écran
         # de l'inbox marque. Une valeur absente n'est pas « lu ».
         "read": m.get("is_read") is True,
@@ -431,8 +438,11 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm, origine_w
             "person has read it in the inbox (read; reading here does not mark it). only_me keeps the emails addressed to "
             "or sent by one of the person's personal sending addresses, and the replies received in a thread the person "
             "wrote in or in an affaire the person is responsible for. labels keeps the emails that carry any of the given "
-            "labels (pastilles); each email returns the labels it carries. Read one in full with crm_mail_get, and an "
-            "available attachment with crm_mail_attachment_get."
+            "labels (pastilles); each email returns the labels it carries. body_skip_reason is null, or \"too_large\" for "
+            "an email the CRM did not import because it exceeds the import size (raw_size_bytes): only its headers were "
+            "kept, so it has no excerpt and no attachments — it is not an empty email; tell the person to open it in the "
+            "mailbox it came from. Read one in full with crm_mail_get, and an available attachment with "
+            "crm_mail_attachment_get."
         ),
     )
 
@@ -464,7 +474,10 @@ def ajouter(serveur: FastMCP, moteur: MoteurPolitique, crm: ClientCrm, origine_w
             "type, size, status); read an available one with crm_mail_attachment_get. read tells whether the person has "
             "read it in the inbox; reading it here does not mark it read. labels are the labels (pastilles) it carries — "
             "label_id, name, source (llm: put by the CRM's AI; manual: chosen by a person or an assistant) and archived —, "
-            "and labels_state tells whether the CRM's AI has evaluated it (pending, done, failed; null for a sent email)."
+            "and labels_state tells whether the CRM's AI has evaluated it (pending, done, failed; null for a sent email). "
+            "body_skip_reason is null, or \"too_large\" for an email the CRM did not import because it exceeds the import "
+            "size (raw_size_bytes): only its headers were kept, so its text and attachments are missing — it is not an "
+            "empty email; tell the person to open it in the mailbox it came from."
         ),
     )
 
