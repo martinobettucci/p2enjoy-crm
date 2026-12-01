@@ -43788,3 +43788,14 @@ fonctions edge (nom choisi par la session, par exemple `missing_configuration`) 
 - **Mesure.** En convertissant les clés de champs de `mail-sync`, j'ai exécuté le formateur : un champ passé à `log_event` et absent de `SAFE_FIELDS` n'est jamais écrit. **Vingt-neuf clés** sont dans ce cas aujourd'hui, vingt-quatre après le lot (les compteurs de la corbeille et de l'extraction, de la relève…, dont des clés déjà anglaises) : défaut du produit ouvert à part (`INC-399`).
 - **Conséquence pour le lot P.** La conversion est un renommage à leur position de journal (arbre syntaxique, jamais à l'aveugle : `purges`, `statut`, `rang` sont aussi des identifiants ordinaires) ; **elle n'ajoute aucun champ à la liste**. Trois fusions de notions identiques (`echouees`/`echoues` → `failed`, `erreur` → `error`, `motif` → `reason`) font **commencer l'écriture** de cinq champs sûrs par construction ; la spécification (§2.2) le dit et donne l'alternative si le responsable refuse (noms distincts, rien d'émis de plus).
 - **Fait.** `442` tests `pytest` de `mail-sync` verts sur la copie convertie ; code, garde et documents préparés hors de l'arbre ; pose après O (ordre M → N → O → P).
+
+### décision 1141 — INC-286 lot P : les trois fusions acceptées ; INC-399 confiée à la session harnais après le lot P (réponses du responsable)
+
+*2026-12-01, session 4522fa9c (p2enjoy-crm-c2, session de livraison), qui relaie au responsable les deux mesures de la session
+`p2enjoy-crm-30` (décision 1140). Réponses données le 2026-12-01.*
+**(1) Les trois fusions du lot P** (`echouees`/`echoues` → `failed`, `erreur` → `error`, `motif` → `reason`) : **acceptées** — une
+notion, un nom. Effet assumé : cinq champs que la liste `SAFE_FIELDS` admet déjà sous ces noms anglais commencent à s'écrire au
+journal de `mail-sync` (des entiers, un nom de classe d'exception, un code d'un vocabulaire fermé : sûrs par construction).
+**(2) INC-399** (le formateur n'écrit que `SAFE_FIELDS` : 29 clés passées aux appels ne sont jamais écrites) : un défaut du produit,
+**confié à la session harnais (`p2enjoy-crm-dd`), après le lot P** (les noms de clés y sont définitifs) : chaque clé ajoutée à la
+liste est jugée sûre (aucune donnée personnelle, aucun contenu), avec sa preuve ; livraison à part.
