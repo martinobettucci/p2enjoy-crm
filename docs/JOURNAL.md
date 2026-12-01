@@ -43710,3 +43710,20 @@ contrat compte la production en lecture seule.
 - **Observation.** (O1) La famille C du lot 7 est **quinze phrases** que des consommateurs classent par fragment (`detail.includes('doit citer une occurrence')`, dans la webapp, le service `mcp` et `scripts/verify-card-costs.sh`) : des codes sans forme de code. (O2) La fonction edge `session` porte à elle seule **un protocole français** : dix codes de refus (dont trois traduits à la frontière par la correspondance que le lot 5 a promis de retirer « au lot 7 »), trois gestes (`ouvrir`, `prolonger`, `fermer`), les clés de corps (`erreur`, `jeton`, `expire_a`, `identite`, `adresse`, `nom`, `verificateur`), six événements de journal ; 37 fichiers de consommateurs ; les cinq autres fonctions edge sont anglaises. (O3) Le service `mcp` : cinq motifs de verdict et dix-huit événements de journal (20 fichiers) ; il ne rend aucun de ces noms à l'assistant (ses symboles sont déjà anglais).
 - **Décision.** Spécification écrite : `docs/SPEC-codes-erreur-anglais-suite.md` (relevé, correspondances proposées, mécanisme : O1 une migration `0219` par **ancres exactes** avec contrôle des comptes — sept phrases portent des arguments ou s'écrivent sur plusieurs lignes —, O2 et O3 sans migration, preuves, tranches). **Code : après le lot 7 bis**, préparé hors de l'arbre. Connecteur MCP : renommage pur, ni fonctionnalité ni famille ; ce que les assistants lisent ne change pas.
 - **Questions au responsable** (relayées par la session de livraison) : (1) O2 — (a) les dix codes, (b) + les clés de corps, **(c) + les gestes et le journal (recommandé)** ; (2) O3 — motifs seuls ou **+ les dix-huit événements (recommandé)** ; (3) les journaux de `mail-sync` — **lot 7 quater (recommandé)** ou dans ce lot ; (4) les quinze codes de O1 ; (5) les noms ; (6) connecteur MCP : renommage pur.
+
+### décision 1132 — INC-286 lot 7 ter (Lot O) : les réponses du responsable aux questions de la décision 1131
+
+*2026-12-01, session 4522fa9c (p2enjoy-crm-c2, session de livraison), qui relaie au responsable les questions de la session
+`p2enjoy-crm-30` (`docs/SPEC-codes-erreur-anglais-suite.md`, décision 1131). Réponses données le 2026-12-01.*
+**(1) O2, la fonction `session` : le protocole entier** — les 10 codes de refus (et le retrait de la correspondance de frontière
+promise par le lot 5), les clés et valeurs de corps, les trois segments de route (`ouvrir`/`prolonger`/`fermer`) et les 6 événements
+de journal : un seul contrat, jamais converti à moitié ; la fonction et la webapp partent dans la même fenêtre.
+**(2) O3, le service `mcp` : les 5 motifs de verdict et les 18 événements de journal.** Relevé par la session de livraison : aucune
+supervision de production ne cherche ces événements ; seule une vérification de livraison passée du contrat (§ du connecteur,
+`protocole_erreur`) en cite un — à mettre à jour dans le contrat avec le lot.
+**(3) Les journaux de `mail-sync`** (une dizaine d'événements français) : **hors du lot**, un **lot 7 quater** à inscrire au plan
+d'INC-286 et au backlog, après le lot O.
+**(4) Noms** : la session choisit ceux des 15 codes de O1 et ceux de O2 et O3 ; le responsable peut en changer avant la fenêtre.
+**(5) Connecteur MCP** (les deux questions de `CLAUDE.md`) : **renommage pur**, ni fonctionnalité ni famille nouvelles ; ce que les
+assistants lisent ne change pas.
+**Ordre** : après le lot 7 bis ; O1 porte la `0219`.
