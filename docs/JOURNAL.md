@@ -43522,3 +43522,28 @@ avec un indicateur « trop volumineux » (`body_skip_reason`).
 ### décision 1111 — INC-393 : les réponses du responsable aux deux questions du connecteur MCP — oui, famille `mail` existante, `body_skip_reason`
 
 *2026-12-01, session `p2enjoy-crm-dd`, sur le message de la session de livraison (c2) qui relaie le responsable. Documents seuls : la livraison reste gelée.* **Les deux questions de `CLAUDE.md`** posées pour `INC-393` : (a) le connecteur doit-il montrer un message « trop volumineux » — **oui**, ses en-têtes et l'absence de corps ; (b) famille nouvelle ou existante — **famille existante `mail`, actions actuelles**, aucune famille nouvelle : les outils de messagerie le rendent avec l'indicateur `body_skip_reason`. **Fait** : le §38.9 du `docs/SPEC-mail-subsystem.md` consigne les réponses ; `docs/SPEC-mcp.md` §9.2 spécifie l'outil (`crm_card_mail_list` et `crm_mail_get` rendent `body_skip_reason` et `raw_size_bytes`, extrait et corps vides, `attachment_count` à 0 qui ne dit pas « aucune pièce », une ligne de plus aux consignes au modèle) ; une tranche **T4** s'ajoute à `INC-393` (ordre T1, T3, T2, T4 ; l'image `mcp` est reconstruite à la livraison) ; aucune migration de la matrice (la famille `mail` est dans la liste fermée depuis `0090`). **Rejeté** : une famille nouvelle (le responsable l'écarte) ; rendre un `body` d'avertissement à la place d'un corps vide (une donnée inventée : l'indicateur dit le fait, les consignes le disent au modèle). **Suite** : inchangée — à la levée du gel, T1 puis T3 puis T2 puis T4, puis `INC-395`, puis `INC-396`.
+
+### décision 1112 — livrer le lot INC-286 lot 5b, le correctif du recompte d'INC-383 et INC-392 à la révision `05c127041`
+
+*2026-12-01, session 4522fa9c (p2enjoy-crm-c2, session de livraison), sous l'objectif du responsable : livrer chaque lot stable
+sans demander (un `pg_dump` est gardé avant).*
+**Le lot** (verrou `d3d2ec3e0`, arrêté à `409778ceb`) : `INC-286` lot 5, tranche 5b (migration 0214 : la session et l'admission en
+anglais, le registre renommé `app.applied_migrations` ; la fonction `session` ; l'image `mcp` ; la webapp ; `CRM_INITIAL_SUPERADMINS`,
+§2.96 — geste 0 posé par le responsable, relu en lecture seule par la session de livraison : présente, égale à l'ancienne) ; le
+correctif du recompte d'`INC-383` (image `mail-sync`, décision 1096) et le recompte de production à rejouer (§2.93 bis geste 3) ;
+le correctif d'`INC-392` (FormulaireEnvoi) ; l'outillage (INC-386, INC-390, INC-391). Les commits arrivés depuis le verrou ne
+portent que des documents (INC-393, INC-395, INC-396 spécifiées ; décisions 1108 à 1111) et les captures.
+**La campagne** : complète à `d3d2ec3e0` sur base remise à zéro — types, unitaires (6 892), mail, manuel, `verify-migrations` ENTIER,
+scripts 126, rendu des modèles 32, restart 7 verts ; ui 1425/1427 (`couleurs:116`, `filtre-sommeil:205`), api 1448/1449
+(`webhooks-remise:73`, INC-396) ; `verify-harness` 3 anomalies (les mêmes suites, plus `pieces-non-analysees:112`), son pgTAP entier
+vert (188 fichiers, 6 166 assertions) ; pgTAP et mcp rouges après la campagne d'interface seulement (comptes du seed déplacés) ;
+`verify-manual` rouge sur l'arbre que la campagne a réécrit ; `verify-droits-fins` 1 anomalie et `verify-board` 1 anomalie : le
+`test:unit` qu'ils rejouent sous charge (`BlocChampsCommunsCard` T8 ; puis 16 délais dépassés).
+**Rejeu seul sur base remise à zéro** (`tri8`) : pgTAP entier, mcp 136, les trois ui (32/32), `webhooks-remise` (2/2), `test:unit`
+entier 6 892/6 892, `BlocChampsCommunsCard` cinq fois vert : **aucun défaut du lot**. `verify-board` rejoué : toutes ses preuves
+vertes (api, ui, typecheck, captures) sauf son `test:unit`, rouge par **un délai dépassé** (`webhooks/remise.test.ts:73`, 20 s, la
+machine chargée : import 134 s) — le même fichier vert dans le `test:unit` entier joué juste avant ; défaut d'outillage, hors du lot,
+confié à dd sous `INC-396` (le délai sous charge). **À la révision livrée** : le code est celui du verrou ; manuel committé construit
+sans écart, garde 171 ; captures 164 changées, observées (dates, défilement, données du jour), committées (`05c127041`).
+**Limite dite** : l'onglet connecté que le geste 2 demande au responsable n'a pas été ouvert (livraison sans demander, de nuit) ;
+le constat d'usage du geste 7 reste au responsable (`[P]`).
