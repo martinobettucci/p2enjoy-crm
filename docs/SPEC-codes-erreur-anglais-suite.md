@@ -2,7 +2,7 @@
 
 *Écrite le 2026-12-01 par la session `p2enjoy-crm-30` (d5b44a2d), **avant tout code** (`CLAUDE.md` §5), à la demande de la session de livraison (c2). Unité : `docs/BACKLOG.md` « Lot O — `INC-286` lot 7 ter ».
 Documents liés : `docs/DAT.md` §12 bis (règles 5, 9 et 10), `docs/SPEC-codes-erreur-anglais.md` (le lot 7, qui renvoie ici la famille C et le hors-catalogue), `docs/SPEC-session-sso.md` §17.2 et §17.10 (le lot 5, qui laisse
-« les codes de refus que la webapp lit » français pour ce lot), `docs/SPEC-colonnes-anglais.md` (le lot 7 bis, migration `0218`), `docs/JOURNAL.md` décisions 1076 (jamais un domaine à demi converti), 1119 (le lot 7 ter inscrit), 1131 (cette spécification), **1132 et 1135 (les réponses du responsable, §5), 1133 et 1136 (leur mise en œuvre et la correction du relevé de O3, §2.3)**.*
+« les codes de refus que la webapp lit » français pour ce lot), `docs/SPEC-colonnes-anglais.md` (le lot 7 bis, migration `0218`), `docs/JOURNAL.md` décisions 1076 (jamais un domaine à demi converti), 1119 (le lot 7 ter inscrit), 1131 (cette spécification), **1132, 1135 et 1138 (les réponses du responsable, §5), 1133 et 1136 (leur mise en œuvre et la correction du relevé de O3, §2.3)**.*
 
 ## 1. Ce que le lot fait, et ce qu'il ne fait pas
 
@@ -64,6 +64,9 @@ La fonction `session` (l'échangeur de session du SSO ; `docs/SPEC-session-sso.m
 | Valeurs | `{ "session": "absente" }`, `{ "session": "fermee" }` | `absent`, `closed` |
 | Journal | `session_ouverte`, `session_prolongee`, `session_fermee`, `session_absente`, `session_refusee`, `refus_non_journalise` ; raisons `configuration_absente`, `aucune` ; clé `duree_ms` | `session_opened`, `session_renewed`, `session_closed`, `session_absent`, `session_refused`, `refusal_not_logged` ; `configuration_missing`, `none` ; `duration_ms` |
 
+**Un détail local de la webapp, découvert par la garde de clôture (décision 1139, entré dans O par la décision 1138).** `configuration_absente` est aussi le **détail** que six modules de la webapp (`candidats-classement.ts`, `envoi.ts`, `inbox.ts`, `mails-prepares.ts`, `outbox.ts`, `sante.ts`) rendent quand le client Supabase n'est pas configuré
+(`{ nature: 'unknown', detail: 'configuration_absente' }`) : le **même mot, la même notion** que la raison du journal de la fonction `session` (`configuration_absente` → `configuration_missing`) — **un seul nom anglais pour les deux : `configuration_missing`** (la règle 10 : une notion, un nom). Dix fichiers en tout (six sources, deux tests de la webapp, la fonction `session` et son test).
+
 Consommateurs : **37 fichiers** pour les seuls codes et événements (webapp 20, supabase 10, e2e 3, scripts 2, `mcp` 2), plus les fichiers des gestes et des clés de corps (client de la webapp, `e2e/api/sso.ts`, les trois scripts).
 
 ### 2.3 O3 — le service `mcp` : le motif de verdict et le JOURNAL du connecteur
@@ -122,6 +125,7 @@ Consommateurs : **20 fichiers** pour les événements et les motifs (`mcp/crm_mc
 4. **Les noms** de O1, O2 et O3 : la session les choisit (§2.1, §2.2, §2.3) ; le responsable peut en changer un avant la fenêtre.
 5. **Connecteur MCP** (les deux questions de `CLAUDE.md`) : **renommage pur**, ni fonctionnalité ni famille nouvelles ; ce que les assistants lisent ne change pas.
 6. **Ordre** : après le lot 7 bis ; **O1 porte la `0219`** ; le code se prépare hors de l'arbre (§6).
+7. **`configuration_absente` entre dans O** (décision 1138, 2026-12-01) : converti avec les autres codes de la webapp, sans migration ; le nom est à la session — **`configuration_missing`**, le même que la raison du journal de la fonction `session` (décision 1139).
 
 ## 6. Ordre, tranches, dépendances
 

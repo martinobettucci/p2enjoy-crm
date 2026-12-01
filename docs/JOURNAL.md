@@ -43775,3 +43775,9 @@ objet — service de messagerie, aucun outil, aucune famille. **Ordre** : après
 aucun lot du plan d'INC-286. **Réponse du responsable : il entre au lot O**, converti avec les autres codes de la webapp et des
 fonctions edge (nom choisi par la session, par exemple `missing_configuration`) ; sans migration. Connecteur MCP : sans objet
 (détail local de la webapp).
+
+### décision 1139 — `INC-286` lot 7 ter (Lot O) : `configuration_absente` entre dans O (décision 1138) ; le lot 7 quater (P) se prépare fichier par fichier
+
+*2026-12-01, session d5b44a2d (p2enjoy-crm-30), après la décision 1138 (session de livraison). Documents d'abord (`CLAUDE.md` §5).*
+- **O.** La garde de clôture avait trouvé que `configuration_absente` est aussi le détail LOCAL de six modules de la webapp (client Supabase non configuré), hors de tout lot ; le responsable l'intègre à O. **Nom : `configuration_missing`** — celui que la raison du journal de la fonction `session` reçoit déjà (une notion, un nom) ; dix fichiers, sans migration. `docs/SPEC-codes-erreur-anglais-suite.md` §2.2 et §5 le disent ; le script de conversion O2 ne limite plus ce mot à la fonction `session`.
+- **P.** Le responsable demande la préparation du code de `mail-sync` maintenant, **fichier par fichier** (les clés de champs sont aussi des identifiants ordinaires du code et des tests : pas de conversion automatique à l'aveugle).
