@@ -43547,3 +43547,10 @@ confié à dd sous `INC-396` (le délai sous charge). **À la révision livrée*
 sans écart, garde 171 ; captures 164 changées, observées (dates, défilement, données du jour), committées (`05c127041`).
 **Limite dite** : l'onglet connecté que le geste 2 demande au responsable n'a pas été ouvert (livraison sans demander, de nuit) ;
 le constat d'usage du geste 7 reste au responsable (`[P]`).
+**Exécutée** le 2026-12-01 au matin à la révision `43bca0ad` (`05c127041` et la décision) : `pg_dump` `avant-0214-20261201T051737Z.dump`
+(3 758 entrées relues) ; avant, lecture seule : registre 210, `sessions_sso` 2, `admission_refus` vide ; `livrer.sh --migrate` : 0214
+appliquée ; `functions` recréée aussitôt (fonction `session`), images `mcp` et `mail-sync` saines ; manuel (619) ; constat : registre à
+**211** sous `app.applied_migrations` (ancien nom absent), `sso_sessions` 2, aucun ancien nom dans les corps, la variable présente dans
+`functions` et `mcp` (longueur seule), `verifier.sh` 35/36 (`realtime`). **Recompte d'`INC-383`** par `recompter` (conteneur à part) :
+aucun écart sur 17 239 messages, rien à réparer (pointe 212 Mio ; à 30 Mio, 267 Mio et deux messages trop volumineux, `INC-393`).
+**Suite** : la tranche 5c (§2.97) est posée par 30 ; le gel est levé.

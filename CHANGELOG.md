@@ -13,6 +13,14 @@ d'exécuter le code attendu.
 
 ## [Non publié]
 
+_Rien à publier pour le moment._
+
+## [Publié]
+
+### Déployé en production, 2026-12-01 matin — la migration 214, la fonction `session`, les images `mcp` et `mail-sync`, la webapp et le manuel ; le recompte d'`INC-383`
+
+Cellule Spark `crm`, révision `43bca0ad` (décision 1112, un `pg_dump -Fc` avant). **Vérifié** : registre à 211 sous le nom renommé `app.applied_migrations`, `0214` en mode `application` ; `sso_sessions` égal à l'avant (2), aucun ancien nom dans les corps de fonctions ; `CRM_INITIAL_SUPERADMINS` présente dans `functions` et `mcp` ; `functions`, `mcp` et `mail-sync` sains ; manuel publié (619 fichiers) ; `verifier.sh` 35/36 (`realtime`, INC-277). **Recompte d'`INC-383`** (outil corrigé, conteneur à part) : 17 239 messages relus, aucun écart, rien à réparer. **Reste** : le constat d'usage du responsable (contrat §2.96 geste 7) et le retrait de `CRM_SUPERADMINS_INITIAUX` (geste 8).
+
 - **`INC-392` (3) : la reconstruction de la base de développement redémarre `mcp`, qui publie le socle des consignes du connecteur** (décisions 1103 et 1106, `docs/SPEC-test-harness.md` §3.6 étape 6 bis et §3.28 (c)). `connector_instructions.base` est publié par le service `mcp` À SON DÉMARRAGE ; la base neuve le portait vide et `mcp` était conservé : `consignes-connecteur.spec.ts:93` rougissait 20 fois sur 20 jusqu'à un redémarrage manuel. `reconstruction_republier_socle` (`docker restart`, attente du socle puis de l'état `healthy`) ; `scripts/verify-reconstruction.sh` : constat du socle (section 2) et option `--socle-seul` — rouge « socle vide », vert « 3 341 caractères » ; script entier 46 contrôles sans anomalie. Outillage de développement seul.
 - **`INC-392` (2) : le formulaire d'envoi ne reprend plus le focus que la personne a déplacé** (décisions 1103 et 1105, `docs/DESIGN_SYSTEM.md`, règle « ouvrir un formulaire déplace le focus »). `FormulaireEnvoi` ramenait le focus sur « Expédier depuis » chaque fois que la liste des identités d'envoi changeait, donc aussi quand elle arrivait APRÈS que la personne l'avait mis sur « Écarter » : l'Entrée suivante ne confirmait rien. Le focus n'entre plus qu'une fois par ouverture, et seulement s'il est encore là où l'ouverture l'a laissé. Test déterministe (lecture des identités retardée), rouge puis vert ; l'ancien scénario rejoué soixante fois : 5 rouges avant, 0 après. Aucun changement visuel.
 - **`INC-392` (1) : le scénario clavier de `formulaire-selecteurs.spec.ts` ne rougit plus au hasard** (décisions 1103 et 1104, `docs/SPEC-test-harness.md` §3.28 (c)). Rejoué seul soixante fois : 13 rouges avant, 0 après. Cause : le sélecteur chargé reste désactivé ~100 ms après avoir quitté l'état « occupé », et `focus()` sur un contrôle désactivé est sans effet ; `selecteurPret` attend maintenant qu'il soit actif quand le scénario agit. Aucun changement du produit.
@@ -28,8 +36,6 @@ d'exécuter le code attendu.
 ### `verify-harness.sh` cite les tests en échec de chaque suite, y compris au §10 — `INC-391` (décision 1097)
 
 - Outillage de preuve, sans effet sur le produit : la fonction `citer_suite` cite par leur nom les tests en échec (Playwright, vitest, pgTAP) puis la fin du journal ; le §10 garde la sortie de `test:sql` et `e2e:api` au lieu de la jeter. Garde de sources `webapp/src/lib/harnais-sortie-gardee.test.ts`, rouge avant, verte après.
-
-## [Publié]
 
 ### Déployé en production, 2026-11-30 après-midi — les migrations 212 et 213, la fonction `ai`, les images `mcp` et `mail-sync`, la webapp et le manuel
 
@@ -218,7 +224,6 @@ manuel publié (608 fichiers). Le constat du responsable reste à faire (contrat
   vérifie que chaque classe citée existe dans le CSS produit ne lisait pas les gabarits à interpolation et prenait `role === 'alert'` pour une classe.
   Corrigé, il a révélé trois classes jamais engendrées, désormais remplacées : le retrait des listes à puces de « Plateforme ▸ Tracks » (`pl-6`), l'alignement de leur
   icône (`mt-[2px]`) et la largeur du champ de délai d'un palier de séquence (`w-[128px]`). Contrat §2.82.
-
 
 - **CRM-161 T3.d, le Pilotage et la saisie du temps de tous les espaces** : pour une personne de plusieurs espaces, le Pilotage
   rassemble les affaires de tous — les deux nombres de tête sur tous les espaces affichés, puis une section par espace avec ses
@@ -1338,7 +1343,6 @@ responsable reste à faire (`docs/PROD_MIGRATIONS.md` §8, entrée du 2026-11-03
 
 #### `CRM-111` T4 à T9 — rattachements multiples : les lectures, la fiche, la pastille, le seed, le connecteur
 
-
 - **`CRM-111` T9 — le connecteur MCP et les rattachements** : trois outils, `crm_card_attach`, `crm_card_placement_update`,
   `crm_card_placement_archive` ; `crm_card_get` liste les rattachements lisibles, `crm_card_list` rend le rattachement de
   chaque ligne, et les déplacements, le sommeil et le réveil peuvent désigner un rattachement. Famille « Affaires »,
@@ -1583,7 +1587,6 @@ inchangé ; `verifier.sh` 33/34. Les verrous renommés de `CRM-121` sont dans l'
 - `.github/dependabot.yml` déclare npm à la racine et pip pour `mcp/` et `mail-sync/`. Les verrous de `mcp/` sont
   renommés `requirements.txt` et `requirements-dev.txt`, au contenu identique : l'image `mcp` installe les mêmes paquets.
 
-
 ### Déployé en production, 2026-11-01 — migration 142 (INC-326, décision 796)
 
 Cellule Spark `crm`, révision `98a6a032` : `scripts/spark/livrer.sh -- --migrate --instantane-verifie`. **Vérifié, en
@@ -1594,7 +1597,6 @@ lecture seule** : registre à 142 lignes, déclencheur présent, aucune pièce q
 - **Migration `0142`** : une pièce inscrite sans affaire prend celle de son message, et les pièces existantes d'un
   courrier classé sont rattrapées. La relève classait le message avant d'en inscrire les pièces, qui naissaient sans
   affaire. Rien ne change à l'écran : le fil lit les pièces par leurs messages.
-
 
 ### Déployé en production, 2026-11-01 — MinIO, Kong, Caddy et Realtime (décisions 793 et 794)
 
@@ -2366,7 +2368,6 @@ rend `401`. **Non constaté** : un appel réel d'un assistant connecté, qui dem
 
 #### `CRM-104` T2.a — le connecteur MCP lit les affaires (décisions 652 à 654)
 
-
 - **Sept outils de lecture** (« Affaires ▸ Consulter ») :
   - lister les affaires d'un espace, avec des filtres : channel, mots du titre, étape, échéance ;
   - lire une affaire : en-tête, description, probabilité, contacts liés, réponses au formulaire, et si la personne
@@ -2378,7 +2379,6 @@ rend `401`. **Non constaté** : un appel réel d'un assistant connecté, qui dem
   introuvable pour l'assistant.
 
 #### `CRM-108` — la famille « Recettes » du connecteur MCP
-
 
 - **Connecteur MCP** : la huitième famille **« Recettes »** paraît dans la matrice de l'onglet « Connecteur MCP », avec
   ses huit outils (lister les lignes d'une affaire, les recettes à saisir, le rapport de rentabilité ; ajouter une ligne
@@ -2392,7 +2392,6 @@ rend `401`. **Non constaté** : un appel réel d'un assistant connecté, qui dem
 - **Tests de `mail-sync`** : `httpx2` 2.13.1 (cinq avis, sans effet en production).
 
 #### `CRM-102` T6 — du connecteur MCP vers son administration (décision 627)
-
 
 - **L'accueil du connecteur mène à la plateforme du CRM** par le lien « Ouvrir la plateforme du CRM ».
 - **`/plateforme` et `/admin` sur l'hôte du connecteur** redirigent vers la plateforme de la webapp. Ils rendaient une
@@ -3454,7 +3453,6 @@ pile. Contrat : `docs/SPEC-session-sso.md`.
 - Documentation : `docs/SPEC-goals.md` §2.1 bis, `docs/SCHEMA.md` §9 bis.1,
   `docs/DESIGN_SYSTEM.md` §5.29 bis.
 
-
 #### `CRM-084` — un budget récurrent peut enfin recevoir des occurrences
 
 - **Un budget récurrent est utilisable.** Sous « Réglages ▸ Arborescence », le nombre d'occurrences
@@ -3473,7 +3471,6 @@ pile. Contrat : `docs/SPEC-session-sso.md`.
   se retire en laissant le champ vide.
 - Documentation : `docs/manual.md` chapitre 5.5, `docs/SPEC-costs.md` §4.1 bis,
   `docs/DESIGN_SYSTEM.md` §5.47.
-
 
 #### `CRM-055` — un message rangé dans la mauvaise affaire peut en être retiré
 
@@ -4187,7 +4184,6 @@ pile. Contrat : `docs/SPEC-session-sso.md`.
   l'ancre du contrat vers le jour courant, appliquée après l'écriture des cards et donc convergente.
   Le contrat du §9 reste lisible et n'est pas réécrit ; trois de ses échéances seulement sont
   révisées, chacune avec son motif.
-
 
 #### Corrigé
 
@@ -5614,7 +5610,6 @@ pile. Contrat : `docs/SPEC-session-sso.md`.
   (décisions 108, 135, 143, 145, INC-153). La chaîne de restauration de `verify-valeurs-champs.sh`,
   `verify-move-card.sh` et `verify-colonnes-protegees.sh` rejoue désormais le lot G, et la migration
   `0047` derrière la `0013` pour la même raison.
-
 
 - **Le harnais des preuves de refus mourait sur sa propre réussite** (`CRM-014`, INC-147,
   `docs/JOURNAL.md` décision 444). La correction d'INC-147 avait renommé la cible du contrôle de la
@@ -9032,7 +9027,6 @@ pile. Contrat : `docs/SPEC-session-sso.md`.
     qui dérivent et celles qui ne dérivent pas tient à la **position du dernier `rollback`**.
   - **Aucune suite livrée n'était concernée**, vérifié fichier par fichier : les sept sont vertes,
     plan tenu, aucun diagnostic.
-
 
 #### Documenté
 
