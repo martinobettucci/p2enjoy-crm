@@ -1,6 +1,6 @@
 # Contrat de déploiement — P2Enjoy CRM
 
-*Session de livraison : session interactive 4522fa9c (p2enjoy-crm-c2, ex-11 et ex-0a, poste du responsable) depuis 2026-11-25 — rôle durable (décision 830) ; aucun lot en cours : le lot `INC-286` lot 5b (0214, registre renommé `app.applied_migrations`, fonction `session`, image `mcp`), le correctif du recompte d'`INC-383` (image `mail-sync`) et `INC-392` a été livré le 2026-12-01 à la révision `43bca0ad`, décision 1112 ; le recompte de production d'`INC-383` (§2.93 bis geste 3) a été joué : aucun écart, rien à réparer. Restent au responsable : le constat d'usage du §2.96 geste 7, puis le retrait de `CRM_SUPERADMINS_INITIAUX` (geste 8). La tranche 5c (§2.97) peut désormais être posée.*
+*Session de livraison : session interactive 4522fa9c (p2enjoy-crm-c2, ex-11 et ex-0a, poste du responsable) depuis 2026-11-25 — rôle durable (décision 830) ; lot arrêté à `706c07906` depuis 2026-12-01 : `INC-286` lot 5, tranche 5c (le runner à un seul nom, §2.97, aucune migration), décision 1116. Le lot précédent (`43bca0ad`, tranche 5b) a été livré le 2026-12-01 au matin, décision 1112, et constaté en usage par le responsable.*
 
 Ce document décrit **ce qu'un humain doit appliquer** pour déployer ou mettre à jour la
 production. Il ne dérive jamais de l'état réel du projet : toute modification du schéma, des
