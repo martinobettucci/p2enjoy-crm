@@ -2163,6 +2163,17 @@ La migration est **rejouable** (garde R3) : un rejeu sur une base qui l'a ne cha
 
 **Retour arrière** : l'image précédente ignore les colonnes (nulles par défaut) ; la migration n'a pas de retour arrière nécessaire (`supabase/rollback/0215_messages_trop_volumineux.inverse.sql` : les deux colonnes se suppriment, rien d'autre ne les lit avant la tranche T2). **Risques connus** : sans le plafond relevé, un message admis à la borne de 40 Mio (≈ 400 Mio d'analyse mesurés) tiendrait plus que les 256 Mio de l'ancien plafond — **T1 et T3 se livrent ensemble** (c'est le cas : la même révision) ; à défaut du recréement du geste 2, le service garde son ancien plafond. **Aucune autre limite de la cellule ne bouge** ; la somme des plafonds dépasse déjà les 2 Gio de la cellule, et c'est voulu (`docs/SPEC-deploiement-spark.md` §8).
 
+### 2.99 `INC-400`, décision 1148 — la minute de la purge des webhooks : la migration 0220 (À POSER après la 0219, puis À LIVRER)
+
+`docs/SPEC-webhooks.md` §14 ; `docs/SPEC-modeles-emails.md` §12.9. **Une migration, aucun service à redémarrer, aucune variable** : `supabase/migrations/0220_webhooks_purge_minute_distincte.sql` replanifie `p2enjoy-webhooks-purge` de `41 3 * * *` à `47 3 * * *` (sous son nom, idempotente) ; elle vient APRÈS la `0219` du lot O (`INC-286`), jamais avant : le runner refuse un fichier non inscrit qui précède le dernier inscrit.
+
+| # | Geste | Qui | Comment |
+|---|---|---|---|
+| 1 | Migration | session de livraison, dans la fenêtre | `./runProd.sh --migrate`, avec la `0219` qui la précède ; relu : `select schedule from cron.job where jobname = 'p2enjoy-webhooks-purge'` rend `47 3 * * *`, et aucune autre tâche à cadence fixe ne porte la minute `47` |
+| 2 | Constater | session de livraison, lecture seule | le registre compte une ligne de plus ; `cron.job` porte toujours dix tâches ; la première purge a lieu à 03:47 (heure de la base) le lendemain |
+
+**Retour arrière** : `supabase/rollback/0220_webhooks_purge_minute_distincte.inverse.sql` (la minute `41`) — hors du runner. **Risques connus** : aucun ; la purge quotidienne d'un historique de remises se déplace de six minutes.
+
 ## 3. Migrations en attente
 
 **Le runner à deux noms** (`INC-286` lot 5, tranche 5a, §2.95) est un script, non une migration : il part avec la `0212` et la `0213` et **n'ajoute aucune migration en attente**. **La `0214`** (lot 5, tranche 5b : la session, l'admission, le registre) **n'est pas dans le dépôt** : elle ne viendra qu'après le constat de cette livraison.
