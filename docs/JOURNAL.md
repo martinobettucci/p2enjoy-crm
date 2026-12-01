@@ -43631,3 +43631,9 @@ nouvelle de la matrice ; le service `mcp` est un consommateur converti dans le m
 d'erreur.
 **Ordre** : le code et la migration du lot 7 viennent après la `0215` (INC-393, dd) et la `0216` (lot 6, 7a), arbitrées le même
 matin par la session de livraison (règle du §5 : dd pousse en premier sous `0215`, 7a renumérote en `0216`).
+
+### décision 1120 — `INC-286` lot 7 (Lot M) : les réponses du responsable (décision 1119) mises en œuvre ; le code se prépare hors de l'arbre, la migration est la `0217`
+
+*2026-12-01, session d5b44a2d (p2enjoy-crm-30), après la décision 1119 (session de livraison). Documents d'abord (`CLAUDE.md` §5), avant toute ligne de code.*
+- **Fait.** `docs/SPEC-codes-erreur-anglais.md` §4 porte les cinq réponses (périmètre A + B ; doublons fusionnés quand ils sont équivalents, le code anglais existant gardé, sinon nommés ; noms choisis par la session ; connecteur MCP : renommage pur ; numérotation `0215` `INC-393`, `0216` lot 6, **`0217` ce lot**) ; `docs/INCONSISTENCY_REPORT.md` (plan d'`INC-286`) : ligne 7 précisée, **ligne 7 ter inscrite** ; `docs/BACKLOG.md` : Lot M précisé, **Lot O (lot 7 ter) inscrit** (la famille C, quatre codes edge, dix du service `mcp`).
+- **Suite.** Le code est préparé **hors de l'arbre** (`/var/tmp/p2enjoy-crm-30/inc286-l7/`) : relevé refait, table de correspondance arrêtée (les sept couples de doublons tranchés sur lecture des consommateurs), garde de clôture rouge, migration `0217` répétée sur copie jetable, consommateurs convertis dans la copie ; il est **posé après le push de la `0216`** (lot 6, p2enjoy-crm-06).

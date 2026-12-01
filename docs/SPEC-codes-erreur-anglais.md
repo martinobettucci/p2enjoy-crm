@@ -4,7 +4,7 @@
 session de livraison (c2). Unité : `docs/BACKLOG.md` « Lot M — `INC-286` lot 7 ». Documents liés : `docs/DAT.md` §12 bis (règles 5
 et 10), `docs/SPEC-fonctions-publiques-anglais.md` (le lot 6, modèle de méthode), `docs/JOURNAL.md` décisions 1076 (jamais un
 domaine à demi converti), 1091 (« une URL, une valeur de donnée, un mot lu dans un texte ne sont pas des identifiants »), 1107
-(le plan d'`INC-286`), 1118 (cette spécification).*
+(le plan d'`INC-286`), 1118 (cette spécification), **1119 (les réponses du responsable, §4), 1120 (leur mise en œuvre)**.*
 
 ## 1. Ce que le lot fait, et ce qu'il ne fait pas
 
@@ -148,16 +148,17 @@ Règle 10 : « jamais deux vocabulaires pour un même mot ». Le relevé trouve 
 **même traduction** dans la webapp et le **même traitement** dans le service `mcp` ; sinon ils restent distincts, **nommés** (`reserved_to_admins`,
 `plan_reserved_to_admins`…) et la raison est écrite au relevé.
 
-## 4. Questions au responsable (la spécification ne les tranche pas seule)
+## 4. Les réponses du responsable (décision 1119, 2026-12-01) — les questions posées par la décision 1118
 
-1. **Périmètre.** (a) *Famille A + messages partagés* seulement, le plan d'origine ; (b) **A + B** — **recommandé** : les messages de la
-   famille B sont des codes de fait, et la règle 10 interdit de laisser un domaine à demi converti ; (c) A + B + C ; (d) tout, y compris les
-   fonctions edge et le service `mcp`. **Recommandation : (b)**, la famille C et le hors-catalogue (fonctions edge, service `mcp`) dans un **lot 7 ter**
-   (ils touchent le texte affiché ou le protocole du connecteur).
-2. **Les fusions du §3.** Recommandation : fusionner chaque couple dont la traduction et le traitement sont identiques, et nommer les autres.
-3. **`authentification requise` → `not_authenticated`** (le code dominant) plutôt que `authentication_required` : accord ?
-4. **Les noms.** Comme pour les lots 2 à 6, **les noms ci-dessus sont proposés** ; le responsable peut en changer **avant la fenêtre de livraison**
-   (décision 1107 : « sans relecture préalable »).
+1. **Périmètre : A + B.** Les 34 codes `snake_case` français ou mixtes et les 2 messages partagés (famille A) **et** les 38 messages libres que la webapp, les tests et le service
+   `mcp` apparient à la lettre (famille B) : aucun domaine à demi converti. **La famille C (phrases des déclencheurs) et les codes hors catalogue (fonctions edge, service `mcp`) vont
+   à un lot 7 ter** (`docs/BACKLOG.md` « Lot O », plan d'`INC-286`, ligne 7 ter), spécifié à son tour.
+2. **Doublons : fusionner quand ils sont équivalents** (même traduction, même traitement par les consommateurs) : **le code anglais existant est gardé** ; sinon, **chacun reçoit un nom
+   anglais distinct**. Le §3 est tranché couple par couple à la tranche T1, sur lecture des consommateurs ; le résultat est écrit au §3 (colonne « Tranché »).
+3. **Noms : la session choisit** (comme pour le lot 6, décision 1107) ; les noms des §2.1 et §2.2 sont retenus, `authentification requise` devient `not_authenticated`. **Le responsable peut en
+   changer un avant la fenêtre de livraison.**
+4. **Connecteur MCP** : renommage pur, aucune fonctionnalité nouvelle, aucune famille nouvelle de la matrice ; le service `mcp` est un consommateur converti dans le même lot, son contrat ne change que par les codes d'erreur.
+5. **Numérotation de la migration** (arbitrée par la session de livraison) : `dd` pousse `INC-393` sous la **`0215`**, `p2enjoy-crm-06` renumérote son lot 6 en **`0216`**, **ce lot prend la `0217`**, après eux. **Le code se prépare hors de l'arbre et se pose après le push de la `0216`.**
 
 **Connecteur MCP** (consigne de `CLAUDE.md`, deux questions) : renommage pur ; **aucune fonctionnalité nouvelle ni famille nouvelle** ; **le service `mcp`
 est un consommateur** (il apparie `rentabilite_reservee`, `reserve_aux_administrateurs`, `previsualisation_cible`, `mention_destinataire_sans_acces`…) : il est
@@ -165,7 +166,7 @@ converti dans le même lot, et **les assistants qui lisent ces codes voient un c
 
 ## 5. Mécanisme
 
-* **Migration** (numéro pris après la pose des lots 6 et de toute migration déjà dans l'arbre) : pour chaque fonction qui lève un code du relevé, `create or
+* **Migration** (la **`0217`**, décision 1119 : après `INC-393` sous la `0215` et le lot 6 sous la `0216`) : pour chaque fonction qui lève un code du relevé, `create or
   replace function` dont le corps est **la définition lue au catalogue (`pg_get_functiondef`) dont le littéral est remplacé** ; le nombre de remplacements par fonction
   est **contrôlé contre le relevé** (un écart arrête la migration). **Garde de rejeu R3** (décision 1066) ; **inverse hors du runner** ; **répétition sur copie
   jetable** de la base réelle. Un code levé dans un déclencheur ou une fonction `app` est traité comme les autres (la fonction du déclencheur, pas le déclencheur).
@@ -187,7 +188,7 @@ converti dans le même lot, et **les assistants qui lisent ces codes voient un c
 ## 7. Tranches
 
 * **T1 — le relevé complet et la migration** : relevé refait au catalogue ET aux sources (famille A, B, doublons, colonnes qui stockent un code), table de correspondance arrêtée
-  (fusions tranchées), garde de clôture **rouge**, migration écrite et répétée sur copie jetable, inverse. **Après la livraison du lot 6.**
+  (fusions tranchées), garde de clôture **rouge**, migration écrite et répétée sur copie jetable, inverse. **Préparée hors de l'arbre dès la décision 1119 ; posée après le push de la `0216` (lot 6) ; livrée après la livraison du lot 6.**
 * **T2 — les consommateurs et la fenêtre** : webapp, `mcp`, tests, seed ; fenêtre sur la pile réelle ; images à livrer (`webapp`, `mcp`).
 * **T3 — les documents et le contrat** : DAT, SCHEMA, manuel du connecteur, `docs/PROD_MIGRATIONS.md` (migration, images `mcp` et `webapp`), changelog.
 
