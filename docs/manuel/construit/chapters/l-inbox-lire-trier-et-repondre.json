@@ -1206,6 +1206,57 @@
 					"content": [
 						{
 							"type": "text",
+							"text": "Un message trop volumineux."
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " Le CRM n'importe pas un message qui pèse plus de 40 Mo, pièces jointes comprises : il n'en garde que les en-têtes — l'expéditeur, les destinataires, l'objet et la date. À la place du texte, le message s'ouvre sur un encadré jaune : « Ce message pèse 41,5 Mo : il dépasse la taille que le CRM importe. Son contenu et ses pièces jointes n'ont pas été conservés ; seuls ses en-têtes le sont. Ouvrez-le dans la boîte d'où il vient. » Il n'a ni texte ni liste de pièces jointes : ouvrez-le dans la boîte d'où il vient pour le lire. Vous pouvez néanmoins le "
+				},
+				{
+					"type": "strong",
+					"content": [
+						{
+							"type": "text",
+							"text": "classer"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": ", le mettre en sommeil ou le supprimer, et "
+				},
+				{
+					"type": "strong",
+					"content": [
+						{
+							"type": "text",
+							"text": "y répondre"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " — la réponse ne cite rien de son contenu. Dans la liste, il paraît sans extrait."
+				}
+			]
+		},
+		{
+			"type": "image",
+			"src": "l-inbox-lire-trier-et-repondre/message-trop-volumineux.jpg",
+			"alt": "Un message trop volumineux : ses en-têtes, et l'encadré qui remplace le texte",
+			"width": 536,
+			"height": 446
+		},
+		{
+			"type": "paragraph",
+			"content": [
+				{
+					"type": "strong",
+					"content": [
+						{
+							"type": "text",
 							"text": "Les pièces jointes."
 						}
 					]

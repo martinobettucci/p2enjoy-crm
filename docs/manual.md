@@ -3552,6 +3552,10 @@ indisponible*.
 
 ![Un courrier mis en forme dans son cadre, et le bandeau « Afficher les images » au-dessus](manuel/images/l-inbox-lire-trier-et-repondre/afficher-les-images.jpg)
 
+**Un message trop volumineux.** Le CRM n'importe pas un message qui pèse plus de 40 Mo, pièces jointes comprises : il n'en garde que les en-têtes — l'expéditeur, les destinataires, l'objet et la date. À la place du texte, le message s'ouvre sur un encadré jaune : « Ce message pèse 41,5 Mo : il dépasse la taille que le CRM importe. Son contenu et ses pièces jointes n'ont pas été conservés ; seuls ses en-têtes le sont. Ouvrez-le dans la boîte d'où il vient. » Il n'a ni texte ni liste de pièces jointes : ouvrez-le dans la boîte d'où il vient pour le lire. Vous pouvez néanmoins le **classer**, le mettre en sommeil ou le supprimer, et **y répondre** — la réponse ne cite rien de son contenu. Dans la liste, il paraît sans extrait.
+
+![Un message trop volumineux : ses en-têtes, et l'encadré qui remplace le texte](manuel/images/l-inbox-lire-trier-et-repondre/message-trop-volumineux.jpg)
+
 **Les pièces jointes.** Une pièce déclarée saine porte un bouton « Télécharger ». Une pièce en
 cours d'analyse ou écartée par l'antivirus n'en a **pas** : son état est écrit en toutes lettres à
 côté de son nom. Un bouton grisé promettrait ce que le serveur refuserait.

@@ -50,6 +50,7 @@
 //       sans track ni channel (docs/DESIGN_SYSTEM.md §5.4 ; docs/SPEC-rattachements.md §7, décisions 657 et 818)
 // @spec CRM-137 (docs/BACKLOG.md) — le formulaire de classement porte le sélecteur cherchable et « Expéditeur connu »,
 //       à la place du `select` (docs/DESIGN_SYSTEM.md §5.94 ; docs/SPEC-mail-subsystem.md §26.3 ; décision 893)
+// @spec INC-393 (docs/BACKLOG.md « Correctifs — INC-393 et INC-394 ») — tranche T2 : un message trop volumineux montre un bloc d'avertissement à la place du corps (docs/SPEC-mail-subsystem.md §38.7 ; docs/DESIGN_SYSTEM.md §5.120)
 // @spec CRM-140 (docs/BACKLOG.md) — tranche T3 : le corps du message ouvert rendu par `CorpsMessage`, monté avec la clé du
 //       message (docs/SPEC-mail-subsystem.md §30.5, §30.8 ; docs/DESIGN_SYSTEM.md §5.100)
 // @spec CRM-144 (docs/BACKLOG.md) — tranche T3 : les trois entrées de l'outbox dans la tête des dossiers, la vue d'un
@@ -185,6 +186,7 @@ import {
 import type { Candidate } from '../lib/candidats-classement'
 import { ListePiecesJointes } from './PiecesJointes'
 import { CorpsMessage } from './CorpsMessage'
+import { MessageTropVolumineux } from './MessageTropVolumineux'
 import { CaseSeulementMoi, ExplicationSeulementMoi, VideSeulementMoi } from './SeulementMoi'
 import { useAuthentification } from './Authentification'
 import {
@@ -2031,13 +2033,18 @@ function PanneauMessage({
 					{/* `CRM-140` (§30, docs/DESIGN_SYSTEM.md §5.100) : le HTML dans un cadre isolé, le texte sinon. Aucun
 					    `dangerouslySetInnerHTML` : le HTML de l'expéditeur n'atteint jamais le DOM de l'écran. La CLÉ du
 					    message rend « Afficher les images » à son premier état à chaque message ouvert. */}
-					<CorpsMessage
-						key={etat.donnees.id}
-						html={etat.donnees.corpsHtml}
-						texte={etat.donnees.corps}
-						pieces={etat.donnees.pieces}
-						client={clientCrm}
-					/>
+					{etat.donnees.corpsIgnore === 'too_large' && etat.donnees.tailleAnnoncee !== null ? (
+						/* `INC-393` (§38.7, docs/DESIGN_SYSTEM.md §5.120) : un message annoncé au-dessus de la borne d'import n'a PAS de corps — le bloc d'avertissement le remplace. */
+						<MessageTropVolumineux tailleOctets={etat.donnees.tailleAnnoncee} />
+					) : (
+						<CorpsMessage
+							key={etat.donnees.id}
+							html={etat.donnees.corpsHtml}
+							texte={etat.donnees.corps}
+							pieces={etat.donnees.pieces}
+							client={clientCrm}
+						/>
+					)}
 
 					{etat.donnees.pieces.length > 0 ? (
 						<section>

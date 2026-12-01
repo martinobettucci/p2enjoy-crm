@@ -452,6 +452,10 @@ export const fr = {
 	'inbox.message.cc': 'Copie',
 	'inbox.message.received': 'Reçu le',
 	'inbox.message.empty.body': 'Ce message ne comporte aucun texte.',
+	// `INC-393` (docs/SPEC-mail-subsystem.md §38.7, docs/DESIGN_SYSTEM.md §5.120) : un message annoncé au-dessus de la borne d'import n'a pas de corps — le bloc d'avertissement le dit.
+	'inbox.message.tooLarge.region': 'Message trop volumineux',
+	'inbox.message.tooLarge.warning':
+		"Ce message pèse {taille} : il dépasse la taille que le CRM importe. Son contenu et ses pièces jointes n'ont pas été conservés ; seuls ses en-têtes le sont. Ouvrez-le dans la boîte d'où il vient.",
 	// `CRM-140` (docs/SPEC-mail-subsystem.md §30, docs/DESIGN_SYSTEM.md §5.100) : le HTML s'affiche dans un cadre isolé, et
 	// la phrase « mise en forme retirée » disparaît avec la réduction qu'elle annonçait.
 	'inbox.message.html.frameTitle': 'Contenu du message',

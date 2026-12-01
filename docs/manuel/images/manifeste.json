@@ -5961,6 +5961,38 @@
 			]
 		},
 		{
+			"fichier": "l-inbox-lire-trier-et-repondre/message-trop-volumineux.jpg",
+			"largeur": 536,
+			"hauteur": 446,
+			"chapitre": "l-inbox-lire-trier-et-repondre",
+			"section": "l-inbox-lire-et-trier-le-courrier-recu",
+			"pleinePage": false,
+			"libelles": [
+				"01/12/2026 07:20",
+				":",
+				"Ce message pèse 41,5 Mo : il dépasse la taille que le CRM importe. Son contenu et ses pièces jointes n'ont pas été conservés ; seuls ses en-têtes le sont. Ouvrez-le dans la boîte d'où il vient.",
+				"De",
+				"De : Léo Marchand <leo.marchand@sogexia.example>",
+				"Export complet de la boîte — archive trop volumineuse",
+				"Filtrer sur cet expéditeur",
+				"Léo Marchand <leo.marchand@sogexia.example>",
+				"Marquer comme non lu",
+				"Message trop volumineux",
+				"Mettre le message en sommeil",
+				"Pastilles",
+				"Reçu le",
+				"Reçu le 01/12/2026 07:20",
+				"Réévaluer les pastilles",
+				"Supprimer ici",
+				"Supprimer ici Supprimer partout",
+				"Supprimer partout",
+				"Transférer",
+				"systeme@crm.p2enjoy.test",
+				"À",
+				"À : systeme@crm.p2enjoy.test"
+			]
+		},
+		{
 			"fichier": "l-inbox-lire-trier-et-repondre/messages-de-ce-fil.jpg",
 			"largeur": 536,
 			"hauteur": 155,

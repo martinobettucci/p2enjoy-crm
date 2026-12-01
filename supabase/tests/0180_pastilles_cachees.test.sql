@@ -121,8 +121,9 @@ insert into pg_temp_ref select 'portee_seed', (select thread_count || ',' || mes
 	jsonb_build_object('workspace_id', '5eed0000-0000-4000-8000-000000000001', 'folder', 'unclassified', 'label_ids', jsonb_build_array(pg_temp.ref('pastille:spam')))));
 select pg_temp.redevenir_proprietaire();
 
-select is(pg_temp.ref('liste_avant')::int, 4,
-	'7 — TÉMOIN : sans pastille cachée posée, la liste de Camille rend ses quatre non classés');
+-- RÉVISÉ par `INC-393` T2 (décision 51, 2026-12-01), non relâché : le message trop volumineux du seed (docs/SPEC-seed.md §60), NON CLASSÉ, porte les non classés de quatre à cinq.
+select is(pg_temp.ref('liste_avant')::int, 5,
+	'7 — TÉMOIN : sans pastille cachée posée, la liste de Camille rend ses cinq non classés');
 
 select pg_temp.poser('a', 'spam');
 select pg_temp.poser('b', 'spam');

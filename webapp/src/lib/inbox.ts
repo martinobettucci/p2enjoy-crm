@@ -1,3 +1,4 @@
+// @spec INC-393 (docs/BACKLOG.md « Correctifs — INC-393 et INC-394 ») — tranche T2 : `corpsIgnore` et `tailleAnnoncee` du message ouvert (docs/SPEC-mail-subsystem.md §38.5, §38.7 ; décision 1107)
 // @spec CRM-161 (docs/BACKLOG.md) tranche T1 — la liste, la mention et l'arborescence lues dans l'espace passé (docs/SPEC-mail-subsystem.md §35.2, §35.6 ;
 //       docs/SPEC-espace-courant.md §7)
 // @spec CRM-057 (docs/BACKLOG.md) — inbox globale : arborescence, liste, message, classement
@@ -96,7 +97,7 @@ export const COLONNES_LISTE =
 export const COLONNES_LISTE_INBOX =
 	'id, workspace_id, card_id, classification, subject, from_address, from_name, received_at, references_ids, rfc822_message_id, is_read, pastilles:mail_message_labels(label_id, applied)'
 
-export const COLONNES_MESSAGE = `${COLONNES_LISTE}, to_addresses, cc_addresses, bcc_addresses, body_text, body_html, sent_at, suggested_card_id, mailbox_trash_permitted, direction`
+export const COLONNES_MESSAGE = `${COLONNES_LISTE}, to_addresses, cc_addresses, bcc_addresses, body_text, body_html, sent_at, suggested_card_id, mailbox_trash_permitted, direction, body_skip_reason, raw_size_bytes`
 
 type LigneMessage = Database['public']['Tables']['mail_messages']['Row']
 
@@ -201,6 +202,13 @@ export type MessageComplet = MessageListe & {
 	readonly effacableDansBoite: boolean
 	/** `CRM-141` T4 (§31.4) : un mail envoyé n'est pas évalué — ni état ni « Réévaluer les pastilles ». */
 	readonly envoye: boolean
+	/**
+	 * `INC-393` (docs/SPEC-mail-subsystem.md §38.5, §38.7) : pourquoi le CORPS de ce message n'a pas été lu — `too_large` pour un message annoncé au-dessus de la borne d'import (seuls ses en-têtes
+	 * sont gardés) ; `null` pour un message lu en entier. La base l'écrit avec `tailleAnnoncee` : jamais l'un sans l'autre.
+	 */
+	readonly corpsIgnore: 'too_large' | null
+	/** `INC-393` : la taille ANNONCÉE du message non lu, en octets ; `null` pour un message lu en entier. */
+	readonly tailleAnnoncee: number | null
 }
 
 /** Objet de repli, jamais une chaîne vide : une ligne sans intitulé serait un trou dans la liste. */
@@ -622,6 +630,9 @@ export async function lireMessage(client: ClientCrm | null, id: string): Promise
 			suggestionCardId: ligne.suggested_card_id,
 			effacableDansBoite: ligne.mailbox_trash_permitted === true,
 			envoye: ligne.direction === 'outbound',
+			// `INC-393` : une raison inconnue — une liste fermée qu'une migration élargirait — ne se lit pas comme « trop volumineux » : le message se montre alors comme un message ordinaire sans corps.
+			corpsIgnore: ligne.body_skip_reason === 'too_large' && typeof ligne.raw_size_bytes === 'number' ? 'too_large' : null,
+			tailleAnnoncee: typeof ligne.raw_size_bytes === 'number' ? ligne.raw_size_bytes : null,
 			pieces: pieces.data.map(pieceDepuisLigne),
 		})
 	} catch (cause) {

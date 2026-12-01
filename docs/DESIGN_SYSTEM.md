@@ -9501,3 +9501,14 @@ surfaces dans le flux, aucune modale, focus entrant et rendu à la commande, ref
 - **Preuves** : unitaires (`couloirs-ecriture.test.ts`, `MenuCouloirs.test.tsx`, `FormulaireCouloir.test.tsx`, `ImportCouloir.test.tsx`, `BarreSelection.test.tsx`,
   `BoardCouloirsGestes.test.tsx`), E2E souris, clavier, refus par requête directe et quatre paliers (`e2e/ui/couloirs-gestes.spec.ts`), captures
   `docs/captures/CRM-130/couloirs-{menu,formulaire,selection,menu-bande,confirmation}-*.jpg`.
+
+### 5.120 Un message trop volumineux : un bloc d'avertissement à la place du corps — `INC-393` T2
+
+*Écrit le 2026-12-01 avec le code (décisions 1107 et 1126), après lecture des fondations de ce document (palette, jetons, états, accessibilité §8, icônes §9, textes §10) et du §5.95, dont il reprend la forme.* Ce que la base garde et ce que le service fait sont spécifiés par `docs/SPEC-mail-subsystem.md` §38 ; ces règles ne disent que de quoi l'écran a l'air.
+
+- **Le bloc REMPLACE le corps, il ne s'y ajoute pas.** Pour un message dont `body_skip_reason` vaut `too_large` (annoncé au-dessus de la borne d'import ; seuls ses en-têtes sont gardés), `CorpsMessage` n'est pas monté : ni cadre isolé (§5.100), ni « Afficher les images », ni texte ; la liste des pièces n'est pas rendue — il n'y en a aucune. **Les en-têtes sont ceux de l'en-tête ordinaire du panneau** (objet, expéditeur, destinataires, date) : rien de nouveau n'y est montré.
+- **Un groupe nommé, jamais une alerte** : `role="group"` nommé « Message trop volumineux », `--color-accent-soft` / `--color-accent-on-soft` (4,72:1, §12.5), `--radius-lg`, rembourrage 12 px, icône Lucide `TriangleAlert` de 16 px, décorative (`aria-hidden`) — la forme de l'avertissement de la pièce non analysée (§5.95) : une consigne, pas une erreur (§5.79, §5.90). Aucun jeton, aucune couleur, aucune icône nouvelle.
+- **La phrase** : « Ce message pèse {taille} : il dépasse la taille que le CRM importe. Son contenu et ses pièces jointes n'ont pas été conservés ; seuls ses en-têtes le sont. Ouvrez-le dans la boîte d'où il vient. » La taille est celle ANNONCÉE par le serveur, formatée comme celle d'une pièce (`tailleLisible`, §5.80 : « 41,5 Mo »). La phrase est dans le dictionnaire (`inbox.message.tooLarge.*`, §10).
+- **Aucune commande dans le bloc** : une consigne, pas un geste ; la tabulation le traverse sans s'y arrêter. Le groupe nommé est lu par le lecteur d'écran à sa place dans l'ordre du panneau. **On peut répondre au message, le classer, le mettre en sommeil, le supprimer** : la réponse ne cite rien de son corps.
+- **Responsive** : le bloc prend toute la largeur du panneau et son texte passe à la ligne (observé à 390 px, sans défilement horizontal) ; il tolère un texte 40 % plus long (§10).
+- **Limite nommée** : la ligne de la liste ne porte pas de marque propre — le message y paraît sans extrait (`docs/SPEC-mail-subsystem.md` §38.12).

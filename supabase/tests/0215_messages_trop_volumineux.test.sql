@@ -98,8 +98,13 @@ select lives_ok(
 	'15 — `authenticated` peut LIRE les deux colonnes (sous les politiques de la table)');
 reset role;
 
+-- Le seed porte désormais UN message trop volumineux, déposé par le vrai chemin (docs/SPEC-seed.md §60) : la preuve de « rien n'a été repris de l'existant » compte les messages `too_large` qui n'ont ni cet
+-- identifiant de preuve ni celui du seed — il n'y en a aucun.
 select is(
-	(select count(*)::int from public.mail_messages where body_skip_reason is not null and id <> (select id from pg_temp.ids where nom = 'gros')),
+	(select count(*)::int from public.mail_messages
+	  where body_skip_reason is not null
+	    and id <> (select id from pg_temp.ids where nom = 'gros')
+	    and rfc822_message_id <> '<seed-message-trop-volumineux@p2enjoy.test>'),
 	0,
 	'16 — aucun autre message n''est « trop volumineux » : rien n''a été repris de l''existant');
 

@@ -44,6 +44,8 @@
 //       (docs/DESIGN_SYSTEM.md §5.109, §5.109 bis ; docs/SPEC-mail-subsystem.md §32.13 ; docs/SPEC-seed.md §49)
 // @spec CRM-166 (docs/BACKLOG.md) — tranche T3 : l'image « assistant-ia » de la section 12.2 — la bulle et le plan proposé, rien n'est appliqué
 //       (docs/DESIGN_SYSTEM.md §5.116 ; docs/SPEC-mail-subsystem.md §36 ; docs/SPEC-ia.md §17)
+// @spec INC-393 (docs/BACKLOG.md « Correctifs — INC-393 et INC-394 ») — tranche T2 : l'image « message-trop-volumineux » de la section 12.1 — le message du seed et l'encadré qui remplace le texte
+//       (docs/DESIGN_SYSTEM.md §5.120 ; docs/SPEC-mail-subsystem.md §38.7 ; docs/SPEC-seed.md §60)
 // @spec CRM-143 (docs/BACKLOG.md) — tranche T4 : l'image « piece-non-analysee » de la section 12.1 — « Télécharger quand
 //       même » et son avertissement (docs/DESIGN_SYSTEM.md §5.95 ; docs/SPEC-pieces-jointes.md §17.4)
 //
@@ -232,6 +234,22 @@ test('un courrier mis en forme : son cadre, et le bandeau « Afficher les images
 	const titre = page.frameLocator('[data-testid="inbox-corps-cadre"]').getByRole('heading', { name: /Journée partenaires Sogexia/ })
 	await expect(titre).toBeVisible()
 	await illustrer(page, { chapitre: CHAPITRE, section: LIRE, nom: 'afficher-les-images', cibles: [page.getByTestId('bandeau-images'), titre] })
+})
+
+// `INC-393` T2 (docs/DESIGN_SYSTEM.md §5.120 ; docs/SPEC-seed.md §60) : un message trop volumineux — celui du seed, déposé par le vrai chemin
+// (SMTP, puis la relève du vrai service) : ses en-têtes et l'encadré qui remplace le texte. Rien n'est écrit : le message est ouvert, puis laissé.
+test('un message trop volumineux : ses en-têtes et l’encadré qui remplace le texte', async ({ page }) => {
+	await connecterAvecLeLabs(page, ADMIN)
+	await ouvrir(page, /Non classés/, 'Export complet de la boîte — archive trop volumineuse')
+	const ouvert = page.getByTestId('inbox-message-ouvert')
+	const bloc = ouvert.getByRole('group', { name: 'Message trop volumineux' })
+	await expect(bloc).toBeVisible()
+	await illustrer(page, {
+		chapitre: CHAPITRE,
+		section: LIRE,
+		nom: 'message-trop-volumineux',
+		cibles: [ouvert.getByRole('heading', { name: 'Export complet de la boîte — archive trop volumineuse' }), bloc],
+	})
 })
 
 test('une pièce non analysée : « Télécharger quand même » et son avertissement', async ({ page, request }) => {

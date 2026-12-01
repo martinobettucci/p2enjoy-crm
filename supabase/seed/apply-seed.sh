@@ -3627,6 +3627,62 @@ etat_html=$(curl -s "$API/rest/v1/mail_attachments?select=filename,content_id,av
 	|| die "l'image intégrée du courrier « $OBJET_HTML » n'est pas dans l'état attendu : « $etat_html » (attendu « logo-sogexia.png:$CID_LOGO_HTML:clean »). La migration de content_id est-elle appliquée, mail-sync reconstruit, l'antivirus démarré ?"
 info "Courrier HTML : « $OBJET_HTML », non classé, un lien, une image distante, une image intégrée saine — CRM-140, docs/SPEC-seed.md §44"
 
+# --- Un message trop volumineux : ses seuls en-têtes sont gardés — INC-393 T2, docs/SPEC-seed.md §60 -------------------------
+# @spec INC-393 (docs/BACKLOG.md « Correctifs — INC-393 et INC-394 ») — tranche T2 : un message annoncé au-dessus de la borne d'import se démontre sur un courrier RÉELLEMENT soumis par SMTP, puis relevé par le vrai service,
+#       qui n'en lit que les en-têtes (docs/SPEC-mail-subsystem.md §38.7, §38.10 ; docs/SPEC-seed.md §60 ; CLAUDE.md §8)
+#
+# Le corps est un texte de la borne `MAIL_MAX_MESSAGE_MB` (40 Mio par défaut) PLUS UN mébioctet, fabriqué à l'exécution dans un conteneur à usage unique — `compose run`, son propre plafond de mémoire : le fabriquer dans
+# le service même (`compose exec`) lui disputerait les 512 Mio qu'il garde pour ses relèves. Aucun fichier n'est versionné. Le message reste NON CLASSÉ : lisible par l'administratrice, il ne touche le fil d'aucune affaire.
+MSGID_GROS='seed-message-trop-volumineux@p2enjoy.test'
+BORNE_MESSAGE_MIO=$(env_get "$ENV_FILE" MAIL_MAX_MESSAGE_MB); BORNE_MESSAGE_MIO=${BORNE_MESSAGE_MIO:-40}
+OBJET_GROS='Export complet de la boîte — archive trop volumineuse'
+
+message_gros() {
+	curl -s "$API/rest/v1/mail_messages?select=id,card_id,subject,body_text,body_html,body_skip_reason,raw_size_bytes,mail_attachments(id)&rfc822_message_id=eq.%3C$MSGID_GROS%3E" \
+		-H "apikey: $SERVICE_ROLE_KEY" -H "Authorization: Bearer $SERVICE_ROLE_KEY"
+}
+
+if [ "$(message_gros | jq -r 'length')" = 0 ]; then
+	envoi_gros=$(docker compose run --rm -T --no-deps \
+		-e DEST="systeme@$INBOUND_DOMAIN" -e MDP="$MAILBOX_PASSWORD" -e MSGID="$MSGID_GROS" -e OBJET="$OBJET_GROS" -e EXPEDITEUR="$CORRESPONDANT" \
+		mail-sync python -c '
+import os, smtplib
+from email.message import EmailMessage
+from email.utils import formataddr
+
+borne = int(os.environ.get("MAIL_MAX_MESSAGE_MB", "40")) * 1024 * 1024
+ligne = "Export de la boite de reception : une ligne de soixante-seize caracteres sans accent.\n"[:75] + "\n"
+message = EmailMessage()
+message["From"] = formataddr(("Léo Marchand", os.environ["EXPEDITEUR"]))
+message["To"] = os.environ["DEST"]
+message["Subject"] = os.environ["OBJET"]
+message["Message-ID"] = "<" + os.environ["MSGID"] + ">"
+message.set_content("Bonjour,\n\nVoici l archive complete de la boite, comme convenu.\n\n" + ligne * ((borne + 1024 * 1024) // len(ligne)))
+session = smtplib.SMTP("stalwart", 587, timeout=300)
+session.ehlo()
+session.login(os.environ["EXPEDITEUR"], os.environ["MDP"])
+session.send_message(message)
+session.quit()
+print("envoye")
+' 2>&1) || die "l'envoi du courrier trop volumineux a échoué : « $envoi_gros ». Le serveur de développement refuse-t-il un message de cette taille (docs/SPEC-mail-subsystem.md §38.10) ?"
+	[ "${envoi_gros##*$'\n'}" = "envoye" ] || die "l'envoi du courrier trop volumineux n'a rien confirmé : « $envoi_gros »"
+	for _tentative in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
+		relever_boite >/dev/null
+		[ "$(message_gros | jq -r 'length')" = 1 ] && break
+		sleep 3
+	done
+fi
+# LES GARDES : non classé ; la raison et la taille annoncée écrites ; ni corps ni pièce ; les en-têtes (l'objet) présents.
+[ "$(message_gros | jq -r 'length')" = 1 ] || die "le courrier « $OBJET_GROS » n'est pas arrivé en base : la boîte système a-t-elle été relevée par le service reconstruit (INC-393 T1) ?"
+[ "$(message_gros | jq -r '.[0].card_id // "aucune"')" = "aucune" ] || die "le courrier « $OBJET_GROS » devait rester non classé : $(message_gros | jq -c '.[0].card_id')"
+[ "$(message_gros | jq -r '.[0].body_skip_reason // "aucune"')" = "too_large" ] \
+	|| die "le courrier « $OBJET_GROS » n'est pas enregistré « trop volumineux » : $(message_gros | jq -c '.[0] | {body_skip_reason, raw_size_bytes}'). La migration 0215 est-elle appliquée, mail-sync reconstruit ?"
+[ "$(message_gros | jq -r '.[0].raw_size_bytes')" -gt $(( BORNE_MESSAGE_MIO * 1024 * 1024 )) ] \
+	|| die "la taille annoncée du courrier « $OBJET_GROS » ne dépasse pas la borne : $(message_gros | jq -c '.[0].raw_size_bytes')"
+[ "$(message_gros | jq -r '[.[0].body_text, .[0].body_html] | map(. // "") | join("")')" = "" ] || die "le courrier « $OBJET_GROS » porte un corps : il devait n'en avoir aucun."
+[ "$(message_gros | jq -r '.[0].mail_attachments | length')" = 0 ] || die "le courrier « $OBJET_GROS » porte des pièces : il devait n'en avoir aucune."
+info "Courrier trop volumineux : « $OBJET_GROS », non classé, ses seuls en-têtes gardés, la taille annoncée écrite — INC-393, docs/SPEC-seed.md §60"
+
 total_evenements=$(curl -s "$API/rest/v1/card_events?select=id" \
 	-H "apikey: $SERVICE_ROLE_KEY" -H "Authorization: Bearer $SERVICE_ROLE_KEY" | jq -r 'length')
 info "Événements : $total_evenements, tous écrits par les triggers — le seed ne peut PAS en forger un"
