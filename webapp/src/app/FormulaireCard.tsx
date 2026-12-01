@@ -277,6 +277,7 @@ export function FormulaireCard({
 							etape={modele.etape.label}
 							etat={etats[resolu.champ.id] ?? INACTIF}
 							ecrituresPossibles={client !== null && droit.disabled !== true}
+							capaciteEnLecture={capaciteEnLecture}
 							motifRefus={droit['aria-describedby']}
 							listes={listes}
 							onReprise={relancerListes}
@@ -366,6 +367,7 @@ export function ChampSaisie({
 	etape,
 	etat,
 	ecrituresPossibles,
+	capaciteEnLecture,
 	motifRefus,
 	listes,
 	onReprise,
@@ -381,6 +383,8 @@ export function ChampSaisie({
 	readonly etape: string
 	readonly etat: EtatEcriture
 	readonly ecrituresPossibles: boolean
+	/** `INC-395` — vrai tant que l'autorisation d'écrire n'est pas lue : un sélecteur de référence reste alors « occupé » (docs/SPEC-contacts.md §13.5 bis). */
+	readonly capaciteEnLecture: boolean
 	/** `CRM-093` — l'identifiant du motif de la fiche, cité par le contrôle quand la base refuse l'écriture. */
 	readonly motifRefus?: string | undefined
 	readonly listes: ListesReference
@@ -464,6 +468,7 @@ export function ChampSaisie({
 				resolu={resolu}
 				invalide={manquant || enRefus}
 				ecrituresPossibles={ecrituresPossibles}
+				capaciteEnLecture={capaciteEnLecture}
 				motifRefus={motifRefus}
 				listes={listes}
 				onReprise={onReprise}
@@ -552,6 +557,7 @@ function Controle({
 	resolu,
 	invalide,
 	ecrituresPossibles,
+	capaciteEnLecture,
 	motifRefus,
 	listes,
 	onReprise,
@@ -562,6 +568,8 @@ function Controle({
 	readonly resolu: ChampResolu
 	readonly invalide: boolean
 	readonly ecrituresPossibles: boolean
+	/** `INC-395` — l'autorisation d'écrire n'est pas encore lue : un sélecteur de référence reste « occupé ». */
+	readonly capaciteEnLecture: boolean
 	readonly motifRefus?: string | undefined
 	readonly listes: ListesReference
 	readonly onReprise: () => void
@@ -587,6 +595,7 @@ function Controle({
 				type={champ.type}
 				valeur={valeur}
 				liste={listes[champ.type]}
+				capaciteEnLecture={capaciteEnLecture}
 				onReprise={onReprise}
 				onProposer={onProposer}
 			/>
@@ -687,6 +696,7 @@ function SelecteurReference({
 	type,
 	valeur,
 	liste,
+	capaciteEnLecture,
 	onReprise,
 	onProposer,
 }: {
@@ -695,6 +705,8 @@ function SelecteurReference({
 	readonly type: TypeReference
 	readonly valeur: Json | undefined
 	readonly liste: EtatAsync<readonly OptionReference[]> | null
+	/** `INC-395` (docs/SPEC-contacts.md §13.5 bis) — l'autorisation d'écrire n'est pas lue : le contrôle est « occupé » tant qu'elle ne l'est pas, comme pendant la lecture de sa liste. */
+	readonly capaciteEnLecture: boolean
 	readonly onReprise: () => void
 	readonly onProposer: (saisie: string) => void
 }) {
@@ -706,7 +718,12 @@ function SelecteurReference({
 	// `null` vaut « aucune lecture lancée ». Pour un champ de ce type, cela ne dure que le temps du
 	// premier rendu — l'effet part aussitôt —, sauf lorsque aucun client n'est configuré, cas où
 	// l'application entière rend déjà l'écran de configuration manquante.
-	if (liste === null || liste.statut === 'chargement') {
+	//
+	// `INC-395` : LE CONTRÔLE RESTE « OCCUPÉ » TANT QUE L'AUTORISATION D'ÉCRIRE N'EST PAS LUE, liste arrivée ou non. Désactivé SANS
+	// motif, il ne disait pas qu'il attendait quelque chose : un signal d'attente (`aria-busy`) est ce que la personne, et un
+	// test, lisent pour savoir qu'un contrôle va devenir actif. Une capacité REFUSÉE n'est pas « en lecture » : le contrôle
+	// est alors désactivé AVEC son motif (§5.59), sans `aria-busy`.
+	if (capaciteEnLecture || liste === null || liste.statut === 'chargement') {
 		return (
 			<select {...commun} disabled aria-busy="true" data-testid={`selecteur-${cle}`} className={CLASSES_CONTROLE}>
 				<option value="">{t('form.reference.loading')}</option>

@@ -1,3 +1,5 @@
+// @verifies INC-395 (docs/BACKLOG.md « Correctifs — INC-393 et INC-394 », entrée INC-395) — le sélecteur de contact ou de membre reste « occupé » (désactivé, `aria-busy`) tant que l'autorisation d'écrire n'est pas lue,
+//           jamais « désactivé sans signal d'attente » (docs/SPEC-contacts.md §13.5 bis ; docs/DESIGN_SYSTEM.md §5.22 ; docs/JOURNAL.md décisions 1107 et 1109)
 // @verifies CRM-112 (docs/BACKLOG.md) — tranche T8 : l'arrivée sur un champ demandé attend la fin de la lecture de la partie
 //           commune (docs/DESIGN_SYSTEM.md §5.88, §5.7 quater ; décision 856)
 // @verifies CRM-037 (docs/BACKLOG.md) — rendu réel du formulaire conditionnel, et sa saisie
@@ -829,5 +831,58 @@ describe('section repliée : les deux types résolus (§13.5, cas l et m)', () =
 		const bloc = await screen.findByTestId('autre-contact-principal')
 		await waitFor(() => expect(bloc.querySelector('code')?.textContent).toBe('c-leo'))
 		expect(bloc.textContent).not.toContain('Léo Marchand')
+	})
+})
+
+describe('INC-395 — le sélecteur reste occupé tant que l’autorisation d’écrire n’est pas lue (docs/SPEC-contacts.md §13.5 bis)', () => {
+	function monterSousDroit(droit: ProprietesCommande) {
+		const modele = composerFormulaire({ champs: CHAMPS_REFERENCE, regles: [], valeurs: [], etape: ETAPE })
+		const factice = clientReferences()
+		const rendu = render(
+			<FournisseurRefus valeur={droit}>
+				<FormulaireCard modele={modele} {...CARD} client={factice.client} />
+			</FournisseurRefus>,
+		)
+		const sous = (nouveau: ProprietesCommande) =>
+			rendu.rerender(
+				<FournisseurRefus valeur={nouveau}>
+					<FormulaireCard modele={modele} {...CARD} client={factice.client} />
+				</FournisseurRefus>,
+			)
+		return { factice, sous }
+	}
+
+	/** La liste est ARRIVÉE : la table des contacts est lue et le rendu qui suit est passé. */
+	async function listeArrivee(factice: { lues: string[] }): Promise<void> {
+		await waitFor(() => expect(factice.lues).toContain('contacts'))
+		await new Promise((resoudre) => setTimeout(resoudre, 20))
+	}
+
+	it('liste arrivée, capacité en lecture : le contrôle est « occupé » — désactivé, `aria-busy`, une seule option « Chargement… »', async () => {
+		const { factice } = monterSousDroit({ disabled: true })
+		await listeArrivee(factice)
+		const selecteur = screen.getByTestId('selecteur-contact-principal') as HTMLSelectElement
+		expect(selecteur.disabled).toBe(true)
+		expect(selecteur.getAttribute('aria-busy'), 'désactivé SANS signal d\'attente : le test de l\'utilisateur attend un contrôle actif qui ne vient pas').toBe('true')
+		expect(selecteur.options).toHaveLength(1)
+		expect(selecteur.options[0]?.textContent).toBe('Chargement…')
+	})
+
+	it('la capacité lue, accordée : le contrôle devient actif, sans `aria-busy`, avec sa liste', async () => {
+		const { factice, sous } = monterSousDroit({ disabled: true })
+		await listeArrivee(factice)
+		sous({})
+		const selecteur = await attendreSelecteur('contact-principal')
+		expect(selecteur.disabled).toBe(false)
+		expect(within(selecteur).getByText('Léo Marchand — Sogexia')).toBeDefined()
+	})
+
+	it('la capacité lue, REFUSÉE : le contrôle reste désactivé, AVEC son motif, sans `aria-busy`', async () => {
+		const { factice, sous } = monterSousDroit({ disabled: true })
+		await listeArrivee(factice)
+		sous({ disabled: true, 'aria-describedby': 'motif-fiche' })
+		const selecteur = await attendreSelecteur('contact-principal')
+		expect(selecteur.disabled).toBe(true)
+		expect(selecteur.getAttribute('aria-describedby')).toContain('motif-fiche')
 	})
 })

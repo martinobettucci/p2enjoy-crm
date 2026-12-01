@@ -8,6 +8,8 @@
 // @verifies docs/DESIGN_SYSTEM.md §5.22 (les deux sélecteurs), §7 (paliers) ; CLAUDE.md §16
 // @verifies CRM-092 (docs/BACKLOG.md), docs/SPEC-session-sso.md §13 — connexion par la vraie page du
 //           SSO, fixture connecterAvecLeLabs (CRM-092 T5) : plus aucun mot de passe du CRM
+// @verifies INC-395 (docs/BACKLOG.md « Correctifs — INC-393 et INC-394 », entrée INC-395) — le sélecteur reste « occupé » (`aria-busy`) tant que l'autorisation d'écrire n'est pas lue, liste arrivée ou non
+//           (docs/SPEC-contacts.md §13.5 bis ; docs/DESIGN_SYSTEM.md §5.22 ; docs/JOURNAL.md décisions 1107 et 1109)
 // @verifies INC-392 (docs/BACKLOG.md « Correctifs — INC-390, INC-391 et INC-392 ») — le scénario clavier attend que le sélecteur soit ACTIF, non seulement non occupé
 //           (docs/SPEC-test-harness.md §3.28 (c) ; docs/INCONSISTENCY_REPORT.md INC-392 ; docs/JOURNAL.md décision 1103)
 // @verifies CRM-093 (docs/BACKLOG.md) — le scénario de la lectrice révisé : la commande ou le champ refusé est inactif et cite son moti
@@ -160,6 +162,44 @@ test.describe('sélecteurs de contact et de membre (docs/SPEC-contacts.md §13)'
 
 		await membre.selectOption(MEMBRE_DRISS)
 		await expect(page.getByTestId('etat-referent-technique')).toHaveText('Enregistré')
+	})
+
+	test('INC-395 — la liste arrivée, le sélecteur reste « occupé » tant que l’autorisation d’écrire n’est pas lue, puis devient actif', async ({
+		page,
+	}) => {
+		await connecter(page, ADMIN)
+		// LA LECTURE DE LA CAPACITÉ EST RETENUE par le test jusqu'à ce qu'il la libère : aucune durée supposée. C'est la requête de `lireEcriturePermise` — `cards?select=ecriture_permise`.
+		let liberer: () => void = () => undefined
+		const retenue = new Promise<void>((resoudre) => {
+			liberer = resoudre
+		})
+		await page.route(
+			(url) => url.pathname.endsWith('/rest/v1/cards') && url.searchParams.get('select') === 'ecriture_permise',
+			async (route) => {
+				await retenue
+				await route.continue()
+			},
+		)
+		const contactsLus = page.waitForResponse((reponse) => reponse.url().includes('/rest/v1/contacts') && reponse.status() === 200)
+		await page.goto(AFFAIRE_ADMIN.adresse)
+		await contactsLus
+		// Deux images après l'arrivée de la liste : le rendu qui la porte est passé.
+		await page.evaluate(() => new Promise<void>((resoudre) => requestAnimationFrame(() => requestAnimationFrame(() => resoudre()))))
+
+		const selecteur = page.getByTestId('selecteur-contact-principal')
+		await expect(selecteur).toBeVisible()
+		// ROUGE avant `INC-395` : le contrôle était alors désactivé et NON occupé — aucun signal d'attente.
+		await expect(selecteur).toBeDisabled()
+		await expect(selecteur).toHaveAttribute('aria-busy', 'true')
+		// L'état « occupé » est observé À L'ŒIL (CLAUDE.md §16) : la capture reste dans les sorties du scénario, jamais versionnée.
+		await page.getByTestId('champ-contact-principal').scrollIntoViewIfNeeded()
+		await page.screenshot({ path: test.info().outputPath('selecteur-occupe.jpg'), type: 'jpeg', quality: 85 })
+
+		liberer()
+		const pret = await selecteurPret(page, 'contact-principal')
+		await expect(pret).toBeEnabled()
+		await expect(pret).not.toHaveAttribute('aria-busy', 'true')
+		await expect(pret.locator('option', { hasText: 'Léo Marchand' })).toHaveCount(1)
 	})
 
 	test('la LECTRICE voit les deux sélecteurs INACTIFS, qui citent le motif de l’affaire — cas f (CRM-093)', async ({

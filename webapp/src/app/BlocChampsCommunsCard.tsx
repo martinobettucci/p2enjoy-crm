@@ -147,6 +147,7 @@ export function BlocChampsCommunsCard({ idCard, idWorkspace, clesExigees, focali
 							etape=""
 							etat={etats[resolu.champ.id] ?? INACTIF}
 							ecrituresPossibles={client !== null && droit.disabled !== true}
+							capaciteEnLecture={droit.disabled === true && droit['aria-describedby'] === undefined}
 							motifRefus={droit['aria-describedby']}
 							listes={listes}
 							onReprise={relancer}
