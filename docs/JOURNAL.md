@@ -43577,3 +43577,21 @@ aucun écart sur 17 239 messages, rien à réparer (pointe 212 Mio ; à 30 Mio, 
 - **Hypothèses, non des faits.** H1 un résidu de la campagne d'interface sur lequel les quinze preuves lisent ; H2 l'écart de jour entre le seed et `current_date` de la base ; H3 un résidu de `api`/`mail`. La correction d'`INC-378` (chaque preuve pose ses affaires) n'est NI confirmée NI infirmée : on ne peut pas le dire sans les quinze noms.
 - **Décision.** (1) Ouvrir `INC-397` (`docs/INCONSISTENCY_REPORT.md`, `docs/BACKLOG.md`) et spécifier la correction du compte rendu (`docs/SPEC-test-harness.md` §3.29) : tout échec d'intégration cite chaque test par son identifiant `pytest` (quarante au plus), garde le journal de chaque passage sous un nom distinct et cite son chemin ; une bibliothèque éprouvée sur un journal simulé, une garde de sources rouge avant, verte après. (2) **Ensuite seulement**, instruire la cause : remise à zéro, `e2e:ui` entier, puis l'intégration seule, sous verrou de campagne, une fenêtre à convenir avec la session de livraison (la livraison 3 de la tranche 5c passe avant). **Interdit** : corriger une preuve avant d'avoir nommé la cause.
 - **Connecteur MCP** : sans objet (un harnais, aucun outil).
+
+### décision 1116 — le constat d'usage de la tranche 5b est favorable ; livrer la tranche 5c seule à la révision `e648c73d1`
+
+*2026-12-01, session 4522fa9c (p2enjoy-crm-c2, session de livraison), sous l'objectif du responsable : livrer chaque lot stable
+sans demander.*
+**Le constat de 5b** (contrat §2.96 geste 7) : interrogé par la session de livraison, le responsable répond le 2026-12-01 au matin
+« everything is fine » — la tranche 5b est **constatée** en usage. Reste à lui le geste 8 (retirer `CRM_SUPERADMINS_INITIAUX`).
+**La précondition de 5c** (§2.97 geste 1), relue en lecture seule : `app.applied_migrations` présente, `app.migrations_appliquees`
+absente.
+**Le lot** : la tranche 5c (décisions 1108 et 1114, `8037e8aa5`) — le seul script monté du runner change, aucune migration, aucun
+service à redémarrer ; avec lui les documents arrivés depuis (INC-396 élargie, INC-397 spécifiée). **Preuves** : celles de 30
+(harnais du registre 22, rouge avant 5, répétition des 211 fichiers, garde INC-318 9/9, `verify-migrations` ENTIER 46 contrôles,
+adoption réelle de 211 fichiers par le runner 5c) ; rejoué ici sous verrou de campagne : `verify-registre-migrations.sh` **22
+contrôles, aucune anomalie**. **Pas de campagne complète** : aucun code de produit ne change depuis la campagne du lot 5b
+(décision 1112) — le diff hors documents est le runner et son harnais.
+**Le constat de 5c** (§2.97 geste 3) : le passage du runner de cette livraison (`--migrate`) doit dire « registre de 211 fichier(s) ;
+0 à appliquer », sans refus ; le premier passage qui appliquera une migration (la `0215`, lot 6) l'inscrira sous
+`app.applied_migrations`.
