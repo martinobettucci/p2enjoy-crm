@@ -43741,3 +43741,17 @@ assistants lisent ne change pas.
 - **Observation** (arbre syntaxique, cette fois). La ligne JSON de `mail-sync` est déjà anglaise (`timestamp`, `level`, `service`, `event`) ; **20 événements sur 47** (`veille_*`, `corbeille_*`, `reprise_antivirus_*`, `extraction_*`, `piece_en_echec`, `rangement_repris_echoue`, `releve_echec_non_ecrit`) et **29 clés de champs** (`panne`, `releves`, `echecs`, `intervalle_secondes`, `refus_consecutifs`, `restantes`/`restees`…) sont français ; la liste fermée `SAFE_FIELDS` est un contrat (une clé renommée d'un côté seulement ne sort plus). Consommateurs : 22 fichiers dont 6 specs `e2e/mail` qui lisent `docker logs`.
 - **Décision.** Spécification écrite : `docs/SPEC-journaux-mail-sync-anglais.md` (relevé, correspondances proposées, fusions de notions identiques à vérifier, preuves dont une garde qui fait rougir un champ absent de `SAFE_FIELDS`, tranches). **Code : après le lot O**, préparé hors de l'arbre ; sans migration.
 - **Questions au responsable** (par la session de livraison) : (1) événements seuls ou **+ clés (recommandé)** ; (2) aucune supervision de production ne les cherche ? ; (3) les noms ; (4) connecteur MCP : sans objet.
+
+### décision 1135 — INC-286 lots O et P : le journal du connecteur entier (question 2 bis) ; les réponses du responsable sur le lot 7 quater
+
+*2026-12-01, session 4522fa9c (p2enjoy-crm-c2, session de livraison), qui relaie au responsable les questions de la session
+`p2enjoy-crm-30` (décisions 1133 et 1134). Réponses données le 2026-12-01.*
+**Lot O, question 2 bis : oui, le format entier du journal du `mcp`** — les 23 événements (les 18 de la décision 1132, plus
+`protocole_erreur`, `protocole_exception`, `renouvellement_rejoue`, `outil`), les 3 clés françaises de la ligne JSON
+(`horodatage`, `niveau`, `evenement`) et les 18 clés de champs ; les lignes du contrat qui les citent (`protocole_erreur`,
+`socle_publie`) sont mises à jour avec le lot.
+**Lot P (lot 7 quater, `docs/SPEC-journaux-mail-sync-anglais.md`) : (1) les 20 événements ET les 29 clés de champs** — le format
+entier, avec la liste fermée `SAFE_FIELDS` et sa garde. **(2) Supervision** : relevé par la session de livraison, aucun outil de
+production (`scripts/spark/`) ne cherche ces événements ; seules des vérifications de livraison passées du contrat les citent, à mettre
+à jour avec le lot. **(3) Noms** : la session choisit ; le responsable peut en changer avant la fenêtre. **(4) Connecteur MCP** : sans
+objet — service de messagerie, aucun outil, aucune famille. **Ordre** : après le lot O ; sans migration (image `mail-sync`).
