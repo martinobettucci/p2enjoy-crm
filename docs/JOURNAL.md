@@ -43693,3 +43693,9 @@ contrat compte la production en lecture seule.
 **(4) Connecteur MCP** (les deux questions de `CLAUDE.md`) : **renommage pur**, ni fonctionnalité ni famille nouvelles ; le service
 `mcp`, qui lit les deux clés JSON, est converti dans le même lot.
 **Ordre** : migration `0218`, après la `0217` du lot 7 ; le code après la livraison du lot 7.
+
+### décision 1129 — `INC-286` lot 7 bis (Lot N) : les réponses du responsable (décision 1128) mises en œuvre ; la règle 11 inscrite au DAT ; le code se prépare hors de l'arbre, migration `0218`
+
+*2026-12-01, session d5b44a2d (p2enjoy-crm-30), après la décision 1128 (session de livraison). Documents d'abord (`CLAUDE.md` §5).*
+- **Fait.** `docs/SPEC-colonnes-anglais.md` §4 porte les réponses (périmètre (c) ; règle 11 ; noms choisis par la session ; connecteur MCP : renommage pur ; migration `0218`, code après la livraison du lot 7) ; **`docs/DAT.md` §12 bis : règle 11** (contraintes et index : anglais, `<table>_<colonne(s)>_<nature>`, ou un suffixe parlant ; le nom d'une contrainte est un contrat) ; le plan d'`INC-286` (ligne 7 bis) et le backlog (Lot N) précisés.
+- **Suite.** Le code est préparé **hors de l'arbre** (`/var/tmp/p2enjoy-crm-30/inc286-l7b/`) : migration `0218` et son inverse répétées sur copie jetable, consommateurs convertis dans la copie, garde de clôture rouge puis verte ; il est **posé après la livraison du lot 7** (migration `0217`).

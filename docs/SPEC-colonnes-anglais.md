@@ -2,7 +2,7 @@
 
 *Écrite le 2026-12-01 par la session `p2enjoy-crm-30` (d5b44a2d), **avant tout code** (`CLAUDE.md` §5), à la demande de la session de livraison (c2). Unité : `docs/BACKLOG.md` « Lot N — `INC-286` lot 7 bis ».
 Documents liés : `docs/DAT.md` §12 bis (règles 2 et 10), `docs/SPEC-fonctions-publiques-anglais.md` §7 (le lot 6, qui a relevé la colonne et renvoyé ici), `docs/SPEC-codes-erreur-anglais.md` (le lot 7, migration `0217`),
-`docs/JOURNAL.md` décisions 1076 (jamais un domaine à demi converti), 1107 (le lot 7 bis inscrit au plan), 1127 (cette spécification).*
+`docs/JOURNAL.md` décisions 1076 (jamais un domaine à demi converti), 1107 (le lot 7 bis inscrit au plan), 1127 (cette spécification), **1128 (les réponses du responsable, §4), 1129 (leur mise en œuvre)**.*
 
 ## 1. Ce que le lot fait, et ce qu'il ne fait pas
 
@@ -48,7 +48,7 @@ des lots 6 (les fonctions publiques) et 8 (les internes), **pas** de celui-ci.
 
 ## 3. Mécanisme
 
-Une migration, **la `0218`** (après la `0217` du lot 7 et les migrations déjà au dépôt ; le numéro se prend après synchronisation) :
+Une migration, **la `0218`** (décision 1128 : après la `0217` du lot 7) :
 
 1. **`alter table public.mail_sequence_steps rename column delai_jours to delay_days`**. PostgreSQL met à jour la contrainte `check` (son expression), pas les corps de fonctions PL/pgSQL ; **les fonctions qui citent la colonne sont reprises** par le même procédé que la `0217` : le catalogue est lu (`pg_get_functiondef`),
    le mot est remplacé, `create or replace` ; **aucun nom de fonction écrit en dur** (le lot 6 renomme `armer_sequence_relance` et d'autres) ; la migration ÉCHOUE si un corps cite encore `delai_jours`.
@@ -60,13 +60,14 @@ Une migration, **la `0218`** (après la `0217` du lot 7 et les migrations déjà
 **Consommateurs, convertis dans le même lot** (règle 10) : la webapp (`sequences-relance.ts`, `ApercuModeleExemple.tsx`, `timeline.ts`, `affaires-figees.ts`, `database.types.ts` régénéré, leurs tests), le service `mcp` (`affaires.py` lit `seuil_jours` et `retard_jours` du payload), les tests pgTAP, e2e et `scripts/verify-*.sh`, le
 seed, les documents. **Les textes affichés ne changent pas.**
 
-## 4. Questions au responsable (la spécification ne les tranche pas seule ; elles passent par la session de livraison)
+## 4. Les réponses du responsable (décision 1128, 2026-12-01) — les questions posées par la décision 1127
 
-1. **Périmètre.** (a) *La seule colonne* `delai_jours` — le plan d'origine ; (b) **(a) + les cent noms de contraintes et d'index** — **recommandé** : ils sont un contrat que 64 fichiers citent, aucun lot ne les couvre, et les laisser français laisse un domaine à demi converti ;
-   (c) **(b) + les deux clés JSON stockées** — **recommandé** : sans elles la notion « retard en jours » garde deux noms (`days_overdue` rendu, `retard_jours` stocké) dès la livraison du lot 6. **Recommandation : (c).**
-2. **Une règle de plus au `docs/DAT.md` §12 bis** (règle 11, si le périmètre retient les noms) : *« Contraintes et index : anglais, `<table>_<colonne(s)>_<nature>` avec `pkey`, `fkey`, `key` (unicité), `check`, `idx` ; un nom qui dit une règle remplace la nature quand elle l'éclaire (`_bounds`, `_consistent`, `_not_empty`) »*. Accord ?
-3. **Les noms** : comme pour les lots 2 à 7, la session les choisit (§2.1, §2.3, annexe) ; le responsable peut en changer un avant la fenêtre de livraison.
-4. **Connecteur MCP** (les deux questions de `CLAUDE.md`) : **renommage pur**, ni fonctionnalité ni famille nouvelle ; le service `mcp` est un consommateur (il lit les deux clés JSON) converti dans le même lot. La colonne `delai_jours` n'est pas lue par le `mcp`.
+1. **Périmètre : (c).** La colonne `mail_sequence_steps.delai_jours` → `delay_days` ; **les cent noms** de contraintes et d'index (§2.2, annexe §8) ; **les deux clés JSON** `seuil_jours` → `threshold_days` et `retard_jours` → `days_overdue` des événements `stalled` de
+   `card_events.payload`, alignées sur les noms que le lot 6 rend (une notion, un nom). La conversion réécrit des lignes de `card_events` : le déclencheur d'immuabilité est levé le temps de la conversion, comme au lot 4 ; le geste 0 du contrat compte la production en lecture seule.
+2. **Règle 11 au `docs/DAT.md` §12 bis : oui.** Inscrite (décision 1129) : contraintes et index en anglais, `<table>_<colonne(s)>_<nature>` (`pkey`, `fkey`, `key`, `check`, `idx`), ou un suffixe parlant (`_bounds`, `_consistent`, `_not_empty`) quand il éclaire ; le nom d'une contrainte est un contrat.
+3. **Noms : la session choisit** (comme aux lots 6 et 7) : ceux du §2.1, du §2.3 et de l'annexe sont retenus ; **le responsable peut en changer un avant la fenêtre de livraison.**
+4. **Connecteur MCP** (les deux questions de `CLAUDE.md`) : **renommage pur**, aucune fonctionnalité nouvelle, aucune famille nouvelle ; le service `mcp` est un consommateur converti dans le même lot (il lit les deux clés JSON ; il ne lit pas `delai_jours`).
+5. **Numérotation et ordre** : **migration `0218`**, après la `0217` (lot 7) ; **le code se prépare hors de l'arbre dès maintenant et ne se pose qu'après la livraison du lot 7** (décision 1128).
 
 ## 5. Preuves attendues (rouge avant, vert après)
 
