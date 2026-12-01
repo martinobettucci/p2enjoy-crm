@@ -43677,3 +43677,19 @@ matin par la session de livraison (règle du §5 : dd pousse en premier sous `02
 - **Observation (catalogue de développement, sources).** 899 colonnes de 100 relations de `public` et `app`, 319 noms distincts, relus : **une seule colonne de table est française, `mail_sequence_steps.delai_jours`** (l'exemple du plan). Mais le relevé voit ce que le plan ne nommait pas : **100 noms de contraintes et d'index** à un mot français (`*_borne`, `*_coherent`, `*_statut`, `*_securite`, `*_recherche`…, 64 contraintes, 33 index, 3 contraintes d'unicité, 38 tables, cités par 64 fichiers de consommateurs) et **deux clés JSON stockées** (`seuil_jours`, `retard_jours` des événements `stalled`, que le lot 6 laisse françaises alors qu'il rend `threshold_days` et `days_overdue` : la même notion aurait deux noms).
 - **Décision.** Spécification écrite : `docs/SPEC-colonnes-anglais.md` (relevé, correspondances proposées, annexe des cent noms, mécanisme — une migration `0218` après la `0217` : renommages, reprise des fonctions par le catalogue, conversion des clés des événements sous bijection, déclencheur d'immutabilité absent le temps de la conversion —, preuves, tranches). **Code et migration : après la livraison du lot 7.** Connecteur MCP : renommage pur, le service `mcp` lit les deux clés JSON.
 - **Questions au responsable** (relayées par la session de livraison) : (1) le périmètre — la seule colonne, la colonne + les cent noms, ou **(recommandé) la colonne + les cent noms + les deux clés** ; (2) une règle 11 au `docs/DAT.md` §12 bis pour les noms de contraintes et d'index ; (3) les noms ; (4) connecteur MCP : renommage pur.
+
+### décision 1128 — INC-286 lot 7 bis (Lot N) : les quatre réponses du responsable aux questions de la décision 1127
+
+*2026-12-01, session 4522fa9c (p2enjoy-crm-c2, session de livraison), qui relaie au responsable les questions de la session
+`p2enjoy-crm-30` (`docs/SPEC-colonnes-anglais.md`, décision 1127). Réponses données le 2026-12-01.*
+**(1) Périmètre : la colonne, les cent noms et les deux clés JSON** — `mail_sequence_steps.delai_jours` → `delay_days` ; les cent
+noms français de contraintes et d'index (64 contraintes, 33 index, 3 unicités) ; les clés `seuil_jours` et `retard_jours` des
+événements `stalled` de `card_events.payload`, alignées sur les noms que le lot 6 rend (une notion, un nom). La conversion réécrit
+des lignes de `card_events` : le déclencheur d'immuabilité est levé le temps de la conversion, comme au lot 4 ; le geste 0 du
+contrat compte la production en lecture seule.
+**(2) Une règle 11 au `docs/DAT.md` §12 bis** pour les noms de contraintes et d'index : `<table>_<colonne>_<nature>`
+(`pkey`, `fkey`, `key`, `check`, `idx`), ou un suffixe parlant (`_bounds`, `_consistent`, `_not_empty`) quand il éclaire.
+**(3) Noms : la session choisit** (comme aux lots 6 et 7) ; le responsable peut en changer un avant la fenêtre.
+**(4) Connecteur MCP** (les deux questions de `CLAUDE.md`) : **renommage pur**, ni fonctionnalité ni famille nouvelles ; le service
+`mcp`, qui lit les deux clés JSON, est converti dans le même lot.
+**Ordre** : migration `0218`, après la `0217` du lot 7 ; le code après la livraison du lot 7.
