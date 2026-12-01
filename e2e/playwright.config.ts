@@ -2,6 +2,7 @@
 // @spec CRM-008 (docs/BACKLOG.md) — projets Playwright, déclaration du webServer, rapport HTML
 // @spec CRM-091 (docs/BACKLOG.md) — build de preuve configuré pour le Keycloak de développement
 // @spec CRM-092 (docs/BACKLOG.md), docs/SPEC-session-sso.md §8.6 — relais de l'échangeur au `vite preview`
+// @spec INC-401 (docs/BACKLOG.md) — la garde du port de prévisualisation avant le build (docs/SPEC-test-harness.md §3.31)
 // @spec CRM-117 (docs/BACKLOG.md) — tranche T4.0 : le projet `manuel`, qui produit les images du manuel (docs/SPEC-manual.md §11.4)
 // @spec docs/SPEC-test-harness.md §4 (projets), §4.2 (webServer), §5 (rapport)
 // @spec docs/SPEC-webapp.md §13 (commandes), §14 (preuves) ; docs/DESIGN_SYSTEM.md §11 (captures)
@@ -24,6 +25,7 @@ import { defineConfig, devices } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
 import { join } from 'node:path'
 import { RACINE, cleAnonyme, lireEnv, portPrevisualisation, urlApi } from './env'
+import { verifierLePortReel } from '../scripts/lib/garde-port.mjs'
 
 // @spec INC-177 (docs/BACKLOG.md « Correctif arbitré le 2026-11-25 — INC-177 »), docs/SPEC-test-harness.md §3.9
 // LE VERROU DE CAMPAGNE. Une exécution Playwright mesure la base et le `webapp/dist` qu'une autre campagne mesure peut-être :
@@ -120,6 +122,15 @@ const SERVEUR_REQUIS = PROJETS_DEMANDES.includes('ui') || PROJETS_DEMANDES.inclu
  * dans le compte rendu de livraison.
  */
 const CHROMIUM_FOURNI = (process.env['PLAYWRIGHT_CHROMIUM_PATH'] ?? '').trim()
+
+// `INC-401` (docs/SPEC-test-harness.md §3.31) : LA GARDE DU PORT, au chargement de la configuration par le processus PRINCIPAL — pas dans la commande du serveur : Playwright sonde l'adresse AVANT de lancer la commande, et refuse
+// (« is already used ») sans nommer personne. Un `vite preview` laissé orphelin par un harnais tué par un délai (TERM puis KILL) occupe le port ; la garde refuse et NOMME le détenteur — pid, ligne de commande, parent, âge —, elle ne tue rien.
+// Les workers rechargent ce fichier (`TEST_WORKER_INDEX` posé) et n'ont pas à la rejouer ; `--list` n'exécute rien.
+if (SERVEUR_REQUIS && process.env['TEST_WORKER_INDEX'] === undefined && !process.argv.includes('--list')) {
+	const verdict = verifierLePortReel(PORT)
+	if (!verdict.libre) throw new Error(verdict.message)
+	if (verdict.avertissement !== undefined) process.stderr.write(`${verdict.avertissement}\n`)
+}
 
 const serveur = {
 	command: 'npm run build && npm run preview',
