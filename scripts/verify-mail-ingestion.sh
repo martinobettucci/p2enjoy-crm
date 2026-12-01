@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 # @verifies CRM-054 (docs/BACKLOG.md) — Definition of Done de l'ingestion
+# @verifies INC-398 (docs/INCONSISTENCY_REPORT.md ; docs/BACKLOG.md) — trois contrôles périmés rendus à la propriété qu'ils nomment : la traçabilité lue sur tout l'en-tête, les deux membres de
+#           `app.piece_jointe_telechargeable` dans n'importe quel ordre, chaque compte seedé qui surveille les deux dossiers
 # @verifies docs/SPEC-mail-subsystem.md §4.1 (boucle), §4.2 (dédoublonnage et occurrences),
 #           §4.3 (pièces jointes et statuts), §15.1 (mesures), §15.3 (empreinte de repli),
 #           §15.4 (dossiers surveillés), §15.5 (dépôt puis analyse), §15.6 (preuves exigées)
@@ -97,8 +99,12 @@ for fichier in "$MIGRATION" "$TEST_SQL" "$SPEC_API" "$SPEC_MAIL" "$MIME" "$ANTIV
 	if [ -f "$fichier" ]; then ok "$fichier est livré"; else fail "$fichier est ABSENT"; fi
 done
 
+# `INC-398` : LA TRAÇABILITÉ SE LIT SUR TOUT L'EN-TÊTE du fichier — ses lignes de commentaire du début, jusqu'à la première ligne de code —, non sur ses trois premières lignes : `CRM-140`, `CRM-069`, `INC-393`
+# ajoutent chacun leur `@spec` AU-DESSUS de celui de `CRM-054`, et le contrôle d'origine jugeait la POSITION d'une ligne, non la présence de la traçabilité qu'il nomme.
+en_tete() { awk '/^(#|--|\/\/)/ { print; next } { exit }' "$1"; }
+
 for fichier in "$MIGRATION" "$MIME" "$ANTIVIRUS" "$INGESTION"; do
-	if head -3 "$fichier" | grep -q '@spec CRM-054'; then
+	if en_tete "$fichier" | grep -q '@spec CRM-054'; then
 		ok "$(basename "$fichier") porte son commentaire @spec"
 	else
 		fail "$(basename "$fichier") ne cite pas son unité de backlog"
@@ -106,7 +112,7 @@ for fichier in "$MIGRATION" "$MIME" "$ANTIVIRUS" "$INGESTION"; do
 done
 
 for fichier in "$TEST_SQL" "$SPEC_API" "$SPEC_MAIL"; do
-	if head -3 "$fichier" | grep -q '@verifies CRM-054'; then
+	if en_tete "$fichier" | grep -q '@verifies CRM-054'; then
 		ok "$(basename "$fichier") porte son commentaire @verifies"
 	else
 		fail "$(basename "$fichier") ne cite pas son unité de backlog"
@@ -177,12 +183,13 @@ fi
 # qui peut déjà voir le message. Perdre l'un des deux rouvrirait la porte en silence.
 definition=$(psql_db -c "select pg_get_functiondef(oid) from pg_proc
 	where pronamespace = 'app'::regnamespace and proname = 'piece_jointe_telechargeable'")
-case "$definition" in
-	*"av_status = 'clean'"*"peut_voir_message"*)
-		ok "\`app.piece_jointe_telechargeable\` n'ouvre que \`clean\` ET seulement à qui voit le message : \`pending\`, \`skipped\` et \`infected\` restent refusés" ;;
-	*)
-		fail "\`app.piece_jointe_telechargeable\` a perdu l'un de ses deux membres : statut sain, ou visibilité du message" ;;
-esac
+# `INC-398` : LES DEUX MEMBRES SE CHERCHENT SÉPARÉMENT, dans n'importe quel ordre — `CRM-143` a réécrit la fonction et écrit la visibilité du message AVANT le statut ; le motif d'origine jugeait l'ORDRE du texte,
+# non la propriété (« clean » ET « visible »). Chaque membre reste exigé : en perdre un fait échouer le contrôle.
+if [[ "$definition" == *"av_status = 'clean'"* && "$definition" == *"peut_voir_message"* ]]; then
+	ok "\`app.piece_jointe_telechargeable\` n'ouvre que \`clean\` ET seulement à qui voit le message : \`pending\`, \`skipped\` et \`infected\` restent refusés"
+else
+	fail "\`app.piece_jointe_telechargeable\` a perdu l'un de ses deux membres : statut sain, ou visibilité du message"
+fi
 
 # CE QUE CE HARNAIS NE PROUVE PAS ICI, ET IL LE DIT. Les trois contrôles ci-dessus mesurent la
 # STRUCTURE du refus n° 9. Son COMPORTEMENT — un téléchargement réellement refusé avec les jetons
@@ -203,9 +210,12 @@ titre "3. Le seed et ce qu'il surveille"
 
 # LA MESURE DU §15.4 : un message externe non authentifié est classé indésirable. Un compte qui ne
 # surveillerait que INBOX ne verrait jamais arriver ce courrier.
-if [ "$(psql_db -c "select count(*) from public.mail_inbound_accounts
-	where 'Junk Mail' = any(watch_folders) and 'INBOX' = any(watch_folders)")" = 3 ]; then
-	ok "les trois comptes seedés surveillent INBOX ET Junk Mail — §15.4"
+# `INC-398` : CHAQUE compte seedé surveille les deux dossiers, quel que soit leur nombre — le contrôle d'origine figeait « trois », et le seed en porte désormais quatre (la boîte d'un second espace, `CRM-161`).
+comptes_seedes=$(psql_db -c "select count(*) from public.mail_inbound_accounts")
+comptes_qui_surveillent_les_deux=$(psql_db -c "select count(*) from public.mail_inbound_accounts
+	where 'Junk Mail' = any(watch_folders) and 'INBOX' = any(watch_folders)")
+if [ "$comptes_seedes" -gt 0 ] && [ "$comptes_seedes" = "$comptes_qui_surveillent_les_deux" ]; then
+	ok "les $comptes_seedes comptes seedés surveillent INBOX ET Junk Mail — §15.4"
 else
 	fail "les comptes seedés ne surveillent pas les deux dossiers : la relève serait aveugle"
 fi
