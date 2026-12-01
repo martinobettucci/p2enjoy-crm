@@ -43614,3 +43614,20 @@ contrôles, aucune anomalie**. **Pas de campagne complète** : aucun code de pro
 - **Doublons** : sept notions ont déjà un code anglais et un code français (`adresse_invalide`/`invalid_address`, `confirmation_incorrecte`/`confirmation_mismatch`, `nom_invalide`/`invalid_name`, `reserve_aux_administrateurs` et quatre messages/`reserved_to_admins`, `espace_introuvable`/`workspace_not_found`, trois formes de « non authentifié », `issue_invalide`/`invalid_outcome`) : la règle 10 interdit deux vocabulaires pour un même mot ; la fusion se tranche en T1 par la lecture des consommateurs (même traduction, même traitement).
 - **Décision.** Spécification écrite : `docs/SPEC-codes-erreur-anglais.md` (relevé, correspondances proposées, doublons, mécanisme — migration par remplacement du littéral dans la définition lue au catalogue, nombre de remplacements contrôlé, garde de rejeu R3, inverse hors du runner —, consommateurs, preuves, tranches T1 à T3). **Code et migration : après la livraison du lot 6.** **Connecteur MCP** (les deux questions de `CLAUDE.md`) : renommage pur, ni fonctionnalité ni famille nouvelles ; le service `mcp` est un consommateur converti dans le même lot ; les assistants voient un contrat changer.
 - **Questions au responsable** (relayées par la session de livraison ; la spécification ne les tranche pas seule) : (1) le périmètre — A seule, **A + B (recommandé)**, A + B + C, ou tout ; la famille C et le hors-catalogue dans un lot 7 ter ; (2) les fusions du relevé des doublons ; (3) `authentification requise` → `not_authenticated` ; (4) les noms, modifiables avant la fenêtre de livraison (décision 1107).
+
+### décision 1119 — INC-286 lot 7 (Lot M) : les quatre réponses du responsable aux questions de la décision 1118
+
+*2026-12-01, session 4522fa9c (p2enjoy-crm-c2, session de livraison), qui relaie au responsable les questions de la session
+`p2enjoy-crm-30` (`docs/SPEC-codes-erreur-anglais.md`, décision 1118). Réponses données le 2026-12-01 au matin.*
+**(1) Périmètre : A + B.** Les 34 codes `snake_case` français ou mixtes et les 2 messages partagés (famille A) **et** les 38 messages
+libres que la webapp, les tests et le service `mcp` apparient à la lettre (famille B) — aucun domaine à demi converti. La famille C
+(phrases des déclencheurs) et les codes hors catalogue (fonctions edge, service `mcp`) vont à un **lot 7 ter**, à inscrire au plan.
+**(2) Doublons : fusionner quand ils sont équivalents** — même traduction et même traitement par les consommateurs : le code anglais
+existant est gardé ; sinon, chacun reçoit un nom anglais distinct.
+**(3) Noms : la session choisit** (comme pour le lot 6, décision 1107) — par exemple `authentification requise` → `not_authenticated` ;
+le responsable peut en changer un avant la fenêtre de livraison.
+**(4) Connecteur MCP** (les deux questions de `CLAUDE.md`) : **renommage pur**, aucune fonctionnalité nouvelle, aucune famille
+nouvelle de la matrice ; le service `mcp` est un consommateur converti dans le même lot, son contrat ne change que par les codes
+d'erreur.
+**Ordre** : le code et la migration du lot 7 viennent après la `0215` (INC-393, dd) et la `0216` (lot 6, 7a), arbitrées le même
+matin par la session de livraison (règle du §5 : dd pousse en premier sous `0215`, 7a renumérote en `0216`).
