@@ -43755,3 +43755,10 @@ entier, avec la liste fermée `SAFE_FIELDS` et sa garde. **(2) Supervision** : r
 production (`scripts/spark/`) ne cherche ces événements ; seules des vérifications de livraison passées du contrat les citent, à mettre
 à jour avec le lot. **(3) Noms** : la session choisit ; le responsable peut en changer avant la fenêtre. **(4) Connecteur MCP** : sans
 objet — service de messagerie, aucun outil, aucune famille. **Ordre** : après le lot O ; sans migration (image `mail-sync`).
+
+### décision 1136 — `INC-286` lots 7 ter (O) et 7 quater (P) : les réponses du responsable (décision 1135) mises en œuvre ; le code de O puis de P se prépare hors de l'arbre
+
+*2026-12-01, session d5b44a2d (p2enjoy-crm-30), après la décision 1135 (session de livraison). Documents d'abord (`CLAUDE.md` §5).*
+- **Lot O.** Question 2 bis : **le format entier du journal du `mcp`** est confirmé (23 événements, 3 clés de ligne, 18 clés de champs) ; les lignes 1588 et 1619 du contrat sont mises à jour avec le lot. `docs/SPEC-codes-erreur-anglais-suite.md` §2.3 et §5 le disent.
+- **Lot P.** Les 20 événements ET les 29 clés de champs, avec `SAFE_FIELDS` et sa garde ; aucune supervision de production ne les cherche ; les lignes du contrat qui les citent (≈ 774, 782, 834, 849) sont mises à jour avec le lot ; noms à la session ; connecteur MCP : sans objet. `docs/SPEC-journaux-mail-sync-anglais.md` §5.
+- **Ordre des poses** : M (`0217`) → N (`0218`) → O (`0219`, `session`, `mcp`) → P (`mail-sync`). Le code de O (O1 la `0219` déjà prête ; O2 la fonction `session` et son client ; O3 le journal du `mcp`) puis celui de P est préparé hors de l'arbre, dans `/var/tmp/p2enjoy-crm-30/`.

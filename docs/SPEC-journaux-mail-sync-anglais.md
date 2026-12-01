@@ -1,7 +1,7 @@
 # Spécification — `INC-286` lot 7 quater : les journaux de `mail-sync` en anglais
 
 *Écrite le 2026-12-01 par la session `p2enjoy-crm-30` (d5b44a2d), **avant tout code** (`CLAUDE.md` §5), à la demande de la session de livraison (c2). Unité : `docs/BACKLOG.md` « Lot P — `INC-286` lot 7 quater ». Documents liés : `docs/DAT.md` §12 bis (règle 10 : « journaux » fait partie d'un lot de conversion) et §14 (journaux JSON sans donnée sensible),
-`docs/SPEC-codes-erreur-anglais-suite.md` (le lot 7 ter, qui renvoie ici les journaux de `mail-sync`, décision 1132), `docs/SPEC-mail-subsystem.md` §12.5 et §24.2 (le journal et ses champs admis), `docs/JOURNAL.md` décisions 1076, 1132, 1134 (cette spécification).*
+`docs/SPEC-codes-erreur-anglais-suite.md` (le lot 7 ter, qui renvoie ici les journaux de `mail-sync`, décision 1132), `docs/SPEC-mail-subsystem.md` §12.5 et §24.2 (le journal et ses champs admis), `docs/JOURNAL.md` décisions 1076, 1132, 1134 (cette spécification), **1135 (les réponses du responsable, §5), 1136 (leur mise en œuvre)**.*
 
 ## 1. Ce que le lot fait, et ce qu'il ne fait pas
 
@@ -54,7 +54,7 @@ aussi. Ce journal est lu par des preuves (`e2e/mail` attend `'"veille_desactivee
 ### 2.3 Consommateurs
 
 **22 fichiers** pour les événements : `mail-sync/src/mail_sync` 8, `mail-sync/tests` 7, `e2e/mail` 6 (les specs qui attendent `"veille_desactivee"` ou `piece_en_echec` dans `docker logs`), un commentaire de `docker-compose.yml` ; les documents (`docs/SPEC-mail-subsystem.md`, `docs/SPEC-pieces-jointes.md`, `docs/DAT.md` §14) et **les lignes du contrat de déploiement qui citent ces événements**
-(`docs/PROD_MIGRATIONS.md` : `veille_compte_echoue`, `reprise_antivirus_demarree`, `reprise_antivirus_lot`, `releve_echec_non_ecrit`…), **mises à jour avec le lot**, comme pour le journal du `mcp`. **Aucune supervision de production** ne les cherche (relevé de la session de livraison pour le `mcp` ; **à confirmer pour `mail-sync`**, question 2).
+(`docs/PROD_MIGRATIONS.md` : `veille_compte_echoue`, `reprise_antivirus_demarree`, `reprise_antivirus_lot`, `releve_echec_non_ecrit`…), **mises à jour avec le lot**, comme pour le journal du `mcp`. **Aucune supervision de production** ne les cherche (relevé de la session de livraison, décision 1135 : `scripts/spark/` n'en cite aucun).
 
 ## 3. Mécanisme
 
@@ -68,12 +68,13 @@ l'ancien nom (un journal d'avant n'est jamais réécrit). **Connecteur MCP** (le
 3. **`e2e/mail`** : les specs qui lisent `docker logs` cherchent les noms nouveaux et passent **contre les vrais serveurs de messagerie**.
 4. **Fenêtre sur la pile réelle** : l'image reconstruite, `e2e:mail`, `verify-*` de la messagerie.
 
-## 5. Questions au responsable (elles passent par la session de livraison)
+## 5. Les réponses du responsable (décision 1135, 2026-12-01) — les questions posées par la décision 1134
 
-1. **Périmètre.** (a) *Les vingt événements seuls* ; (b) **(a) + les vingt-neuf clés de champs** — **recommandé** : sans elles une ligne dirait `{"event": "watch_disabled", "intervalle_secondes": 60}`, un journal à moitié converti (règle 10, comme le journal du `mcp` en O3).
-2. **Supervision.** Confirmer qu'aucune supervision ni aucune alerte de production ne cherche ces événements dans les journaux de `mail-sync` (le relevé du lot 7 ter l'a établi pour le `mcp` seulement).
+1. **Périmètre : les vingt événements ET les vingt-neuf clés de champs**, avec la liste fermée `SAFE_FIELDS` et sa garde (§4, point 1).
+2. **Supervision : aucune.** Le responsable a vérifié qu'aucun outil de production (`scripts/spark/`) ne cherche ces événements ; seules des **vérifications de livraison PASSÉES du contrat** les citent (`docs/PROD_MIGRATIONS.md`, lignes 774, 782, 834 et 849 environ) : **mises à jour avec le lot**.
 3. **Les noms** (§2.1, §2.2) : la session les choisit ; le responsable peut en changer un avant la fenêtre.
-4. **Connecteur MCP** : sans objet (§3).
+4. **Connecteur MCP : sans objet** (§3).
+5. **Ordre** : M → N → O → P (décision 1135) ; sans migration ; le code se prépare hors de l'arbre.
 
 ## 6. Ordre, tranches, dépendances
 

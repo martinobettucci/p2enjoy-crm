@@ -2,7 +2,7 @@
 
 *Écrite le 2026-12-01 par la session `p2enjoy-crm-30` (d5b44a2d), **avant tout code** (`CLAUDE.md` §5), à la demande de la session de livraison (c2). Unité : `docs/BACKLOG.md` « Lot O — `INC-286` lot 7 ter ».
 Documents liés : `docs/DAT.md` §12 bis (règles 5, 9 et 10), `docs/SPEC-codes-erreur-anglais.md` (le lot 7, qui renvoie ici la famille C et le hors-catalogue), `docs/SPEC-session-sso.md` §17.2 et §17.10 (le lot 5, qui laisse
-« les codes de refus que la webapp lit » français pour ce lot), `docs/SPEC-colonnes-anglais.md` (le lot 7 bis, migration `0218`), `docs/JOURNAL.md` décisions 1076 (jamais un domaine à demi converti), 1119 (le lot 7 ter inscrit), 1131 (cette spécification), **1132 (les réponses du responsable, §5), 1133 (leur mise en œuvre et la correction du relevé de O3, §2.3)**.*
+« les codes de refus que la webapp lit » français pour ce lot), `docs/SPEC-colonnes-anglais.md` (le lot 7 bis, migration `0218`), `docs/JOURNAL.md` décisions 1076 (jamais un domaine à demi converti), 1119 (le lot 7 ter inscrit), 1131 (cette spécification), **1132 et 1135 (les réponses du responsable, §5), 1133 et 1136 (leur mise en œuvre et la correction du relevé de O3, §2.3)**.*
 
 ## 1. Ce que le lot fait, et ce qu'il ne fait pas
 
@@ -70,7 +70,7 @@ Consommateurs : **37 fichiers** pour les seuls codes et événements (webapp 20,
 
 **Relevé CORRIGÉ le 2026-12-01 (décision 1133).** La première version de cette spécification comptait « dix-huit événements » ; un balayage de l'arbre syntaxique de `mcp/crm_mcp` (premier argument de chaque appel de journal et clés de chaque `extra={…}`) en trouve **vingt-trois**, plus le **format de la ligne** et dix-huit clés de champs : le journal du
 connecteur est UN format JSON (`journalisation.py` : `{"horodatage", "niveau", "source", "evenement", …}`) et la seconde source de lignes, `journal_protocole.py` (`protocole_erreur`, `protocole_exception`), n'avait pas été vue. **Ce qui est étendu ici par rapport à ce que le responsable a retenu (décision 1132 : « les 5 motifs de verdict et les 18 événements »)** : les quatre événements de plus, les trois clés de la ligne et les dix-huit clés de champs
-— **le même journal, le même contrat : le convertir à moitié laisserait une ligne `{"evenement": "protocol_error", "duree_ms": 12}`** (règle 10). **À confirmer par le responsable** (question 2 bis) ; sans confirmation, le lot ne convertit que les motifs et les dix-huit événements de la liste d'origine, et le dit.
+— **le même journal, le même contrat : le convertir à moitié laisserait une ligne `{"evenement": "protocol_error", "duree_ms": 12}`** (règle 10). **Confirmé par le responsable le 2026-12-01 (décision 1135, question 2 bis) : le FORMAT ENTIER du journal du `mcp`** — les 23 événements, les 3 clés de la ligne et les 18 clés de champs.
 
 Le service `mcp` ne rend **aucun** de ces noms à l'assistant (les symboles que l'assistant lit sont déjà anglais : `occurrence_required`, `already_attached`…) ; ils sont **internes**.
 
@@ -117,7 +117,7 @@ Consommateurs : **20 fichiers** pour les événements et les motifs (`mcp/crm_mc
 ## 5. Les réponses du responsable (décision 1132, 2026-12-01) — les questions posées par la décision 1131
 
 1. **O2 : le protocole de session entier — (c).** Les dix codes de refus (et le retrait de la correspondance de frontière du lot 5), les clés et valeurs de corps, les trois segments de route, les six événements de journal : un seul contrat ; la fonction et la webapp partent dans la même fenêtre.
-2. **O3 : les cinq motifs de verdict et les dix-huit événements de journal.** Aucune supervision de production ne les cherche (relevé par la session de livraison) ; seule la vérification de livraison du contrat citée en §2.3 en cite un, mise à jour avec le lot. **2 bis (nouvelle, décision 1133) : le relevé corrigé de §2.3 ajoute quatre événements, trois clés de la ligne et dix-huit clés de champs : à confirmer par le responsable** — recommandé, pour ne pas laisser un journal à moitié converti.
+2. **O3 : les cinq motifs de verdict et les dix-huit événements de journal.** Aucune supervision de production ne les cherche (relevé par la session de livraison) ; seule la vérification de livraison du contrat citée en §2.3 en cite un, mise à jour avec le lot. **2 bis (décisions 1133 et 1135) : le relevé corrigé de §2.3 ajoute quatre événements, trois clés de la ligne et dix-huit clés de champs : CONFIRMÉ par le responsable (décision 1135) — le format entier du journal du `mcp`.** Les lignes 1588 et 1619 du contrat de déploiement qui le citent sont mises à jour avec le lot.
 3. **Les journaux de `mail-sync` : hors du lot**, un **lot 7 quater** (`docs/BACKLOG.md` « Lot P »), inscrit au plan d'`INC-286` ; il suit le lot O ; sa spécification est `docs/SPEC-journaux-mail-sync-anglais.md`.
 4. **Les noms** de O1, O2 et O3 : la session les choisit (§2.1, §2.2, §2.3) ; le responsable peut en changer un avant la fenêtre.
 5. **Connecteur MCP** (les deux questions de `CLAUDE.md`) : **renommage pur**, ni fonctionnalité ni famille nouvelles ; ce que les assistants lisent ne change pas.
