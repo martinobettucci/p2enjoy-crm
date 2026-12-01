@@ -42,6 +42,8 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
+# shellcheck source=scripts/lib/entete.sh
+source scripts/lib/entete.sh
 
 # shellcheck source=scripts/lib/node.sh
 source scripts/lib/node.sh
@@ -91,14 +93,14 @@ for fichier in "$MIGRATION" "$TEST_SQL" "$SPEC_API"; do
 	if [ -f "$fichier" ]; then ok "$fichier est livré"; else fail "$fichier est ABSENT"; fi
 done
 
-if head -3 "$MIGRATION" | grep -q '@spec CRM-082'; then
+if entete_fichier "$MIGRATION" | grep -q '@spec CRM-082'; then
 	ok "$(basename "$MIGRATION") porte son commentaire @spec"
 else
 	fail "$(basename "$MIGRATION") ne cite pas son unité de backlog"
 fi
 
 for fichier in "$TEST_SQL" "$SPEC_API"; do
-	if head -3 "$fichier" | grep -q '@verifies CRM-082'; then
+	if entete_fichier "$fichier" | grep -q '@verifies CRM-082'; then
 		ok "$(basename "$fichier") porte son commentaire @verifies"
 	else
 		fail "$(basename "$fichier") ne cite pas son unité de backlog"

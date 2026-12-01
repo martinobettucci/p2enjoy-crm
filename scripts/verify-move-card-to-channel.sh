@@ -51,6 +51,8 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
+# shellcheck source=scripts/lib/entete.sh
+source scripts/lib/entete.sh
 # shellcheck source=scripts/lib/reconstruction.sh
 source scripts/lib/reconstruction.sh
 
@@ -118,20 +120,20 @@ for fichier in "$MIGRATION" "$MIGRATION_RATTACHEMENT" "$TEST_SQL" "$SPEC_API"; d
 	if [ -f "$fichier" ]; then ok "$fichier est livré"; else fail "$fichier est ABSENT"; fi
 done
 
-if head -3 "$MIGRATION" | grep -q '@spec CRM-045'; then
+if entete_fichier "$MIGRATION" | grep -q '@spec CRM-045'; then
 	ok "$(basename "$MIGRATION") porte son commentaire @spec"
 else
 	fail "$(basename "$MIGRATION") ne cite pas son unité de backlog"
 fi
 
-if head -1 "$MIGRATION_RATTACHEMENT" | grep -q '@spec CRM-111'; then
+if entete_fichier "$MIGRATION_RATTACHEMENT" | grep -q '@spec CRM-111'; then
 	ok "$(basename "$MIGRATION_RATTACHEMENT") porte son commentaire @spec — tranche T2.3.4"
 else
 	fail "$(basename "$MIGRATION_RATTACHEMENT") ne cite pas son unité de backlog"
 fi
 
 for fichier in "$TEST_SQL" "$SPEC_API"; do
-	if head -3 "$fichier" | grep -q '@verifies CRM-045'; then
+	if entete_fichier "$fichier" | grep -q '@verifies CRM-045'; then
 		ok "$(basename "$fichier") porte son commentaire @verifies"
 	else
 		fail "$(basename "$fichier") ne cite pas son unité de backlog"

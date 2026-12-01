@@ -38,6 +38,8 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
+# shellcheck source=scripts/lib/entete.sh
+source scripts/lib/entete.sh
 
 # shellcheck source=scripts/lib/conteneur.sh
 source scripts/lib/conteneur.sh
@@ -224,16 +226,16 @@ cp "$MODULE" "$TRAVAIL/module.origine"
 echo "1. Traçabilité : aucun fichier de la sous-tranche n'est orphelin de sa spécification"
 # =================================================================================================
 
-if head -n 12 "$MIGRATION" | grep -q '@spec CRM-063' \
-	&& head -n 12 "$MIGRATION" | grep -q 'docs/SPEC-modeles-emails.md'; then
+if entete_fichier "$MIGRATION" | grep -q '@spec CRM-063' \
+	&& entete_fichier "$MIGRATION" | grep -q 'docs/SPEC-modeles-emails.md'; then
 	ok "traçabilité : $MIGRATION cite CRM-063 et sa spécification"
 else
 	fail "traçabilité : $MIGRATION n'a pas d'en-tête @spec complet"
 fi
 
 for fichier in "$MODULE" "$ECRAN"; do
-	if head -n 14 "$fichier" | grep -q '@spec CRM-063' \
-		&& head -n 14 "$fichier" | grep -q 'docs/SPEC-modeles-emails.md'; then
+	if entete_fichier "$fichier" | grep -q '@spec CRM-063' \
+		&& entete_fichier "$fichier" | grep -q 'docs/SPEC-modeles-emails.md'; then
 		ok "traçabilité : $fichier cite CRM-063 et sa spécification en @spec"
 	else
 		fail "traçabilité : $fichier n'a pas d'en-tête @spec complet"
@@ -242,15 +244,15 @@ done
 
 # L'ÉCRAN CITE AUSSI LE DESIGN SYSTEM, et c'est une exigence propre à une surface : une règle
 # d'interface sans renvoi au §5.39 serait une règle que personne ne pourrait relire.
-if head -n 14 "$ECRAN" | grep -q 'docs/DESIGN_SYSTEM.md'; then
+if entete_fichier "$ECRAN" | grep -q 'docs/DESIGN_SYSTEM.md'; then
 	ok "traçabilité : $ECRAN cite docs/DESIGN_SYSTEM.md"
 else
 	fail "traçabilité : $ECRAN ne cite pas le design system"
 fi
 
 for fichier in "$SUITE_SQL" "$SUITE_UNITAIRE" "$SUITE_API" "$SUITE_UI"; do
-	if head -n 14 "$fichier" | grep -q '@verifies CRM-063' \
-		&& head -n 14 "$fichier" | grep -q 'docs/SPEC-modeles-emails.md'; then
+	if entete_fichier "$fichier" | grep -q '@verifies CRM-063' \
+		&& entete_fichier "$fichier" | grep -q 'docs/SPEC-modeles-emails.md'; then
 		ok "traçabilité : $fichier cite CRM-063 et sa spécification en @verifies"
 	else
 		fail "traçabilité : $fichier n'a pas d'en-tête @verifies complet"

@@ -45,6 +45,8 @@
 
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# shellcheck source=scripts/lib/entete.sh
+source scripts/lib/entete.sh
 # shellcheck source=scripts/lib/node.sh
 source scripts/lib/node.sh
 node_toolchain_prepare "$PWD/.nvmrc" || exit 1
@@ -97,14 +99,14 @@ for fichier in "$MIGRATION" "$MIGRATION_T2" "$TEST_SQL" "$TEST_SQL_T2" "$SPEC_AP
 	if [ -f "$fichier" ]; then ok "$fichier est livré"; else fail "$fichier est ABSENT"; fi
 done
 for fichier in "$MIGRATION" "$MIGRATION_T2"; do
-	if head -3 "$fichier" | grep -q '@spec CRM-055'; then
+	if entete_fichier "$fichier" | grep -q '@spec CRM-055'; then
 		ok "$(basename "$fichier") porte son commentaire @spec"
 	else
 		fail "$(basename "$fichier") ne cite pas son unité"
 	fi
 done
 for fichier in "$TEST_SQL" "$TEST_SQL_T2" "$SPEC_API" "$SPEC_UI_T2"; do
-	if head -3 "$fichier" | grep -q '@verifies CRM-055'; then
+	if entete_fichier "$fichier" | grep -q '@verifies CRM-055'; then
 		ok "$(basename "$fichier") porte son commentaire @verifies"
 	else
 		fail "$(basename "$fichier") ne cite pas son unité"
@@ -236,7 +238,7 @@ for marqueur in 'inbox-suggestion' 'inbox.suggestion.rule' 'inbox.suggestion.acc
 done
 
 # 3. LE PARCOURS EXISTE, et il est rangé sous l'unité qui le livre.
-if [ -f "$SPEC_SUGGESTION" ] && head -3 "$SPEC_SUGGESTION" | grep -q '@verifies CRM-060'; then
+if [ -f "$SPEC_SUGGESTION" ] && entete_fichier "$SPEC_SUGGESTION" | grep -q '@verifies CRM-060'; then
 	ok "$SPEC_SUGGESTION est livré et cite son unité"
 else
 	fail "$SPEC_SUGGESTION est absent ou ne cite pas CRM-060"

@@ -14,6 +14,8 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
+# shellcheck source=scripts/lib/entete.sh
+source scripts/lib/entete.sh
 # shellcheck source=scripts/lib/reconstruction.sh
 source scripts/lib/reconstruction.sh
 
@@ -164,10 +166,10 @@ fi
 for fichier in "$MIGRATION" "$TEST_SQL" "$SPEC_API" "$SPEC_UI"; do
 	if [ -f "$fichier" ]; then ok "$fichier est livré"; else fail "$fichier est absent"; fi
 done
-if head -3 "$MIGRATION" | grep -q '@spec CRM-022' \
-	&& head -3 "$TEST_SQL" | grep -q '@verifies CRM-022' \
-	&& head -3 "$SPEC_API" | grep -q '@verifies CRM-022' \
-	&& head -3 "$SPEC_UI" | grep -q '@verifies CRM-022'; then
+if entete_fichier "$MIGRATION" | grep -q '@spec CRM-022' \
+	&& entete_fichier "$TEST_SQL" | grep -q '@verifies CRM-022' \
+	&& entete_fichier "$SPEC_API" | grep -q '@verifies CRM-022' \
+	&& entete_fichier "$SPEC_UI" | grep -q '@verifies CRM-022'; then
 	ok "migration, SQL, API et UI citent tous CRM-022"
 else
 	fail "la traçabilité CRM-022 manque dans un livrable"

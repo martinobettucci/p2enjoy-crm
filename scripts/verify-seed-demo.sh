@@ -59,6 +59,8 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
+# shellcheck source=scripts/lib/entete.sh
+source scripts/lib/entete.sh
 
 # shellcheck source=scripts/lib/sso.sh
 source scripts/lib/sso.sh
@@ -252,7 +254,7 @@ info "Cible : $API"
 
 titre "0. Traçabilité et prérequis"
 
-if head -3 "$SEED" | grep -q '@spec'; then
+if entete_fichier "$SEED" | grep -q '@spec'; then
 	ok "$SEED porte son commentaire @spec"
 else
 	fail "$SEED ne porte pas de commentaire @spec"

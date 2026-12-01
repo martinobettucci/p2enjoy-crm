@@ -10,6 +10,13 @@
 #
 # Usage : entete_fichier FICHIER — écrit les lignes de commentaire initiales (`//`, `--`, `#`, `/*`, `*`), et s'arrête
 # à la première ligne de code ou vide.
+#
+# @spec INC-402 (docs/SPEC-test-harness.md §3.33 ; docs/JOURNAL.md décision 1156) — LA COUPURE DU TUBE N'EST PAS UN ÉCHEC. Sous `set -o pipefail`, `entete_fichier "$f" | grep -q …` rendait FAUX quand `grep -q` trouvait son
+# motif et fermait le tube avant que `awk` ait fini d'écrire : `awk` mourait de SIGPIPE, le pipeline valait 141, et la traçabilité était déclarée absente alors qu'elle était là — 97 échecs sur 12 000 exécutions sous charge
+# (huit processus en parallèle, comme pendant une campagne), 0 en série ; reproduit à chaque essai par un en-tête de 378 Ko. Le statut 141 est donc rendu 0 ; tout autre statut est gardé (un fichier absent reste un échec).
 entete_fichier() {
-	awk '/^[[:space:]]*(\/\/|--|#|\/\*|\*)/ { print; next } { exit }' "$1"
+	local statut=0
+	awk '/^[[:space:]]*(\/\/|--|#|\/\*|\*)/ { print; next } { exit }' "$1" || statut=$?
+	[ "$statut" -ne 141 ] || statut=0
+	return "$statut"
 }

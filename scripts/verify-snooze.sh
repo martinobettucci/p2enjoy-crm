@@ -43,6 +43,8 @@
 
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# shellcheck source=scripts/lib/entete.sh
+source scripts/lib/entete.sh
 # shellcheck source=scripts/lib/node.sh
 source scripts/lib/node.sh
 node_toolchain_prepare "$PWD/.nvmrc" || exit 1
@@ -163,7 +165,7 @@ for fichier in "${CODE[@]}"; do
 	if [ -f "$fichier" ]; then ok "$fichier est livré"; else fail "$fichier est ABSENT"; fi
 done
 for fichier in "${CODE[@]}"; do
-	if head -3 "$fichier" | grep -q '@spec CRM-081'; then
+	if entete_fichier "$fichier" | grep -q '@spec CRM-081'; then
 		ok "$(basename "$fichier") porte son commentaire @spec"
 	else
 		fail "$(basename "$fichier") ne cite pas son unité"
@@ -172,7 +174,7 @@ done
 for fichier in "${TESTS_SQL[@]}" "${TESTS_UNIT[@]}" "${SPECS_API[@]}" "${SPECS_UI[@]}"; do
 	if [ ! -f "$fichier" ]; then
 		fail "$fichier est ABSENT"
-	elif head -3 "$fichier" | grep -q '@verifies CRM-081'; then
+	elif entete_fichier "$fichier" | grep -q '@verifies CRM-081'; then
 		ok "$(basename "$fichier") porte son commentaire @verifies"
 	else
 		fail "$(basename "$fichier") ne cite pas son unité"

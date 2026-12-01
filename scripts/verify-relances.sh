@@ -25,6 +25,8 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
+# shellcheck source=scripts/lib/entete.sh
+source scripts/lib/entete.sh
 # shellcheck source=scripts/lib/reconstruction.sh
 source scripts/lib/reconstruction.sh
 
@@ -182,8 +184,8 @@ echo "1. Traçabilité : aucun fichier de l'unité n'est orphelin de sa spécifi
 # backlog ET les chapitres. Le contrôle est mécanique, sur les six fichiers de la tranche.
 
 for fichier in "$MIGRATION" "$MODULE_TS"; do
-	if head -n 12 "$fichier" | grep -q '@spec CRM-062' \
-		&& head -n 12 "$fichier" | grep -q 'docs/SPEC-relances.md'; then
+	if entete_fichier "$fichier" | grep -q '@spec CRM-062' \
+		&& entete_fichier "$fichier" | grep -q 'docs/SPEC-relances.md'; then
 		ok "traçabilité : $fichier cite CRM-062 et sa spécification"
 	else
 		fail "traçabilité : $fichier n'a pas d'en-tête @spec complet"
@@ -191,8 +193,8 @@ for fichier in "$MIGRATION" "$MODULE_TS"; do
 done
 
 for fichier in "$SUITE_SQL" "$SUITE_TS" "$SUITE_API"; do
-	if head -n 14 "$fichier" | grep -q '@verifies CRM-062' \
-		&& head -n 14 "$fichier" | grep -q 'docs/SPEC-relances.md'; then
+	if entete_fichier "$fichier" | grep -q '@verifies CRM-062' \
+		&& entete_fichier "$fichier" | grep -q 'docs/SPEC-relances.md'; then
 		ok "traçabilité : $fichier cite CRM-062 et sa spécification en @verifies"
 	else
 		fail "traçabilité : $fichier n'a pas d'en-tête @verifies complet"
@@ -451,8 +453,8 @@ MIGRATION_COURANTE="$MIGRATION_2"
 SUITE_COURANTE="$SUITE_SQL_2"
 
 for fichier in "$MIGRATION_2" "$SUITE_SQL_2"; do
-	if head -n 14 "$fichier" | grep -qE '@(spec|verifies) CRM-062' \
-		&& head -n 14 "$fichier" | grep -q 'docs/SPEC-relances.md'; then
+	if entete_fichier "$fichier" | grep -qE '@(spec|verifies) CRM-062' \
+		&& entete_fichier "$fichier" | grep -q 'docs/SPEC-relances.md'; then
 		ok "traçabilité : $fichier cite CRM-062 et sa spécification"
 	else
 		fail "traçabilité : $fichier n'a pas d'en-tête @spec/@verifies complet"
@@ -867,14 +869,14 @@ for fichier in "$SUITE_FIGEES" "$SUITE_COMPOSANT" "$SUITE_UI"; do
 	if [ -f "$fichier" ]; then ok "$fichier est livré"; else fail "$fichier est ABSENT"; fi
 done
 for fichier in "$MODULE_FIGEES" "$COLONNES_FIGEES" "$COMPOSANT_FIGEES"; do
-	if head -4 "$fichier" 2>/dev/null | grep -q '@spec CRM-062'; then
+	if entete_fichier "$fichier" 2>/dev/null | grep -q '@spec CRM-062'; then
 		ok "$(basename "$fichier") porte son commentaire @spec"
 	else
 		fail "$(basename "$fichier") ne cite pas son unité de backlog"
 	fi
 done
 for fichier in "$SUITE_FIGEES" "$SUITE_COMPOSANT" "$SUITE_UI"; do
-	if head -4 "$fichier" 2>/dev/null | grep -q '@verifies CRM-062'; then
+	if entete_fichier "$fichier" 2>/dev/null | grep -q '@verifies CRM-062'; then
 		ok "$(basename "$fichier") porte son commentaire @verifies"
 	else
 		fail "$(basename "$fichier") ne cite pas son unité de backlog"

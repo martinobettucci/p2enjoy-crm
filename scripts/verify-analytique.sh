@@ -31,6 +31,8 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
+# shellcheck source=scripts/lib/entete.sh
+source scripts/lib/entete.sh
 
 # LES TROIS SUITES NODE PASSENT PAR `scripts/lib/node.sh`, comme les harnais qui en dépendent : sans
 # elle, la chaîne retombe silencieusement sur le Node du système, que le dépôt n'exige pas.
@@ -197,8 +199,8 @@ echo "1. Traçabilité : aucun fichier de l'unité n'est orphelin de sa spécifi
 # backlog ET les chapitres.
 
 for fichier in "$MIGRATION" "$MODULE_TS"; do
-	if head -n 14 "$fichier" | grep -q '@spec CRM-066' \
-		&& head -n 14 "$fichier" | grep -q 'docs/SPEC-analytique.md'; then
+	if entete_fichier "$fichier" | grep -q '@spec CRM-066' \
+		&& entete_fichier "$fichier" | grep -q 'docs/SPEC-analytique.md'; then
 		ok "traçabilité : $fichier cite CRM-066 et sa spécification"
 	else
 		fail "traçabilité : $fichier n'a pas d'en-tête @spec complet"
@@ -206,8 +208,8 @@ for fichier in "$MIGRATION" "$MODULE_TS"; do
 done
 
 for fichier in "$SUITE_SQL" "$SUITE_TS" "$SUITE_API"; do
-	if head -n 14 "$fichier" | grep -q '@verifies CRM-066' \
-		&& head -n 14 "$fichier" | grep -q 'docs/SPEC-analytique.md'; then
+	if entete_fichier "$fichier" | grep -q '@verifies CRM-066' \
+		&& entete_fichier "$fichier" | grep -q 'docs/SPEC-analytique.md'; then
 		ok "traçabilité : $fichier cite CRM-066 et sa spécification en @verifies"
 	else
 		fail "traçabilité : $fichier n'a pas d'en-tête @verifies complet"

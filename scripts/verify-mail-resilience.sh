@@ -38,6 +38,8 @@
 
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# shellcheck source=scripts/lib/entete.sh
+source scripts/lib/entete.sh
 # shellcheck source=scripts/lib/node.sh
 source scripts/lib/node.sh
 node_toolchain_prepare "$PWD/.nvmrc" || exit 1
@@ -121,7 +123,7 @@ done
 
 for fichier in "$MIGRATION_RESILIENCE" "$MIGRATION_RANGEMENT" "$MODULE_BACKOFF" "$MODULE_BACKFILL" \
 	"$MODULE_VEILLE" "$LIB_ETAT" "$ECRAN_ETAT"; do
-	if head -3 "$fichier" | grep -q 'CRM-059'; then
+	if entete_fichier "$fichier" | grep -q 'CRM-059'; then
 		ok "$(basename "$fichier") porte son commentaire @spec"
 	else
 		fail "$(basename "$fichier") ne cite pas son unité en tête de fichier"
@@ -136,14 +138,14 @@ else
 fi
 # `daily_quota` appartient au chemin d'écriture de `CRM-053`/`CRM-058` ; la migration 0033 le
 # corrige et le dit, sans revendiquer l'unité pour elle-même (décision 347).
-if head -6 "$MIGRATION_QUOTA" | grep -q 'CRM-053'; then
+if entete_fichier "$MIGRATION_QUOTA" | grep -q 'CRM-053'; then
 	ok "$(basename "$MIGRATION_QUOTA") cite l'unité qu'elle corrige"
 else
 	fail "$(basename "$MIGRATION_QUOTA") ne cite plus l'unité qu'elle corrige"
 fi
 for fichier in "$TEST_SQL_RESILIENCE" "$TEST_SQL_RANGEMENT" "$SPEC_MAIL" "$SPEC_UI" \
 	"$TEST_MODULE_BACKOFF" "$TEST_LIB_ETAT"; do
-	if head -3 "$fichier" | grep -q '@verifies CRM-059'; then
+	if entete_fichier "$fichier" | grep -q '@verifies CRM-059'; then
 		ok "$(basename "$fichier") porte son commentaire @verifies"
 	else
 		fail "$(basename "$fichier") ne cite pas son unité"
@@ -152,7 +154,7 @@ done
 # `0033_quota_par_defaut.test.sql` fixe un correctif de `CRM-053`/`CRM-058`, trouvé en vérifiant
 # CETTE unité mais n'appartenant pas à son numéro (décision 347) : sa traçabilité les cite, pas
 # `CRM-059`.
-if head -3 "$TEST_SQL_QUOTA" | grep -q '@verifies CRM-053'; then
+if entete_fichier "$TEST_SQL_QUOTA" | grep -q '@verifies CRM-053'; then
 	ok "$(basename "$TEST_SQL_QUOTA") porte son commentaire @verifies (CRM-053/CRM-058)"
 else
 	fail "$(basename "$TEST_SQL_QUOTA") ne cite pas l'unité qu'il corrige"

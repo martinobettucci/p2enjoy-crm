@@ -26,6 +26,8 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
+# shellcheck source=scripts/lib/entete.sh
+source scripts/lib/entete.sh
 
 # shellcheck source=scripts/lib/conteneur.sh
 source scripts/lib/conteneur.sh
@@ -98,7 +100,7 @@ else
 	fail "$TYPES_FILE absent"
 fi
 
-if head -n 3 "$TYPES_FILE" | grep -q '@spec CRM-006'; then
+if entete_fichier "$TYPES_FILE" | grep -q '@spec CRM-006'; then
 	ok "en-tête de traçabilité présent (@spec CRM-006)"
 else
 	fail "en-tête de traçabilité absent : docs/MASTER_PLAN.md §3"

@@ -61,6 +61,8 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
+# shellcheck source=scripts/lib/entete.sh
+source scripts/lib/entete.sh
 
 # shellcheck source=scripts/lib/node.sh
 source scripts/lib/node.sh
@@ -144,7 +146,7 @@ done
 
 for fichier in "$MODULE_ECRANS" "$MODULE_SAISIR" "$HISTOGRAMME" "$ECRAN_TRACK" "$ECRAN_BUDGET" \
 	"$ECRAN_WORKSPACE" "$ONGLETS" "$ECRAN_SAISIR"; do
-	if head -3 "$fichier" | grep -q 'CRM-086'; then
+	if entete_fichier "$fichier" | grep -q 'CRM-086'; then
 		ok "$(basename "$fichier") porte son commentaire @spec"
 	else
 		fail "$(basename "$fichier") ne cite pas son unité de backlog en tête de fichier"
@@ -153,7 +155,7 @@ done
 
 # shellcheck disable=SC2086
 for fichier in $SPECS_UI; do
-	if head -3 "$fichier" | grep -q '@verifies CRM-086'; then
+	if entete_fichier "$fichier" | grep -q '@verifies CRM-086'; then
 		ok "$(basename "$fichier") porte son commentaire @verifies"
 	else
 		fail "$(basename "$fichier") ne cite pas son unité de backlog"

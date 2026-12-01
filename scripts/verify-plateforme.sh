@@ -24,6 +24,8 @@
 
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# shellcheck source=scripts/lib/entete.sh
+source scripts/lib/entete.sh
 
 # @spec CRM-115 (docs/BACKLOG.md) T2, docs/SPEC-pile-par-session.md §6 : le conteneur se désigne par son service.
 # shellcheck source=scripts/lib/conteneur.sh
@@ -81,7 +83,7 @@ for fichier in "$MIGRATION" "$SUITE" webapp/src/lib/plateforme.ts webapp/src/lib
 	webapp/src/app/TableauMembres.tsx webapp/src/app/BlocAttentes.tsx \
 	supabase/migrations/0093_plateforme_utilisateurs.sql e2e/api/plateforme.spec.ts \
 	e2e/ui/plateforme.spec.ts; do
-	if head -14 "$fichier" | grep -Eq '@(spec|verifies) CRM-101'; then ok "$fichier cite CRM-101"; else fail "$fichier ne cite pas CRM-101"; fi
+	if entete_fichier "$fichier" | grep -Eq '@(spec|verifies) CRM-101'; then ok "$fichier cite CRM-101"; else fail "$fichier ne cite pas CRM-101"; fi
 done
 
 titre '2. Le catalogue, mesuré'

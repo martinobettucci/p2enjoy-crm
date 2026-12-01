@@ -51,6 +51,8 @@
 
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# shellcheck source=scripts/lib/entete.sh
+source scripts/lib/entete.sh
 
 # @spec CRM-115 (docs/BACKLOG.md) T2, docs/SPEC-pile-par-session.md §6 : le conteneur se désigne par son service.
 # @spec CRM-128 (docs/BACKLOG.md) T3, docs/SPEC-mails-prepares.md §8 : `JWT_SECRET` et `ANON_KEY` remis aux preuves
@@ -160,7 +162,7 @@ while IFS= read -r fichier; do
 	# `CRM-164` (docs/SPEC-mcp.md §3.3 bis, §11) : la fenêtre de renouvellement et le journal des erreurs de protocole.
 	# `CRM-165` (docs/SPEC-mcp.md §18.4) : les consignes de la plateforme, assemblées au socle à chaque initialisation.
 	# `CRM-130` (docs/SPEC-mcp.md §9.2 « Les couloirs du board ») : les six outils des couloirs du board.
-	if head -8 "$fichier" | grep -Eq '@(spec|verifies) CRM-(10[2348]|11[489]|130|16[45])'; then ok "$fichier cite son unité (CRM-102, CRM-103, CRM-104, CRM-108, CRM-114, CRM-118, CRM-119, CRM-130, CRM-164 ou CRM-165)"; else fail "$fichier ne cite ni CRM-102, ni CRM-103, ni CRM-104, ni CRM-108, ni CRM-114, ni CRM-118, ni CRM-119, ni CRM-130, ni CRM-164, ni CRM-165"; fi
+	if entete_fichier "$fichier" | grep -Eq '@(spec|verifies) CRM-(10[2348]|11[489]|130|16[45])'; then ok "$fichier cite son unité (CRM-102, CRM-103, CRM-104, CRM-108, CRM-114, CRM-118, CRM-119, CRM-130, CRM-164 ou CRM-165)"; else fail "$fichier ne cite ni CRM-102, ni CRM-103, ni CRM-104, ni CRM-108, ni CRM-114, ni CRM-118, ni CRM-119, ni CRM-130, ni CRM-164, ni CRM-165"; fi
 done < <(
 	find mcp -type f \( -name '*.py' -o -name 'Dockerfile' -o -name '*.toml' -o -name '*.lock' \) | sort
 	printf '%s\n' supabase/migrations/0090_connecteur_mcp.sql supabase/tests/0085_connecteur_mcp.test.sql \

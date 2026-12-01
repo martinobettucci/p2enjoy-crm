@@ -24,6 +24,8 @@
 
 set -uo pipefail
 cd "$(dirname "$0")/.."
+# shellcheck source=scripts/lib/entete.sh
+source scripts/lib/entete.sh
 
 # @spec CRM-115 (docs/BACKLOG.md) T2, docs/SPEC-pile-par-session.md §6 : le conteneur se désigne par son service.
 # @verifies CRM-115 (docs/BACKLOG.md) tranche T5 — le réseau et les volumes de la pile dérivés de son projet (`projet_pile`),
@@ -91,7 +93,7 @@ printf '\033[1mPreuves de CRM-102 T5 — les contrôles du connecteur dans verif
 
 titre '1. Traçabilité et branchement'
 for fichier in scripts/lib/connecteur-mcp.sh scripts/spark/verifier.sh; do
-	head -12 "$fichier" | grep -q '@spec CRM-102 (docs/BACKLOG.md) — tranche T5' \
+	entete_fichier "$fichier" | grep -q '@spec CRM-102 (docs/BACKLOG.md) — tranche T5' \
 		&& pass "$fichier cite CRM-102 T5" || fail "$fichier ne cite pas CRM-102 T5"
 done
 grep -q 'source "$(dirname "${BASH_SOURCE\[0\]}")/../lib/connecteur-mcp.sh"' scripts/spark/verifier.sh \

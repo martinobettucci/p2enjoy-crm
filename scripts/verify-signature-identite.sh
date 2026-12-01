@@ -32,6 +32,8 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
+# shellcheck source=scripts/lib/entete.sh
+source scripts/lib/entete.sh
 
 # shellcheck source=scripts/lib/conteneur.sh
 source scripts/lib/conteneur.sh
@@ -154,16 +156,16 @@ cp "$MIGRATION" "$TRAVAIL/migration.origine"
 echo "1. Traçabilité : aucun fichier de la tranche n'est orphelin de sa spécification"
 # =================================================================================================
 
-if head -n 12 "$MIGRATION" | grep -q '@spec CRM-063' \
-	&& head -n 12 "$MIGRATION" | grep -q 'docs/SPEC-modeles-emails.md'; then
+if entete_fichier "$MIGRATION" | grep -q '@spec CRM-063' \
+	&& entete_fichier "$MIGRATION" | grep -q 'docs/SPEC-modeles-emails.md'; then
 	ok "la migration 58 cite son unité de backlog et sa spécification"
 else
 	fail "la migration 58 n'a pas ses commentaires @spec (CLAUDE.md §5)"
 fi
 
 for fichier in "$SUITE_SQL" "$SUITE_API" webapp/src/lib/mail-identites.ts; do
-	if head -n 14 "$fichier" | grep -qE '@(spec|verifies) CRM-063' \
-		&& head -n 14 "$fichier" | grep -q 'docs/SPEC-modeles-emails.md'; then
+	if entete_fichier "$fichier" | grep -qE '@(spec|verifies) CRM-063' \
+		&& entete_fichier "$fichier" | grep -q 'docs/SPEC-modeles-emails.md'; then
 		ok "$(basename "$fichier") cite CRM-063 et sa spécification"
 	else
 		fail "$(basename "$fichier") n'a pas ses commentaires de traçabilité"

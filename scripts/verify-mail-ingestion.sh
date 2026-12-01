@@ -36,6 +36,8 @@
 
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# shellcheck source=scripts/lib/entete.sh
+source scripts/lib/entete.sh
 
 # shellcheck source=scripts/lib/node.sh
 source scripts/lib/node.sh
@@ -100,11 +102,10 @@ for fichier in "$MIGRATION" "$TEST_SQL" "$SPEC_API" "$SPEC_MAIL" "$MIME" "$ANTIV
 done
 
 # `INC-398` : LA TRAÇABILITÉ SE LIT SUR TOUT L'EN-TÊTE du fichier — ses lignes de commentaire du début, jusqu'à la première ligne de code —, non sur ses trois premières lignes : `CRM-140`, `CRM-069`, `INC-393`
-# ajoutent chacun leur `@spec` AU-DESSUS de celui de `CRM-054`, et le contrôle d'origine jugeait la POSITION d'une ligne, non la présence de la traçabilité qu'il nomme.
-en_tete() { awk '/^(#|--|\/\/)/ { print; next } { exit }' "$1"; }
+# ajoutent chacun leur `@spec` AU-DESSUS de celui de `CRM-054`, et le contrôle d'origine jugeait la POSITION d'une ligne, non la présence de la traçabilité qu'il nomme. La fonction est PARTAGÉE (`entete_fichier`, `scripts/lib/entete.sh`, `INC-402`) : plus de copie locale.
 
 for fichier in "$MIGRATION" "$MIME" "$ANTIVIRUS" "$INGESTION"; do
-	if en_tete "$fichier" | grep -q '@spec CRM-054'; then
+	if entete_fichier "$fichier" | grep -q '@spec CRM-054'; then
 		ok "$(basename "$fichier") porte son commentaire @spec"
 	else
 		fail "$(basename "$fichier") ne cite pas son unité de backlog"
@@ -112,7 +113,7 @@ for fichier in "$MIGRATION" "$MIME" "$ANTIVIRUS" "$INGESTION"; do
 done
 
 for fichier in "$TEST_SQL" "$SPEC_API" "$SPEC_MAIL"; do
-	if en_tete "$fichier" | grep -q '@verifies CRM-054'; then
+	if entete_fichier "$fichier" | grep -q '@verifies CRM-054'; then
 		ok "$(basename "$fichier") porte son commentaire @verifies"
 	else
 		fail "$(basename "$fichier") ne cite pas son unité de backlog"

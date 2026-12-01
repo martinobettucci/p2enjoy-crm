@@ -55,6 +55,8 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
+# shellcheck source=scripts/lib/entete.sh
+source scripts/lib/entete.sh
 
 # shellcheck source=scripts/lib/node.sh
 source scripts/lib/node.sh
@@ -139,25 +141,24 @@ for fichier in "$LECTURE" "$TEST_LECTURE" "$ECRITURE" "$TEST_ECRITURE" "$ECRAN" 
 done
 
 # `INC-400` : LA TRAÇABILITÉ SE LIT SUR TOUT L'EN-TÊTE du fichier — ses lignes de commentaire du début, jusqu'à la première ligne de code —, non sur ses trois premières lignes : d'autres unités ajoutent leur `@spec` AU-DESSUS de
-# celui de `CRM-083`, et le contrôle d'origine jugeait la POSITION d'une ligne, non la présence de la traçabilité qu'il nomme (la même leçon qu'`INC-398`).
-en_tete() { awk '/^(#|--|\/\/)/ { print; next } { exit }' "$1"; }
+# celui de `CRM-083`, et le contrôle d'origine jugeait la POSITION d'une ligne, non la présence de la traçabilité qu'il nomme (la même leçon qu'`INC-398`). La fonction est PARTAGÉE (`entete_fichier`, `scripts/lib/entete.sh`, `INC-402`) : plus de copie locale.
 
 # La migration et sa suite pgTAP appartiennent à la TRANCHE 3, et leur traçabilité est contrôlée
 # comme celle des huit autres fichiers : sans elle, la colonne calculée ne mènerait plus à l'unité
 # de l'écran qui la consomme.
-if en_tete "$MIGRATION_CAPACITE" | grep -q '@spec CRM-083'; then
+if entete_fichier "$MIGRATION_CAPACITE" | grep -q '@spec CRM-083'; then
 	ok "$(basename "$MIGRATION_CAPACITE") porte son commentaire @spec"
 else
 	fail "$(basename "$MIGRATION_CAPACITE") ne cite pas son unité de backlog en tête de fichier"
 fi
-if en_tete "$TEST_CAPACITE" | grep -q '@verifies CRM-083'; then
+if entete_fichier "$TEST_CAPACITE" | grep -q '@verifies CRM-083'; then
 	ok "$(basename "$TEST_CAPACITE") porte son commentaire @verifies"
 else
 	fail "$(basename "$TEST_CAPACITE") ne cite pas son unité de backlog"
 fi
 
 for fichier in "$LECTURE" "$ECRITURE" "$ECRAN"; do
-	if en_tete "$fichier" | grep -q '@spec CRM-083'; then
+	if entete_fichier "$fichier" | grep -q '@spec CRM-083'; then
 		ok "$(basename "$fichier") porte son commentaire @spec"
 	else
 		fail "$(basename "$fichier") ne cite pas son unité de backlog en tête de fichier"
@@ -165,7 +166,7 @@ for fichier in "$LECTURE" "$ECRITURE" "$ECRAN"; do
 done
 
 for fichier in "$TEST_LECTURE" "$TEST_ECRITURE" "$TEST_ECRAN" "$SPEC_UI"; do
-	if en_tete "$fichier" | grep -q '@verifies CRM-083'; then
+	if entete_fichier "$fichier" | grep -q '@verifies CRM-083'; then
 		ok "$(basename "$fichier") porte son commentaire @verifies"
 	else
 		fail "$(basename "$fichier") ne cite pas son unité de backlog"
@@ -175,7 +176,7 @@ done
 # La preuve d'API est partagée avec `CRM-082`, qui l'a créée : elle doit citer les DEUX unités,
 # sans quoi la trace du refus mesuré hors interface, exigé par la DoD de `CRM-083`, ne mène plus
 # à cette unité.
-if en_tete "$SPEC_API" | grep -q 'CRM-083'; then
+if entete_fichier "$SPEC_API" | grep -q 'CRM-083'; then
 	ok "$(basename "$SPEC_API") cite CRM-083 — le refus hors interface qu'exige sa DoD y est tracé"
 else
 	fail "$(basename "$SPEC_API") ne cite pas CRM-083 : le refus hors interface n'est plus tracé vers cette unité"

@@ -38,6 +38,8 @@
 
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# shellcheck source=scripts/lib/entete.sh
+source scripts/lib/entete.sh
 # shellcheck source=scripts/lib/node.sh
 source scripts/lib/node.sh
 node_toolchain_prepare "$PWD/.nvmrc" || exit 1
@@ -105,14 +107,14 @@ for fichier in "$MIGRATION" "$MIGRATION_STOCKAGE" "$TEST_SQL" "$SPEC_API" "$SPEC
 	if [ -f "$fichier" ]; then ok "$fichier est livré"; else fail "$fichier est ABSENT"; fi
 done
 for fichier in "$MIGRATION" "$MIGRATION_STOCKAGE" "$MODULE" "$ECRAN"; do
-	if head -3 "$fichier" | grep -q 'CRM-057'; then
+	if entete_fichier "$fichier" | grep -q 'CRM-057'; then
 		ok "$(basename "$fichier") porte son commentaire @spec"
 	else
 		fail "$(basename "$fichier") ne cite pas son unité"
 	fi
 done
 for fichier in "$TEST_SQL" "$SPEC_API" "$SPEC_UI" "$TEST_MODULE"; do
-	if head -3 "$fichier" | grep -q '@verifies CRM-057'; then
+	if entete_fichier "$fichier" | grep -q '@verifies CRM-057'; then
 		ok "$(basename "$fichier") porte son commentaire @verifies"
 	else
 		fail "$(basename "$fichier") ne cite pas son unité"

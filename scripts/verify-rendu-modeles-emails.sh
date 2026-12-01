@@ -36,6 +36,8 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
+# shellcheck source=scripts/lib/entete.sh
+source scripts/lib/entete.sh
 
 # shellcheck source=scripts/lib/conteneur.sh
 source scripts/lib/conteneur.sh
@@ -170,16 +172,16 @@ MODELES_A_L_OUVERTURE=$(psql_db -c "select count(*) from public.mail_templates w
 echo "1. Traçabilité : aucun fichier de la sous-tranche n'est orphelin de sa spécification"
 # =================================================================================================
 
-if head -n 12 "$MIGRATION" | grep -q '@spec CRM-063' \
-	&& head -n 12 "$MIGRATION" | grep -q 'docs/SPEC-modeles-emails.md'; then
+if entete_fichier "$MIGRATION" | grep -q '@spec CRM-063' \
+	&& entete_fichier "$MIGRATION" | grep -q 'docs/SPEC-modeles-emails.md'; then
 	ok "traçabilité : $MIGRATION cite CRM-063 et sa spécification"
 else
 	fail "traçabilité : $MIGRATION n'a pas d'en-tête @spec complet"
 fi
 
 for fichier in "$SUITE_SQL" "$SUITE_API"; do
-	if head -n 14 "$fichier" | grep -q '@verifies CRM-063' \
-		&& head -n 14 "$fichier" | grep -q 'docs/SPEC-modeles-emails.md'; then
+	if entete_fichier "$fichier" | grep -q '@verifies CRM-063' \
+		&& entete_fichier "$fichier" | grep -q 'docs/SPEC-modeles-emails.md'; then
 		ok "traçabilité : $fichier cite CRM-063 et sa spécification en @verifies"
 	else
 		fail "traçabilité : $fichier n'a pas d'en-tête @verifies complet"

@@ -36,6 +36,8 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
+# shellcheck source=scripts/lib/entete.sh
+source scripts/lib/entete.sh
 
 # shellcheck source=scripts/lib/conteneur.sh
 source scripts/lib/conteneur.sh
@@ -179,8 +181,8 @@ echo "1. Traçabilité : aucun fichier de la sous-tranche n'est orphelin de sa s
 # =================================================================================================
 
 for fichier in "$MIGRATION" "$SUITE_SQL" "$SUITE_API"; do
-	if head -n 14 "$fichier" | grep -qE '@(spec|verifies) CRM-063' \
-		&& head -n 14 "$fichier" | grep -q 'docs/SPEC-modeles-emails.md'; then
+	if entete_fichier "$fichier" | grep -qE '@(spec|verifies) CRM-063' \
+		&& entete_fichier "$fichier" | grep -q 'docs/SPEC-modeles-emails.md'; then
 		ok "$(basename "$fichier") cite CRM-063 et sa spécification"
 	else
 		fail "$(basename "$fichier") n'a pas ses commentaires de traçabilité (CLAUDE.md §5)"

@@ -23,6 +23,8 @@
 
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# shellcheck source=scripts/lib/entete.sh
+source scripts/lib/entete.sh
 
 # shellcheck source=scripts/lib/conteneur.sh
 source scripts/lib/conteneur.sh
@@ -68,12 +70,12 @@ printf '\033[1mPreuves de CRM-123 — le préfixe des adresses d’affaire\033[0
 
 titre '1. Traçabilité'
 for fichier in "$MIGRATION" "$SUITE" e2e/api/prefixe-adresses.spec.ts e2e/ui/prefixe-adresses.spec.ts; do
-	if head -3 "$fichier" | grep -Eq '@(spec|verifies) CRM-123'; then ok "$fichier cite CRM-123"; else fail "$fichier ne cite pas CRM-123"; fi
+	if entete_fichier "$fichier" | grep -Eq '@(spec|verifies) CRM-123'; then ok "$fichier cite CRM-123"; else fail "$fichier ne cite pas CRM-123"; fi
 done
 for fichier in webapp/src/lib/plateforme.ts webapp/src/lib/plateforme.test.ts webapp/src/app/PlateformeEspace.tsx \
 	webapp/src/app/presentation-plateforme.ts webapp/src/app/Plateforme.test.tsx e2e/mail/ingestion.spec.ts \
 	supabase/seed/apply-seed.sh scripts/verify-plateforme.sh; do
-	if head -20 "$fichier" | grep -Eq '@(spec|verifies) CRM-123'; then ok "$fichier cite CRM-123"; else fail "$fichier ne cite pas CRM-123"; fi
+	if entete_fichier "$fichier" | grep -Eq '@(spec|verifies) CRM-123'; then ok "$fichier cite CRM-123"; else fail "$fichier ne cite pas CRM-123"; fi
 done
 
 titre '2. Le catalogue, mesuré'

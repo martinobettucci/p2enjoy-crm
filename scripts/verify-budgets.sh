@@ -51,6 +51,8 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
+# shellcheck source=scripts/lib/entete.sh
+source scripts/lib/entete.sh
 
 # shellcheck source=scripts/lib/node.sh
 source scripts/lib/node.sh
@@ -135,7 +137,7 @@ for fichier in "$MIGRATION" "$MIGRATION_SEUIL" "$TEST_SQL" "$MODULE" "$TEST_MODU
 done
 
 for fichier in "$MIGRATION" "$MIGRATION_SEUIL" "$MODULE" "$ECRAN"; do
-	if head -3 "$fichier" | grep -q 'CRM-084'; then
+	if entete_fichier "$fichier" | grep -q 'CRM-084'; then
 		ok "$(basename "$fichier") porte son commentaire @spec"
 	else
 		fail "$(basename "$fichier") ne cite pas son unité de backlog en tête de fichier"
@@ -143,7 +145,7 @@ for fichier in "$MIGRATION" "$MIGRATION_SEUIL" "$MODULE" "$ECRAN"; do
 done
 
 for fichier in "$TEST_SQL" "$TEST_MODULE" "$SPEC_API" "$SPEC_UI"; do
-	if head -3 "$fichier" | grep -q '@verifies CRM-084'; then
+	if entete_fichier "$fichier" | grep -q '@verifies CRM-084'; then
 		ok "$(basename "$fichier") porte son commentaire @verifies"
 	else
 		fail "$(basename "$fichier") ne cite pas son unité de backlog"
@@ -152,7 +154,7 @@ done
 
 # L'écran d'administration de l'arborescence ACCUEILLE le bloc des budgets : sans cette trace, rien
 # ne mènerait de la surface hôte à l'unité qui y a ajouté une section.
-if head -8 "$HOTE" | grep -q 'CRM-084'; then
+if entete_fichier "$HOTE" | grep -q 'CRM-084'; then
 	ok "$(basename "$HOTE") cite CRM-084 — la surface hôte trace le bloc qu'elle accueille"
 else
 	fail "$(basename "$HOTE") ne cite pas CRM-084 : le bloc des budgets n'est plus tracé depuis son hôte"

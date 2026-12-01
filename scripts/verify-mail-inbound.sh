@@ -55,6 +55,8 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
+# shellcheck source=scripts/lib/entete.sh
+source scripts/lib/entete.sh
 
 # shellcheck source=scripts/lib/node.sh
 source scripts/lib/node.sh
@@ -143,7 +145,7 @@ for fichier in "$MIGRATION" "$TEST_SQL" "$SPEC_API" "$SPEC_MAIL" "$SONDE" "$CLIE
 done
 
 for fichier in "$MIGRATION" "$SONDE" "$CLIENT"; do
-	if head -3 "$fichier" | grep -q '@spec CRM-052'; then
+	if entete_fichier "$fichier" | grep -q '@spec CRM-052'; then
 		ok "$(basename "$fichier") porte son commentaire @spec"
 	else
 		fail "$(basename "$fichier") ne cite pas son unité de backlog"
@@ -151,7 +153,7 @@ for fichier in "$MIGRATION" "$SONDE" "$CLIENT"; do
 done
 
 for fichier in "$TEST_SQL" "$SPEC_API" "$SPEC_MAIL" "$TEST_SONDE"; do
-	if head -3 "$fichier" | grep -q '@verifies CRM-052'; then
+	if entete_fichier "$fichier" | grep -q '@verifies CRM-052'; then
 		ok "$(basename "$fichier") porte son commentaire @verifies"
 	else
 		fail "$(basename "$fichier") ne cite pas son unité de backlog"
@@ -368,7 +370,7 @@ for fichier in "$MIGRATION_ECHEC" "$VEILLE" "$INGESTION" "$JOURNAL_PY"; do
 	fi
 done
 for fichier in "$TEST_SQL_ECHEC" "$SPEC_MAIL_ECHEC" "$TEST_ECHECS"; do
-	if head -3 "$fichier" | grep -q '@verifies CRM-135'; then
+	if entete_fichier "$fichier" | grep -q '@verifies CRM-135'; then
 		ok "$(basename "$fichier") porte son commentaire @verifies CRM-135"
 	else
 		fail "$(basename "$fichier") ne cite pas CRM-135"

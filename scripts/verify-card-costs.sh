@@ -144,7 +144,7 @@ done
 
 # La fiche d'affaire ACCUEILLE la section : sans cette trace, rien ne mènerait de la surface hôte à
 # l'unité qui y a ajouté un bloc.
-if head -10 "$HOTE" | grep -q 'CRM-085'; then
+if entete_fichier "$HOTE" | grep -q 'CRM-085'; then
 	ok "$(basename "$HOTE") cite CRM-085 — la fiche trace la section qu'elle accueille"
 else
 	fail "$(basename "$HOTE") ne cite pas CRM-085 : la section des coûts n'est plus tracée depuis son hôte"

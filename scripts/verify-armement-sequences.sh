@@ -46,6 +46,8 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
+# shellcheck source=scripts/lib/entete.sh
+source scripts/lib/entete.sh
 
 # shellcheck source=scripts/lib/conteneur.sh
 source scripts/lib/conteneur.sh
@@ -167,14 +169,14 @@ done
 
 # `CLAUDE.md` §5 : chaque fichier porte sa trace vers l'unité de backlog ET vers la spécification.
 for fichier in "$MIGRATION" "$SUITE_SQL" "$SUITE_API"; do
-	if head -n 12 "$fichier" | grep -q 'CRM-063' && head -n 12 "$fichier" | grep -q '§12'; then
+	if entete_fichier "$fichier" | grep -q 'CRM-063' && entete_fichier "$fichier" | grep -q '§12'; then
 		ok "$(basename "$fichier") cite CRM-063 et le §12 dans son en-tête"
 	else
 		fail "$(basename "$fichier") n'a pas ses commentaires @spec/@verifies vers CRM-063 §12"
 	fi
 done
 
-if head -n 1 "$MIGRATION_RATTACHEMENT" | grep -q '@spec CRM-111'; then
+if entete_fichier "$MIGRATION_RATTACHEMENT" | grep -q '@spec CRM-111'; then
 	ok "$(basename "$MIGRATION_RATTACHEMENT") cite CRM-111 — tranche T2.3.5"
 else
 	fail "$(basename "$MIGRATION_RATTACHEMENT") n'a pas son commentaire @spec vers CRM-111"
