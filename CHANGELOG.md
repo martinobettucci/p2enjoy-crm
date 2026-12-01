@@ -13,10 +13,16 @@ d'exécuter le code attendu.
 
 ## [Non publié]
 
-- **`INC-286` lot 5, tranche 5c : le runner des migrations ne connaît plus que `app.applied_migrations`** (décisions 1087, 1088, 1108 et 1114, `docs/SPEC-session-sso.md` §17.4). Le repli sur l'ancien nom du registre, qui a servi à livrer la `0214`, est retiré : le runner lit et inscrit sous un seul nom. **Une base qui porte encore l'ancien nom `app.migrations_appliquees` sans le nouveau est REFUSÉE avant tout** (rien n'est appliqué, le message dit d'appliquer d'abord la `0214` ou de reconstruire) — sinon un runner à un seul nom la prendrait pour un registre « absent » et l'adopterait, c'est-à-dire rejouerait tous les fichiers sur une base peuplée ; les deux noms ensemble ne sont plus un refus (le nouveau gouverne). `scripts/verify-registre-migrations.sh` rendu à un seul nom : **22 contrôles, aucune anomalie** ; avec le runner de la tranche 5a il rend 5 anomalies (rouge avant) ; le vrai répertoire (211 fichiers) rejoué contre un registre aux empreintes réelles : « 0 à appliquer » après la `0214`, refus avant. Outillage seul : aucune migration, aucune variable, rien ne change à l'écran. Contrat `docs/PROD_MIGRATIONS.md` §2.97 (livré **après** le constat de la tranche 5b).
 _Rien à publier pour le moment._
 
 ## [Publié]
+
+### Déployé en production, 2026-12-01 matin (2) — le runner des migrations à un seul nom (`INC-286` lot 5, tranche 5c)
+
+Cellule Spark `crm`, révision `889d76af` (décision 1116, un `pg_dump -Fc` avant). **Vérifié** : le passage du runner dit « registre de 211 fichier(s) ; 0 à appliquer », sans refus ; `app.applied_migrations` à 211, l'ancien nom absent ; `verifier.sh` 35/36 (`realtime`, INC-277). Le premier passage qui appliquera une migration (la `0215`) achèvera le constat (contrat §2.97 geste 3).
+
+- **`INC-286` lot 5, tranche 5c : le runner des migrations ne connaît plus que `app.applied_migrations`** (décisions 1087, 1088, 1108 et 1114, `docs/SPEC-session-sso.md` §17.4). Le repli sur l'ancien nom du registre, qui a servi à livrer la `0214`, est retiré : le runner lit et inscrit sous un seul nom. **Une base qui porte encore l'ancien nom `app.migrations_appliquees` sans le nouveau est REFUSÉE avant tout** (rien n'est appliqué, le message dit d'appliquer d'abord la `0214` ou de reconstruire) — sinon un runner à un seul nom la prendrait pour un registre « absent » et l'adopterait, c'est-à-dire rejouerait tous les fichiers sur une base peuplée ; les deux noms ensemble ne sont plus un refus (le nouveau gouverne). `scripts/verify-registre-migrations.sh` rendu à un seul nom : **22 contrôles, aucune anomalie** ; avec le runner de la tranche 5a il rend 5 anomalies (rouge avant) ; le vrai répertoire (211 fichiers) rejoué contre un registre aux empreintes réelles : « 0 à appliquer » après la `0214`, refus avant. Outillage seul : aucune migration, aucune variable, rien ne change à l'écran. Contrat `docs/PROD_MIGRATIONS.md` §2.97 (livré **après** le constat de la tranche 5b).
+
 
 ### Déployé en production, 2026-12-01 matin — la migration 214, la fonction `session`, les images `mcp` et `mail-sync`, la webapp et le manuel ; le recompte d'`INC-383`
 

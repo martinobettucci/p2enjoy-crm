@@ -43595,3 +43595,6 @@ contrôles, aucune anomalie**. **Pas de campagne complète** : aucun code de pro
 **Le constat de 5c** (§2.97 geste 3) : le passage du runner de cette livraison (`--migrate`) doit dire « registre de 211 fichier(s) ;
 0 à appliquer », sans refus ; le premier passage qui appliquera une migration (la `0215`, lot 6) l'inscrira sous
 `app.applied_migrations`.
+**Exécutée** le 2026-12-01 au matin à la révision `889d76af` (le verrou et la décision) : `pg_dump` `avant-5c-20261201T055333Z.dump`
+(3 766 entrées) ; le runner : « registre de 211 fichier(s) ; 0 à appliquer », sans refus ; registre 211, ancien nom absent ;
+`verifier.sh` 35/36 (`realtime`). Le constat s'achève avec la `0215`.
