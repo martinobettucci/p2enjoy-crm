@@ -43962,3 +43962,7 @@ recréés (plafond 536870912), `functions` recréée ; manuel (620) ; constat : 
 constatée), 0 ancien nom, colonnes de la 0215 présentes, 0 envoi `sending`, consignes du connecteur à jour, `verifier.sh` 36/36.
 **Relevé antérieur au lot** : la boîte entrante de production est en `error` depuis le 2026-12-02 02:46 UTC — le port 993 du serveur IMAP
 refuse la connexion ; aucun courrier relevé depuis ; signalé au responsable.
+
+### décision 1170 — `INC-400` (suite) : la tranche A1 bis — `verify-notifications-surface` (manuel, embarquement par rattachements, comptes, motif ambigu) — spécifiée avant le code
+
+*2026-12-10, session `p2enjoy-crm-dd`.* **Constaté** au rejeu de la tranche A1 (45 contrôles, 5 anomalies) : le chapitre du manuel a changé de numéro ; l'affaire est embarquée par les rattachements (`CRM-111`) ; le seed livre quatre notifications ; le motif de la dégradation D-B est devenu ambigu (deux chemins, l'affaire et l'organisation `CRM-153`). **Décidé** : motifs sur le TITRE du chapitre, sur les clés de rattachement, sur les notifications des mentions d'affaire, et un motif unique par la ligne suivante du chemin de l'affaire. **Vu au passage** : le message du harnais pour une substitution ambiguë (« n'a rien changé ») ne dit pas la cause — non corrigé ici, dit. **Suite** : le code de A1 bis, rejoué sous verrou court.
