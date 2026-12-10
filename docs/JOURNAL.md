@@ -44003,3 +44003,16 @@ de 03:28) — à confirmer après la prochaine réécriture du fichier par le pl
 ### décision 1176 — `INC-400` (suite) : quatre harnais prouvés sous verrou court — notifications 44, mentions-composeur 53, card-costs 52, mail-inbound 66
 
 *2026-12-10, session `p2enjoy-crm-dd`, sur le conseil de la session de livraison : pousser d'abord ce qui est prouvé, la fenêtre de `30` tenant le verrou deux à trois heures.* **Rouge avant** : `notifications` 43 contrôles dont 4 anomalies (journal du rejeu d'`INC-402`) ; `mail-inbound` 40 dont 2 ; `card-costs` arrêté par `c.channel_id` ; `mentions-composeur` rouge établi par `06`, quatre notifications mesurées en base. **Vert après**, sur la base remise à zéro de la livraison : 44, 66, 52, 53 — sans anomalie. **Honnêteté** : le contrôle de `mail-inbound` avant (40) a été relevé sous `--rapide`, celui d'après (66) est complet ; `mentions-composeur` n'a pas de mesure « avant » de ma main, seulement celle de `06`. Les autres harnais de la suite restent dans l'arbre, non poussés : leur preuve exige le verrou. **Suite** : les rejeux restants dès que `30` libère.
+
+### décision 1177 — une boîte en erreur alerte une personne : P1, P2 et P3 retenus par le responsable ; connecteur : non
+
+*2026-12-10, session 4522fa9c (p2enjoy-crm-c3, session de livraison), qui relaie au responsable la proposition de la session
+`p2enjoy-crm-dd` (aujourd'hui `p2enjoy-crm-73`), née de la panne de la boîte entrante de production (décision 1175) : huit jours sans
+relève, sans alerte.* **Constat de dd** : `docs/SPEC-mail-subsystem.md` §20.9 décide « aucune alerte sortante » — une boîte en erreur est
+seulement visible dans l'écran d'état, que personne n'ouvre ; le §2 promettait pourtant d'« alerter son propriétaire ». **Réponse du
+responsable : oui, les trois** — **P1** une notification dans l'application, type nouveau `mail_account_error`, au propriétaire de la boîte
+et aux administrateurs de l'espace, posée une seule fois au passage ok → erreur, levée au retour ; **P2** une ligne « boîte X en erreur depuis
+N jours » dans le récapitulatif quotidien par courriel (CRM-069) ; **P3** un bandeau dans l'inbox quand une boîte visible est en erreur
+depuis plus d'une heure. **Les deux questions du connecteur MCP** : **non** — c'est une alerte adressée à une personne ; l'assistant lit
+déjà l'état des boîtes par la famille messagerie. **Suite** : dd ouvre l'unité au backlog et la spécifie (documents seuls, levée de la
+limite du §20.9), puis la code ; elle passe après les lots en cours.
