@@ -43982,3 +43982,20 @@ refuse la connexion ; aucun courrier relevé depuis ; signalé au responsable.
 ### décision 1174 — `INC-400` (suite) : la tranche A4 — `verify-harness` compte les ignorés attendus, nommés — spécifiée avant le code
 
 *2026-12-10, session `p2enjoy-crm-dd`, sur le relevé de la session de livraison.* **Constaté** : « e2e:api vert mais 1449 scénarios au lieu de 1450 » — P3 de `pastilles-evaluation.spec.ts` est ignoré par construction quand le serveur Ollama réel n'est pas joignable. **Décidé** : `passés + ignorés attendus = énumérés`, la liste des ignorés NOMMÉE par projet, tout autre ignoré refusé ; une fonction partagée `scenarios_juger`, un test unitaire sur journaux, trois projets. **Rejeté** : retirer 1 du compte (le total toléré cacherait un vrai scénario perdu) ; ne pas compter les ignorés du tout (un autre ignoré passerait inaperçu) ; retirer P3. **Suite** : le code, après relevé d'un journal réel.
+
+### décision 1175 — la boîte entrante de production : la sortie de la cellule est filtrée ; ouvertures IMAP et SMTP proposées
+
+*2026-12-10, session 4522fa9c (p2enjoy-crm-c3, session de livraison), sur l'instruction du responsable : « check le brief à la
+connexion ssh du spark et ouvre le firewall de sortie avec tout ce qu'il faut ».* **Constat** : la boîte entrante est en `error`
+(`host_unreachable`) depuis le 2026-12-02 02:46 UTC ; depuis `mail-sync`, le nom se résout mais le port 993 répond « Connection
+refused ». **Cause, lue dans `/etc/spark/BRIEFING.md`** : la sortie du Spark est désormais **filtrée** par le plan de contrôle — seuls
+sortent `icmp`, `tcp 22`, `tcp 80`, `tcp 443`, `tcp 2465` (relais SMTP TEM) et `tcp 21434` vers le serveur de modèle de langage ;
+tout le reste est refusé sur-le-champ. La cellule ne peut pas ouvrir elle-même : une sortie se **propose** dans `/etc/spark/firewall.?`,
+et le propriétaire l'accepte à la console. **Ports nécessaires au produit**, relevés dans le schéma (`mail_inbound_accounts.imap_security`
+et `mail_outbound_identities.smtp_security` : `ssl`, `starttls`, `none`) et dans les comptes de production (IMAP 993 en `ssl` ;
+identités SMTP en 465 et en 587) : **IMAP 993 et 143**, **SMTP 465 et 587**. **Proposé** dans `/etc/spark/firewall.?` avec leurs
+étiquettes (`tcp 143,993`, `tcp 465,587`). Le serveur de modèle de langage (`OLLAMA_HOST`, https, port 21434) est déjà ouvert et
+joignable (connexion TCP établie depuis la cellule). **Reste au responsable** : accepter la proposition à la console ; la session de
+livraison constate ensuite, en lecture seule, que la relève reprend. **Geste 8 du lot 5b** : le responsable dit avoir retiré
+`CRM_SUPERADMINS_INITIAUX` ; relu : absente du conteneur `functions`, mais la ligne figure encore dans `/etc/spark/env` (et au briefing
+de 03:28) — à confirmer après la prochaine réécriture du fichier par le plan de contrôle.
