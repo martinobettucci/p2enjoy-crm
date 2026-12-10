@@ -2839,3 +2839,7 @@ l'avait oubliée, et la case de l'écran était refusée. **La lecture** : la bo
 la ligne sans auteur, jamais la boîte en erreur. Aucune lecture de commentaire ne part pour un transfert. **Le rendu**
 (`docs/DESIGN_SYSTEM.md` §5.109 bis) : « {auteur} vous a transféré 1 mail » ou « {n} mails », puis l'objet du premier en
 lien vers `/inbox?message={message_id}` ; une charge utile amputée rend la ligne sans lien ni auteur.
+
+## 53. Une boîte mail en erreur — `CRM-167` (`docs/SPEC-mail-subsystem.md` §39)
+
+Le type `mail_account_error` : une notification d'**application**, adressée au propriétaire d'une boîte entrante et aux administrateurs de l'espace, posée UNE fois par épisode d'erreur quand l'erreur dure au-delà de la marge de grâce, levée (lue, « rétablie ») au retour de la boîte. Elle n'a ni affaire ni organisation pour sujet. **La cloche** la rend « La boîte « X » ne relève plus — <motif> » avec le lien vers l'état de la boîte ; levée, « La boîte « X » est rétablie ». **La préférence** : le type s'ajoute à la liste fermée des préférences (« Boîte mail en erreur »), reçue par défaut — qui la décoche choisit de ne pas être alertée par la cloche ; le bandeau de l'inbox (§39.6) n'est PAS une notification et ne dépend pas de ce choix. La charge utile, les destinataires, l'idempotence et la levée sont au `docs/SPEC-mail-subsystem.md` §39.4.

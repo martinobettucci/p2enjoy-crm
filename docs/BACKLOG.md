@@ -21109,6 +21109,23 @@ la voie `_ia-inbox` — CRM-163 —, le simulateur), `docs/SPEC-mail-subsystem.m
 faire, par requête directe) ; E2E souris et clavier (demander, lire le plan, accepter, refuser, tout accepter, état dégradé) contre
 le simulateur ; seed ; captures observées ; manuel ; contrat. La campagne complète revient à la session de livraison (décision 830).
 
+### CRM-167 — Une boîte mail entrante en erreur alerte une personne : notification, ligne du récapitulatif quotidien, bandeau de l'inbox
+
+**Spécifiée le 2026-12-10** (décision 1178) : `docs/SPEC-mail-subsystem.md` §39 (le chapitre, la limite du §20.9 levée), `docs/SPEC-notifications.md` §53 (le type), `docs/DESIGN_SYSTEM.md` §5.121 (le bandeau), `docs/SPEC-etiquettes-digest.md` §5 (la ligne), `docs/SPEC-seed.md` §61 (la boîte de démonstration). **Code à faire**, après `INC-400` et `INC-403`.
+
+**Origine** : la boîte entrante de production est restée en `error` huit jours sans relève et sans alerte (décision 1175) ; proposition de la session `dd`, décision du responsable le 2026-12-10 (décision 1177).
+**Comportement attendu** (décision 1177) :
+- (i) **P1** une notification dans l'application, type `mail_account_error`, au propriétaire de la boîte et aux administrateurs de l'espace, posée UNE fois par épisode d'erreur (marge de grâce de quinze minutes, une constante), levée au retour ;
+- (ii) **P2** une ligne « boîte X en erreur depuis N jours » dans le récapitulatif quotidien par courriel de `CRM-069` (consenti, d'espace) ;
+- (iii) **P3** un bandeau dans l'inbox quand une boîte visible est en erreur depuis plus d'une heure, qui ne se ferme pas.
+**Connecteur MCP** (décision 1177) — question 1 : **non** (une alerte adressée à une personne ; l'assistant lit déjà l'état des boîtes par la famille `messagerie`) ; question 2 : sans objet.
+**Tranches** :
+- [ ] **T1 — la base** : la migration `0221` (`error_since`, son déclencheur, `app.mail_alert_thresholds`, `app.raise_mail_account_alerts`, la levée, `list_mail_account_alerts`, les deux `check`, la tâche `pg_cron`) ; pgTAP ; API directe ; `database.types.ts` régénéré ;
+- [ ] **T2 — le récapitulatif** : la section de `app.digest_corps` ; pgTAP ; le test du courriel RÉEL de démonstration ;
+- [ ] **T3 — l'écran** : la ligne de la cloche, le bandeau de l'inbox, la préférence ; Vitest, E2E souris et clavier, quatre paliers, captures observées ; **le responsable confirme la lecture ciblée du design system avant le code** ;
+- [ ] **T4 — le seed, le manuel, le contrat, le harnais** : la boîte de Studio Lumen en erreur, le chapitre du manuel, `docs/PROD_MIGRATIONS.md`, le changelog, `scripts/verify-alerte-boite.sh` non complaisant, un E2E `mail` sur un VRAI refus de connexion.
+**DoD** : unitaires ; pgTAP ; API (requêtes directes, les refus) ; E2E `mail` et `ui` ; seed ; captures observées ; manuel ; contrat ; harnais non complaisant. La campagne complète revient à la session de livraison (décision 830).
+
 ## Correctif arbitré le 2026-11-25 — INC-125 et INC-141 (décision 995)
 
 *Les compteurs de harnais se dérivent. Spécification : décision 995 ; `docs/SPEC-test-harness.md` §7.2. Connecteur MCP : sans objet

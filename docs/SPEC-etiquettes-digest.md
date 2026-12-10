@@ -192,6 +192,8 @@ démontrable par le seed, sans attendre 7 h.
 
 Le digest n'entre pas dans le connecteur (décision 769).
 
+**La ligne des boîtes en erreur — `CRM-167`** (`docs/SPEC-mail-subsystem.md` §39.5, décision 1177). Le récapitulatif gagne une section « Boîtes mail en erreur » : une ligne par boîte `error` que la personne possède ou administre, avec les jours entiers d'erreur et le motif en français, et le lien vers l'état de la boîte. Elle compte comme CONTENU : un récapitulatif dont c'est la seule matière est envoyé. Le consentement, l'espace et l'heure du récapitulatif sont inchangés.
+
 ## 6. Seed
 
 - **Étiquettes** : quatre au catalogue de l'espace — « Prioritaire » (`danger`), « Secteur public » (`brand`),
