@@ -56,7 +56,6 @@ SPEC=docs/SPEC-modeles-emails.md
 DESIGN=docs/DESIGN_SYSTEM.md
 
 WORKSPACE=5eed0000-0000-4000-8000-000000000001
-MODELES_DU_SEED=2
 VARIABLES_ATTENDUES=12
 CHEMIN_ECRAN='/reglages/modeles-emails'
 
@@ -221,6 +220,9 @@ fi
 # (`docs/SPEC-test-harness.md` §7.2 point 9).
 cp "$MIGRATION" "$TRAVAIL/migration.origine"
 cp "$MODULE" "$TRAVAIL/module.origine"
+
+# `INC-400` (décision 1160, A3) : « le seed est rendu intact » se constate CONTRE LE COMPTE PRIS À L'ENTRÉE, non contre une constante — le seed porte TROIS modèles (le troisième, « SIRET pour la facturation », est d'une autre unité).
+MODELES_A_L_ENTREE=$(psql_db -c "select count(*) from public.mail_templates where workspace_id = '$WORKSPACE';")
 
 # =================================================================================================
 echo "1. Traçabilité : aucun fichier de la sous-tranche n'est orphelin de sa spécification"
@@ -458,7 +460,11 @@ else
 	# LE NAVIGATEUR EST EXPORTÉ : sans cela, tout scénario d'interface meurt à `browserType.launch`
 	# sur un binaire que l'hôte ne porte pas, AVANT la moindre assertion — ce qui n'est ni un
 	# verdict rouge ni une preuve (`docs/CloudWorker.md` §2.1 ter).
-	export PLAYWRIGHT_CHROMIUM_PATH=${PLAYWRIGHT_CHROMIUM_PATH:-/opt/pw-browsers/chromium}
+	# `INC-400` (décision 1160, A3) : le chemin du CloudWorker n'est posé QUE s'il existe et que la variable est absente — ailleurs, « variable absente : rien ne change » (`e2e/playwright.config.ts`) ;
+	# le poser sans condition faisait mourir chaque scénario à `browserType.launch` sur un hôte sans `/opt/pw-browsers`.
+	if [ -z "${PLAYWRIGHT_CHROMIUM_PATH:-}" ] && [ -e /opt/pw-browsers/chromium ]; then
+		export PLAYWRIGHT_CHROMIUM_PATH=/opt/pw-browsers/chromium
+	fi
 	if npm run e2e:ui -- "$SUITE_UI" >"$TRAVAIL/ui.log" 2>&1; then
 		ok "$SUITE_UI : $(grep -oE '[0-9]+ passed' "$TRAVAIL/ui.log" | tail -n 1)"
 	else
@@ -551,10 +557,10 @@ else
 fi
 
 compte_final=$(psql_db -c "select count(*) from public.mail_templates where workspace_id = '$WORKSPACE';")
-if [ "$compte_final" = "$MODELES_DU_SEED" ]; then
-	ok "le seed est rendu INTACT : $MODELES_DU_SEED modèles, comme à l'entrée"
+if [ "$compte_final" = "$MODELES_A_L_ENTREE" ] && [ "$MODELES_A_L_ENTREE" -ge 2 ]; then
+	ok "le seed est rendu INTACT : $compte_final modèles, comme à l'entrée"
 else
-	fail "le seed porte $compte_final modèles au lieu de $MODELES_DU_SEED"
+	fail "le seed porte $compte_final modèles, il en portait $MODELES_A_L_ENTREE à l'entrée"
 fi
 
 echo

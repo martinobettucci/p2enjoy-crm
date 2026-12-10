@@ -41,6 +41,8 @@ cd "$(dirname "$0")/.."
 source scripts/lib/conteneur.sh
 # @spec CRM-115 (docs/BACKLOG.md) T2, docs/SPEC-pile-par-session.md §6 : le conteneur se désigne par son service.
 DB_CONTAINER=$(conteneur db)
+# shellcheck source=scripts/lib/restauration-vivante.sh
+source scripts/lib/restauration-vivante.sh
 MIGRATION=supabase/migrations/0067_preferences_notifications.sql
 MODULE=webapp/src/lib/preferences-notifications.ts
 SURFACE=webapp/src/app/ReglagesNotifications.tsx
@@ -55,11 +57,23 @@ DESIGN=docs/DESIGN_SYSTEM.md
 SCHEMA=docs/SCHEMA.md
 PROD=docs/PROD_MIGRATIONS.md
 
+# `INC-403` (docs/SPEC-test-harness.md §3.35) : la dégradation part de la définition VIVANTE de chaque objet, jamais de la migration `0067` d'ORIGINE — la `0188` a redéfini `notifications_lecture`, la `0191` la fonction d'écriture :
+# rejouer la `0067` les rendait à leur forme historique. Capturés avant la première dégradation, rendus après chacune ; `set_notification_preference` n'est PAS dégradée ici : elle est le TÉMOIN que rien d'autre n'a bougé.
+OBJETS_VIVANTS=(
+	"fonction:app.notification_consentie(uuid,text)"
+	"fonction:app.preferences_notifications_avant_ecriture()"
+	"fonction:public.set_notification_preference(text,boolean)"
+	"politique:public.notifications:notifications_lecture"
+	"politique:public.notification_preferences:notification_preferences_lecture"
+	"droits-table:public.notification_preferences"
+)
+
 controles=0
 anomalies=0
 TRAVAIL=$(mktemp -d)
 restauration_due=false
-migration_degradee=false
+base_degradee=false
+CAPTURE=""
 
 FICHIER_DEGRADE=""
 SAUVEGARDE=""
@@ -74,10 +88,9 @@ nettoyer() {
 	# LA BASE AUSSI EST RENDUE, ET C'EST PLUS IMPORTANT QUE LE FICHIER. Une politique laissée sans
 	# sa troisième condition serait un produit qui ignore les préférences — invisible à `git diff`,
 	# et strictement indétectable en regardant l'écran, qui continuerait de cocher et décocher.
-	if [ "$migration_degradee" = true ]; then
-		python3 scripts/lib/rejeu_renomme.py "$MIGRATION" | docker exec -i "$DB_CONTAINER" psql -U postgres -d postgres -q -v ON_ERROR_STOP=1 \
-			 >/dev/null 2>&1
-		printf 'restauration de secours : la migration 0067 a été rejouée.\n' >&2
+	if [ "$base_degradee" = true ] && [ -n "$CAPTURE" ] && [ -f "$CAPTURE" ]; then
+		rendre_vivant "$CAPTURE" >/dev/null 2>&1
+		printf 'restauration de secours : la définition vivante capturée a été rendue.\n' >&2
 	fi
 	# LES PRÉFÉRENCES POSÉES PAR LES PREUVES SONT RETIRÉES. Une préférence laissée à faux ferait
 	# rougir `e2e/ui/notifications.spec.ts`, qui mesure une cloche à « 1 non lue », et la cause
@@ -88,6 +101,17 @@ nettoyer() {
 	exit "$statut"
 }
 trap nettoyer EXIT
+
+# `INC-400` (décision 1158) : la restauration se constate CONTRE LA COPIE prise avant toute dégradation — `git diff` compare au dernier commit, et la modification non committée d'une AUTRE session sur
+# le même fichier (l'arbre est partagé) la rendait rouge à tort ; la même leçon que `verify-analytique.sh`.
+temoigner() {
+	local f
+	for f in "$@"; do
+		mkdir -p "$TRAVAIL/temoins/$(dirname "$f")"
+		cp "$f" "$TRAVAIL/temoins/$f"
+	done
+}
+temoigner "$MODULE" "$SURFACE" "$NOTIFICATIONS"
 
 ok()   { controles=$((controles + 1)); printf '  \033[32mOK\033[0m    %s\n' "$1"; }
 fail() { controles=$((controles + 1)); anomalies=$((anomalies + 1)); printf '  \033[31mECHEC\033[0m %s\n' "$1"; }
@@ -189,21 +213,12 @@ eprouver_surface() {
 # ne se mesurent qu'en lisant sous un jeton réel.
 eprouver_base() {
 	local nom=$1 juge=$2 avant=$3 apres=$4
-	local copie="$TRAVAIL/degradee.sql"
-	python3 - "$MIGRATION" "$copie" "$avant" "$apres" <<-'PY'
-		import io, sys
-		source, cible, avant, apres = sys.argv[1:5]
-		texte = io.open(source, encoding='utf-8').read()
-		if texte.count(avant) != 1:
-		    sys.exit(f"motif absent ou ambigu ({texte.count(avant)} occurrence(s))")
-		io.open(cible, 'w', encoding='utf-8').write(texte.replace(avant, apres))
-	PY
-	if ! python3 scripts/lib/rejeu_renomme.py "$copie" | docker exec -i "$DB_CONTAINER" psql -U postgres -d postgres -q -v ON_ERROR_STOP=1 \
-		 >"$TRAVAIL/degradation.log" 2>&1; then
-		fail "dégradation « $nom » REFUSÉE par psql : le produit est intact, rien n'a été éprouvé"
+	# La substitution porte sur la définition VIVANTE capturée (le motif y est cherché UNE fois) ; la base doit l'ACCEPTER, sans quoi le produit est intact et le harnais accuserait sa propre suite.
+	if ! degrader_vivant "$CAPTURE" "$avant" "$apres" >"$TRAVAIL/degradation.log" 2>&1; then
+		fail "dégradation « $nom » IMPOSSIBLE sur la définition vivante : $(tr '\n' ' ' <"$TRAVAIL/degradation.log" | cut -c1-200)"
 		return 0
 	fi
-	migration_degradee=true
+	base_degradee=true
 	if [ "$juge" = pgtap ]; then
 		if suite_sql_verte; then
 			fail "COMPLAISANT — « $nom » retirée, la suite pgTAP reste VERTE"
@@ -217,8 +232,12 @@ eprouver_base() {
 			ok "dégradation « $nom » : le contrat d'API rougit, comme il doit"
 		fi
 	fi
-	python3 scripts/lib/rejeu_renomme.py "$MIGRATION" | docker exec -i "$DB_CONTAINER" psql -U postgres -d postgres -q -v ON_ERROR_STOP=1 \
-		 >/dev/null 2>&1
+	# LA BASE EST RENDUE PAR LA CAPTURE, puis CONSTATÉE identique — jamais par le texte d'une migration d'origine (INC-403).
+	if rendre_vivant "$CAPTURE" >/dev/null 2>&1 && vivant_identique "$CAPTURE" "${OBJETS_VIVANTS[@]}"; then
+		ok "après « $nom » : les objets de base sont rendus IDENTIQUES à leur capture"
+	else
+		fail "après « $nom » : la base n'est PAS identique à sa capture — l'état dégradé survit au harnais"
+	fi
 	docker exec -i "$DB_CONTAINER" psql -U postgres -d postgres -q \
 		-c "delete from public.notification_preferences;" >/dev/null 2>&1
 	# LES NOTIFICATIONS SONT RENDUES NON LUES, ET C'EST UN DÉFAUT MESURÉ AU PREMIER LANCEMENT.
@@ -229,7 +248,7 @@ eprouver_base() {
 	# c'est au harnais, qui casse le produit exprès, de rendre l'état.
 	docker exec -i "$DB_CONTAINER" psql -U postgres -d postgres -q \
 		-c "update public.notifications set read_at = null where read_at is not null;" >/dev/null 2>&1
-	migration_degradee=false
+	base_degradee=false
 }
 
 echo
@@ -361,7 +380,11 @@ mesurer "aucune colonne de canal dans la table" \
 	"select count(*) from information_schema.columns
 	  where table_schema = 'public' and table_name = 'notification_preferences'
 	    and column_name in ('channel', 'email', 'digest');" 0
-absent "aucune case « email » dans la surface" "$SURFACE" 'email'
+# `INC-400` : `CRM-069` T5 ajoute à la surface un SECOND `fieldset`, « Par email » — le récapitulatif quotidien d'ESPACE (`digest_subscriptions`, docs/SPEC-notifications.md §42.1), jamais une préférence par type.
+# La propriété gardée : AUCUNE préférence d'email PAR TYPE — l'appel de la préférence ne porte que le type et « dans l'application », et le récapitulatif est une case SÉPARÉE.
+absent "aucun argument d'email dans l'appel de la préférence par type (§42.1)" "$MODULE" 'p_email'
+contient "le récapitulatif par email est une case SÉPARÉE d'espace, jamais une case par type (CRM-069 T5)" "$SURFACE" \
+	'function CaseDigest('
 contient "le §8 du schéma ne promet plus trois canaux" "$SCHEMA" \
 	"**Il n'y a qu'un canal**"
 
@@ -372,8 +395,10 @@ echo "6. Le seed ne pose AUCUNE préférence — §48 bis"
 # et un écran qui les rendrait ne montrerait pas l'état par défaut réel d'un compte neuf.
 
 mesurer "aucune préférence en base" "select count(*) from public.notification_preferences;" 0
-mesurer "deux notifications, toutes deux non lues" \
-	"select count(*) from public.notifications where read_at is null;" 2
+# `INC-400` (décision 1158) : le seed livre QUATRE notifications — les deux des mentions d'affaire (`CRM-064`), une mention d'organisation (`CRM-153`), un `mail_transfer` (`CRM-156`) ; ce harnais
+# garde les deux premières, celles de son unité.
+mesurer "deux notifications des mentions d'affaire, toutes deux non lues" \
+	"select count(*) from public.notifications where type = 'mention' and subject_card_id is not null and read_at is null;" 2
 mesurer "le défaut est « je reçois », sans aucune ligne" \
 	"select app.notification_consentie('5eed0000-0000-4000-8000-000000000012'::uuid, 'mention');" t
 
@@ -395,6 +420,15 @@ if suite_api_verte; then
 	ok "le contrat d'API est vert au départ"
 else
 	fail "le contrat d'API est ROUGE au départ"
+fi
+
+# `INC-403` : LA DÉFINITION VIVANTE EST CAPTURÉE AVANT LA PREMIÈRE DÉGRADATION. Si la capture échoue, rien n'est dégradé à l'aveugle.
+CAPTURE="$TRAVAIL/vivant.sql"
+if capturer_vivant "$CAPTURE" "${OBJETS_VIVANTS[@]}"; then
+	ok "la définition vivante des ${#OBJETS_VIVANTS[@]} objets de base est capturée avant toute dégradation"
+else
+	fail "la capture de la définition vivante est IMPOSSIBLE — aucune dégradation de la base n'est tentée"
+	exit 1
 fi
 
 # =================================================================================================
@@ -422,21 +456,21 @@ eprouver_base "le coalesce du défaut « je reçois » (§43.4)" pgtap \
 # et se décoche, et l'utilisateur qui croit avoir coupé continue de recevoir. Aucune assertion de
 # catalogue ne le verrait : seul un jeton réel qui LIT peut le mesurer.
 eprouver_base "la troisième condition de notifications_lecture (§45.2)" api \
-	'		and app.notification_consentie(recipient_id, type)' \
-	'		and true'
+	'AND app.notification_consentie(recipient_id, type)' \
+	'AND true'
 
 # D-C. L'ÉCRITURE DIRECTE OUVERTE. La RPC continue de marcher, l'écran ne change pas — et les trois
 # verbes que le §46.2 refuse deviennent possibles. C'est la moitié « privilège » du refus double,
 # éprouvée séparément de la moitié « politique ».
 eprouver_base "le refus de privilège de l'écriture directe (§46.2)" api \
-	'grant select         on public.notification_preferences to authenticated;' \
-	'grant select, insert, update, delete on public.notification_preferences to authenticated;'
+	'grant SELECT on table notification_preferences to authenticated;' \
+	'grant SELECT, INSERT, UPDATE, DELETE on table notification_preferences to authenticated;'
 
 # D-D. LA POLITIQUE DE LECTURE OUVERTE À TOUS. La préférence d'autrui devient observable — le motif
 # même de la table séparée (§43.1, M7). Rien d'autre ne change.
 eprouver_base "la politique qui garde une préférence PRIVÉE (§43.1)" api \
-	'	using (profile_id = (select auth.uid()));' \
-	'	using (true);'
+	'  using ((profile_id = ( SELECT auth.uid() AS uid)));' \
+	'  using (true);'
 
 # D-E. LA DATE N'EST PLUS IMPOSÉE. Le trigger retiré, une date antidatée survit — et la suite pgTAP
 # la mesure sous le PROPRIÉTAIRE, c'est-à-dire par le chemin exact du seed et des harnais.
@@ -472,10 +506,16 @@ eprouver_surface "les refus nommés restent DISTINCTS (CLAUDE.md §18)" "$MODULE
 echo "9. La restauration est CONSTATÉE, pas supposée"
 # =================================================================================================
 
-if git diff --quiet -- "$MODULE" "$SURFACE" "$NOTIFICATIONS"; then
+if cmp -s "$MODULE" "$TRAVAIL/temoins/$MODULE" && cmp -s "$SURFACE" "$TRAVAIL/temoins/$SURFACE" && cmp -s "$NOTIFICATIONS" "$TRAVAIL/temoins/$NOTIFICATIONS"; then
 	ok "après restauration : aucun écart au dépôt sur les fichiers dégradés"
 else
 	fail "après restauration : « git diff » signale un écart — un fichier n'a PAS été rendu"
+fi
+
+if vivant_identique "$CAPTURE" "${OBJETS_VIVANTS[@]}"; then
+	ok "après restauration : les objets de base — dont set_notification_preference, que le rejeu de la 0067 faisait régresser — sont IDENTIQUES à leur capture d'avant"
+else
+	fail "après restauration : un objet de base diffère de sa capture d'avant les dégradations"
 fi
 
 if suite_sql_verte; then
@@ -503,8 +543,8 @@ echo "10. Le seed est intact — §48 bis"
 mesurer "aucune préférence résiduelle" "select count(*) from public.notification_preferences;" 0
 mesurer "cinq commentaires" "select count(*) from public.card_comments;" 5
 mesurer "deux mentions" "select count(*) from public.card_comment_mentions;" 2
-mesurer "deux notifications, toutes deux non lues" \
-	"select count(*) from public.notifications where read_at is null;" 2
+mesurer "deux notifications des mentions d'affaire, toutes deux non lues" \
+	"select count(*) from public.notifications where type = 'mention' and subject_card_id is not null and read_at is null;" 2
 
 echo
 if [ "$anomalies" -eq 0 ]; then

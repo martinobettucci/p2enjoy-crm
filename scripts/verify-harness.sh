@@ -36,6 +36,8 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
+# shellcheck source=scripts/lib/scenarios.sh
+source scripts/lib/scenarios.sh
 
 # @spec INC-125 (docs/INCONSISTENCY_REPORT.md), docs/SPEC-test-harness.md §3.26 (a) ; docs/JOURNAL.md décision 1078 — UN HARNAIS LONG NE JOUE PAS SUR UNE BASE QU'IL SAIT CASSÉE.
 # Une reconstruction inachevée laisse son témoin (`scripts/lib/campagne.sh`, INC-379) : la base peut être migrée mais seedée à moitié. Mesuré le 2026-11-30 : ce harnais
@@ -1289,6 +1291,8 @@ ASSERTIONS_ATTENDUES=$(printf '%s\n' "$plans_declares" | paste -sd+ | bc)
 # prise et du résultat. 1286 + 2 = 1288, COMPTÉE.
 # -1 : jamais égal à un compte exécuté ; renseigné par l'énumération de la section 2 bis (INC-125).
 SCENARIOS_API=-1
+# `INC-400` (tranche A4) : les scénarios IGNORÉS PAR CONSTRUCTION, NOMMÉS — l'expression que doit vérifier la ligne de l'ignoré (« fichier:ligne:colonne › titre »). `ui` et `mail` : aucun.
+IGNORES_ATTENDUS_API='pastilles-evaluation\.spec\.ts:[0-9]+:[0-9]+ › P3 — contre le vrai modèle'
 # 37 depuis `CRM-021` : 13 scénarios de la route d'un track et de sa barre d'onglets
 # (`e2e/ui/channels.spec.ts`). Inchangé à `CRM-030`, `CRM-031`, `CRM-032`, `CRM-033` puis
 # `CRM-035`, qui ne livrent aucune interface — ni le catalogue de nœuds, ni les workflows, ni la
@@ -2076,11 +2080,12 @@ base_connue "la section 3 (e2e:api)"
 echo "3. npm run e2e:api — contrats et refus, hors interface"
 
 if npm run --silent e2e:api >"$TRAVAIL/api.log" 2>&1; then
-	passes=$(grep -oE '[0-9]+ passed' "$TRAVAIL/api.log" | tail -n 1 | grep -oE '^[0-9]+' || echo 0)
-	if [ "${passes:-0}" -eq "$SCENARIOS_API" ]; then
-		ok "npm run e2e:api : $passes scénarios verts (A1 à A6, preuve de refus n° 11 comprise)"
+	# `INC-400` (tranche A4) : passés + ignorés ATTENDUS = énumérés. Le seul ignoré attendu est P3 de `pastilles-evaluation.spec.ts` — ignoré PAR CONSTRUCTION quand le serveur Ollama réel n'est pas joignable ;
+	# tout autre ignoré est un échec (un scénario ignoré n'est pas vert).
+	if verdict=$(scenarios_juger "$TRAVAIL/api.log" "$SCENARIOS_API" "$IGNORES_ATTENDUS_API"); then
+		ok "npm run e2e:api : $verdict (A1 à A6, preuve de refus n° 11 comprise)"
 	else
-		fail "npm run e2e:api vert mais $passes scénarios au lieu de $SCENARIOS_API"
+		fail "npm run e2e:api vert mais $verdict"
 	fi
 else
 	fail "npm run e2e:api échoue"
@@ -2110,13 +2115,12 @@ base_connue "la section 5 (e2e:ui)"
 echo "5. npm run e2e:ui — projet d'interface de CRM-007, non régressé"
 
 if npm run --silent e2e:ui >"$TRAVAIL/ui.log" 2>&1; then
-	passes=$(grep -oE '[0-9]+ passed' "$TRAVAIL/ui.log" | tail -n 1 | grep -oE '^[0-9]+' || echo 0)
 	if grep -qi 'warning' "$TRAVAIL/ui.log"; then
 		fail "npm run e2e:ui est vert mais sa console contient un avertissement"
-	elif [ "${passes:-0}" -eq "$SCENARIOS_UI" ]; then
-		ok "npm run e2e:ui : $passes scénarios verts contre le build servi, aucun avertissement"
+	elif verdict=$(scenarios_juger "$TRAVAIL/ui.log" "$SCENARIOS_UI" ""); then
+		ok "npm run e2e:ui : $verdict contre le build servi, aucun avertissement"
 	else
-		fail "npm run e2e:ui vert mais $passes scénarios au lieu de $SCENARIOS_UI"
+		fail "npm run e2e:ui vert mais $verdict"
 	fi
 else
 	fail "npm run e2e:ui échoue"
@@ -2139,11 +2143,10 @@ base_connue "la section 5 bis (e2e:mail)"
 echo "5 bis. npm run e2e:mail — protocoles de messagerie, projet livré par CRM-050"
 
 if npm run --silent e2e:mail >"$TRAVAIL/mail.log" 2>&1; then
-	passes=$(grep -oE '[0-9]+ passed' "$TRAVAIL/mail.log" | tail -n 1 | grep -oE '^[0-9]+' || echo 0)
-	if [ "${passes:-0}" -eq "$SCENARIOS_MAIL" ]; then
-		ok "npm run e2e:mail : $passes scénarios verts (IMAP, SMTP, ClamAV, Roundcube réels)"
+	if verdict=$(scenarios_juger "$TRAVAIL/mail.log" "$SCENARIOS_MAIL" ""); then
+		ok "npm run e2e:mail : $verdict (IMAP, SMTP, ClamAV, Roundcube réels)"
 	else
-		fail "npm run e2e:mail vert mais $passes scénarios au lieu de $SCENARIOS_MAIL"
+		fail "npm run e2e:mail vert mais $verdict"
 	fi
 else
 	fail "npm run e2e:mail échoue"

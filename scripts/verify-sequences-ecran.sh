@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# @verifies INC-286 lot 7 (docs/BACKLOG.md « Lot M ») — docs/SPEC-codes-erreur-anglais.md §5 (les harnais qui rejouent une migration historique), §6 preuve 6 ;
+#           docs/JOURNAL.md décisions 1162 et 1163
 # @verifies CRM-063 (docs/BACKLOG.md) — modèles d'emails, signatures, séquences de relance,
 #           TRANCHE 4, SOUS-TRANCHE 4c : L'ÉCRAN
 # @verifies docs/SPEC-modeles-emails.md §13.2 (la mesure qui RÉVISE le §11.6 bis, et l'absence de
@@ -520,7 +522,11 @@ else
 	# LE NAVIGATEUR EST EXPORTÉ : sans cela, tout scénario d'interface meurt à `browserType.launch`
 	# sur un binaire que l'hôte ne porte pas, AVANT la moindre assertion — ce qui n'est ni un
 	# verdict rouge ni une preuve (`docs/CloudWorker.md` §2.1 ter).
-	export PLAYWRIGHT_CHROMIUM_PATH=${PLAYWRIGHT_CHROMIUM_PATH:-/opt/pw-browsers/chromium}
+	# `INC-400` (décision 1160, A3) : le chemin du CloudWorker n'est posé QUE s'il existe et que la variable est absente — ailleurs, « variable absente : rien ne change » (`e2e/playwright.config.ts`) ;
+	# le poser sans condition faisait mourir chaque scénario à `browserType.launch` sur un hôte sans `/opt/pw-browsers`.
+	if [ -z "${PLAYWRIGHT_CHROMIUM_PATH:-}" ] && [ -e /opt/pw-browsers/chromium ]; then
+		export PLAYWRIGHT_CHROMIUM_PATH=/opt/pw-browsers/chromium
+	fi
 	for suite in "$SUITE_UI" "$SUITE_UI_ARMEMENT"; do
 		if npm run e2e:ui -- "$suite" >"$TRAVAIL/ui.log" 2>&1; then
 			ok "$suite : $(grep -oE '[0-9]+ passed' "$TRAVAIL/ui.log" | tail -n 1)"
@@ -539,24 +545,27 @@ echo "7. Dégradations RÉELLES : les preuves savent-elles rougir ?"
 # Les deux motifs ci-dessous sont le texte HISTORIQUE de la migration 62 (l'ancien nom du paramètre y figure) ; le rejeu passe par le filtre du lot 6 (`scripts/lib/rejeu_renomme.py`).
 PALIERS_VIDE='p_paliers is null or cardinality(p_paliers) = 0'  # fonctions-anglais: ancien nom (texte historique de la migration 62)
 PALIERS_DOUBLON='cardinality(p_paliers) <> (select count(distinct u.id) from unnest(p_paliers) as u(id))'  # fonctions-anglais: ancien nom (texte historique de la migration 62)
+# Les deux instructions `raise` ci-dessous sont, elles aussi, le texte HISTORIQUE de la migration 62 : le motif se cherche dans le fichier, le rejeu passe par le filtre (étage « codes », décision 1163).
+RAISE_REQUIS="raise exception 'paliers_requis' using errcode = '23514';"  # codes-erreur-anglais: ancien nom (texte historique de la migration 62)
+RAISE_DOUBLON="raise exception 'paliers_dupliques' using errcode = '23514';"  # codes-erreur-anglais: ancien nom (texte historique de la migration 62)
 # D-A — le refus du tableau VIDE est retiré. Sans lui, un ordre vide reposerait zéro position en
 # rendant `0`, indiscernable du refus de politique (§13.3 refus a).
 eprouver_degradation_sql "le refus du tableau vide est retiré" \
 	"	if ${PALIERS_VIDE} then
-		raise exception 'paliers_requis' using errcode = '23514';
+		${RAISE_REQUIS}
 	end if;" \
 	"	if false then
-		raise exception 'paliers_requis' using errcode = '23514';
+		${RAISE_REQUIS}
 	end if;"
 
 # D-B — le refus du DOUBLON est retiré. Aucune contrainte de la base ne le verrait : un palier
 # resterait sans position, et un rang serait inoccupé.
 eprouver_degradation_sql "le refus du doublon est retiré" \
 	"	if ${PALIERS_DOUBLON} then
-		raise exception 'paliers_dupliques' using errcode = '23514';
+		${RAISE_DOUBLON}
 	end if;" \
 	"	if false then
-		raise exception 'paliers_dupliques' using errcode = '23514';
+		${RAISE_DOUBLON}
 	end if;"
 
 # D-C — LA RPC PASSE EN `security definer`. C'EST LA DÉGRADATION LA PLUS IMPORTANTE DE CE HARNAIS :

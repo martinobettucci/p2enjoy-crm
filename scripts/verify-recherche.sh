@@ -43,6 +43,8 @@ cd "$(dirname "$0")/.."
 source scripts/lib/conteneur.sh
 # @spec CRM-115 (docs/BACKLOG.md) T2, docs/SPEC-pile-par-session.md §6 : le conteneur se désigne par son service.
 DB_CONTAINER=$(conteneur db)
+# shellcheck source=scripts/lib/restauration-vivante.sh
+source scripts/lib/restauration-vivante.sh
 MIGRATION=supabase/migrations/0068_recherche_globale.sql
 SUITE_SQL=supabase/tests/0065_recherche_globale.test.sql
 SUITE_API=e2e/api/recherche-globale.spec.ts
@@ -50,6 +52,11 @@ SPEC=docs/SPEC-recherche.md
 SCHEMA=docs/SCHEMA.md
 CONTRAT=docs/PROD_MIGRATIONS.md
 REGISTRE=docs/INCONSISTENCY_REPORT.md
+
+# `INC-403` (docs/SPEC-test-harness.md §3.35) : la dégradation part de la définition VIVANTE — `recherche_globale` (renommée `global_search`) a été redéfinie par les `0109`, `0150`, `0168` et `0193`, et la `0068` rejouée
+# échoue sur `cards.next_action` (déplacée aux rattachements par la `0108`). Deux captures : la fonction de recherche, et `app.search_query` (la découpe du terme, `CRM-159`), où vivent le suffixe `:*` et la conjonction.
+OBJETS_SEARCH=("fonction:public.global_search(text,integer)")
+OBJETS_REQUETE=("fonction:app.search_query(text)")
 
 RAPIDE=false
 for argument in "$@"; do
@@ -62,7 +69,10 @@ done
 controles=0
 anomalies=0
 TRAVAIL=$(mktemp -d)
-migration_degradee=false
+base_degradee=false
+CAPTURE_SEARCH="$TRAVAIL/vivant-search.sql"
+CAPTURE_REQUETE="$TRAVAIL/vivant-requete.sql"
+CAPTURE_EN_COURS=""
 
 nettoyer() {
 	local statut=$?
@@ -71,10 +81,9 @@ nettoyer() {
 	# LA BASE EST RENDUE SANS CONDITION, et c'est le point le plus important de ce fichier : une
 	# fonction laissée `SECURITY DEFINER` par un harnais interrompu serait une FUITE persistante,
 	# invisible à `git diff` puisqu'elle ne vit que dans la base.
-	if [ "$migration_degradee" = true ]; then
-		python3 scripts/lib/rejeu_renomme.py "$MIGRATION" | docker exec -i "$DB_CONTAINER" psql -U postgres -d postgres -q -v ON_ERROR_STOP=1 \
-			 >/dev/null 2>&1
-		printf 'restauration de secours : la migration 0068 a été rejouée.\n' >&2
+	if [ "$base_degradee" = true ] && [ -n "$CAPTURE_EN_COURS" ] && [ -f "$CAPTURE_EN_COURS" ]; then
+		rendre_vivant "$CAPTURE_EN_COURS" >/dev/null 2>&1
+		printf 'restauration de secours : la définition vivante capturée a été rendue.\n' >&2
 	fi
 	rm -rf -- "$TRAVAIL"
 	exit "$statut"
@@ -121,34 +130,29 @@ suite_api_verte() {
 # vérification, une dégradation refusée laisserait le produit intact et le harnais accuserait à tort
 # sa propre suite d'être complaisante (leçon de la décision 503).
 eprouver_base() {
-	local nom=$1 avant=$2 apres=$3
-	local copie="$TRAVAIL/degradee.sql"
-	if ! python3 - "$MIGRATION" "$copie" "$avant" "$apres" 2>"$TRAVAIL/substitution.log" <<-'PY'
-		import io, sys
-		source, cible, avant, apres = sys.argv[1:5]
-		texte = io.open(source, encoding='utf-8').read()
-		if texte.count(avant) != 1:
-		    sys.exit(f"motif absent ou ambigu ({texte.count(avant)} occurrence(s))")
-		io.open(cible, 'w', encoding='utf-8').write(texte.replace(avant, apres))
-	PY
-	then
-		fail "dégradation « $nom » IMPOSSIBLE : $(tr -d '\n' <"$TRAVAIL/substitution.log")"
+	local nom=$1 avant=$2 apres=$3 capture=${4:-$CAPTURE_SEARCH}
+	local -a objets
+	if [ "$capture" = "$CAPTURE_REQUETE" ]; then objets=("${OBJETS_REQUETE[@]}"); else objets=("${OBJETS_SEARCH[@]}"); fi
+	# La substitution porte sur la définition VIVANTE capturée (le motif y est cherché UNE fois) ; la base doit l'ACCEPTER, sans quoi le produit est intact et le harnais accuserait à tort sa propre suite.
+	if ! degrader_vivant "$capture" "$avant" "$apres" >"$TRAVAIL/degradation.log" 2>&1; then
+		fail "dégradation « $nom » IMPOSSIBLE sur la définition vivante : $(tr '\n' ' ' <"$TRAVAIL/degradation.log" | cut -c1-200)"
 		return 0
 	fi
-	if ! python3 scripts/lib/rejeu_renomme.py "$copie" | docker exec -i "$DB_CONTAINER" psql -U postgres -d postgres -q -v ON_ERROR_STOP=1 \
-		 >"$TRAVAIL/degradation.log" 2>&1; then
-		fail "dégradation « $nom » REFUSÉE par psql : le produit est intact, rien n'a été éprouvé"
-		return 0
-	fi
-	migration_degradee=true
+	base_degradee=true
+	CAPTURE_EN_COURS="$capture"
 	if suite_sql_verte; then
 		fail "COMPLAISANT — « $nom » retirée, la suite pgTAP reste VERTE"
 	else
 		ok "dégradation « $nom » : la suite pgTAP rougit, comme elle doit"
 	fi
-	python3 scripts/lib/rejeu_renomme.py "$MIGRATION" | docker exec -i "$DB_CONTAINER" psql -U postgres -d postgres -q -v ON_ERROR_STOP=1 \
-		 >/dev/null 2>&1
-	migration_degradee=false
+	# LA BASE EST RENDUE PAR LA CAPTURE, puis CONSTATÉE identique — jamais par le texte de la migration d'origine (INC-403).
+	if rendre_vivant "$capture" >/dev/null 2>&1 && vivant_identique "$capture" "${objets[@]}"; then
+		ok "après « $nom » : la définition est rendue IDENTIQUE à sa capture"
+	else
+		fail "après « $nom » : la base n'est PAS identique à sa capture — l'état dégradé survit au harnais"
+	fi
+	base_degradee=false
+	CAPTURE_EN_COURS=""
 }
 
 echo
@@ -167,6 +171,13 @@ if [ "$RAPIDE" = false ] && ! command -v npx >/dev/null 2>&1; then
 	echo "ERREUR : npx introuvable. Exécutez « nvm use » puis relancez." >&2
 	exit 1
 fi
+
+# `INC-400` (décision 1160, A3) : « le harnais n'a rien écrit » se constate CONTRE UN INSTANTANÉ pris à l'entrée, non contre des totaux figés — le seed a grandi quatre fois depuis ce harnais (`CRM-161`, `CRM-130`, `CRM-156`...).
+instantane_du_seed() {
+	psql_db -c "select (select count(*) from public.cards) || '/' || (select count(*) from public.cards where deleted_at is not null) || '/' || (select count(*) from public.contacts)
+	  || '/' || (select count(*) from public.card_comments) || '/' || (select count(*) from public.mail_messages);"
+}
+SEED_A_L_ENTREE=$(instantane_du_seed)
 
 # =================================================================================================
 echo "1. Traçabilité — CLAUDE.md §5"
@@ -216,11 +227,12 @@ mesurer "default_text_search_config est resté au défaut" \
 echo "3. Les index, et ce qu'ils n'ont pas changé — §5"
 # =================================================================================================
 
-mesurer "les cinq index GIN de la recherche existent" \
+# `INC-400` : `CRM-111` T2.4.5 (0134) a RETIRÉ `cards_recherche_idx` avec `cards.next_action` ; les affaires sont servies par `cards_search_tsv_idx` (docs/SPEC-recherche.md §5, note de révision) — les cinq sont NOMMÉS.
+mesurer "les cinq index GIN de la recherche existent, nommés" \
 	"select count(*) from pg_class c
 	   join pg_namespace n on n.oid = c.relnamespace
 	   join pg_am am on am.oid = c.relam
-	  where n.nspname = 'public' and c.relname like '%\\_recherche\\_idx' and am.amname = 'gin';" 5
+	  where n.nspname = 'public' and c.relname in ('cards_search_tsv_idx','contacts_recherche_idx','organizations_recherche_idx','card_comments_recherche_idx','mail_messages_recherche_idx') and am.amname = 'gin';" 5
 
 # LA TRANCHE N'AJOUTE AUCUNE COLONNE, ET LA SEULE QUI EXISTE EST CELLE DE `CRM-040` (§5.4, M12).
 mesurer "aucune colonne tsvector neuve : seule cards.search_tsv existe" \
@@ -283,8 +295,9 @@ sous() {
 		 $requete" "$attendu"
 }
 
-sous "l'administratrice trouve les deux affaires « audi » (préfixe)" 11 \
-	"select count(*) from public.global_search('audi', 20);" 2
+# `INC-400` : « audi » trouve TROIS affaires — une du seed de `CRM-130` s'y ajoute (« Couloirs — Orange Cyberdefense, audit ») ; le contrôle garde les deux « Audit… » d'origine et exige au moins deux résultats.
+sous "l'administratrice trouve les deux affaires « Audit… » d'origine par le préfixe « audi » — et toute autre qu'elle lit" 11 \
+	"select (count(*) filter (where title in ('Audit de performance — portail Meunier', 'Audit sécurité applicative')) = 2 and count(*) >= 2) from public.global_search('audi', 20);" t
 sous "« refonte » traverse trois familles" 11 \
 	"select count(distinct kind) from public.global_search('refonte', 20);" 3
 sous "« elise » trouve « Élise Fabre », saisie sans accent" 11 \
@@ -301,8 +314,10 @@ sous "la lectrice ne trouve PAS le message non classé" 13 \
 	"select count(*) from public.global_search('candidature', 20);" 0
 # LA CONTRE-ÉPREUVE DES TROIS REFUS : sans elle, ils seraient également verts sur une fonction
 # muette, un vocabulaire cassé ou un index absent.
-sous "et la lectrice trouve bien les cinq lignes qu'elle a le droit de lire" 13 \
-	"select count(*) from public.global_search('astreint', 20);" 5
+# `INC-400` (docs/SPEC-test-harness.md §3.34, tranche A3) : « astreint » rend SIX lignes à la lectrice — cinq affaires et un commentaire : le seed a grandi (« Astreinte week-end — Transports Béranger »). La contre-épreuve garde sa propriété — la fonction n'est
+# PAS muette pour elle : au moins cinq lignes lisibles, dont le commentaire — et non un total que le seed d'une autre unité change.
+sous "et la lectrice trouve bien les lignes qu'elle a le droit de lire — au moins cinq, dont un commentaire" 13 \
+	"select (count(*) >= 5 and count(*) filter (where kind = 'comment') >= 1) from public.global_search('astreint', 20);" t
 # « vitrine » est porté par DEUX familles — l'affaire, et le message dont le corps la nomme —, et
 # c'est ce qui en fait un bon témoin : une fonction qui aurait perdu une famille rendrait encore
 # une ligne. Le compte est donc mesuré par famille, pas globalement.
@@ -333,23 +348,32 @@ else
 	echo "  (--rapide : le contrat d'API n'est pas exécuté)"
 fi
 
+# `INC-403` : LES DÉFINITIONS VIVANTES SONT CAPTURÉES AVANT LA PREMIÈRE DÉGRADATION. Si une capture échoue, rien n'est dégradé à l'aveugle.
+if capturer_vivant "$CAPTURE_SEARCH" "${OBJETS_SEARCH[@]}" && capturer_vivant "$CAPTURE_REQUETE" "${OBJETS_REQUETE[@]}"; then
+	ok "la définition vivante de la recherche et de la découpe du terme est capturée avant toute dégradation"
+else
+	fail "la capture de la définition vivante est IMPOSSIBLE — aucune dégradation de la base n'est tentée"
+	exit 1
+fi
+
 # =================================================================================================
 echo "8. Les dégradations — docs/SPEC-test-harness.md §7.2"
 # =================================================================================================
 
 # 1. LA FUITE. La fonction répond pour `postgres`, qui traverse toute la RLS.
+# `INC-403` : les motifs sont la FORME VIVANTE (`pg_get_functiondef` n'écrit pas `SECURITY INVOKER`, défaut du langage — la dégradation POSE `SECURITY DEFINER`).
 eprouver_base "security invoker devient definer" \
-	'security invoker
-set search_path = '"''"'' \
-	'security definer
-set search_path = '"''"''
+	"STABLE
+ SET search_path TO ''" \
+	"STABLE
+ SECURITY DEFINER
+ SET search_path TO ''"
 
-REVOKE_HISTORIQUE='revoke all on function public.recherche_globale(text, integer) from public, anon;'  # fonctions-anglais: ancien nom (texte historique de la migration 68, rejoué à travers rejeu_renomme.py)
-GRANT_HISTORIQUE='grant execute on function public.recherche_globale(text, integer) to anon;'  # fonctions-anglais: ancien nom (texte historique de la migration 68, rejoué à travers rejeu_renomme.py)
 # 2. LE PRIVILÈGE RENDU À L'ANONYME. `200 []` au lieu de `401`, et la porte rouverte en silence.
 eprouver_base "anon retrouve execute" \
-	"$REVOKE_HISTORIQUE" \
-	"$GRANT_HISTORIQUE"
+	'grant execute on function global_search(text,integer) to authenticated;' \
+	'grant execute on function global_search(text,integer) to authenticated;
+grant execute on function global_search(text,integer) to anon;'
 
 # 3. LE VOCABULAIRE REMIS À `french`. La « simplification » que la contre-épreuve interdit.
 # L'ANCRAGE DOIT ÊTRE UNIQUE, ET AUCUNE EXPRESSION SEULE NE L'EST : le §5.2 impose que la clause
@@ -377,17 +401,19 @@ eprouver_base "le vocabulaire redevient french dans la requête du contact" \
 # 4. LE PRÉFIXE RETIRÉ. « audi » ne trouve plus rien avant le dernier caractère.
 eprouver_base "le suffixe :* du préfixe disparaît" \
 	"select coalesce(string_agg(mot || ':*', ' & '), '')" \
-	"select coalesce(string_agg(mot, ' & '), '')"
+	"select coalesce(string_agg(mot, ' & '), '')" \
+	"$CAPTURE_REQUETE"
 
 # 5. LA CONJONCTION DEVIENT UNE UNION. La ligne cherchée se noie dès le deuxième mot.
 eprouver_base "la conjonction devient une union" \
 	"select coalesce(string_agg(mot || ':*', ' & '), '')" \
-	"select coalesce(string_agg(mot || ':*', ' | '), '')"
+	"select coalesce(string_agg(mot || ':*', ' | '), '')" \
+	"$CAPTURE_REQUETE"
 
 # 6. LA BORNE DU SERVEUR DISPARAÎT. Un client demanderait alors ce qu'il veut.
 eprouver_base "le plafond de 50 disparaît" \
-	'v_limite := least(coalesce(p_limite, 0), 50);' \
-	'v_limite := coalesce(p_limite, 0);'
+	'v_limite := least(coalesce(p_limit, 0), 50);' \
+	'v_limite := coalesce(p_limit, 0);'
 
 # 7. LE COMMENTAIRE NE SUIT PLUS SON AFFAIRE À LA CORBEILLE. La palette offrirait une destination
 #    morte — c'est la règle que la mesure M13 a imposée.
@@ -414,7 +440,14 @@ mesurer "les cinq index sont de nouveau là" \
 	"select count(*) from pg_class c
 	   join pg_namespace n on n.oid = c.relnamespace
 	   join pg_am am on am.oid = c.relam
-	  where n.nspname = 'public' and c.relname like '%\\_recherche\\_idx' and am.amname = 'gin';" 5
+	  where n.nspname = 'public' and c.relname in ('cards_search_tsv_idx','contacts_recherche_idx','organizations_recherche_idx','card_comments_recherche_idx','mail_messages_recherche_idx') and am.amname = 'gin';" 5
+
+# `INC-403` : la restauration est CONSTATÉE contre les captures d'avant les dégradations — `recherche_globale` a été redéfinie quatre fois depuis la `0068`, que le rejeu d'origine faisait échouer.
+if vivant_identique "$CAPTURE_SEARCH" "${OBJETS_SEARCH[@]}" && vivant_identique "$CAPTURE_REQUETE" "${OBJETS_REQUETE[@]}"; then
+	ok "après restauration : global_search et app.search_query sont IDENTIQUES à leur capture d'avant les dégradations"
+else
+	fail "après restauration : une définition diffère de sa capture d'avant les dégradations"
+fi
 
 if suite_sql_verte; then
 	ok "après restauration : la suite pgTAP est VERTE — la base est rendue"
@@ -440,13 +473,10 @@ echo "10. Le seed est intact"
 # QUARANTE ET UNE, ET LA VALEUR A ÉTÉ PRISE SUR UNE BASE AU REPOS. Mesurée pendant qu'une autre
 # série de harnais tournait, elle rend 42 : ces harnais posent et retirent leurs propres affaires.
 # Un compteur relevé au milieu d'une série fige un état transitoire, pas le seed.
-mesurer "quarante et une affaires, dont une à la corbeille" \
-	"select count(*) from public.cards;" 41
-mesurer "aucune affaire n'a été mise à la corbeille par ce harnais" \
-	"select count(*) from public.cards where deleted_at is not null;" 1
-mesurer "trois contacts" "select count(*) from public.contacts;" 3
-mesurer "cinq commentaires" "select count(*) from public.card_comments;" 5
-mesurer "quatre messages" "select count(*) from public.mail_messages;" 4
+# `INC-400` : affaires / dont à la corbeille / contacts / commentaires / messages — l'instantané de l'entrée, jamais des totaux figés.
+mesurer "le harnais n'a RIEN écrit : affaires, corbeille, contacts, commentaires et messages sont ceux de l'entrée ($SEED_A_L_ENTREE)" \
+	"select (select count(*) from public.cards) || '/' || (select count(*) from public.cards where deleted_at is not null) || '/' || (select count(*) from public.contacts)
+	  || '/' || (select count(*) from public.card_comments) || '/' || (select count(*) from public.mail_messages);" "$SEED_A_L_ENTREE"
 
 echo
 if [ "$anomalies" -eq 0 ]; then

@@ -63,6 +63,8 @@ SPEC_MAIL=e2e/mail/ingestion.spec.ts
 source scripts/lib/conteneur.sh
 # @spec CRM-115 (docs/BACKLOG.md) T2, docs/SPEC-pile-par-session.md §6 : le conteneur se désigne par son service.
 DB_CONTAINER=$(conteneur db)
+# shellcheck source=scripts/lib/restauration-vivante.sh
+source scripts/lib/restauration-vivante.sh
 
 RAPIDE=false
 while [ $# -gt 0 ]; do
@@ -78,6 +80,10 @@ failures=0; checks=0
 ok()   { checks=$((checks + 1)); printf '  \033[32mOK\033[0m    %s\n' "$1"; }
 fail() { checks=$((checks + 1)); failures=$((failures + 1)); printf '  \033[31mECHEC\033[0m %s\n' "$1"; }
 titre() { printf '\n\033[1m%s\033[0m\n' "$1"; }
+# `INC-400` (docs/SPEC-test-harness.md §3.34, tranche A5) : le compte attendu se LIT là où il est déclaré, jamais en littéral qui dérive — le plan de la suite pgTAP (`select plan(N)`), les scénarios ÉNUMÉRÉS par Playwright (`--list`),
+# comme `verify-harness.sh` (INC-125). Une suite verte dont le compte n'est pas celui-là reste un échec : c'est ce que le littéral gardait.
+plan_declare() { grep -oE 'select plan\([0-9]+\)' "$1" | head -1 | grep -oE '[0-9]+'; }
+scenarios_enumeres() { E2E_PROJETS=$1 npx playwright test --config e2e/playwright.config.ts --project="$1" --list "$2" 2>/dev/null | grep -oE 'Total: [0-9]+ test' | head -1 | grep -oE '[0-9]+'; }
 psql_db() { docker exec -i "$DB_CONTAINER" psql -U postgres -d postgres -qtA "$@"; }
 
 TRAVAIL=$(mktemp -d)
@@ -89,7 +95,20 @@ fail_journal() {
 	fail "$message — voir $RAPPORTS/$(basename "$journal")"
 	tail -n 25 "$journal" | sed 's/^/        /'
 }
-trap 'rm -rf "$TRAVAIL"' EXIT
+# `INC-403` (docs/SPEC-test-harness.md §3.35) : la base dégradée est rendue même si ce harnais est TUÉ — il n'avait qu'un `rm -rf`, et une fonction restée dégradée faussait tous les harnais suivants.
+CAPTURE_EN_COURS=""
+nettoyer() {
+	local statut=$?
+	trap - EXIT
+	set +e
+	if [ -n "$CAPTURE_EN_COURS" ] && [ -f "$CAPTURE_EN_COURS" ]; then
+		rendre_vivant "$CAPTURE_EN_COURS" >/dev/null 2>&1
+		printf 'restauration de secours : la définition vivante capturée a été rendue.\n' >&2
+	fi
+	rm -rf "$TRAVAIL"
+	exit "$statut"
+}
+trap nettoyer EXIT
 
 printf '\033[1mPreuves de CRM-055 — classement assisté\033[0m\n'
 
@@ -374,10 +393,11 @@ if [ "$RAPIDE" = false ]; then
 
 	if npm run test:sql -- "$TEST_SQL" >"$TRAVAIL/pgtap.log" 2>&1; then
 		assertions=$(grep -oE '[0-9]+ assertions' "$TRAVAIL/pgtap.log" | head -1 | grep -oE '[0-9]+')
-		if [ "${assertions:-0}" -eq 20 ]; then
-			ok "suite pgTAP du classement (0027) — 20 assertions"
+		attendu=$(plan_declare "$TEST_SQL")
+		if [ -n "$attendu" ] && [ "${assertions:-0}" -eq "$attendu" ]; then
+			ok "suite pgTAP du classement (0027) — $assertions assertions, son plan"
 		else
-			fail "suite pgTAP verte mais ${assertions:-0} assertions au lieu de 20"
+			fail "suite pgTAP verte mais ${assertions:-0} assertions au lieu de ${attendu:-aucun plan lisible} (son plan)"
 		fi
 	else
 		fail_journal "la suite pgTAP ÉCHOUE" "$TRAVAIL/pgtap.log"
@@ -385,10 +405,11 @@ if [ "$RAPIDE" = false ]; then
 
 	if npm run test:sql -- "$TEST_SQL_R3" >"$TRAVAIL/pgtap-r3.log" 2>&1; then
 		assertions=$(grep -oE '[0-9]+ assertions' "$TRAVAIL/pgtap-r3.log" | head -1 | grep -oE '[0-9]+')
-		if [ "${assertions:-0}" -eq 21 ]; then
-			ok "suite pgTAP de la règle 3 (0044) — 21 assertions, cas a à h"
+		attendu=$(plan_declare "$TEST_SQL_R3")
+		if [ -n "$attendu" ] && [ "${assertions:-0}" -eq "$attendu" ]; then
+			ok "suite pgTAP de la règle 3 (0044) — $assertions assertions, son plan, cas a à h"
 		else
-			fail "suite pgTAP de la règle 3 verte mais ${assertions:-0} assertions au lieu de 21"
+			fail "suite pgTAP de la règle 3 verte mais ${assertions:-0} assertions au lieu de ${attendu:-aucun plan lisible} (son plan)"
 		fi
 	else
 		fail_journal "la suite pgTAP de la règle 3 ÉCHOUE" "$TRAVAIL/pgtap-r3.log"
@@ -396,10 +417,11 @@ if [ "$RAPIDE" = false ]; then
 
 	if npm run test:sql -- "$TEST_SQL_T2" >"$TRAVAIL/pgtap-t2.log" 2>&1; then
 		assertions=$(grep -oE '[0-9]+ assertions' "$TRAVAIL/pgtap-t2.log" | head -1 | grep -oE '[0-9]+')
-		if [ "${assertions:-0}" -eq 19 ]; then
-			ok "suite pgTAP du déclassement (0066) — 19 assertions, borne de l'idempotence comprise"
+		attendu=$(plan_declare "$TEST_SQL_T2")
+		if [ -n "$attendu" ] && [ "${assertions:-0}" -eq "$attendu" ]; then
+			ok "suite pgTAP du déclassement (0066) — $assertions assertions, son plan, borne de l'idempotence comprise"
 		else
-			fail "suite pgTAP du déclassement verte mais ${assertions:-0} assertions au lieu de 19"
+			fail "suite pgTAP du déclassement verte mais ${assertions:-0} assertions au lieu de ${attendu:-aucun plan lisible} (son plan)"
 		fi
 	else
 		fail_journal "la suite pgTAP du déclassement ÉCHOUE" "$TRAVAIL/pgtap-t2.log"
@@ -417,10 +439,11 @@ if [ "$RAPIDE" = false ]; then
 		# ce que les sept précédents ne disaient pas : le refus opposé à la lectrice sur un
 		# RETRAIT, et la perte de visibilité du `bizdev` relue par la vraie route derrière son
 		# propre geste. Compteur RÉVISÉ, jamais retiré (décision 51).
-		if [ "${passes:-0}" -eq 9 ]; then
-			ok "preuve d'API dédiée — 9 scénarios, dont le refus au viewer et la perte de visibilité"
+		attendu=$(scenarios_enumeres api "$SPEC_API")
+		if [ -n "$attendu" ] && [ "${passes:-0}" -eq "$attendu" ]; then
+			ok "preuve d'API dédiée — $passes scénarios (tous ceux du fichier), dont le refus au viewer et la perte de visibilité"
 		else
-			fail "preuve d'API verte mais ${passes:-0} scénarios au lieu de 9"
+			fail "preuve d'API verte mais ${passes:-0} scénarios au lieu de ${attendu:-aucun énuméré} (ceux du fichier)"
 		fi
 	else
 		fail_journal "la preuve d'API ÉCHOUE" "$TRAVAIL/api.log"
@@ -429,10 +452,11 @@ if [ "$RAPIDE" = false ]; then
 	if E2E_PROJETS=mail npx playwright test --config e2e/playwright.config.ts --project=mail \
 		"$SPEC_MAIL" >"$TRAVAIL/mail.log" 2>&1; then
 		passes=$(grep -oE '[0-9]+ passed' "$TRAVAIL/mail.log" | tail -1 | grep -oE '[0-9]+')
-		if [ "${passes:-0}" -eq 3 ]; then
-			ok "preuve mail — un vrai email adressé à une card y est classé automatiquement"
+		attendu=$(scenarios_enumeres mail "$SPEC_MAIL")
+		if [ -n "$attendu" ] && [ "${passes:-0}" -eq "$attendu" ]; then
+			ok "preuve mail — un vrai email adressé à une card y est classé automatiquement ($passes scénarios, tous ceux du fichier)"
 		else
-			fail "preuve mail verte mais ${passes:-0} scénarios au lieu de 3"
+			fail "preuve mail verte mais ${passes:-0} scénarios au lieu de ${attendu:-aucun énuméré} (ceux du fichier)"
 		fi
 	else
 		fail_journal "la preuve mail ÉCHOUE" "$TRAVAIL/mail.log"
@@ -441,10 +465,11 @@ if [ "$RAPIDE" = false ]; then
 	if E2E_PROJETS=ui npx playwright test --config e2e/playwright.config.ts --project=ui \
 		"$SPEC_UI_T2" >"$TRAVAIL/ui-t2.log" 2>&1; then
 		passes=$(grep -oE '[0-9]+ passed' "$TRAVAIL/ui-t2.log" | tail -1 | grep -oE '[0-9]+')
-		if [ "${passes:-0}" -eq 5 ]; then
-			ok "parcours d'interface du retrait — 5 scénarios, clavier et palier 390 px compris"
+		attendu=$(scenarios_enumeres ui "$SPEC_UI_T2")
+		if [ -n "$attendu" ] && [ "${passes:-0}" -eq "$attendu" ]; then
+			ok "parcours d'interface du retrait — $passes scénarios (tous ceux du fichier), clavier et palier 390 px compris"
 		else
-			fail "parcours d'interface vert mais ${passes:-0} scénarios au lieu de 5"
+			fail "parcours d'interface vert mais ${passes:-0} scénarios au lieu de ${attendu:-aucun énuméré} (ceux du fichier)"
 		fi
 	else
 		fail_journal "le parcours d'interface du retrait ÉCHOUE" "$TRAVAIL/ui-t2.log"
@@ -465,61 +490,52 @@ if [ "$RAPIDE" = false ]; then
 	# dégradations portent sur `unclassify_message`, que la suite `0027` n'exerce pas. Codée en
 	# dur, la suite aurait rendu ces dégradations « NON VUES » alors qu'elles mordent — un harnais
 	# complaisant sur le geste le plus récent.
-	degradation_sql() {
-		local libelle=$1 casser=$2 reparer=$3 suite=${4:-$TEST_SQL}
-		if ! psql_db -c "$casser" >"$TRAVAIL/degradation.log" 2>&1; then
-			fail_journal "dégradation IMPOSSIBLE À APPLIQUER : $libelle" "$TRAVAIL/degradation.log"
+	# `INC-403` : UNE DÉGRADATION PART DE LA DÉFINITION VIVANTE de la fonction, capturée juste avant — jamais du texte d'une migration d'origine ni d'une copie écrite en dur : `classify_message` et `unclassify_message` ont reçu
+	# `peut_voir_message` (`CRM-057`), `card_par_adresse` la garde de rattachement (`CRM-111`) : les anciennes copies « réparaient » vers une forme périmée, ou échouaient (« c.channel_id does not exist »).
+	# La base est RENDUE par la capture, puis CONSTATÉE identique. LA SUITE QUI DOIT ROUGIR EST UN PARAMÈTRE (la tranche 2 l'a exigé : ses dégradations portent sur `unclassify_message`, que la suite `0027` n'exerce pas).
+	degradation_vivante() {
+		local libelle=$1 objet=$2 avant=$3 apres=$4 suite=${5:-$TEST_SQL} capture
+		capture="$TRAVAIL/vivant-$(printf '%s' "$objet" | tr -c 'a-zA-Z0-9' '_').sql"
+		if ! capturer_vivant "$capture" "$objet" >"$TRAVAIL/capture.log" 2>&1; then
+			fail_journal "capture de la définition vivante IMPOSSIBLE : $libelle" "$TRAVAIL/capture.log"
 			return
 		fi
+		if ! degrader_vivant "$capture" "$avant" "$apres" >"$TRAVAIL/degradation.log" 2>&1; then
+			fail_journal "dégradation IMPOSSIBLE À APPLIQUER sur la définition vivante : $libelle" "$TRAVAIL/degradation.log"
+			return
+		fi
+		CAPTURE_EN_COURS="$capture"
 		if npm run test:sql -- "$suite" >"$TRAVAIL/degrade.log" 2>&1; then
 			fail "dégradation NON VUE : $libelle"
 		else
 			ok "dégradation vue : $libelle"
 		fi
-		if ! psql_db -c "$reparer" >"$TRAVAIL/reparation.log" 2>&1; then
+		if rendre_vivant "$capture" >"$TRAVAIL/reparation.log" 2>&1 && vivant_identique "$capture" "$objet"; then
+			ok "rendue IDENTIQUE à sa capture : $libelle"
+		else
 			fail_journal "RESTAURATION IMPOSSIBLE : $libelle" "$TRAVAIL/reparation.log"
 		fi
+		CAPTURE_EN_COURS=""
 	}
 
-	degradation_sql "la règle 1 ignorant le domaine — un correspondant classerait chez autrui" \
-		"create or replace function app.card_par_adresse(p_workspace_id uuid, p_adresses text[])
-		 returns uuid language sql security definer set search_path = '' stable as \$fn\$
-		   select c.id from public.cards c
-		    where c.workspace_id = p_workspace_id
-		      and lower(c.email_local_part) = any (
-		            select lower(split_part(btrim(a), '@', 1)) from unnest(p_adresses) as a)
-		    limit 1 \$fn\$" \
-		"create or replace function app.card_par_adresse(p_workspace_id uuid, p_adresses text[])
-		 returns uuid language sql security definer set search_path = '' stable as \$fn\$
-		   select c.id from public.cards c join public.workspaces w on w.id = c.workspace_id
-		    where c.workspace_id = p_workspace_id and c.archived_at is null and c.deleted_at is null
-		      and lower(c.email_local_part || '@' || w.inbound_domain) = any (
-		            select lower(btrim(a)) from unnest(p_adresses) as a)
-		    limit 1 \$fn\$"
+	degradation_vivante "la règle 1 ignorant le domaine — un correspondant classerait chez autrui" \
+		"fonction:app.card_par_adresse(uuid,text[])" \
+		$'\t   and lower(c.email_local_part || \'@\' || w.inbound_domain) = any (\n\t         select lower(btrim(adresse)) from unnest(p_adresses) as adresse' \
+		$'\t   and lower(c.email_local_part) = any (\n\t         select lower(split_part(btrim(adresse), \'@\', 1)) from unnest(p_adresses) as adresse'
 
-	degradation_sql "le classement automatique ouvert à authenticated" \
-		"grant execute on function public.auto_classify_message(uuid, text, text[]) to authenticated" \
-		"revoke execute on function public.auto_classify_message(uuid, text, text[]) from authenticated"
+	degradation_vivante "le classement automatique ouvert à authenticated" \
+		"fonction:public.auto_classify_message(uuid,text,text[])" \
+		$'grant execute on function auto_classify_message(uuid,text,text[]) to service_role;' \
+		$'grant execute on function auto_classify_message(uuid,text,text[]) to service_role;\ngrant execute on function auto_classify_message(uuid,text,text[]) to authenticated;'
 
 	# LA DÉGRADATION NE PORTE PAS SUR LE VOCABULAIRE, ET C'EST MESURÉ : retirer `mail_received` du
 	# `CHECK` échoue tant qu'une seule ligne le porte — et `card_events` n'accorde AUCUNE
 	# suppression, à personne (`CRM-044`). Une dégradation impossible à appliquer ne prouve rien ;
 	# celle-ci retire l'ÉCRITURE de l'événement, ce que la suite mesure au même endroit.
-	degradation_sql "l'événement de timeline retiré du classement manuel — la card perdrait la mémoire" \
-		"create or replace function public.classify_message(p_message_id uuid, p_card_id uuid)
-		 returns uuid language plpgsql security definer set search_path = '' as \$fn\$
-		 declare v_message public.mail_messages%rowtype; v_appelant uuid := (select auth.uid());
-		 begin
-		   select * into v_message from public.mail_messages m where m.id = p_message_id;
-		   if not app.can_write_card(p_card_id) then
-		     raise exception 'forbidden' using errcode = '42501';
-		   end if;
-		   update public.mail_messages m set card_id = p_card_id, classification = 'manual',
-		          classified_by = v_appelant, classified_at = now() where m.id = p_message_id;
-		   return p_card_id;
-		 end \$fn\$" \
-		"$(sed -n '/^create or replace function public.classify_message/,/^\\$\\$;$/p' \
-		   supabase/migrations/0028_inbox_visibilite.sql)"
+	degradation_vivante "l'événement de timeline retiré du classement manuel — la card perdrait la mémoire" \
+		"fonction:public.classify_message(uuid,uuid)" \
+		$'\tperform app.card_event_ecrire(\n\t\tp_card_id,\n\t\tv_message.workspace_id,\n\t\t\'mail_received\',\n\t\tjsonb_build_object(\'message_id\', p_message_id, \'rule\', \'manual\')\n\t);\n' \
+		""
 
 	# ------------------------------------------------------------------------------------------
 	# LES DÉGRADATIONS DE LA TRANCHE 2, et chacune porte sur une règle du §16.5.
@@ -529,60 +545,16 @@ if [ "$RAPIDE" = false ]; then
 	# personne (`CRM-044`). Une dégradation impossible à appliquer ne prouve rien. Les deux
 	# ci-dessous portent donc sur le CORPS de la fonction, où la suite `0066` mesure au même endroit.
 
-	degradation_sql "la symétrie des droits rompue — on retirerait ce qu'on n'aurait pas pu poser" \
-		"create or replace function public.unclassify_message(p_message_id uuid)
-		 returns uuid language plpgsql security definer set search_path = '' as \$fn\$
-		 declare v_message public.mail_messages%rowtype;
-		 begin
-		   if (select auth.uid()) is null then
-		     raise exception 'not_authenticated' using errcode = '42501';
-		   end if;
-		   select * into v_message from public.mail_messages m where m.id = p_message_id;
-		   if v_message.id is null then
-		     raise exception 'message_not_found' using errcode = 'P0002';
-		   end if;
-		   if v_message.card_id is null then return null; end if;
-		   if not app.can_write_card(v_message.card_id) then
-		     raise exception 'forbidden' using errcode = '42501';
-		   end if;
-		   update public.mail_messages m set card_id = null, classification = 'unclassified',
-		          classified_by = null, classified_at = null where m.id = p_message_id;
-		   update public.mail_attachments a set card_id = null where a.message_id = p_message_id;
-		   perform app.card_event_ecrire(v_message.card_id, v_message.workspace_id,
-		     'mail_unclassified',
-		     jsonb_build_object('message_id', p_message_id, 'subject', v_message.subject));
-		   return v_message.card_id;
-		 end \$fn\$" \
-		"$(sed -n '/^create or replace function public.unclassify_message/,/^\\$\\$;$/p' \
-		   supabase/migrations/0070_declassement_messages.sql)" \
+	degradation_vivante "la symétrie des droits rompue — on retirerait ce qu'on n'aurait pas pu poser" \
+		"fonction:public.unclassify_message(uuid)" \
+		$'\tif not app.peut_voir_message(p_message_id) then\n\t\traise exception \'forbidden\' using errcode = \'42501\';\n\tend if;\n' \
+		"" \
 		"$TEST_SQL_T2"
 
-	degradation_sql "le départ non écrit — la timeline désignerait un message qui n'y est plus" \
-		"create or replace function public.unclassify_message(p_message_id uuid)
-		 returns uuid language plpgsql security definer set search_path = '' as \$fn\$
-		 declare v_message public.mail_messages%rowtype;
-		 begin
-		   if (select auth.uid()) is null then
-		     raise exception 'not_authenticated' using errcode = '42501';
-		   end if;
-		   select * into v_message from public.mail_messages m where m.id = p_message_id;
-		   if v_message.id is null then
-		     raise exception 'message_not_found' using errcode = 'P0002';
-		   end if;
-		   if not app.peut_voir_message(p_message_id) then
-		     raise exception 'forbidden' using errcode = '42501';
-		   end if;
-		   if v_message.card_id is null then return null; end if;
-		   if not app.can_write_card(v_message.card_id) then
-		     raise exception 'forbidden' using errcode = '42501';
-		   end if;
-		   update public.mail_messages m set card_id = null, classification = 'unclassified',
-		          classified_by = null, classified_at = null where m.id = p_message_id;
-		   update public.mail_attachments a set card_id = null where a.message_id = p_message_id;
-		   return v_message.card_id;
-		 end \$fn\$" \
-		"$(sed -n '/^create or replace function public.unclassify_message/,/^\\$\\$;$/p' \
-		   supabase/migrations/0070_declassement_messages.sql)" \
+	degradation_vivante "le départ non écrit — la timeline désignerait un message qui n'y est plus" \
+		"fonction:public.unclassify_message(uuid)" \
+		$'\tperform app.card_event_ecrire(\n\t\tv_message.card_id,\n\t\tv_message.workspace_id,\n\t\t\'mail_unclassified\',\n\t\tjsonb_build_object(\'message_id\', p_message_id, \'subject\', v_message.subject)\n\t);\n' \
+		"" \
 		"$TEST_SQL_T2"
 
 	titre "6. Restauration"

@@ -69,6 +69,17 @@ nettoyer() {
 }
 trap nettoyer EXIT
 
+# `INC-400` (décision 1158) : la restauration se constate CONTRE LA COPIE prise avant toute dégradation — `git diff` compare au dernier commit, et la modification non committée d'une AUTRE session sur
+# le même fichier (l'arbre est partagé) la rendait rouge à tort ; la même leçon que `verify-analytique.sh`.
+temoigner() {
+	local f
+	for f in "$@"; do
+		mkdir -p "$TRAVAIL/temoins/$(dirname "$f")"
+		cp "$f" "$TRAVAIL/temoins/$f"
+	done
+}
+temoigner "$MODULE" "$COLONNES" "$SURFACE"
+
 ok()   { controles=$((controles + 1)); printf '  \033[32mOK\033[0m    %s\n' "$1"; }
 fail() { controles=$((controles + 1)); anomalies=$((anomalies + 1)); printf '  \033[31mECHEC\033[0m %s\n' "$1"; }
 
@@ -181,15 +192,19 @@ contient "$SUITE_RENDU cite ce qu'elle vérifie" "webapp/$SUITE_RENDU" '@verifie
 contient "$SUITE_API cite ce qu'elle vérifie" "$SUITE_API" '@verifies CRM-064'
 contient "$SUITE_UI cite ce qu'elle vérifie" "$SUITE_UI" '@verifies CRM-064'
 contient "la spécification porte les chapitres de la sous-tranche" "$SPEC" 'TRANCHE 3 — LA SURFACE'
-contient "le manuel porte son chapitre, le PREMIER de l'unité" "$MANUEL" \
-	'## 8. Vos notifications'
+# `INC-400` (docs/SPEC-test-harness.md §3.34, tranche A1 bis) : le motif est le TITRE du chapitre, non son numéro — le manuel a été renuméroté (« ## 8 » est devenu « ## 5 »).
+contient "le manuel porte le chapitre des notifications" "$MANUEL" \
+	". Vos notifications : savoir qu'on vous a nommé"
 
 # =================================================================================================
 echo "2. Ce que la surface demande, et ce qu'elle ne demande pas — §24"
 # =================================================================================================
 
-contient "l'affaire est embarquée par la clé étrangère composite (§24.1, M5)" "$COLONNES" \
-	'cards(id, title, channels!cards_channel_id_workspace_id_fkey'
+# `INC-400` : `cards.channel_id` n'existe plus (`CRM-111`) — l'affaire est embarquée par ses RATTACHEMENTS, chacun avec son couloir (les deux slugs sont exigés par la ligne suivante).
+contient "l'affaire est embarquée par ses rattachements, clé étrangère composite (§24.1, M5 ; CRM-111)" "$COLONNES" \
+	'card_placements!card_placements_card_fk('
+contient "chaque rattachement embarque son couloir (§24.1, M5 ; CRM-111)" "$COLONNES" \
+	'channels!card_placements_channel_fk('
 contient "les DEUX slugs sont demandés : l'adresse d'une affaire les exige (§24.1)" "$COLONNES" \
 	'tracks(slug, name)'
 absent "\`recipient_id\` n'est PAS demandé : la politique le garantit (§24.2)" "$COLONNES" \
@@ -242,8 +257,9 @@ mesurer "la politique de lecture délègue à \`app.can_read_card\` — c'est el
 	  and tablename = 'notifications' and policyname = 'notifications_lecture'
 	  and qual like '%can_read_card%';" 1
 
-mesurer "le seed livre DEUX notifications, toutes deux non lues (§28)" \
-	"select count(*) from public.notifications where read_at is null;" 2
+# `INC-400` : le seed livre QUATRE notifications — les deux des mentions d'AFFAIRE (la propriété de ce harnais), une mention d'organisation (`CRM-153`), un `mail_transfer` (`CRM-156`).
+mesurer "le seed livre DEUX notifications de mentions d'affaire, toutes deux non lues (§28)" \
+	"select count(*) from public.notifications where type = 'mention' and subject_card_id is not null and read_at is null;" 2
 
 mesurer "la LECTRICE n'en porte AUCUNE : l'état vide s'exerce sur un profil réel (§28)" \
 	"select count(*) from public.notifications
@@ -275,10 +291,13 @@ eprouver_degradation "le compteur qui compte TOUTES les non-lues, jamais la page
 # D-B — le panneau NOMME la cause d'un propos illisible. Le rendu reste complet, la ligne garde sa
 # place et son lien ; ce qui tombe est la DISCRÉTION du §24.3 — la seule raison pour laquelle
 # conserver une notification dont la mention a été retirée reste sûr.
-eprouver_degradation "la discrétion sur un propos illisible (§24.3)" \
+# `INC-400` : `extrait: corps.length > 0 ? corps : null,` figure DEUX fois (le chemin de l'affaire et celui de l'organisation, `CRM-153`) ; la ligne qui SUIT, `nomOrganisation: null,`, est propre au chemin de l'AFFAIRE.
+eprouver_degradation "la discrétion sur un propos illisible (§24.3, chemin de l'affaire)" \
 	"$MODULE" \
-	"extrait: corps.length > 0 ? corps : null," \
-	"extrait: corps.length > 0 ? corps : 'Ce propos a été supprimé.',"
+	"		extrait: corps.length > 0 ? corps : null,
+		nomOrganisation: null," \
+	"		extrait: corps.length > 0 ? corps : 'Ce propos a été supprimé.',
+		nomOrganisation: null,"
 
 # D-C — le marquage cesse de distinguer « sans effet » d'un succès. La requête part, le serveur
 # répond, et l'écran annonce une modification qui n'a pas eu lieu (§26.4).
@@ -323,7 +342,7 @@ echo "7. La restauration est CONSTATÉE, jamais supposée"
 # =================================================================================================
 
 for fichier in "$MODULE" "$COLONNES" "$SURFACE"; do
-	if git diff --quiet -- "$fichier"; then
+	if cmp -s "$fichier" "$TRAVAIL/temoins/$fichier"; then
 		ok "après restauration : $fichier est rendu tel qu'il était"
 	else
 		fail "après restauration : $fichier PORTE ENCORE une dégradation"
@@ -336,8 +355,8 @@ else
 	fail "après restauration : les suites de la surface restent ROUGES, le produit n'a PAS été rendu"
 fi
 
-mesurer "après restauration : le seed est intact, DEUX notifications non lues" \
-	"select count(*) from public.notifications where read_at is null;" 2
+mesurer "après restauration : le seed est intact, DEUX notifications de mentions d'affaire non lues" \
+	"select count(*) from public.notifications where type = 'mention' and subject_card_id is not null and read_at is null;" 2
 
 echo
 if [ "$anomalies" -eq 0 ]; then
