@@ -43928,3 +43928,31 @@ défaut ») ; la 0133 (digest) est une quatrième écriture légitime dans `mail
 ### décision 1168 — `INC-393` : le scénario « sommeil du fil » endort aussi le cinquième fil non classé du seed — l'attente avait dérivé, le produit non
 
 *2026-12-10, session `p2enjoy-crm-dd`, sur le relevé de la session de livraison (`c3`), seule exception au gel de livraison.* **Constaté** : `e2e/ui/sommeil-fil.spec.ts:171` rougit SEUL sur une base remise à zéro — l'état vide « Tous les messages de ce dossier sont en sommeil » n'apparaît plus : mon seed de la tranche T2 d'`INC-393` ajoute un cinquième courrier non classé (le « trop volumineux »), que le scénario n'endormait pas. **Décidé** : l'endormir lui aussi, sur le modèle des révisions précédentes (CRM-140, CRM-156 T5), commentaire daté et traçabilité. **Vérifié** : rouge avant (ancienne version rejouée), vert après — le scénario seul, puis le fichier entier : 7 scénarios passés ; verrou libéré. **Honnêteté** : j'ai ajouté un courrier au seed sans rechercher les scénarios qui comptent les fils non classés ; la leçon d'`INC-400` (juger la propriété, non un total) valait déjà ici — cette attente-ci dépend d'une LISTE de fils nommés, que tout ajout au seed doit compléter.
+
+### décision 1169 — livrer le lot INC-393 et INC-286 lot 6 (migrations 0215 et 0216) à la révision `fa62ebbac`
+
+*2026-12-10, session 4522fa9c (p2enjoy-crm-c3, ex-c2, session de livraison), sous l'objectif du responsable : livrer chaque lot
+stable sans demander (un `pg_dump` est gardé avant).*
+**Le lot** (verrou `3adc5d649`, arrêté à `9b2d68dbb`) : `INC-393` entière (migration 0215, `mail-sync` à 512 Mio, borne
+`MAIL_MAX_MESSAGE_MB`, l'écran du message trop volumineux, le connecteur — contrat §2.98) ; `INC-286` lot 6 (migration 0216, 42
+fonctions publiques en anglais, images `mail-sync` et `mcp`, fonction `ai`, webapp, seed — §2.100) ; `INC-394`, `INC-395`,
+`INC-396`, `INC-398`, `INC-401`, `INC-402` et l'outillage. Depuis le verrou : des documents, les captures, et le correctif de scène
+`sommeil-fil` (ci-dessous).
+**La campagne.** Une première, lancée le 2026-12-01 à `b1492ce61`, a été tuée au stade des droits fins par le redémarrage de la
+machine du 2026-12-06 (le contrôle d'objectif était alors reporté sans fin par une surveillance permanente : expliqué au responsable).
+Rejouée en entier le 2026-12-09 à `28ebe4aa1` sur base remise à zéro : types, unitaires, pgTAP entier, `verify-mcp` 136, manuel
+construit et `verify-manual`, mail, manuel, `verify-migrations` ENTIER, `verify-droits-fins` ENTIER (rc 0), board 73, scripts 126,
+rendu 32, restart 7 : **verts**. Rouges : ui 4 (couleurs, espace-adresse, ma-journee, sommeil-fil), api 13 (analytique 7,
+previsualisation-exigence 4, colonnes-protegees, ma-journee), `verify-mcp` rejoué après e2e:ui rouge (INC-397 b, cause nommée par
+30 : le nettoyage de `connecteur-vues.spec.ts` laisse la case `cards:read`), `verify-harness` 2 (son ui : etat-messagerie,
+seed-champs-communs, sommeil-fil ; son api : « 1449 au lieu de 1450 », le 1450e étant SKIPPÉ par conception, défaut du harnais confié à dd).
+**Rejeu seul sur base remise à zéro** (`tri9`) : mcp 137, api 47/47, ui 61/62 — **un seul rouge reproduit** : `sommeil-fil:171`,
+l'état vide « tous en sommeil » jamais atteint parce que le seed d'INC-393 T2 porte un cinquième fil non classé que la scène
+n'endormait pas : **un défaut de la preuve, non du produit**, corrigé par dd pendant le gel (`fa62ebbac` : rouge avant, vert après) et
+rejoué ici sous verrou : 7/7. **Aucun défaut du produit dans le lot.**
+**À la révision livrée** : le code du produit est celui de la campagne ; manuel committé construit sans écart, garde 171 ; captures 202
+changées et 4 ajoutées (le message trop volumineux aux quatre paliers), observées, committées (`faf21e6c6`).
+**Lecture de production avant** (lecture seule) : révision `889d76af`, registre 211, les 5 anciens noms présents, aucun envoi
+`sending`, colonnes de la 0215 absentes, 472 messages. **Ordre** : sauvegarde ; `mail-sync` arrêté ; le runner applique 0215 puis 0216
+(et achève le constat de la tranche 5c, §2.97 geste 3) ; `mail-sync` et `mcp` reconstruits et RECRÉÉS (plafond 512 Mio) ; `functions`
+recréée ; webapp et manuel ; constat.
