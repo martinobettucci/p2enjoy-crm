@@ -100,7 +100,7 @@ describe('le jugement lui-même — rouge d’abord, sur des harnais d’essai',
 		const sortie = violations(REJEU_NU)
 		expect(sortie).toHaveLength(1)
 		expect(sortie[0]).toContain('0067_preferences_notifications.sql')
-		expect(sortie[0]).toContain('definir_preference_notification')
+		expect(sortie[0]).toContain('definir_preference_notification') // fonctions-anglais: ancien nom (le nom que la migration 0067 portait, avant la 0216)
 		expect(sortie[0]).toContain('0191')
 	})
 	it('le même rejeu avec la capture vivante, ou une reconstruction à la fin : aucune violation', () => {

@@ -53,7 +53,7 @@ SCHEMA=docs/SCHEMA.md
 CONTRAT=docs/PROD_MIGRATIONS.md
 REGISTRE=docs/INCONSISTENCY_REPORT.md
 
-# `INC-403` (docs/SPEC-test-harness.md §3.35) : la dégradation part de la définition VIVANTE — `recherche_globale` (renommée `global_search`) a été redéfinie par les `0109`, `0150`, `0168` et `0193`, et la `0068` rejouée
+# `INC-403` (docs/SPEC-test-harness.md §3.35) : la dégradation part de la définition VIVANTE — `recherche_globale` (renommée `global_search`) a été redéfinie par les `0109`, `0150`, `0168` et `0193`, et la `0068` rejouée  # fonctions-anglais: ancien nom (le nom de la fonction avant son renommage en `global_search`, cité en prose)
 # échoue sur `cards.next_action` (déplacée aux rattachements par la `0108`). Deux captures : la fonction de recherche, et `app.search_query` (la découpe du terme, `CRM-159`), où vivent le suffixe `:*` et la conjonction.
 OBJETS_SEARCH=("fonction:public.global_search(text,integer)")
 OBJETS_REQUETE=("fonction:app.search_query(text)")
@@ -442,7 +442,7 @@ mesurer "les cinq index sont de nouveau là" \
 	   join pg_am am on am.oid = c.relam
 	  where n.nspname = 'public' and c.relname in ('cards_search_tsv_idx','contacts_recherche_idx','organizations_recherche_idx','card_comments_recherche_idx','mail_messages_recherche_idx') and am.amname = 'gin';" 5
 
-# `INC-403` : la restauration est CONSTATÉE contre les captures d'avant les dégradations — `recherche_globale` a été redéfinie quatre fois depuis la `0068`, que le rejeu d'origine faisait échouer.
+# `INC-403` : la restauration est CONSTATÉE contre les captures d'avant les dégradations — `recherche_globale` a été redéfinie quatre fois depuis la `0068`, que le rejeu d'origine faisait échouer.  # fonctions-anglais: ancien nom (le nom de la fonction avant son renommage en `global_search`, cité en prose)
 if vivant_identique "$CAPTURE_SEARCH" "${OBJETS_SEARCH[@]}" && vivant_identique "$CAPTURE_REQUETE" "${OBJETS_REQUETE[@]}"; then
 	ok "après restauration : global_search et app.search_query sont IDENTIQUES à leur capture d'avant les dégradations"
 else
