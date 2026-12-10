@@ -44040,3 +44040,19 @@ oui, quinze minutes de grâce.** La spécification de `CRM-167` vaut donc telle 
 ### décision 1182 — `INC-403` close : le garde de sources commun, liste fermée contre `supabase/migrations/`
 
 *2026-12-10, session `p2enjoy-crm-dd`.* **Fait** : `scripts/lib/rejeu-migrations.test.ts` — la preuve 3 du §3.35 : l'inventaire d'`INC-403`, au nom exact `schéma.objet`, devenu un garde ; 108 tests, dont les harnais d'essai (le rejeu en nu : violation nommée ; la capture vivante ou la reconstruction finale : aucune ; le filtre seul pour un écart sémantique : violation, sauf harnais de la liste fermée ; un nom court dans un autre schéma : pas une redéfinition ; un rejeu cité en commentaire : pas un rejeu). **Tous les harnais du dépôt le satisfont.** **Décidé** : la liste fermée `MECANIQUE_VERIFIE` dit QUI a constaté que l'écart est mécanique — y ajouter un harnais est une décision qui se lit. **Rejeté** : accepter `rejeu_renomme.py` partout (c'était le défaut) ; ignorer les harnais qui reconstruisent (leur base finale est saine). **Honnêteté** : la limite des restaurations INTERMÉDIAIRES des harnais qui reconstruisent reste non traitée.
+
+### décision 1183 — la boîte entrante de production relève de nouveau ; les fenêtres « bloquées » du lot M étaient la machine de développement en veille
+
+*2026-12-11, session 4522fa9c (p2enjoy-crm-c3, session de livraison).*
+**Production** : le responsable a accepté les sorties proposées (décision 1175) — le briefing de la cellule porte désormais `tcp 143,993`
+et `tcp 465,587`, et le fichier de proposition est vidé. Relu en lecture seule le 2026-12-11 vers 00:25 : la boîte entrante est `ok`
+(dernière relève réussie 2026-12-10 23:24 UTC, aucune erreur) ; **245 messages** relevés dans la journée, et leurs **245 évaluations de
+pastilles** faites (`done`) par le serveur de modèle de langage. La panne du 2 au 10 décembre est close. Le récapitulatif et l'alerte qui
+l'auraient signalée sont l'objet de `CRM-167` (décisions 1177 et 1179).
+**Développement** : les deux fenêtres « bloquées » de la session 30 sur le lot M (verrou tenu 10 h, puis 5 h 40) ne venaient ni de la
+`0217` ni d'un défaut de harnais : le journal du système montre la **mise en veille** de la machine de développement (`suspend entry`
+2026-12-10 08:27 → `suspend exit` 18:14 ; puis 19:08 → 2026-12-11 00:22). Les processus gelés, les bornes de durée (`timeout`, le
+`sleep` de `campagne.sh`) ne comptent pas le temps de veille ; au réveil, les services relancés font échouer la relève du seed
+(« Relève impossible ») et laissent la reconstruction inachevée. **Suite** : toute fenêtre longue doit empêcher la veille pendant
+qu'elle tient le verrou (par exemple `systemd-inhibit --what=sleep` autour de la commande de `campagne.sh ouvrir`) — à spécifier et
+poser par la session harnais (dd) ; la session 30 rejoue sa fenêtre sur une base remise à zéro.
