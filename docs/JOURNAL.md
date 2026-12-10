@@ -43999,3 +43999,7 @@ joignable (connexion TCP établie depuis la cellule). **Reste au responsable** :
 livraison constate ensuite, en lecture seule, que la relève reprend. **Geste 8 du lot 5b** : le responsable dit avoir retiré
 `CRM_SUPERADMINS_INITIAUX` ; relu : absente du conteneur `functions`, mais la ligne figure encore dans `/etc/spark/env` (et au briefing
 de 03:28) — à confirmer après la prochaine réécriture du fichier par le plan de contrôle.
+
+### décision 1176 — `INC-400` (suite) : quatre harnais prouvés sous verrou court — notifications 44, mentions-composeur 53, card-costs 52, mail-inbound 66
+
+*2026-12-10, session `p2enjoy-crm-dd`, sur le conseil de la session de livraison : pousser d'abord ce qui est prouvé, la fenêtre de `30` tenant le verrou deux à trois heures.* **Rouge avant** : `notifications` 43 contrôles dont 4 anomalies (journal du rejeu d'`INC-402`) ; `mail-inbound` 40 dont 2 ; `card-costs` arrêté par `c.channel_id` ; `mentions-composeur` rouge établi par `06`, quatre notifications mesurées en base. **Vert après**, sur la base remise à zéro de la livraison : 44, 66, 52, 53 — sans anomalie. **Honnêteté** : le contrôle de `mail-inbound` avant (40) a été relevé sous `--rapide`, celui d'après (66) est complet ; `mentions-composeur` n'a pas de mesure « avant » de ma main, seulement celle de `06`. Les autres harnais de la suite restent dans l'arbre, non poussés : leur preuve exige le verrou. **Suite** : les rejeux restants dès que `30` libère.

@@ -400,11 +400,13 @@ if docker exec "$DB_CONTAINER" true >/dev/null 2>&1; then
 	fi
 
 	# LE CAS CROISÉ QUI MOTIVE LA DOUBLE CONDITION (§3.1) : une card lisible par la lectrice,
-	# rattachée à un budget d'un track qu'elle ne lit PAS. Sans lui, la double condition serait
+	# rattachée à un budget d'un track qu'elle ne lit PAS. `INC-400` (décision 1160) : `cards` n'a plus de `channel_id` —
+	# une affaire a PLUSIEURS rattachements (`public.card_placements`) ; le cas existe si l'un d'eux est sur un autre track que le budget. Sans lui, la double condition serait
 	# indistinguable d'une condition simple sur la card.
 	croise=$(psql_db -c "select count(*) from public.card_costs cc
 		join public.cards c on c.id = cc.card_id
-		join public.channels ch on ch.id = c.channel_id
+		join public.card_placements cp on cp.card_id = c.id
+		join public.channels ch on ch.id = cp.channel_id
 		join public.budgets b on b.id = cc.budget_id
 		where b.track_id <> ch.track_id")
 	if [ "$croise" -ge 1 ]; then

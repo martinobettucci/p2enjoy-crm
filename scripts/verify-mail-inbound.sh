@@ -71,6 +71,8 @@ SONDE=mail-sync/src/mail_sync/imap_probe.py
 CLIENT=mail-sync/src/mail_sync/postgrest.py
 TEST_SONDE=mail-sync/tests/test_imap_probe.py
 SEED=supabase/seed/apply-seed.sh
+# `INC-400` (décision 1160) : le seed porte DEUX espaces, et chacun sa boîte système (`CRM-161` T2.b : « Studio Lumen »). Les comptes du seed PRINCIPAL se comptent dans SON espace.
+ESPACE_PRINCIPAL=5eed0000-0000-4000-8000-000000000001
 # `CRM-135` (§24.7).
 MIGRATION_ECHEC=supabase/migrations/0170_releve_echec_ecrit.sql
 TEST_SQL_ECHEC=supabase/tests/0159_releve_echec_ecrit.test.sql
@@ -264,10 +266,11 @@ if [ -n "$MOT_DE_PASSE_SEED" ]; then
 	nb_dechiffre=$(psql_db -c "select count(*) from vault.decrypted_secrets s
 		join public.mail_inbound_accounts a on a.secret_id = s.id
 		where s.decrypted_secret = '$MOT_DE_PASSE_SEED'")
-	if [ "$nb_dechiffre" = 3 ]; then
-		ok "les trois secrets se déchiffrent correctement pour qui en a le droit"
+	nb_secrets=$(psql_db -c "select count(*) from public.mail_inbound_accounts")
+	if [ "$nb_dechiffre" = "$nb_secrets" ] && [ "$nb_secrets" -ge 3 ]; then
+		ok "TOUS les secrets seedés se déchiffrent correctement pour qui en a le droit ($nb_dechiffre sur $nb_secrets)"
 	else
-		fail "secrets déchiffrables : $nb_dechiffre au lieu de 3"
+		fail "secrets déchiffrables : $nb_dechiffre sur $nb_secrets comptes — tous doivent se déchiffrer (au moins trois)"
 	fi
 else
 	fail "STALWART_MAILBOX_PASSWORD absente de .env : le contrôle du chiffrement est impossible"
@@ -277,12 +280,21 @@ fi
 
 titre "4. Le seed et sa convergence"
 
-nb_comptes=$(psql_db -c "select count(*) from public.mail_inbound_accounts")
-nb_systeme=$(psql_db -c "select count(*) from public.mail_inbound_accounts where owner_id is null")
+nb_comptes=$(psql_db -c "select count(*) from public.mail_inbound_accounts where workspace_id = '$ESPACE_PRINCIPAL'")
+nb_systeme=$(psql_db -c "select count(*) from public.mail_inbound_accounts where workspace_id = '$ESPACE_PRINCIPAL' and owner_id is null")
 if [ "$nb_comptes" = 3 ] && [ "$nb_systeme" = 1 ]; then
-	ok "trois comptes seedés, dont exactement une boîte système — §13.8"
+	ok "l'espace principal porte trois comptes seedés, dont exactement une boîte système — §13.8"
 else
-	fail "comptes seedés : $nb_comptes dont $nb_systeme système — attendu 3 et 1"
+	fail "comptes seedés de l'espace principal : $nb_comptes dont $nb_systeme système — attendu 3 et 1"
+fi
+
+# CHAQUE ESPACE porte exactement UNE boîte système — la propriété que l'index `mail_inbound_accounts_systeme_unique` garde par espace.
+mal_servis=$(psql_db -c "select count(*) from (select workspace_id from public.mail_inbound_accounts
+	group by workspace_id having count(*) filter (where owner_id is null) <> 1) x")
+if [ "$mal_servis" = 0 ]; then
+	ok "chaque espace qui porte des comptes porte exactement UNE boîte système"
+else
+	fail "$mal_servis espace(s) portent zéro ou plusieurs boîtes système"
 fi
 
 # Farida n'a pas de boîte, et c'est ce qui donne aux preuves un membre sans compte.
@@ -306,7 +318,7 @@ fi
 # sur la boîte système du seed, et `last_sync_at` doit en sortir postérieure au début du contrôle, posée par
 # l'horloge de la base. Une valeur ancienne, ou posée par un scénario E2E, ne suffit pas.
 debut_releve=$(psql_db -c "select now()")
-boite_systeme=$(psql_db -c "select id from public.mail_inbound_accounts where owner_id is null limit 1")
+boite_systeme=$(psql_db -c "select id from public.mail_inbound_accounts where owner_id is null and workspace_id = '$ESPACE_PRINCIPAL' limit 1")
 if [ -z "$boite_systeme" ]; then
 	fail "aucune boîte système dans le seed : la relève datée ne peut pas être prouvée"
 elif docker exec "$(conteneur mail-sync)" python -c "
@@ -346,12 +358,13 @@ else
 fi
 
 if [ "$RAPIDE" = false ]; then
+	nb_avant=$(psql_db -c "select count(*) from public.mail_inbound_accounts")
 	if "$SEED" >"$TRAVAIL/seed.log" 2>&1; then
 		nb_apres=$(psql_db -c "select count(*) from public.mail_inbound_accounts")
-		if [ "$nb_apres" = 3 ]; then
-			ok "le seed CONVERGE : un rejeu ne duplique ni ne perd aucun compte"
+		if [ "$nb_apres" = "$nb_avant" ] && [ "$nb_avant" -ge 3 ]; then
+			ok "le seed CONVERGE : un rejeu ne duplique ni ne perd aucun compte ($nb_avant avant, $nb_apres après)"
 		else
-			fail "après rejeu du seed : $nb_apres comptes au lieu de 3"
+			fail "après rejeu du seed : $nb_apres comptes, $nb_avant avant — un rejeu ne doit ni dupliquer ni perdre"
 		fi
 	else
 		fail_journal "le rejeu du seed ÉCHOUE" "$TRAVAIL/seed.log"

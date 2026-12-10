@@ -253,18 +253,27 @@ mesurer "la table \`public.notifications\` existe" \
 	"select count(*) from pg_class c join pg_namespace n on n.oid = c.relnamespace
 	  where n.nspname = 'public' and c.relname = 'notifications';" 1
 
-mesurer "HUIT colonnes, et huit seulement — aucune \`updated_at\`" \
+# `INC-400` (décision 1158) : `CRM-153` a ajouté `subject_organization_id` — une mention d'ORGANISATION porte son sujet. Le contrôle NOMME ses colonnes (le jeu exact, triées : un ajout inconnu rougit encore)
+# au lieu d'un nombre ; « aucune `updated_at` » — un message ne se modifie pas — reste une mesure à part.
+mesurer "les NEUF colonnes — les huit de \`CRM-064\` et \`subject_organization_id\` (\`CRM-153\`), pas une de plus" \
+	"select string_agg(attname::text, ',' order by attname::text) from pg_attribute
+	  where attrelid = 'public.notifications'::regclass and attnum > 0 and not attisdropped;" \
+	"created_at,id,payload,read_at,recipient_id,subject_card_id,subject_organization_id,type,workspace_id"
+
+mesurer "aucune \`updated_at\` — une notification est un message, non une ligne qu'on modifie" \
 	"select count(*) from pg_attribute
-	  where attrelid = 'public.notifications'::regclass and attnum > 0 and not attisdropped;" 8
+	  where attrelid = 'public.notifications'::regclass and attname = 'updated_at' and not attisdropped;" 0
 
 mesurer "la clé primaire est TECHNIQUE — une notification est un message, non un lien" \
 	"select count(*) from pg_constraint
 	  where conrelid = 'public.notifications'::regclass and contype = 'p'
 	    and array_length(conkey, 1) = 1;" 1
 
-mesurer "TROIS clés étrangères, dont la composite vers \`cards\`" \
-	"select count(*) from pg_constraint
-	  where conrelid = 'public.notifications'::regclass and contype = 'f';" 3
+# `INC-400` : QUATRE clés — l'espace, le destinataire, la composite vers `cards` (`CRM-064`) et la composite vers `organizations` (`CRM-153`) ; le jeu exact est nommé.
+mesurer "QUATRE clés étrangères, dont la composite vers \`cards\` et celle vers \`organizations\` (\`CRM-153\`)" \
+	"select string_agg(conname::text, ',' order by conname::text) from pg_constraint
+	  where conrelid = 'public.notifications'::regclass and contype = 'f';" \
+	"notifications_recipient_id_fkey,notifications_subject_card_id_workspace_id_fkey,notifications_subject_organization_fkey,notifications_workspace_id_fkey"
 
 mesurer "AUCUNE clé étrangère vers la mention — retirer une mention n'efface pas un message (§14.4)" \
 	"select count(*) from pg_constraint
@@ -368,11 +377,12 @@ mesurer "la table EST publiée au temps réel (§25.1)" \
 echo "5. Ce que le seed livre, et ce qu'il ne livre pas"
 # =================================================================================================
 
-mesurer "DEUX notifications, PROVOQUÉES par les deux mentions du seed (§19)" \
-	"select count(*) from public.notifications;" 2
+# `INC-400` : le seed livre QUATRE notifications — les deux des mentions d'AFFAIRE (la propriété de ce harnais), une mention d'organisation (`CRM-153`) et un `mail_transfer` (`CRM-156`).
+mesurer "DEUX notifications de mentions d'affaire, PROVOQUÉES par les deux mentions du seed (§19)" \
+	"select count(*) from public.notifications where type = 'mention' and subject_card_id is not null;" 2
 
 mesurer "toutes deux NON LUES — une notification naît non lue" \
-	"select count(*) from public.notifications where read_at is null;" 2
+	"select count(*) from public.notifications where type = 'mention' and subject_card_id is not null and read_at is null;" 2
 
 mesurer "la LECTRICE n'en porte AUCUNE : aucune mention ne la désigne" \
 	"select count(*) from public.notifications where recipient_id = '$PROFIL_VIEWER';" 0
@@ -515,8 +525,8 @@ mesurer "après restauration : la lecture délègue de nouveau à \`app.can_read
 	  and tablename = 'notifications' and policyname = 'notifications_lecture'
 	  and qual like '%can_read_card%';" 1
 
-mesurer "après restauration : le seed est intact, DEUX notifications non lues" \
-	"select count(*) from public.notifications where read_at is null;" 2
+mesurer "après restauration : le seed est intact, DEUX notifications de mentions d'affaire non lues" \
+	"select count(*) from public.notifications where type = 'mention' and subject_card_id is not null and read_at is null;" 2
 
 mesurer "après restauration : le seed est intact, deux mentions" \
 	"select count(*) from public.card_comment_mentions;" 2

@@ -78,6 +78,17 @@ nettoyer() {
 }
 trap nettoyer EXIT
 
+# `INC-400` (décision 1158) : la restauration se constate CONTRE LA COPIE prise avant toute dégradation — `git diff` compare au dernier commit, et la modification non committée d'une AUTRE session sur
+# le même fichier (l'arbre est partagé) la rendait rouge à tort ; la même leçon que `verify-analytique.sh`.
+temoigner() {
+	local f
+	for f in "$@"; do
+		mkdir -p "$TRAVAIL/temoins/$(dirname "$f")"
+		cp "$f" "$TRAVAIL/temoins/$f"
+	done
+}
+temoigner "$MIGRATION" "$MODULE" "$SURFACE" "$COMMENTAIRES"
+
 ok()   { controles=$((controles + 1)); printf '  \033[32mOK\033[0m    %s\n' "$1"; }
 fail() { controles=$((controles + 1)); anomalies=$((anomalies + 1)); printf '  \033[31mECHEC\033[0m %s\n' "$1"; }
 
@@ -417,7 +428,7 @@ echo "8. La restauration est CONSTATÉE, jamais supposée"
 # =================================================================================================
 
 for fichier in "$MIGRATION" "$MODULE" "$SURFACE" "$COMMENTAIRES"; do
-	if git diff --quiet -- "$fichier"; then
+	if cmp -s "$fichier" "$TRAVAIL/temoins/$fichier"; then
 		ok "après restauration : $fichier est rendu tel qu'il était"
 	else
 		fail "après restauration : $fichier PORTE ENCORE une dégradation"
