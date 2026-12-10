@@ -22,8 +22,10 @@ const rest = (chemin: string) => `${URL_API}/rest/v1/${chemin}`
 
 test.use({ viewport: { width: 1440, height: 1000 } })
 
+// INC-397 (b) : le nettoyage nomme les noms que la base connaît (`family`, `cards`, `read`) ; avec les anciens (`famille`, `affaires`, `consulter`) la requête était refusée, la case restait,
+// et chaque preuve d'intégration du connecteur qui la pose ensuite rendait 409 (docs/INCONSISTENCY_REPORT.md INC-397).
 async function retirer(request: APIRequestContext): Promise<void> {
-	await request.delete(rest(`mcp_grants?sub=eq.${DRISS.sub}&workspace_id=eq.${ESPACE}&famille=eq.affaires&action=eq.consulter`), {
+	await request.delete(rest(`mcp_grants?sub=eq.${DRISS.sub}&workspace_id=eq.${ESPACE}&family=eq.cards&action=eq.read`), {
 		headers: enTetesService(),
 	})
 }

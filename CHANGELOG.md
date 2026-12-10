@@ -13,7 +13,7 @@ d'exécuter le code attendu.
 
 ## [Non publié]
 
-_Rien à publier pour le moment._
+- **`INC-397` (b) : le nettoyage de `e2e/ui/connecteur-vues.spec.ts` nomme les noms que la base connaît** (décisions 1167 et 1172, `docs/SPEC-test-harness.md` §3.29 (d)). Le spec supprimait sa case du connecteur par `famille=eq.affaires&action=eq.consulter` (les anciens noms de la matrice) : la requête était refusée, la case `cards:read` du business developer restait après `e2e:ui`, et quinze preuves d'intégration de `verify-mcp` rougissaient. Le filtre nomme `family=eq.cards&action=eq.read`, et `webapp/src/lib/e2e-grants-connecteur.test.ts` juge chaque filtre REST posé sur `mcp_grants` par les specs de `e2e/`. Rouge avant, vert après ; `verify-mcp` rejoué entier après les specs d'interface : 137 contrôles, aucune anomalie. Aucun effet en production (un spec E2E et un test).
 
 ## [Publié]
 
