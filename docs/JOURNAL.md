@@ -44028,3 +44028,7 @@ limite du §20.9), puis la code ; elle passe après les lots en cours.
 au passage même ok → erreur, mais après **quinze minutes de grâce** (une constante, ramenable à 0) — sans elle, chaque hoquet de réseau
 (un échec de relève isolé, puis retour à ok) coûterait une alerte et sa levée. Le bandeau P3 reste à une heure. **Réponse du responsable :
 oui, quinze minutes de grâce.** La spécification de `CRM-167` vaut donc telle qu'elle est poussée.
+
+### décision 1180 — `INC-400` (suite) : la tranche A5 — les compteurs de `verify-mail-classement` se lisent au plan de la suite et à l'énumération de Playwright, non en littéral — spécifiée avant le code
+
+*2026-12-10, session `p2enjoy-crm-dd`.* **Constaté** au rejeu : « 21 assertions au lieu de 20 » (la `0027` déclare `plan(21)`) et « 5 scénarios au lieu de 3 » (`ingestion.spec.ts` en énumère cinq). **Décidé** : le plan lu au fichier de la suite, l'énumération de `--list` pour les preuves Playwright. **Rejeté** : refiger 21 et 5 (la même dérive, une unité plus tard) ; retirer le contrôle de compte (une suite qui ne joue pas ses assertions passerait inaperçue). **Suite** : le code.
