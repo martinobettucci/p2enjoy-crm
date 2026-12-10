@@ -21,6 +21,8 @@
 // fichier suffit — et il s'exécute même si un scénario s'interrompt en cours de route.
 // @verifies CRM-139 (docs/BACKLOG.md) — l'inbox s'ouvre ici case « Seulement moi » décochée, `courrier=tous` : le sujet de ces
 //           preuves est ailleurs (docs/SPEC-mail-subsystem.md §27.5)
+// @verifies INC-393 (docs/BACKLOG.md « Correctifs — INC-393 et INC-394 ») — tranche T2 : le CINQUIÈME fil non classé du seed, le courrier « trop volumineux » (docs/SPEC-seed.md §60), est endormi avec les quatre autres pour atteindre
+//           l'état vide du dossier : la règle prouvée est inchangée (docs/JOURNAL.md décision 1107)
 // @verifies CRM-140 (docs/BACKLOG.md) — le troisième fil non classé du seed (docs/SPEC-seed.md §44) est endormi avec les deux
 //           autres pour atteindre l'état vide du dossier : la règle prouvée est inchangée
 // *Révisé le 2026-11-21 (`CRM-161` T2.a, docs/SPEC-espace-courant.md §15.5, décision 51)* : les pages d'un espace sont sous
@@ -51,6 +53,8 @@ const OBJET_SUGGERE = 'Point d’avancement — migration ERP'
 // scénario, celui qui endort le dossier entier pour en atteindre l'état vide (révisé le 2026-11-11).
 const OBJET_HTML = 'Invitation — journée partenaires Sogexia'
 const OBJET_NORA = "Demande d'information — formation IA"
+// Le courrier « trop volumineux » du seed (INC-393 T2, docs/SPEC-seed.md §60) : non classé, ses seuls en-têtes gardés.
+const OBJET_GROS = 'Export complet de la boîte — archive trop volumineuse'
 const WORKSPACE = '5eed0000-0000-4000-8000-000000000001'
 /** Le dossier du message classé : l'affaire dans laquelle la relève l'a rangé (seed §9.2). */
 const CARD_COURRIER = 'Refonte du site vitrine'
@@ -183,6 +187,9 @@ test.describe('CRM-081 tranche 2 e — le sommeil d’un fil dans l’inbox', ()
 		// QUATRE FILS DEPUIS LE 2026-11-19 (`CRM-156` T5, décision 51) : le mail de Nora Nouveau, non classé dans la boîte
 		// système (docs/SPEC-seed.md §49). Il est endormi lui aussi, pour la même raison.
 		await endormirLeFilDe(page, OBJET_NORA)
+		// CINQ FILS DEPUIS LE 2026-12-01 (`INC-393` T2, décision 1107) : le courrier « trop volumineux » du seed (docs/SPEC-seed.md §60) est non classé — il est endormi lui aussi,
+		// pour la même raison : un dossier dont une ligne reste éveillée n'est pas vide. La règle prouvée est inchangée ; l'attente avait dérivé, le produit n'est pas en cause.
+		await endormirLeFilDe(page, OBJET_GROS)
 		// OUVRIR CE COURRIER REND SON CADRE ISOLÉ, et l'instrumentation de Playwright y fait journaliser son seul message
 		// connu (`e2e/ui/fixtures.ts`, `CRM-140`) : il est consommé ici, nommé ; toute autre anomalie reste au contrôle.
 		consommerTraceCadreIsole(page)
