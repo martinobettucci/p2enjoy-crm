@@ -43978,3 +43978,7 @@ refuse la connexion ; aucun courrier relevé depuis ; signalé au responsable.
 ### décision 1173 — `INC-400` (suite) : tranche A3, sixième point — la contre-épreuve « astreint » compte au moins cinq lignes dont un commentaire, non cinq
 
 *2026-12-10, session `p2enjoy-crm-dd`.* **Constaté** au rejeu de `verify-recherche` : outre les sept dégradations refusées (INC-403), « la lectrice trouve les cinq lignes » mesure six (le seed a une affaire de plus qui porte « astreinte »). **Décidé** : la propriété — la fonction n'est pas muette pour la lectrice — se garde par « au moins cinq lignes, dont un commentaire ». **Rejeté** : refiger six. **Suite** : le code, avec le reste de A3.
+
+### décision 1174 — `INC-400` (suite) : la tranche A4 — `verify-harness` compte les ignorés attendus, nommés — spécifiée avant le code
+
+*2026-12-10, session `p2enjoy-crm-dd`, sur le relevé de la session de livraison.* **Constaté** : « e2e:api vert mais 1449 scénarios au lieu de 1450 » — P3 de `pastilles-evaluation.spec.ts` est ignoré par construction quand le serveur Ollama réel n'est pas joignable. **Décidé** : `passés + ignorés attendus = énumérés`, la liste des ignorés NOMMÉE par projet, tout autre ignoré refusé ; une fonction partagée `scenarios_juger`, un test unitaire sur journaux, trois projets. **Rejeté** : retirer 1 du compte (le total toléré cacherait un vrai scénario perdu) ; ne pas compter les ignorés du tout (un autre ignoré passerait inaperçu) ; retirer P3. **Suite** : le code, après relevé d'un journal réel.
