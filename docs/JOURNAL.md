@@ -43956,3 +43956,9 @@ changées et 4 ajoutées (le message trop volumineux aux quatre paliers), observ
 `sending`, colonnes de la 0215 absentes, 472 messages. **Ordre** : sauvegarde ; `mail-sync` arrêté ; le runner applique 0215 puis 0216
 (et achève le constat de la tranche 5c, §2.97 geste 3) ; `mail-sync` et `mcp` reconstruits et RECRÉÉS (plafond 512 Mio) ; `functions`
 recréée ; webapp et manuel ; constat.
+**Exécutée** le 2026-12-10 vers 05:00 UTC à la révision `9c2d65f6` : `pg_dump` `avant-0215-0216-20261210T045722Z.dump` (3 758 entrées) ;
+`mail-sync` arrêté ; le runner : 0215 puis 0216 (« 42 fonctions publiques renommées, huit reprises ») ; `mail-sync` et `mcp` reconstruits et
+recréés (plafond 536870912), `functions` recréée ; manuel (620) ; constat : registre 213 sous `app.applied_migrations` (tranche 5c
+constatée), 0 ancien nom, colonnes de la 0215 présentes, 0 envoi `sending`, consignes du connecteur à jour, `verifier.sh` 36/36.
+**Relevé antérieur au lot** : la boîte entrante de production est en `error` depuis le 2026-12-02 02:46 UTC — le port 993 du serveur IMAP
+refuse la connexion ; aucun courrier relevé depuis ; signalé au responsable.
